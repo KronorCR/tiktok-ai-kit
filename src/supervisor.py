@@ -120,7 +120,7 @@ class Supervisor:
         Carpeta donde se guarda el checkpoint. Por defecto DATA_DIR/checkpoints.
     """
 
-    RAM_ABORT_PCT = 90
+    RAM_ABORT_PCT = 95  # subido temporalmente; bajar a 90 cuando haya más RAM libre
 
     def __init__(
         self,
