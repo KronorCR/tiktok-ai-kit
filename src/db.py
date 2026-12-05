@@ -108,7 +108,7 @@ def log_error(
     """Inserta una fila en `errores_corrida`. Devuelve el rowid insertado."""
     with conn:
         cur = conn.execute(
-            "INSERT INTO errores_corrida (run_id, codigo, etapa, mensaje) VALUES (?, ?, ?, ?)",
+            "INSERT INTO errores_corrida (run_id, codigo_error, etapa, mensaje) VALUES (?, ?, ?, ?)",
             (run_id, codigo, etapa, mensaje),
         )
     return cur.lastrowid
