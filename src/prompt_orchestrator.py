@@ -57,7 +57,32 @@ def _schema_simple(fields: dict[str, Any]) -> dict:
     }
 
 
-SCHEMA_L2 = EsqueletoGuion.model_json_schema()
+SCHEMA_L2 = {
+    "type": "object",
+    "properties": {
+        "tesis_central":   {"type": "string"},
+        "hook_texto":      {"type": "string"},
+        "hook_categoria":  {"type": "string", "enum": ["pregunta","dato","provocacion","historia","reto"]},
+        "cta_texto":       {"type": "string"},
+        "cta_tipo":        {"type": "string", "enum": ["seguir","comentar","compartir","visitar","comprar"]},
+        "bloques": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "posicion":   {"type": "integer"},
+                    "tipo":       {"type": "string", "enum": ["hook","escena","re_hook","cta"]},
+                    "duracion_s": {"type": "integer"},
+                    "texto_es":   {"type": "string"},
+                    "ids_personajes_en_escena": {"type": "array", "items": {"type": "string"}},
+                    "ids_utensilios_en_escena":  {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["posicion","tipo","duracion_s","texto_es"],
+            }
+        },
+    },
+    "required": ["tesis_central","hook_texto","hook_categoria","cta_texto","cta_tipo","bloques"],
+}
 
 SCHEMA_TITULOS = _schema_simple({
     "titulo_1": {"type": "string"},
@@ -324,18 +349,39 @@ class Orchestrator:
     ) -> tuple[list[PersonajeEsqueleto], list[UtensilioObjeto]]:
         self.sup.check("L3a")
 
-        # Schema dinámico para personajes + utilería
-        schema_l3a = _schema_simple({
-            "personajes": {
-                "type": "array",
-                "items": PersonajeEsqueleto.model_json_schema(),
+        # Schema plano (sin $defs) -- Ollama 0.6.x no soporta schemas con referencias
+        schema_l3a = {
+            "type": "object",
+            "properties": {
+                "personajes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id_personaje":   {"type": "string"},
+                            "nombre_en":      {"type": "string"},
+                            "descripcion_en": {"type": "string"},
+                            "es_recurrente":  {"type": "boolean"},
+                        },
+                        "required": ["id_personaje","nombre_en","descripcion_en"],
+                    }
+                },
+                "utensilios": {
+                    "type": "array",
+                    "maxItems": 6,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id_utensilio":   {"type": "string"},
+                            "nombre_en":      {"type": "string"},
+                            "descripcion_en": {"type": "string"},
+                        },
+                        "required": ["id_utensilio","nombre_en","descripcion_en"],
+                    }
+                },
             },
-            "utensilios": {
-                "type": "array",
-                "items": UtensilioObjeto.model_json_schema(),
-                "maxItems": 6,
-            },
-        })
+            "required": ["personajes","utensilios"],
+        }
 
         msgs = _prompt_l3a(esqueleto, contexto_rag)
         texto, metricas = llamar(msgs, schema=schema_l3a, etiqueta="L3a")
