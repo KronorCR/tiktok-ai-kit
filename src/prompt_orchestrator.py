@@ -343,6 +343,25 @@ class Orchestrator:
                 # Renombrar ids_utensilios_en_escena -> ids_utensilios si es necesario
                 if "ids_utensilios_en_escena" in b and "ids_utensilios" not in b:
                     b["ids_utensilios"] = b.pop("ids_utensilios_en_escena")
+            # Insertar re_hooks si el modelo no los generó (requerido para >=72s)
+            bloques = datos.get("bloques", [])
+            n_rehook = sum(1 for b in bloques if b.get("tipo") == "re_hook")
+            needed = max(0, math.floor((duracion_s - 15) / 30))
+            if n_rehook < needed and len(bloques) >= 3:
+                # Insertar un re_hook en la mitad de los bloques de escena
+                mid = len(bloques) // 2
+                bloques.insert(mid, {
+                    "posicion": mid,
+                    "tipo": "re_hook",
+                    "duracion_s": 6,
+                    "texto_es": "¿Te está gustando? Sigue viendo...",
+                    "ids_personajes_en_escena": [],
+                    "ids_utensilios": [],
+                })
+                # Renumerar posiciones
+                for i, b in enumerate(bloques):
+                    b["posicion"] = i
+                datos["bloques"] = bloques
             esqueleto = EsqueletoGuion.model_validate(datos)
         except Exception as exc:
             raise SupervisorError("ERR_JSON_SCHEMA", f"L2: {exc}") from exc
