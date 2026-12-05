@@ -40,10 +40,10 @@ log = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 TABLA = "guiones_virales"
 COL_ID = "id"
-COL_RUN = "run_id"
+COL_RUN = "titulo_original"   # guiones_virales no tiene run_id; se agrupa por titulo
 COL_ESTILO = "estilo"
 COL_TEXTO = "guion_completo"  # texto del guion que se embebe (db_schema.sql)
-COL_FECHA = "created_at"     # ISO 8601 o 'YYYY-MM-DD HH:MM:SS' (UTC si no trae zona)
+COL_FECHA = "created_at"      # ISO 8601 o 'YYYY-MM-DD HH:MM:SS' (UTC si no trae zona)
 COL_EMB = "embedding_bge_json"
 
 # Bonus aditivo de ranking para guiones frescos (config.py aún no lo define)
