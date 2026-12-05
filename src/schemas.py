@@ -49,9 +49,9 @@ Estilo = Literal[
 
 class PersonajeEsqueleto(BaseModel):
     id_personaje: str = Field(..., pattern=r"^P\d+$", description="P1, P2, ...")
-    nombre_es: str = Field(..., min_length=1, max_length=60)
+    nombre_es: Optional[str] = Field(None, max_length=60)
     nombre_en: str = Field(..., min_length=1, max_length=60)
-    descripcion_es: str = Field(..., min_length=10, max_length=250)
+    descripcion_es: Optional[str] = Field(None, max_length=250)
     descripcion_en: str = Field(..., min_length=10, max_length=250)
     rasgos_vestuario_es: Optional[str] = Field(None, max_length=120)
     rasgos_vestuario_en: Optional[str] = Field(None, max_length=120)
