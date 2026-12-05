@@ -156,6 +156,7 @@ def llamar(
             "messages": msgs,
             "options": {"temperature": 0.0},
             "keep_alive": cfg.KEEPALIVE_S,
+            "think": False,
         }
         if schema is not None:
             kwargs["format"] = schema

@@ -106,7 +106,7 @@ DURACION_MAX_S = 120
 MAX_RETRIES         = 3
 OLLAMA_TIMEOUT_S    = 300       # segundos por llamada individual
 KEEPALIVE_S         = 300       # 5 min de keepalive
-NO_THINK_PREFIX     = "/no_think\n"  # desactiva razonamiento en qwen3:4b
+NO_THINK_PREFIX     = ""  # desactivado; se usa think=False en ollama_client
 
 # ---------------------------------------------------------------------------
 # RAG
