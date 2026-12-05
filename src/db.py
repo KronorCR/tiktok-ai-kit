@@ -67,7 +67,7 @@ def insert_proyecto(
     """Inserta una fila en `proyectos`. estado y marcas de tiempo usan los DEFAULT del esquema."""
     with conn:
         conn.execute(
-            "INSERT INTO proyectos (run_id, duracion_s, estilo, plan, idioma_origen) "
+            "INSERT INTO proyectos (run_id, duracion_objetivo_s, estilo, plan_l1, idioma_origen) "
             "VALUES (?, ?, ?, ?, ?)",
             (run_id, duracion_s, estilo, plan, idioma_origen),
         )

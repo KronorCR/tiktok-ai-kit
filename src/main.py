@@ -172,3 +172,159 @@ def benchmark_p0() -> None:
 
 if __name__ == "__main__":
     app()
+
+
+# ---------------------------------------------------------------------------
+# Comando: run  (pipeline completo)
+# ---------------------------------------------------------------------------
+
+@app.command()
+def run(
+    video: Path = typer.Argument(..., help="Ruta al vídeo de entrada."),
+    duracion: int = typer.Option(
+        cfg.DURACION_OBJETIVO_DEFAULT_S,
+        "--duracion", "-d",
+        help=f"Duración objetivo del guion en segundos ({cfg.DURACION_MIN_S}-{cfg.DURACION_MAX_S}).",
+    ),
+    estilo: str = typer.Option("TUTORIAL", "--estilo", "-e", help="Estilo del guion."),
+    plan: str = typer.Option("B1", "--plan", "-p", help="Plan de L1: A, B1 o B2."),
+    idioma: str = typer.Option("es-419", "--idioma", "-i", help="Idioma principal del guion."),
+    notify: bool = typer.Option(
+        False, "--notify", help="Modo desatendido: sin UI, notificación al final."
+    ),
+    run_id: str = typer.Option(
+        "", "--run-id", help="ID de corrida existente para reanudar."
+    ),
+) -> None:
+    """
+    Pipeline completo: preprocesa el vídeo, transcribe, segmenta, genera el guion
+    con Ollama y guarda el kit completo en la BD.
+    """
+    import json as _json
+    import uuid as _uuid
+
+    from db import get_conn, insert_proyecto, update_proyecto_estado, log_error
+    from preprocessor import preprocess
+    from transcriber import transcribe
+    from scene_segmenter import segmentar
+    from viral_rag import buscar
+    from prompt_orchestrator import Orchestrator
+    from supervisor import Supervisor, SupervisorError
+
+    # --- Validaciones rápidas ---
+    if not video.is_file():
+        typer.echo(f"ERR_INPUT_INVALID: no existe el vídeo {video}", err=True)
+        raise typer.Exit(2)
+    if not (cfg.DURACION_MIN_S <= duracion <= cfg.DURACION_MAX_S):
+        typer.echo(
+            f"ERR_INPUT_INVALID: duración {duracion}s fuera de "
+            f"[{cfg.DURACION_MIN_S}, {cfg.DURACION_MAX_S}]", err=True
+        )
+        raise typer.Exit(2)
+
+    rid = run_id or _uuid.uuid4().hex[:12]
+    typer.echo(f"▶ run_id={rid}  plan={plan}  dur={duracion}s  estilo={estilo}")
+
+    # --- Supervisor ---
+    sup = Supervisor(run_id=rid, plan=plan, checkpoint_dir=cfg.CHECKPOINT_DIR)
+    sup._SKIP_JOB_OBJECT = False   # Job Object real en producción
+    sup.start()
+
+    # --- BD ---
+    conn = get_conn()
+    insert_proyecto(conn, rid, duracion, estilo, plan, idioma)
+
+    exit_code = 0
+    try:
+        # Etapa 1: preproceso
+        sup.check("preproceso")
+        typer.echo("  [1/6] Preprocesando vídeo…")
+        result = preprocess(video, plan=plan)
+        typer.echo(f"       {len(result.frames)} frames · {result.duration_s:.1f}s · {result.codec}")
+
+        # Etapa 2: transcripción
+        sup.check("transcripcion")
+        typer.echo("  [2/6] Transcribiendo…")
+        segmentos = transcribe(result.video_path)
+        typer.echo(f"       {len(segmentos)} segmentos")
+
+        # Etapa 3: segmentación de bloques
+        sup.check("segmentacion")
+        typer.echo("  [3/6] Segmentando bloques…")
+        bloques = segmentar(segmentos, duracion, plan=plan)
+        typer.echo(f"       {len(bloques)} bloques")
+
+        # Etapa 4: RAG
+        sup.check("rag")
+        typer.echo("  [4/6] Buscando referencias RAG…")
+        try:
+            refs_rag = buscar(conn, f"{estilo} {idioma}", estilo=estilo)
+            contexto_rag = "\n\n".join(r["texto"] or "" for r in refs_rag[:cfg.RAG_TOP_K])
+            guiones_rag = [r["texto"] for r in refs_rag if r.get("texto")]
+        except SupervisorError:
+            contexto_rag = ""
+            guiones_rag = []
+            typer.echo("       RAG omitido (Ollama no disponible para embeddings)")
+
+        # Etapa 5: orquestación de prompts
+        sup.check("L2")
+        typer.echo("  [5/6] Generando guion con Ollama…")
+        orch = Orchestrator(sup, run_id=rid, plan=plan)
+
+        esqueleto = orch.etapa_l2(
+            duracion_s=duracion,
+            estilo=estilo,
+            idioma=idioma,
+            contexto_rag=contexto_rag,
+        )
+        typer.echo(f"       L2 ✓ · tesis: {esqueleto.tesis_central[:60]}…")
+
+        personajes, utensilios = orch.etapa_l3a(esqueleto, contexto_rag)
+        typer.echo(f"       L3a ✓ · {len(personajes)} personajes · {len(utensilios)} utensilios")
+
+        guion_completo = " ".join(
+            b.texto_es or "" for b in esqueleto.bloques if b.texto_es
+        )
+        orch.etapa_l6(guion_completo, guiones_rag)
+        typer.echo("       L6 ✓ anti-clonación ok")
+
+        titulos = orch.etapa_l7a(guion_completo, esqueleto.tesis_central, idioma)
+        typer.echo(f"       L7a ✓ · {titulos.titulo_1}")
+
+        # Etapa 6: guardar en BD e historial
+        sup.check("guardado")
+        typer.echo("  [6/6] Guardando en BD…")
+        from db import get_conn as _gc
+        with conn:
+            conn.execute(
+                "INSERT INTO proyectos_historial "
+                "(run_id, guion_completo_es, tesis_central, hook_texto, "
+                "hook_categoria, cta_texto, cta_tipo) VALUES (?,?,?,?,?,?,?)",
+                (rid, guion_completo, esqueleto.tesis_central,
+                 esqueleto.hook_texto, esqueleto.hook_categoria,
+                 esqueleto.cta_texto, esqueleto.cta_tipo),
+            )
+        update_proyecto_estado(conn, rid, "completado", sup.machine_time_s)
+        sup.finish()
+
+        typer.echo(f"\n✓ Kit generado · machine_time={sup.machine_time_s:.1f}s · run_id={rid}")
+        if notify:
+            typer.echo(f"[notify] Kit listo → run_id={rid}")
+
+    except SupervisorError as exc:
+        exit_code = 1
+        log_error(conn, rid, exc.code, sup.cp.etapa, exc.detail)
+        update_proyecto_estado(conn, rid, "error", sup.machine_time_s)
+        typer.echo(f"\n✗ {exc.code}: {exc.detail}", err=True)
+
+    except Exception as exc:
+        exit_code = 1
+        log_error(conn, rid, "ERR_EJECUCION", sup.cp.etapa, str(exc))
+        update_proyecto_estado(conn, rid, "error", sup.machine_time_s)
+        typer.echo(f"\n✗ Error inesperado: {exc}", err=True)
+
+    finally:
+        conn.close()
+
+    if exit_code:
+        raise typer.Exit(exit_code)
