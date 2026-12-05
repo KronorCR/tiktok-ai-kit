@@ -198,6 +198,7 @@ def _prompt_l2(
         f"Responde SOLO con el JSON del esqueleto del guion."
     )
     usuario = (
+        f"{cfg.NO_THINK_PREFIX}"
         f"Crea el esqueleto del guion"
         f"{f' con la siguiente idea central: {tesis_sugerida}' if tesis_sugerida else ''}.\n"
         f"Duración objetivo: {duracion_s} s."
@@ -221,7 +222,7 @@ def _prompt_l3a(
         f"Genera máximo 6 utensilios. id_personaje: P1, P2, ...; id_utensilio: U1, U2, ...\n"
         f"Responde SOLO con JSON."
     )
-    usuario = "Define los personajes y la utilería."
+    usuario = f"{cfg.NO_THINK_PREFIX}Define los personajes y la utilería."
     return [_msg("system", sistema), _msg("user", usuario)]
 
 
@@ -236,7 +237,7 @@ def _prompt_l3c(
         f"Descripción actual: {personaje.descripcion_en}{nota}\n"
         f"Responde con JSON: {{\"descripcion_en\": \"...\", \"nota\": null_o_string}}"
     )
-    usuario = "Confirma o ajusta la descripción."
+    usuario = f"{cfg.NO_THINK_PREFIX}Confirma o ajusta la descripción."
     return [_msg("system", sistema), _msg("user", usuario)]
 
 
@@ -251,7 +252,7 @@ def _prompt_l7a(
         f"Guion:\n{guion_completo[:1500]}\n"
         f"Responde SOLO con JSON."
     )
-    usuario = "Genera los títulos y la descripción de portada."
+    usuario = f"{cfg.NO_THINK_PREFIX}Genera los títulos y la descripción de portada."
     return [_msg("system", sistema), _msg("user", usuario)]
 
 

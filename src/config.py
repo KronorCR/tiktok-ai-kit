@@ -104,8 +104,9 @@ DURACION_MAX_S = 120
 # Reintentos y timeouts de llamadas a Ollama
 # ---------------------------------------------------------------------------
 MAX_RETRIES         = 3
-OLLAMA_TIMEOUT_S    = 180       # segundos por llamada individual
+OLLAMA_TIMEOUT_S    = 300       # segundos por llamada individual
 KEEPALIVE_S         = 300       # 5 min de keepalive
+NO_THINK_PREFIX     = "/no_think\n"  # desactiva razonamiento en qwen3:4b
 
 # ---------------------------------------------------------------------------
 # RAG
