@@ -170,17 +170,13 @@ def benchmark_p0() -> None:
     typer.echo(f"\nGuardado en {cfg.DATA_DIR / 'p0a.json'}")
 
 
-if __name__ == "__main__":
-    app()
-
-
 # ---------------------------------------------------------------------------
 # Comando: run  (pipeline completo)
 # ---------------------------------------------------------------------------
 
 @app.command()
 def run(
-    video: Path = typer.Argument(..., help="Ruta al vídeo de entrada."),
+    video: str = typer.Argument(..., help="Ruta al vídeo de entrada."),
     duracion: int = typer.Option(
         cfg.DURACION_OBJETIVO_DEFAULT_S,
         "--duracion", "-d",
@@ -202,6 +198,8 @@ def run(
     """
     import json as _json
     import uuid as _uuid
+
+    video = Path(video)  # convertir de str a Path
 
     from db import get_conn, insert_proyecto, update_proyecto_estado, log_error
     from preprocessor import preprocess
@@ -328,3 +326,7 @@ def run(
 
     if exit_code:
         raise typer.Exit(exit_code)
+
+
+if __name__ == "__main__":
+    app()
