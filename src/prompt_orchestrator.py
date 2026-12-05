@@ -348,17 +348,31 @@ class Orchestrator:
             n_rehook = sum(1 for b in bloques if b.get("tipo") == "re_hook")
             needed = max(0, math.floor((duracion_s - 15) / 30))
             if n_rehook < needed and len(bloques) >= 3:
-                # Insertar un re_hook en la mitad de los bloques de escena
-                mid = len(bloques) // 2
-                bloques.insert(mid, {
-                    "posicion": mid,
+                # Calcular tiempos acumulados
+                acum = 0
+                tiempos = []
+                for b in bloques:
+                    tiempos.append(acum)
+                    acum += b.get("duracion_s", 6)
+                total = acum
+                # Objetivo: insertar a ~40% del total (dentro de ambos límites)
+                target_s = max(15, min(total * 0.4, duracion_s - 38))
+                # Encontrar el índice donde insertar (justo antes del bloque cta)
+                insert_at = len(bloques) - 1  # antes del cta por defecto
+                for i, t in enumerate(tiempos):
+                    if t >= target_s:
+                        insert_at = i
+                        break
+                # No insertar antes del bloque hook ni después del cta
+                insert_at = max(1, min(insert_at, len(bloques) - 1))
+                bloques.insert(insert_at, {
+                    "posicion": insert_at,
                     "tipo": "re_hook",
                     "duracion_s": 6,
                     "texto_es": "¿Te está gustando? Sigue viendo...",
                     "ids_personajes_en_escena": [],
                     "ids_utensilios": [],
                 })
-                # Renumerar posiciones
                 for i, b in enumerate(bloques):
                     b["posicion"] = i
                 datos["bloques"] = bloques
