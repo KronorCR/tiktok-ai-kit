@@ -154,7 +154,7 @@ def llamar(
         kwargs: dict[str, Any] = {
             "model": modelo,
             "messages": msgs,
-            "options": {"temperature": 0.0, "think": False},
+            "options": {"temperature": 0.0},
             "keep_alive": cfg.KEEPALIVE_S,
         }
         if schema is not None:

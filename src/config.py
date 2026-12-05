@@ -104,7 +104,7 @@ DURACION_MAX_S = 120
 # Reintentos y timeouts de llamadas a Ollama
 # ---------------------------------------------------------------------------
 MAX_RETRIES         = 3
-OLLAMA_TIMEOUT_S    = 300       # segundos por llamada individual
+OLLAMA_TIMEOUT_S    = 600       # 10 min por llamada -- qwen3:4b razona ~3-5 min sin think=False
 KEEPALIVE_S         = 300       # 5 min de keepalive
 NO_THINK_PREFIX     = ""  # desactivado; se usa think=False en ollama_client
 
