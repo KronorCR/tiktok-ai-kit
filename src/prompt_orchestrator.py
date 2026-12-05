@@ -348,22 +348,27 @@ class Orchestrator:
             n_rehook = sum(1 for b in bloques if b.get("tipo") == "re_hook")
             needed = max(0, math.floor((duracion_s - 15) / 30))
             if n_rehook < needed and len(bloques) >= 3:
-                # Calcular tiempos acumulados
-                acum = 0
-                tiempos = []
+                # Primero normalizar duraciones: escalar bloques de escena para que sumen duracion_s
+                dur_fijos = sum(b.get("duracion_s", 6) for b in bloques if b.get("tipo") in ("hook", "cta"))
+                escenas = [b for b in bloques if b.get("tipo") == "escena"]
+                dur_escenas = sum(b.get("duracion_s", 6) for b in escenas)
+                disponible = duracion_s - dur_fijos - 6  # 6s reservados para el re_hook
+                if dur_escenas > 0 and len(escenas) > 0:
+                    factor = disponible / dur_escenas
+                    for b in escenas:
+                        b["duracion_s"] = max(4, round(b.get("duracion_s", 6) * factor / 2) * 2)
+                # Recalcular tiempos acumulados con duraciones normalizadas
+                acum, tiempos = 0, []
                 for b in bloques:
                     tiempos.append(acum)
                     acum += b.get("duracion_s", 6)
-                total = acum
-                # Objetivo: insertar a ~40% del total (dentro de ambos límites)
-                target_s = max(15, min(total * 0.4, duracion_s - 38))
-                # Encontrar el índice donde insertar (justo antes del bloque cta)
-                insert_at = len(bloques) - 1  # antes del cta por defecto
+                # Insertar re_hook donde el tiempo acumulado está en el rango [15, duracion_s-40]
+                min_s, max_s = 15, max(16, duracion_s - 40)
+                target_s = (min_s + max_s) / 2
+                insert_at = max(1, len(bloques) - 2)  # default: antes del cta
                 for i, t in enumerate(tiempos):
-                    if t >= target_s:
-                        insert_at = i
-                        break
-                # No insertar antes del bloque hook ni después del cta
+                    if min_s <= t <= max_s:
+                        insert_at = i + 1
                 insert_at = max(1, min(insert_at, len(bloques) - 1))
                 bloques.insert(insert_at, {
                     "posicion": insert_at,
