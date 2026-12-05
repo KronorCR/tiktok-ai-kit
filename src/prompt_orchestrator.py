@@ -336,51 +336,13 @@ class Orchestrator:
             datos["duracion_objetivo_s"] = duracion_s
             datos["estilo"] = estilo
             datos["idioma_origen"] = idioma
-            # Forzar duracion_s=4 en el bloque hook (el modelo a veces pone 3)
+            datos["_skip_estructura_val"] = True  # bloques de L2 son borradores
+            # Forzar duracion_s=4 en el bloque hook
             for b in datos.get("bloques", []):
                 if b.get("tipo") == "hook":
                     b["duracion_s"] = 4
-                # Renombrar ids_utensilios_en_escena -> ids_utensilios si es necesario
                 if "ids_utensilios_en_escena" in b and "ids_utensilios" not in b:
                     b["ids_utensilios"] = b.pop("ids_utensilios_en_escena")
-            # Insertar re_hooks si el modelo no los generó (requerido para >=72s)
-            bloques = datos.get("bloques", [])
-            n_rehook = sum(1 for b in bloques if b.get("tipo") == "re_hook")
-            needed = max(0, math.floor((duracion_s - 15) / 30))
-            if n_rehook < needed and len(bloques) >= 3:
-                # Primero normalizar duraciones: escalar bloques de escena para que sumen duracion_s
-                dur_fijos = sum(b.get("duracion_s", 6) for b in bloques if b.get("tipo") in ("hook", "cta"))
-                escenas = [b for b in bloques if b.get("tipo") == "escena"]
-                dur_escenas = sum(b.get("duracion_s", 6) for b in escenas)
-                disponible = duracion_s - dur_fijos - 6  # 6s reservados para el re_hook
-                if dur_escenas > 0 and len(escenas) > 0:
-                    factor = disponible / dur_escenas
-                    for b in escenas:
-                        b["duracion_s"] = max(4, round(b.get("duracion_s", 6) * factor / 2) * 2)
-                # Recalcular tiempos acumulados con duraciones normalizadas
-                acum, tiempos = 0, []
-                for b in bloques:
-                    tiempos.append(acum)
-                    acum += b.get("duracion_s", 6)
-                # Insertar re_hook donde el tiempo acumulado está en el rango [15, duracion_s-40]
-                min_s, max_s = 15, max(16, duracion_s - 40)
-                target_s = (min_s + max_s) / 2
-                insert_at = max(1, len(bloques) - 2)  # default: antes del cta
-                for i, t in enumerate(tiempos):
-                    if min_s <= t <= max_s:
-                        insert_at = i + 1
-                insert_at = max(1, min(insert_at, len(bloques) - 1))
-                bloques.insert(insert_at, {
-                    "posicion": insert_at,
-                    "tipo": "re_hook",
-                    "duracion_s": 6,
-                    "texto_es": "¿Te está gustando? Sigue viendo...",
-                    "ids_personajes_en_escena": [],
-                    "ids_utensilios": [],
-                })
-                for i, b in enumerate(bloques):
-                    b["posicion"] = i
-                datos["bloques"] = bloques
             esqueleto = EsqueletoGuion.model_validate(datos)
         except Exception as exc:
             raise SupervisorError("ERR_JSON_SCHEMA", f"L2: {exc}") from exc

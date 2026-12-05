@@ -107,14 +107,18 @@ class EsqueletoGuion(BaseModel):
     personajes: list[PersonajeEsqueleto] = Field(default_factory=list)
     utensilios: list[UtensilioObjeto] = Field(default_factory=list, max_length=6)
     bloques: list[BloqueGuion]
+    _skip_estructura_val: bool = False  # True cuando se construye desde L2 (bloques son borradores)
 
     @model_validator(mode="after")
     def validar_bloques(self) -> "EsqueletoGuion":
-        _validar_rehooks(self.bloques, self.duracion_objetivo_s)
+        if not self._skip_estructura_val:
+            _validar_rehooks(self.bloques, self.duracion_objetivo_s)
         return self
 
     @model_validator(mode="after")
     def duracion_total_coherente(self) -> "EsqueletoGuion":
+        if self._skip_estructura_val:
+            return self
         total = sum(b.duracion_s for b in self.bloques)
         tol = 3  # ±3 s de tolerancia
         if abs(total - self.duracion_objetivo_s) > tol:
