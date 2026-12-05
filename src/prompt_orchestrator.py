@@ -62,9 +62,9 @@ SCHEMA_L2 = {
     "properties": {
         "tesis_central":   {"type": "string"},
         "hook_texto":      {"type": "string"},
-        "hook_categoria":  {"type": "string", "enum": ["pregunta","dato","provocacion","historia","reto"]},
+        "hook_categoria":  {"type": "string", "enum": ["pregunta_retorica","dato_sorprendente","conflicto","promesa","demostracion"]},
         "cta_texto":       {"type": "string"},
-        "cta_tipo":        {"type": "string", "enum": ["seguir","comentar","compartir","visitar","comprar"]},
+        "cta_tipo":        {"type": "string", "enum": ["follow","like_comentar","guardar","visitar_perfil","otro"]},
         "bloques": {
             "type": "array",
             "items": {
@@ -326,11 +326,24 @@ class Orchestrator:
         texto, metricas = llamar(
             msgs,
             schema=SCHEMA_L2,
-            pydantic_model=EsqueletoGuion,
+            pydantic_model=None,   # validamos manualmente después de inyectar campos
             etiqueta="L2",
         )
         try:
-            esqueleto = EsqueletoGuion.model_validate_json(texto)
+            datos = json.loads(texto)
+            # Inyectar campos que el modelo no genera pero Pydantic requiere
+            datos["run_id"] = self.run_id
+            datos["duracion_objetivo_s"] = duracion_s
+            datos["estilo"] = estilo
+            datos["idioma_origen"] = idioma
+            # Forzar duracion_s=4 en el bloque hook (el modelo a veces pone 3)
+            for b in datos.get("bloques", []):
+                if b.get("tipo") == "hook":
+                    b["duracion_s"] = 4
+                # Renombrar ids_utensilios_en_escena -> ids_utensilios si es necesario
+                if "ids_utensilios_en_escena" in b and "ids_utensilios" not in b:
+                    b["ids_utensilios"] = b.pop("ids_utensilios_en_escena")
+            esqueleto = EsqueletoGuion.model_validate(datos)
         except Exception as exc:
             raise SupervisorError("ERR_JSON_SCHEMA", f"L2: {exc}") from exc
 
