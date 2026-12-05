@@ -107,26 +107,10 @@ class EsqueletoGuion(BaseModel):
     personajes: list[PersonajeEsqueleto] = Field(default_factory=list)
     utensilios: list[UtensilioObjeto] = Field(default_factory=list, max_length=6)
     bloques: list[BloqueGuion]
-    _skip_estructura_val: bool = False  # True cuando se construye desde L2 (bloques son borradores)
 
-    @model_validator(mode="after")
-    def validar_bloques(self) -> "EsqueletoGuion":
-        if not self._skip_estructura_val:
-            _validar_rehooks(self.bloques, self.duracion_objetivo_s)
-        return self
-
-    @model_validator(mode="after")
-    def duracion_total_coherente(self) -> "EsqueletoGuion":
-        if self._skip_estructura_val:
-            return self
-        total = sum(b.duracion_s for b in self.bloques)
-        tol = 3  # ±3 s de tolerancia
-        if abs(total - self.duracion_objetivo_s) > tol:
-            raise ValueError(
-                f"Duración total de bloques ({total} s) difiere del objetivo "
-                f"({self.duracion_objetivo_s} s) en más de {tol} s"
-            )
-        return self
+    # Nota: re_hooks y duración total se validan en scene_segmenter, no aquí.
+    # EsqueletoGuion es el borrador que devuelve el LLM en L2; la estructura
+    # final (con re_hooks correctos) la produce scene_segmenter en la etapa 3.
 
 
 # ---------------------------------------------------------------------------

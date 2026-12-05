@@ -269,3 +269,75 @@ def test_inicio_bloque():
     assert _inicio_bloque(bloques, 0) == 0
     assert _inicio_bloque(bloques, 1) == 4
     assert _inicio_bloque(bloques, 2) == 14
+
+
+# ---------------------------------------------------------------------------
+# Test A: EsqueletoGuion sin re_hooks pasa validación (re_hooks los genera scene_segmenter)
+# ---------------------------------------------------------------------------
+
+def _esqueleto_minimo(duracion_s: int = 72) -> dict:
+    """Dict mínimo válido para EsqueletoGuion sin re_hooks."""
+    return {
+        "run_id": "test123",
+        "duracion_objetivo_s": duracion_s,
+        "estilo": "TUTORIAL",
+        "tesis_central": "Aprende a cocinar pasta en casa fácilmente",
+        "hook_categoria": "pregunta_retorica",
+        "hook_texto": "¿Sabías que la pasta perfecta se hace en 10 minutos?",
+        "cta_tipo": "follow",
+        "cta_texto": "Sígueme para más recetas fáciles",
+        "bloques": [
+            {"posicion": 0, "tipo": "hook",  "duracion_s": 4,  "texto_es": "Hook aquí"},
+            {"posicion": 1, "tipo": "escena", "duracion_s": 8,  "texto_es": "Escena 1"},
+            {"posicion": 2, "tipo": "escena", "duracion_s": 8,  "texto_es": "Escena 2"},
+            {"posicion": 3, "tipo": "cta",   "duracion_s": 4,  "texto_es": "CTA aquí"},
+        ],
+    }
+
+
+def test_esqueleto_sin_rehooks_pasa_en_l2():
+    """EsqueletoGuion acepta bloques sin re_hooks -- la validación es de scene_segmenter."""
+    datos = _esqueleto_minimo(duracion_s=72)
+    esqueleto = EsqueletoGuion.model_validate(datos)
+    n_rehook = sum(1 for b in esqueleto.bloques if b.tipo == "re_hook")
+    assert n_rehook == 0  # EsqueletoGuion no exige re_hooks
+
+
+def test_esqueleto_sin_rehooks_duracion_corta_pasa():
+    """Para duraciones cortas (45s) tampoco se exigen re_hooks."""
+    datos = _esqueleto_minimo(duracion_s=45)
+    datos["bloques"] = [
+        {"posicion": 0, "tipo": "hook",   "duracion_s": 4, "texto_es": "Hook"},
+        {"posicion": 1, "tipo": "escena", "duracion_s": 6, "texto_es": "Escena"},
+        {"posicion": 2, "tipo": "cta",    "duracion_s": 4, "texto_es": "CTA"},
+    ]
+    esqueleto = EsqueletoGuion.model_validate(datos)
+    assert len(esqueleto.bloques) == 3
+
+
+# ---------------------------------------------------------------------------
+# Test B: scene_segmenter falla si _validar_rehooks detecta re_hooks faltantes
+# ---------------------------------------------------------------------------
+
+def test_validar_rehooks_falla_sin_rehooks_72s():
+    """_validar_rehooks lanza ValueError si faltan re_hooks para 72s."""
+    bloques = [
+        BloqueGuion(posicion=0, tipo="hook",   duracion_s=4,  texto_es="Hook"),
+        BloqueGuion(posicion=1, tipo="escena", duracion_s=32, texto_es="Escena larga"),
+        BloqueGuion(posicion=2, tipo="cta",    duracion_s=4,  texto_es="CTA"),
+    ]
+    with pytest.raises(ValueError, match="re-hooks"):
+        _validar_rehooks(bloques, 72)
+
+
+def test_validar_rehooks_pasa_con_rehook_correcto():
+    """_validar_rehooks pasa cuando hay 1 re_hook bien posicionado para 72s."""
+    bloques = [
+        BloqueGuion(posicion=0, tipo="hook",    duracion_s=4,  texto_es="Hook"),
+        BloqueGuion(posicion=1, tipo="escena",  duracion_s=28, texto_es="Escena 1"),
+        BloqueGuion(posicion=2, tipo="re_hook", duracion_s=6,  texto_es="Re-hook"),
+        BloqueGuion(posicion=3, tipo="escena",  duracion_s=26, texto_es="Escena 2"),
+        BloqueGuion(posicion=4, tipo="cta",     duracion_s=4,  texto_es="CTA"),
+    ]
+    # No debe lanzar
+    _validar_rehooks(bloques, 72)

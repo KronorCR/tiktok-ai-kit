@@ -336,7 +336,6 @@ class Orchestrator:
             datos["duracion_objetivo_s"] = duracion_s
             datos["estilo"] = estilo
             datos["idioma_origen"] = idioma
-            datos["_skip_estructura_val"] = True  # bloques de L2 son borradores
             # Forzar duracion_s=4 en el bloque hook
             for b in datos.get("bloques", []):
                 if b.get("tipo") == "hook":
