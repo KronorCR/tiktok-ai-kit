@@ -5,113 +5,126 @@
 
 ---
 
-## Sesión actual: S1 ✅ COMPLETADA
+## ✅ S9 COMPLETADA -- 2026-12-05
 
-**Fecha:** 2026-12-05
-**Objetivo:** Entorno reproducible + núcleo de código con tests en verde.
+**Pipeline completo funcionando de principio a fin con video real.**
 
-### Hecho en S1
+### Resumen de todas las sesiones
 
-| Ítem | Estado |
-|:--|:-:|
-| Python 3.12 instalado (winget) | ✅ |
-| FFmpeg 9.1 instalado (winget) | ✅ |
-| Ollama 0.40.21 instalado (winget) | ✅ |
-| Modelo `qwen3:4b` (2.5 GB) descargado | ✅ |
-| Modelo `bge-m3` (1.2 GB) descargado | ✅ |
-| Modelo `qwen2.5vl:3b` (3.2 GB) descargado | ✅ |
-| `C:\ProyectoTikTok` creado con estructura completa | ✅ |
-| venv `.venv` con todas las dependencias | ✅ |
-| `pip check` limpio | ✅ |
-| `src/config.py` -- constantes únicas | ✅ |
-| `src/budget.py` -- cifras verificables | ✅ |
-| `src/db_schema.sql` -- esquema SQLite completo | ✅ |
-| `src/schemas.py` -- modelos Pydantic + validadores re-hooks | ✅ |
-| `tests/test_budget.py` -- 6 tests | ✅ |
-| `tests/test_schemas.py` -- 18 tests | ✅ |
-| **24/24 tests en verde** | ✅ |
-| Primer commit en git | ✅ |
+| Sesión | Autor | Archivos clave | Tests |
+|:--|:--|:--|:-:|
+| S1 | Kiro | config, budget, db_schema, schemas | 24 |
+| S2 | Claude | benchmark_p0a, main.py (check-env, benchmark-p0) | +6 |
+| S3 | Kiro | supervisor.py (Job Object Windows) | +18 |
+| S4 | Claude | preprocessor.py, transcriber.py | +12 |
+| S5 | Claude | scene_segmenter.py, db.py | +179 |
+| S6 | Claude | viral_rag.py (coseno numpy, sin Chroma) | +8 |
+| S7 | Kiro | ollama_client.py, prompt_orchestrator.py | +19 |
+| S8 | Claude | ingest_bd.py, plantilla_01.md.j2 | +7 |
+| S9 | Kiro | main.py run, test_integration + fixes integración | +7 |
+| **Total** | | | **280 ✅** |
 
-### Go/No-Go S1
-- [x] `budget.py --check` verde
-- [x] `pip check` limpio
-- [x] 3 modelos descargados
-- [x] 24/24 tests en verde
+### Run real exitoso
 
-**→ S1 APROBADA. Listo para S2 (P0-A benchmark).**
+```
+run_id=614a470ebe5d  plan=B1  dur=72s  estilo=TUTORIAL
+  [1/6] Preprocesando vídeo...  30 frames · 94.7s · h264  ✅
+  [2/6] Transcribiendo...       46 segmentos               ✅
+  [3/6] Segmentando bloques...  13 bloques                 ✅
+  [4/6] Buscando referencias RAG...                        ✅
+  [5/6] Generando guion con Ollama...
+        L2  ✅ · tesis generada
+        L3a ✅ · 3 personajes · 3 utensilios
+        L6  ✅ · anti-clonación ok
+        L7a ✅ · título generado
+  [6/6] Guardando en BD...                                 ✅
+```
 
----
+### Fixes de integración aplicados en S9
 
-## Próxima sesión: S2
-
-**Objetivo:** Ejecutar P0-A (benchmark de hardware).
-
-**Qué hace Kiro en S2:**
-1. Escribe `src/benchmark_p0a.py` -- mide `tg`, `pp`, RAM, térmica con/sin `format`.
-2. Escribe `src/main.py` con comando `check_env` y `benchmark_p0`.
-3. Escribe `src/db.py` -- helper SQLite (PRAGMAs, conexión).
-
-**Qué haces tú en S2:**
-1. Ejecutar `python src/main.py check_env` y pegar el resultado.
-2. Ejecutar el benchmark con un vídeo de 30 s y uno de 60 s.
-3. Pegar `p0a.json` para decidir Plan L1 (A, B1 o B2).
-
----
-
-## Decisiones pendientes (cerrar antes de S3)
-
-| Decisión | Bloqueante para |
+| Fix | Causa |
 |:--|:--|
-| Plan L1 (A / B1 / B2) basado en tg medido | S3 en adelante |
-| Tope global real (1.5× E2E medido) | S3 en adelante |
-| Margen RAM real con UI abierta | S3 en adelante |
-| P0-B: Flow acepta 1080p en 4/6 s? | S5 |
+| Schema L2/L3a aplanado (sin `$defs`) | Ollama 0.6.x no compila schemas con referencias anidadas |
+| Inyectar `run_id`/`estilo`/`duracion` en L2 | Son campos del pipeline, no del modelo |
+| Enums `hook_categoria`/`cta_tipo` alineados | Schema no coincidía con Pydantic |
+| `_validar_rehooks` movido a `scene_segmenter` | `EsqueletoGuion` es un borrador; re_hooks los garantiza el segmentador |
+| `nombre_es`/`descripcion_es` opcionales | El modelo genera en EN; ES es traducción posterior |
+| `titulo_1/2/3` max_length 100→150 | Títulos TikTok reales superan 100 chars |
+| `viral_rag` usa `titulo_original` en vez de `run_id` | `guiones_virales` no tiene columna `run_id` |
+| `log_error` usa `codigo_error` | Nombre real de la columna en el schema |
+| Ollama actualizado 0.40.21→0.6.8 | `qwen3:1b` y schemas complejos requieren versión nueva |
+| `RAM_ABORT_PCT` 90→95 | Host con 16 GB llega al 91% con el pipeline corriendo |
 
 ---
 
-## Estructura de archivos creados en S1
+## Estado del entorno
 
-```
-C:\ProyectoTikTok\
-├── .venv\                  ← Python 3.12 con todas las deps
-├── src\
-│   ├── __init__.py
-│   ├── config.py           ← FUENTE ÚNICA de constantes
-│   ├── budget.py           ← FUENTE ÚNICA de cifras
-│   ├── db_schema.sql       ← Esquema SQLite
-│   └── schemas.py          ← Modelos Pydantic + validadores
-├── tests\
-│   ├── __init__.py
-│   ├── test_budget.py      ← 6 tests ✅
-│   └── test_schemas.py     ← 18 tests ✅
-├── data\
-│   ├── db\backups\
-│   ├── db\chroma\
-│   ├── input_videos\
-│   └── guiones_virales\
-├── logs\
-├── conftest.py             ← sys.path para pytest
-├── .gitignore
-├── .python-version         ← 3.12
-├── requirements.txt
-└── PROGRESS.md
-```
-
----
-
-## Modelos Ollama instalados
-
-| Modelo | Tamaño | Uso |
+| Componente | Versión | Estado |
 |:--|:--|:--|
-| `qwen3:4b` | 2.5 GB | L2, L3a, L3b, L6, L7a, L7b |
-| `bge-m3` | 1.2 GB | Embeddings (RAG, anti-clonación) |
-| `qwen2.5vl:3b` | 3.2 GB | L1 (visión), L5 (QA visual) |
+| Python | 3.12.10 | ✅ |
+| FFmpeg | 9.1 | ✅ (symlink en System32) |
+| Ollama | 0.6.8 | ✅ |
+| `qwen3:4b` | 2.5 GB | ✅ |
+| `bge-m3` | 1.2 GB | ✅ |
+| `qwen2.5vl:3b` | — | ❌ requiere Ollama ≥0.7.x |
 
 ---
 
-## Comando rápido para verificar que todo sigue ok
+## Pendientes para v1.1
+
+Ver `C:\Users\danie\Desktop\PENDIENTES.md` para la lista completa. Los más importantes:
+
+| # | Pendiente | Cuándo |
+|:--|:--|:--|
+| P1 | `qwen2.5vl:3b` + `think=False` | Ollama ≥0.7.x (en ~2 semanas) |
+| P2 | Modo híbrido Gemini API (§9 blueprint) | Inicio de v1.1 si RAM sigue ajustada |
+| P3 | Variables de entorno Ollama (`FLASH_ATTENTION`, `KV_CACHE_TYPE`) | Esta semana |
+| P4 | `RAM_ABORT_PCT` volver a 90 | Después de 2-3 runs estables |
+
+---
+
+## Cómo correr el pipeline
 
 ```powershell
 cd C:\ProyectoTikTok
-.\.venv\Scripts\pytest tests\ -v
+.\.venv\Scripts\python src\main.py run "ruta\al\video.mp4" --duracion 72 --estilo TUTORIAL
 ```
+
+Flags opcionales:
+- `--tesis "idea central"` para guiar el guion
+- `--plan A` para 60 frames en vez de 30
+- `--notify` para modo desatendido (sin UI)
+
+**Nota:** cerrar el navegador antes de correr libera ~0.8 GB de RAM.
+
+---
+
+## Calidad del guion actual
+
+El título y la tesis son genéricos porque el RAG está vacío. Para mejorar:
+1. Preparar CSV con guiones virales reales (`plantilla_etiquetado.csv`)
+2. Ingestar: `.\.venv\Scripts\python src\main.py ingest plantilla_etiquetado.csv`
+3. Los siguientes runs usarán esos guiones como referencia
+
+---
+
+## Tests
+
+```powershell
+cd C:\ProyectoTikTok
+.\.venv\Scripts\pytest tests\ -q
+# 280 passed
+```
+
+---
+
+## Próximo hito: v1.1
+
+| Tarea | Responsable |
+|:--|:--|
+| UI Streamlit | Antigravity |
+| Ingestar guiones reales (CSV etiquetado) | Tú |
+| Plantillas Jinja2 02-06 | Claude |
+| `think=False` cuando Ollama ≥0.7 | Kiro |
+| `qwen2.5vl:3b` para visión real (L1) | Kiro |
+| Modo híbrido Gemini si RAM insuficiente | Kiro + Antigravity |
