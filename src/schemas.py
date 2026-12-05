@@ -170,9 +170,9 @@ class EvaluacionPersonaje(BaseModel):
 # ---------------------------------------------------------------------------
 
 class ResultadoTitulos(BaseModel):
-    titulo_1: str = Field(..., min_length=5, max_length=100)
-    titulo_2: str = Field(..., min_length=5, max_length=100)
-    titulo_3: str = Field(..., min_length=5, max_length=100)
+    titulo_1: str = Field(..., min_length=5, max_length=150)
+    titulo_2: str = Field(..., min_length=5, max_length=150)
+    titulo_3: str = Field(..., min_length=5, max_length=150)
     descripcion_portada: str = Field(..., min_length=10, max_length=300)
     hashtags: list[str] = Field(..., min_length=3, max_length=10)
 
