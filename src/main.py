@@ -274,6 +274,7 @@ def run(
             estilo=estilo,
             idioma=idioma,
             contexto_rag=contexto_rag,
+            rag_guiones=[{"guion_completo": g} for g in guiones_rag],
         )
         typer.echo(f"       L2 ✓ · tesis: {esqueleto.tesis_central[:60]}…")
 

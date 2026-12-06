@@ -214,14 +214,45 @@ def _prompt_l2(
     idioma: str,
     contexto_rag: str,
     tesis_sugerida: str = "",
+    rag_guiones: list[dict] | None = None,
 ) -> list[dict]:
-    sistema = (
-        f"Eres un experto en guiones virales para TikTok en formato 9:16.\n"
-        f"Genera un guion para un vídeo de {duracion_s} segundos.\n"
-        f"Estilo: {estilo}. Idioma principal: {idioma}.\n"
-        f"[RAG]\n{contexto_rag}\n[/RAG]\n"
-        f"Responde SOLO con el JSON del esqueleto del guion."
-    )
+    # Intentar usar plantilla Jinja2 según el estilo
+    plantillas = {
+        "TUTORIAL": "plantilla_01.md.j2",
+        "HISTORIA": "plantilla_02.md.j2",
+        "LISTA":    "plantilla_03.md.j2",
+        "DRAMA":    "plantilla_04.md.j2",
+        "REACCION": "plantilla_05.md.j2",
+        "EDUCATIVO":"plantilla_06.md.j2",
+    }
+    nombre = plantillas.get(estilo, "plantilla_01.md.j2")
+    ruta = cfg.TEMPLATES_DIR / nombre
+    try:
+        from jinja2 import Environment, FileSystemLoader, StrictUndefined
+        env = Environment(
+            loader=FileSystemLoader(str(cfg.TEMPLATES_DIR)),
+            trim_blocks=True,
+            lstrip_blocks=True,
+            undefined=StrictUndefined,
+        )
+        tmpl = env.get_template(nombre)
+        sistema = tmpl.render(
+            duracion_s=duracion_s,
+            estilo=estilo,
+            idioma=idioma,
+            rag_guiones=rag_guiones or [],
+            tesis_sugerida=tesis_sugerida or "",
+            ids_personajes_en_escena=[],
+        )
+    except Exception:
+        # Fallback al prompt hardcodeado si Jinja2 falla
+        sistema = (
+            f"Eres un experto en guiones virales para TikTok en formato 9:16.\n"
+            f"Genera un guion para un vídeo de {duracion_s} segundos.\n"
+            f"Estilo: {estilo}. Idioma principal: {idioma}.\n"
+            f"[RAG]\n{contexto_rag}\n[/RAG]\n"
+            f"Responde SOLO con el JSON del esqueleto del guion."
+        )
     usuario = (
         f"{cfg.NO_THINK_PREFIX}"
         f"Crea el esqueleto del guion"
@@ -320,9 +351,10 @@ class Orchestrator:
         idioma: str = "es-419",
         contexto_rag: str = "",
         tesis_sugerida: str = "",
+        rag_guiones: list[dict] | None = None,
     ) -> EsqueletoGuion:
         self.sup.check("L2")
-        msgs = _prompt_l2(duracion_s, estilo, idioma, contexto_rag, tesis_sugerida)
+        msgs = _prompt_l2(duracion_s, estilo, idioma, contexto_rag, tesis_sugerida, rag_guiones)
         texto, metricas = llamar(
             msgs,
             schema=SCHEMA_L2,
