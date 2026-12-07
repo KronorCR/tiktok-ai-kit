@@ -185,6 +185,7 @@ def run(
     estilo: str = typer.Option("TUTORIAL", "--estilo", "-e", help="Estilo del guion."),
     plan: str = typer.Option("B1", "--plan", "-p", help="Plan de L1: A, B1 o B2."),
     idioma: str = typer.Option("es-419", "--idioma", "-i", help="Idioma principal del guion."),
+    tesis: str = typer.Option("", "--tesis", "-t", help="Tesis o idea central sugerida para guiar el guion."),
     notify: bool = typer.Option(
         False, "--notify", help="Modo desatendido: sin UI, notificación al final."
     ),
@@ -274,6 +275,7 @@ def run(
             estilo=estilo,
             idioma=idioma,
             contexto_rag=contexto_rag,
+            tesis_sugerida=tesis,
             rag_guiones=[{"guion_completo": g} for g in guiones_rag],
         )
         typer.echo(f"       L2 ✓ · tesis: {esqueleto.tesis_central[:60]}…")
@@ -327,6 +329,15 @@ def run(
 
     if exit_code:
         raise typer.Exit(exit_code)
+
+
+# ---------------------------------------------------------------------------
+# Comando: ingest  (delega a ingest_bd.ingest)
+# ---------------------------------------------------------------------------
+
+from ingest_bd import ingest as _ingest_cmd  # noqa: E402
+
+app.command("ingest")(_ingest_cmd)
 
 
 if __name__ == "__main__":

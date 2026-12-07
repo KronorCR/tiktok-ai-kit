@@ -315,6 +315,9 @@ def _ejecutar(
             with conn:  # una sola transacción: todo o nada
                 for linea, valores in validas:
                     linea_actual = linea
+                    # Inyectar fecha_ingesta si la tabla la requiere y el CSV no la trae
+                    if "fecha_ingesta" in columnas and "fecha_ingesta" not in valores:
+                        valores["fecha_ingesta"] = datetime.now().strftime("%Y-%m-%d")
                     cols = list(valores)
                     sql = (
                         f"INSERT INTO {TABLA} ({', '.join(_comillas(c) for c in cols)}) "

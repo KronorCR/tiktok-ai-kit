@@ -51,11 +51,11 @@ class PersonajeEsqueleto(BaseModel):
     id_personaje: str = Field(..., pattern=r"^P\d+$", description="P1, P2, ...")
     nombre_es: Optional[str] = Field(None, max_length=60)
     nombre_en: str = Field(..., min_length=1, max_length=60)
-    descripcion_es: Optional[str] = Field(None, max_length=250)
-    descripcion_en: str = Field(..., min_length=10, max_length=250)
-    rasgos_vestuario_es: Optional[str] = Field(None, max_length=120)
-    rasgos_vestuario_en: Optional[str] = Field(None, max_length=120)
-    prompt_negativo_en: Optional[str] = Field(None, max_length=150)
+    descripcion_es: Optional[str] = Field(None, max_length=500)
+    descripcion_en: str = Field(..., min_length=10, max_length=500)
+    rasgos_vestuario_es: Optional[str] = Field(None, max_length=200)
+    rasgos_vestuario_en: Optional[str] = Field(None, max_length=200)
+    prompt_negativo_en: Optional[str] = Field(None, max_length=250)
 
 
 class UtensilioObjeto(BaseModel):
@@ -173,7 +173,7 @@ class ResultadoTitulos(BaseModel):
     titulo_1: str = Field(..., min_length=5, max_length=150)
     titulo_2: str = Field(..., min_length=5, max_length=150)
     titulo_3: str = Field(..., min_length=5, max_length=150)
-    descripcion_portada: str = Field(..., min_length=10, max_length=300)
+    descripcion_portada: str = Field(..., min_length=10, max_length=500)
     hashtags: list[str] = Field(..., min_length=3, max_length=10)
 
 

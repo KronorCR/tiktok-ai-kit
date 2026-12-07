@@ -430,10 +430,31 @@ class Orchestrator:
         msgs = _prompt_l3a(esqueleto, contexto_rag)
         texto, metricas = llamar(msgs, schema=schema_l3a, etiqueta="L3a")
 
+        def _truncar_personaje(p: dict) -> dict:
+            """Trunca campos de texto que el modelo suele generar demasiado largos."""
+            for campo, limite in [
+                ("descripcion_en", 500),
+                ("descripcion_es", 500),
+                ("rasgos_vestuario_en", 200),
+                ("rasgos_vestuario_es", 200),
+                ("prompt_negativo_en", 250),
+                ("nombre_en", 60),
+                ("nombre_es", 60),
+            ]:
+                if isinstance(p.get(campo), str) and len(p[campo]) > limite:
+                    p[campo] = p[campo][:limite]
+            return p
+
+        def _truncar_utensilio(u: dict) -> dict:
+            for campo, limite in [("nombre_en", 80), ("descripcion_en", 200)]:
+                if isinstance(u.get(campo), str) and len(u[campo]) > limite:
+                    u[campo] = u[campo][:limite]
+            return u
+
         try:
             datos = json.loads(texto)
-            personajes = [PersonajeEsqueleto(**p) for p in datos.get("personajes", [])]
-            utensilios = [UtensilioObjeto(**u) for u in datos.get("utensilios", [])]
+            personajes = [PersonajeEsqueleto(**_truncar_personaje(p)) for p in datos.get("personajes", [])]
+            utensilios = [UtensilioObjeto(**_truncar_utensilio(u)) for u in datos.get("utensilios", [])]
         except Exception as exc:
             raise SupervisorError("ERR_JSON_SCHEMA", f"L3a: {exc}") from exc
 
@@ -514,10 +535,16 @@ class Orchestrator:
             etiqueta="L7a",
         )
         try:
-            titulos = ResultadoTitulos.model_validate_json(texto)
+            datos = json.loads(texto)
+            for campo in ("titulo_1", "titulo_2", "titulo_3"):
+                if isinstance(datos.get(campo), str) and len(datos[campo]) > 150:
+                    datos[campo] = datos[campo][:150]
+            if isinstance(datos.get("descripcion_portada"), str) and len(datos["descripcion_portada"]) > 500:
+                datos["descripcion_portada"] = datos["descripcion_portada"][:500]
+            titulos = ResultadoTitulos.model_validate(datos)
         except Exception as exc:
             raise SupervisorError("ERR_JSON_SCHEMA", f"L7a: {exc}") from exc
 
-        self.sup.checkpoint({"l7a_titulos": json.loads(texto)}, etapa="L7a")
+        self.sup.checkpoint({"l7a_titulos": datos}, etapa="L7a")
         log.info("L7a ok | %s", titulos.titulo_1[:40])
         return titulos
