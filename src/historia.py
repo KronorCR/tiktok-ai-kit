@@ -20,8 +20,7 @@ from llm import orchestrator as _orch
 from llm.steps import build_historia_request as _build_hist
 
 # Constantes de Ollama
-OLLAMA_MODEL_MAIN = "qwen3:4b"
-OLLAMA_TIMEOUT_S = 120
+from constants import OLLAMA_MODEL_MAIN, OLLAMA_TIMEOUT_S
 
 def _build_version_item_schema() -> dict[str, Any]:
 

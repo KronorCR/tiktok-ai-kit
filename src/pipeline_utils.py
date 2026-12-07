@@ -32,6 +32,14 @@ from db import (
 CHECKPOINTS_DIR = Path(os.environ.get("TIKTOK_CHECKPOINTS_DIR", str(DATA_DIR / "checkpoints")))
 MAIN_SCRIPT = ROOT_DIR / "src" / "main.py"
 
+# Constantes de dominio compartidas
+from constants import (  # noqa: E402
+    MODOS_INFO, ROLES_VALIDOS, HOOK_CATEGORIAS_VALIDAS,
+    OLLAMA_TIMEOUT_S, OLLAMA_MODEL_MAIN, FFMPEG_BIN, FFPROBE_BIN,
+    MAX_FRAMES_GEMINI, VIDEO_EXTENSIONS, IMAGE_EXTENSIONS,
+    PASOS_IDS, PASOS_FLUJO,
+)
+
 def validar_paso_completo(proyecto: dict[str, Any], paso_id: str) -> bool:
 
     """Verifica que los datos requeridos de `paso_id` están completos y válidos."""

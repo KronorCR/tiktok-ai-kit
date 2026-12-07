@@ -1,0 +1,86 @@
+"""
+src/constants.py
+Constantes compartidas entre app_v2.py, db.py, pipeline_utils.py e historia.py.
+Extraído de app_v2.py para evitar duplicación.
+"""
+from __future__ import annotations
+
+VIDEO_EXTENSIONS = ["mp4", "mov", "webm"]
+IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp"]
+
+ESTILOS_NARRATIVOS = (
+    "TUTORIAL",
+    "HISTORIA",
+    "LISTA",
+    "REACCION",
+    "DRAMA",
+    "EDUCATIVO",
+    "COMEDIA",
+)
+
+PLAN_OPCIONES = {
+    "B1": "B1 (rápido)",
+    "A": "A (máxima calidad)",
+}
+
+DURACION_MIN_S = 45
+DURACION_MAX_S = 120
+DURACION_DEFAULT_S = 72
+
+OLLAMA_MODEL_MAIN = "qwen3:4b"
+OLLAMA_TIMEOUT_S = 120
+OLLAMA_KEEPALIVE_S = 300
+OLLAMA_MAX_RETRIES = 2
+
+FFMPEG_BIN = "ffmpeg"
+FFPROBE_BIN = "ffprobe"
+
+MAX_FRAMES_GEMINI = 60
+
+HOOK_CATEGORIAS_VALIDAS = (
+    "pregunta_retorica",
+    "dato_sorprendente",
+    "conflicto",
+    "promesa",
+    "demostracion",
+)
+
+ROLES_VALIDOS = ("protagonista", "antagonista", "secundario", "narrador")
+
+# Modos de creación de contenido
+MODOS_INFO: dict[str, dict[str, str]] = {
+    "nueva_historia": {
+        "titulo": "Nueva historia",
+        "icono": "✍️",
+        "descripcion": "Crea un guion original desde cero a partir de tu idea.",
+        "requiere": "Solo texto o idea (video opcional)",
+    },
+    "remake": {
+        "titulo": "Remake",
+        "icono": "🎬",
+        "descripcion": "Recrea un video existente reinterpretado en otro estilo visual.",
+        "requiere": "Video de referencia obligatorio",
+    },
+    "segunda_parte": {
+        "titulo": "Segunda parte",
+        "icono": "▶️",
+        "descripcion": "Continúa la historia y los personajes de un video anterior.",
+        "requiere": "Video de referencia obligatorio",
+    },
+}
+
+from typing import Any
+
+PASOS_FLUJO: list[dict[str, Any]] = [
+    {"id": "inicio",         "numero": 0, "nombre": "Inicio",          "corto": "0. Inicio",    "implementado": True},
+    {"id": "estilo",         "numero": 1, "nombre": "Estilo",          "corto": "1. Estilo",    "implementado": True},
+    {"id": "historia",       "numero": 2, "nombre": "Historia",        "corto": "2. Historia",  "implementado": True},
+    {"id": "desglose",       "numero": 3, "nombre": "Desglose",        "corto": "3. Desglose",  "implementado": True},
+    {"id": "personajes",     "numero": 4, "nombre": "Personajes",      "corto": "4. Personajes","implementado": True},
+    {"id": "escenarios",     "numero": 5, "nombre": "Escenarios",      "corto": "5. Escenarios","implementado": True},
+    {"id": "animacion",      "numero": 6, "nombre": "Animación",       "corto": "6. Animación", "implementado": True},
+    {"id": "titulo_portada", "numero": 7, "nombre": "Título / Portada","corto": "7. Portada",   "implementado": True},
+    {"id": "publicacion",    "numero": 8, "nombre": "Publicación",     "corto": "8. Publicar",  "implementado": True},
+]
+
+PASOS_IDS = [p["id"] for p in PASOS_FLUJO]
