@@ -2498,59 +2498,7 @@ def _render_preview_estilo(estilo: dict[str, Any], altura_px: int = 135) -> None
 
 
 
-        <div style="
-
-
-
-            height:{altura_px}px;
-
-
-
-            border-radius:10px;
-
-
-
-            background:linear-gradient(135deg, {c1} 0%, {c2} 100%);
-
-
-
-            display:flex;
-
-
-
-            flex-direction:column;
-
-
-
-            align-items:center;
-
-
-
-            justify-content:center;
-
-
-
-            color:#FFFFFF;
-
-
-
-            text-align:center;
-
-
-
-            padding:12px;
-
-
-
-            margin-bottom:8px;
-
-
-
-            box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);
-
-
-
-        ">
+        <div style="height:{altura_px}px; border-radius:10px; background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; text-align:center; padding:12px; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
 
 
 
@@ -6282,35 +6230,7 @@ def _render_barra_progreso(proyecto: dict[str, Any]) -> None:
 
 
 
-                <div style="
-
-
-
-                    border:2px solid {borde};
-
-
-
-                    background:{fondo};
-
-
-
-                    border-radius:10px;
-
-
-
-                    padding:6px 4px;
-
-
-
-                    text-align:center;
-
-
-
-                    margin-bottom:4px;
-
-
-
-                ">
+                <div style="border:2px solid {borde}; background:{fondo}; border-radius:10px; padding:6px 4px; text-align:center; margin-bottom:4px;">
 
 
 
@@ -12542,35 +12462,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
 
 
-                    <div style="
-
-
-
-                        border:2px solid {borde};
-
-
-
-                        background:{fondo};
-
-
-
-                        border-radius:10px;
-
-
-
-                        padding:12px;
-
-
-
-                        min-height:115px;
-
-
-
-                        margin-bottom:6px;
-
-
-
-                    ">
+                    <div style="border:2px solid {borde}; background:{fondo}; border-radius:10px; padding:12px; min-height:115px; margin-bottom:6px;">
 
 
 
@@ -13806,59 +13698,7 @@ def _render_placeholder_visual(
 
 
 
-        <div style="
-
-
-
-            height:{altura_px}px;
-
-
-
-            border-radius:12px;
-
-
-
-            background:linear-gradient(135deg, {c1} 0%, {c2} 100%);
-
-
-
-            display:flex;
-
-
-
-            flex-direction:column;
-
-
-
-            align-items:center;
-
-
-
-            justify-content:center;
-
-
-
-            color:#FFFFFF;
-
-
-
-            text-align:center;
-
-
-
-            padding:12px;
-
-
-
-            margin-bottom:8px;
-
-
-
-            box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);
-
-
-
-        ">
+        <div style="height:{altura_px}px; border-radius:12px; background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; text-align:center; padding:12px; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
 
 
 
@@ -16486,51 +16326,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
 
 
-                        <div style="
-
-
-
-                            height:175px;
-
-
-
-                            border-radius:12px;
-
-
-
-                            background:linear-gradient(135deg, {c1} 0%, {c2} 100%);
-
-
-
-                            display:flex;
-
-
-
-                            flex-direction:column;
-
-
-
-                            align-items:center;
-
-
-
-                            justify-content:center;
-
-
-
-                            color:#FFFFFF;
-
-
-
-                            margin-bottom:8px;
-
-
-
-                            box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);
-
-
-
-                        ">
+                        <div style="height:175px; border-radius:12px; background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
 
 
 
@@ -17766,27 +17562,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
 
 
-            <div style="
-
-
-
-                width:200px; height:355px; background:#000; border-radius:12px;
-
-
-
-                margin:0 auto; position:relative; overflow:hidden;
-
-
-
-                display:flex; flex-direction:column; justify-content:flex-end;
-
-
-
-                padding:12px; box-shadow:0 4px 20px rgba(0,0,0,0.5);
-
-
-
-            ">
+            <div style="width:200px; height:355px; background:#000; border-radius:12px; margin:0 auto; position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; padding:12px; box-shadow:0 4px 20px rgba(0,0,0,0.5);">
 
 
 
