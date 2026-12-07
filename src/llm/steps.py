@@ -238,7 +238,7 @@ def build_desglose_request(
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="desglose", json_schema=SCHEMA_DESGLOSE,
-        temperature=0.35, max_output_tokens=3000,
+        temperature=0.35, max_output_tokens=950,  # Groq free: 1000 output/min
     )
 
 
@@ -316,7 +316,7 @@ def build_personajes_request(
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="personajes", json_schema=SCHEMA_PERSONAJES,
-        temperature=0.3, max_output_tokens=2500,
+        temperature=0.3, max_output_tokens=950,  # Groq free: 1000 output/min
     )
 
 
