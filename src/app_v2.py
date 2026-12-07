@@ -108,20 +108,59 @@ import streamlit as st
 
 from pydantic import BaseModel, Field, ValidationError
 
-
+# ---------------------------------------------------------------------------
+# Módulos separados (refactor: lógica extraída de app_v2.py)
+# ---------------------------------------------------------------------------
+from db import (  # noqa: E402
+    crear_proyecto_nuevo,
+    _guardar_sesion_sqlite,
+    guardar_sesion_proyecto,
+    cargar_sesion_proyecto,
+    listar_sesiones_guardadas,
+    _sincronizar_pasos_completos,
+    cargar_catalogo_estilos,
+    guardar_archivo_subido,
+    _guardar_upload_si_cambia,
+    listar_videos_disponibles,
+)
+from pipeline_utils import (  # noqa: E402
+    validar_paso_completo,
+    marcar_paso_completo,
+    paso_desbloqueado,
+    aplanar_estilos_regulares,
+    obtener_estilo_personalizado,
+    buscar_imagen_estilo,
+    parsear_linea_pipeline,
+    construir_comando_run,
+    _normalizar_personaje_checkpoint,
+    leer_checkpoint,
+    obtener_resultado_bd,
+    obtener_historial_runs,
+    _entorno_subproceso,
+    _formatear_mmss,
+    _parsear_mmss,
+    obtener_duracion_video_s,
+    obtener_o_extraer_frames,
+    asociar_encuadre_a_frame,
+    copiar_al_portapapeles,
+    limpiar_y_parsear_json_gemini,
+    construir_ficha_desde_pipeline,
+    _normalizar_version_dict,
+    _limpiar_claves_ui_sesion,
+)
+from historia import (  # noqa: E402
+    _build_version_item_schema,
+    _ollama_chat_con_timeout,
+    _run,
+    _construir_prompt_3_versiones,
+    generar_3_versiones_ollama,
+    sintetizar_versiones_base_desde_ficha,
+    ensamblar_prompt_escenario,
+)
 
 # ---------------------------------------------------------------------------
-
-
-
 # Rutas y constantes (compatibles Windows vía Path, UTF-8)
-
-
-
 # ---------------------------------------------------------------------------
-
-
-
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
