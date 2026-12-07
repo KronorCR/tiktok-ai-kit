@@ -1,0 +1,121 @@
+{
+  "con_format": [
+    {
+      "prompt_eval_count": 121,
+      "eval_count": 50,
+      "eval_duration": 4175889000,
+      "prompt_eval_duration": 2345862000,
+      "load_duration": 12789200,
+      "tg": 11.973498337719226,
+      "pp": 51.580186728801614,
+      "wall_s": 6.562
+    },
+    {
+      "prompt_eval_count": 123,
+      "eval_count": 50,
+      "eval_duration": 4350638000,
+      "prompt_eval_duration": 2496480000,
+      "load_duration": 10986400,
+      "tg": 11.492567297026321,
+      "pp": 49.26937127475485,
+      "wall_s": 6.877
+    },
+    {
+      "prompt_eval_count": 123,
+      "eval_count": 50,
+      "eval_duration": 4497994000,
+      "prompt_eval_duration": 2452313000,
+      "load_duration": 9870000,
+      "tg": 11.116066406491427,
+      "pp": 50.156729585497445,
+      "wall_s": 6.98
+    },
+    {
+      "prompt_eval_count": 121,
+      "eval_count": 50,
+      "eval_duration": 4200022000,
+      "prompt_eval_duration": 2412278000,
+      "load_duration": 10441000,
+      "tg": 11.904699546811898,
+      "pp": 50.16005617926292,
+      "wall_s": 6.654
+    },
+    {
+      "prompt_eval_count": 123,
+      "eval_count": 50,
+      "eval_duration": 4263625000,
+      "prompt_eval_duration": 2421655000,
+      "load_duration": 10852800,
+      "tg": 11.727110146882055,
+      "pp": 50.79171062764927,
+      "wall_s": 6.717
+    }
+  ],
+  "sin_format": [
+    {
+      "prompt_eval_count": 122,
+      "eval_count": 50,
+      "eval_duration": 4226935999,
+      "prompt_eval_duration": 2442761000,
+      "load_duration": 18856100,
+      "tg": 11.828899233825375,
+      "pp": 49.94348607989075,
+      "wall_s": 6.707
+    },
+    {
+      "prompt_eval_count": 123,
+      "eval_count": 50,
+      "eval_duration": 4498904000,
+      "prompt_eval_duration": 2502135000,
+      "load_duration": 10743900,
+      "tg": 11.113817943214615,
+      "pp": 49.15801905172982,
+      "wall_s": 7.031
+    },
+    {
+      "prompt_eval_count": 120,
+      "eval_count": 50,
+      "eval_duration": 4199308000,
+      "prompt_eval_duration": 2354549000,
+      "load_duration": 8329400,
+      "tg": 11.90672367923477,
+      "pp": 50.96517422232453,
+      "wall_s": 6.581
+    },
+    {
+      "prompt_eval_count": 122,
+      "eval_count": 50,
+      "eval_duration": 4258511999,
+      "prompt_eval_duration": 2421668000,
+      "load_duration": 10872700,
+      "tg": 11.741190352813655,
+      "pp": 50.37849944748826,
+      "wall_s": 6.708
+    },
+    {
+      "prompt_eval_count": 121,
+      "eval_count": 50,
+      "eval_duration": 4208421000,
+      "prompt_eval_duration": 2269390000,
+      "load_duration": 11254000,
+      "tg": 11.880940618821167,
+      "pp": 53.318292580825684,
+      "wall_s": 6.508
+    }
+  ],
+  "resumen": {
+    "tg_media": 11.66855135628405,
+    "pp_media": 50.572152577822514,
+    "ram_delta_mb": 0.87109375,
+    "tg_media_con_format": 11.642788346986185,
+    "tg_media_sin_format": 11.694314365581917,
+    "pp_media_con_format": 50.39161087919322,
+    "pp_media_sin_format": 50.752694276451805,
+    "ram_python_mb": 54.58984375,
+    "ram_ollama_antes_mb": 165.51953125,
+    "ram_ollama_despues_mb": 165.984375,
+    "ram_ollama_delta_mb": 0.46484375,
+    "modelo": "qwen3:4b",
+    "repeticiones": 5
+  }
+}

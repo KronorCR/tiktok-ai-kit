@@ -1,0 +1,204 @@
+[
+  {
+    "categoria": "Realistas",
+    "descripcion_categoria": "Parece una película de verdad",
+    "estilos": [
+      {
+        "id": "original",
+        "nombre": "Original",
+        "descripcion": "El video tal como es, sin transformación de estilo.",
+        "ideal_para": ["tutorial", "reaccion", "educativo"],
+        "style_prompt": "Live action style, natural lighting, realistic humans, no stylization.",
+        "negative_rules": "No cartoon, no animation, no stylized characters.",
+        "preview_ref": "original.jpg"
+      },
+      {
+        "id": "pelicula_realista",
+        "nombre": "Película realista",
+        "descripcion": "Estética cinematográfica con colores corregidos, iluminación dramática y profundidad de campo.",
+        "ideal_para": ["drama", "historia", "romance"],
+        "style_prompt": "Cinematic realistic style, shallow depth of field, color graded, dramatic lighting, 4K film look.",
+        "negative_rules": "No cartoon, no anime, no flat colors.",
+        "preview_ref": "pelicula_realista.jpg"
+      },
+      {
+        "id": "hiperrealista",
+        "nombre": "Hiperrealista",
+        "descripcion": "Detalles de piel, texturas y materiales llevados al extremo. Parece una foto.",
+        "ideal_para": ["drama", "suspense"],
+        "style_prompt": "Hyperrealistic 3D render, photorealistic skin texture, subsurface scattering, studio lighting, 8K.",
+        "negative_rules": "No stylization, no cartoonish proportions.",
+        "preview_ref": "hiperrealista.jpg"
+      }
+    ]
+  },
+  {
+    "categoria": "Humanos animados",
+    "descripcion_categoria": "Humanos de película animada, sin cabeza de fruta",
+    "estilos": [
+      {
+        "id": "humano_pixar",
+        "nombre": "Humano Pixar",
+        "descripcion": "Personajes humanos con proporciones ligeramente estilizadas al estilo de las películas Pixar.",
+        "ideal_para": ["comedia", "familia", "amistad", "drama"],
+        "style_prompt": "Pixar animation style, stylized human characters, smooth 3D render, warm lighting, expressive faces, clean textures.",
+        "negative_rules": "No fruit heads, no animal heads, no hyperrealism.",
+        "preview_ref": "humano_pixar.jpg"
+      },
+      {
+        "id": "cartoon_exagerado",
+        "nombre": "Cartoon exagerado",
+        "descripcion": "Proporciones muy exageradas, ojos grandes, expresiones cómicas. Estilo Western cartoon.",
+        "ideal_para": ["comedia", "humor absurdo"],
+        "style_prompt": "Exaggerated cartoon style, big expressive eyes, rubberhose animation influence, bold outlines, vibrant flat colors.",
+        "negative_rules": "No realism, no subtle expressions.",
+        "preview_ref": "cartoon_exagerado.jpg"
+      },
+      {
+        "id": "cuento_de_hadas",
+        "nombre": "Cuento de hadas",
+        "descripcion": "Estética mágica y etérea inspirada en ilustraciones de cuentos clásicos europeos.",
+        "ideal_para": ["fantasia", "romance", "drama"],
+        "style_prompt": "Fairy tale illustration style, soft watercolor textures, magical glow, ornate details, pastel and jewel tones, storybook aesthetic.",
+        "negative_rules": "No modern clothing, no urban settings.",
+        "preview_ref": "cuento_de_hadas.jpg"
+      },
+      {
+        "id": "encanto",
+        "nombre": "Encanto",
+        "descripcion": "Estilo de la película Encanto: colores latinoamericanos vibrantes, arquitectura colonial, personajes expresivos.",
+        "ideal_para": ["familia", "drama", "comedia", "latinoamerica"],
+        "style_prompt": "Disney Encanto animation style, vibrant Colombian-inspired colors, expressive characters, warm golden lighting, floral motifs, colonial architecture backgrounds.",
+        "negative_rules": "No dark aesthetics, no hyperrealism.",
+        "preview_ref": "encanto.jpg"
+      }
+    ]
+  },
+  {
+    "categoria": "Caricatura Pixar con cabeza de objeto",
+    "descripcion_categoria": "Como una película animada pero con personajes con cabeza de fruta u objeto",
+    "estilos": [
+      {
+        "id": "fruta_disney",
+        "nombre": "Fruta Disney",
+        "descripcion": "Personajes 3D con cabeza de fruta (zanahoria, naranja, fresa, etc.) y cuerpo humano. Estética Disney/Pixar con acabado brillante.",
+        "ideal_para": ["comedia", "drama", "celos", "pareja", "familia"],
+        "style_prompt": "3D animated style inspired by Disney and Pixar. Characters have fruit heads (carrot, orange, strawberry, watermelon, etc.) with human bodies. Smooth ceramic-like finish, vibrant saturated colors, warm studio lighting, expressive eyes, clean 3D render.",
+        "negative_rules": "No realistic humans, no dark themes, no violence. All characters must be 18+ in appearance. No real fruit without humanoid body.",
+        "preview_ref": "fruta_disney.jpg"
+      },
+      {
+        "id": "fruta_humana",
+        "nombre": "Fruta humana",
+        "descripcion": "Similar a Fruta Disney pero con un estilo más caricaturesco y colores más saturados. Influencia más latinoamericana.",
+        "ideal_para": ["comedia", "humor", "pareja"],
+        "style_prompt": "Cartoon 3D style. Human characters with fruit-shaped heads, exaggerated proportions, very saturated colors, cel-shaded look, bold outlines. Latin American flavor in clothing and settings.",
+        "negative_rules": "No hyperrealism, no dark backgrounds.",
+        "preview_ref": "fruta_humana.jpg"
+      },
+      {
+        "id": "animales_marinos",
+        "nombre": "Animales marinos",
+        "descripcion": "Personajes con cabeza de animal marino (pulpo, pez, delfín, etc.) y cuerpo humano. Estética oceánica luminosa.",
+        "ideal_para": ["fantasia", "comedia", "amistad"],
+        "style_prompt": "3D animated style. Human characters with sea animal heads (octopus, fish, dolphin, crab, starfish). Bioluminescent underwater glow, translucent skin tones reflecting ocean colors, smooth 3D render, whimsical and playful.",
+        "negative_rules": "No land animals, no realistic fish, no dark ocean aesthetics.",
+        "preview_ref": "animales_marinos.jpg"
+      },
+      {
+        "id": "piedra_preciosa",
+        "nombre": "Piedra preciosa",
+        "descripcion": "Personajes con cabeza tallada como gema (diamante, esmeralda, rubí). Acabado cristalino y brillante.",
+        "ideal_para": ["drama", "glamour", "fantasia"],
+        "style_prompt": "3D animated style. Characters have heads shaped like cut gemstones (diamond, emerald, ruby, amethyst) with faceted surfaces that catch light. Human bodies in elegant clothing. Crystalline skin, sparkling reflections, luxury aesthetic.",
+        "negative_rules": "No dull textures, no dark matte surfaces.",
+        "preview_ref": "piedra_preciosa.jpg"
+      },
+      {
+        "id": "glamour",
+        "nombre": "Glamour",
+        "descripcion": "Personajes estilizados con proporciones altas y esbeltas. Moda de alta costura, brillos y lujo.",
+        "ideal_para": ["drama", "romance", "celos", "pareja"],
+        "style_prompt": "High-fashion 3D animation. Tall slender stylized characters, luxury clothing, metallic and silk textures, dramatic studio lighting with rim lights, glossy skin, editorial aesthetic.",
+        "negative_rules": "No cartoon proportions, no casual clothing.",
+        "preview_ref": "glamour.jpg"
+      },
+      {
+        "id": "bubble_tea",
+        "nombre": "Bubble tea",
+        "descripcion": "Personajes con cabeza de vaso de bubble tea transparente con tapioca y popote visible. Estética asiática kawaii.",
+        "ideal_para": ["comedia", "romance", "amistad"],
+        "style_prompt": "3D kawaii animation. Characters have transparent bubble tea cup heads with visible tapioca pearls and straw. Translucent skin with pastel tones, soft rounded shapes, Asian street food aesthetic, warm ambient lighting.",
+        "negative_rules": "No dark themes, no aggressive expressions.",
+        "preview_ref": "bubble_tea.jpg"
+      },
+      {
+        "id": "cafe_gourmet",
+        "nombre": "Café gourmet",
+        "descripcion": "Personajes con cabeza de taza de café artesanal (latte art visible). Estética de cafetería de specialty coffee.",
+        "ideal_para": ["romance", "comedia", "pareja"],
+        "style_prompt": "3D cozy animation. Characters have coffee cup heads with latte art visible. Warm brown and cream tones, soft café lighting, artisanal textures, hipster aesthetic.",
+        "negative_rules": "No cold colors, no bright neon.",
+        "preview_ref": "cafe_gourmet.jpg"
+      }
+    ]
+  },
+  {
+    "categoria": "Fantástico",
+    "descripcion_categoria": "Criaturas mágicas en el mundo real",
+    "estilos": [
+      {
+        "id": "monstruos_tiernos",
+        "nombre": "Monstruos tiernos",
+        "descripcion": "Criaturas monstruosas pero adorables. Inspirado en Monsters Inc. y el estilo de monstruos kawaii.",
+        "ideal_para": ["comedia", "familia", "amistad"],
+        "style_prompt": "3D Pixar-inspired cute monster style. Soft rounded monster characters with big eyes, colorful fur or scales, friendly expressions. Warm Monsters Inc. aesthetic.",
+        "negative_rules": "No scary monsters, no horror, no dark themes.",
+        "preview_ref": "monstruos_tiernos.jpg"
+      },
+      {
+        "id": "bebes_dragon",
+        "nombre": "Bebés dragón",
+        "descripcion": "Personajes dragón bebé con rasgos adorables. Escamas brillantes, ojos grandes, alas pequeñas.",
+        "ideal_para": ["fantasia", "familia", "comedia"],
+        "style_prompt": "3D cute baby dragon animation. Small chubby dragon characters with oversized eyes, tiny wings, colorful iridescent scales, soft lighting, whimsical fantasy world.",
+        "negative_rules": "No adult dragons, no fire breath violence.",
+        "preview_ref": "bebes_dragon.jpg"
+      },
+      {
+        "id": "elementales",
+        "nombre": "Elementales",
+        "descripcion": "Personajes hechos de fuego, agua, tierra o aire. Inspirado en la película Elemental de Pixar.",
+        "ideal_para": ["fantasia", "drama", "romance"],
+        "style_prompt": "3D Pixar Elemental animation style. Characters made of fire, water, earth, or air elements with translucent glowing bodies, particle effects, elemental magic aesthetic.",
+        "negative_rules": "No solid human forms, elements must always be visible.",
+        "preview_ref": "elementales.jpg"
+      },
+      {
+        "id": "robots_vintage",
+        "nombre": "Robots vintage",
+        "descripcion": "Robots retro de los años 50-60. Metal cromado, ojos LED, pantallas como caras.",
+        "ideal_para": ["comedia", "sci-fi", "humor absurdo"],
+        "style_prompt": "3D retro robot animation. Vintage 1950s-inspired robots with chrome bodies, analog dials, LED eyes, pixel-screen faces. Warm sepia-tinted environments, retrofuturistic aesthetic.",
+        "negative_rules": "No modern sleek robots, no dark sci-fi.",
+        "preview_ref": "robots_vintage.jpg"
+      }
+    ]
+  },
+  {
+    "categoria": "Personalizado",
+    "descripcion_categoria": "A partir de tu propia imagen de referencia",
+    "estilos": [
+      {
+        "id": "estilo_propio",
+        "nombre": "Tu propio estilo",
+        "descripcion": "Sube una imagen de referencia y Gemini extrae automáticamente el estilo visual para aplicarlo a todos los personajes y escenas.",
+        "ideal_para": ["cualquier genero"],
+        "style_prompt": null,
+        "negative_rules": null,
+        "preview_ref": null,
+        "requiere_imagen": true
+      }
+    ]
+  }
+]

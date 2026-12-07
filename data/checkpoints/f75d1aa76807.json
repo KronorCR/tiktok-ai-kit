@@ -1,0 +1,15 @@
+{
+  "run_id": "f75d1aa76807",
+  "plan": "B1",
+  "etapa": "L2",
+  "machine_time_s": 41.79811419965699,
+  "pausa_humana": {
+    "activa": false,
+    "desde": null
+  },
+  "datos": {},
+  "errores": [],
+  "completado": false,
+  "ts_inicio": "2026-12-05T08:32:18Z",
+  "ts_ultimo": "2026-12-05T08:33:00Z"
+}

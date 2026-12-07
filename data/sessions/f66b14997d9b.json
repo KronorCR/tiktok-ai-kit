@@ -1,0 +1,497 @@
+{
+  "session_id": "f66b14997d9b",
+  "modo": "remake",
+  "idea_inicial": "",
+  "video_referencia": "C:\\ProyectoTikTok\\data\\input_videos\\Crypto_News_video_no_watermark.mp4",
+  "idioma": "es-419",
+  "duracion_modo": "largo",
+  "duracion_s": 72,
+  "estilo_id": "bebes_dragon",
+  "estilo_custom_imagen": null,
+  "estilo_custom_notas": "",
+  "estilo_data": {
+    "id": "bebes_dragon",
+    "nombre": "Bebés dragón",
+    "descripcion": "Personajes dragón bebé con rasgos adorables. Escamas brillantes, ojos grandes, alas pequeñas.",
+    "ideal_para": [
+      "fantasia",
+      "familia",
+      "comedia"
+    ],
+    "style_prompt": "3D cute baby dragon animation. Small chubby dragon characters with oversized eyes, tiny wings, colorful iridescent scales, soft lighting, whimsical fantasy world.",
+    "negative_rules": "No adult dragons, no fire breath violence.",
+    "preview_ref": "bebes_dragon.jpg",
+    "categoria": "Fantástico",
+    "descripcion_categoria": "Criaturas mágicas en el mundo real"
+  },
+  "run_id": null,
+  "motor": "gemini",
+  "paso_actual": "desglose",
+  "pasos_completos": [
+    "inicio",
+    "estilo",
+    "historia"
+  ],
+  "ficha_maestra": {
+    "idioma": "es-419",
+    "duracion_s": 79,
+    "total_planos": 19,
+    "tesis_central": "La empatía, la hermandad y el apoyo incondicional ayudan a un niño a aceptar su cicatriz y a no sentirse solo frente a su enfermedad.",
+    "hook_texto": "¿Cuánto cobran por golpear a alguien? Depende, ¿a quién quieres golpear pequeño?",
+    "hook_categoria": "conflicto",
+    "cta_texto": "ninguno",
+    "personajes": [
+      {
+        "id": "P1",
+        "nombre": "Mateo (el niño / pequeño / campeón)",
+        "rol": "protagonista",
+        "descripcion_visual": "Niño pequeño de animación 3D, cabeza calva con una cicatriz suturada curva en el lado derecho, grandes ojos azules llorosos, nariz y mejillas sonrojadas con pecas, expresión vulnerable, asustada y al final esperanzada.",
+        "vestuario": "Sudadera con capucha azul claro con cierre, camiseta blanca interior, pantalones oscuros, tenis azules y blancos, y pulsera de identificación hospitalaria en la muñeca."
+      },
+      {
+        "id": "P2",
+        "nombre": "Líder motociclista canoso",
+        "rol": "secundario",
+        "descripcion_visual": "Hombre adulto musculoso y calvo de animación 3D, cejas negras gruesas, barba y bigote canosos recortados, aros en las orejas, tatuajes en brazos y nudillos, expresión ruda al inicio que se vuelve empática y protectora.",
+        "vestuario": "Chaleco negro de cuero con parches de calavera y alas, camiseta negra, collar y hebilla con calavera, pulsera con tachuelas, anillos plateados, jeans oscuros desgastados y botas negras."
+      },
+      {
+        "id": "P3",
+        "nombre": "La madre de Mateo",
+        "rol": "secundario",
+        "descripcion_visual": "Mujer joven de animación 3D con cabello castaño recogido/ondulado, ojos marrones cálidos, pecas suaves y expresión cariñosa, atenta y reconfortante.",
+        "vestuario": "Chaqueta de mezclilla azul sobre camiseta de punto crema, jeans azules, collar con dije pequeño y aretes de argolla."
+      },
+      {
+        "id": "P4",
+        "nombre": "Banda de motociclistas",
+        "rol": "secundario",
+        "descripcion_visual": "Grupo de hombres adultos corpulentos y tatuados de animación 3D con estética ruda de moteros que al final lucen una cicatriz similar en el lado derecho de la cabeza.",
+        "vestuario": "Chalecos negros de cuero con calaveras, camisetas negras, cascos negros integrales al desplazarse, jeans oscuros y botas."
+      },
+      {
+        "id": "P5",
+        "nombre": "Tatuador",
+        "rol": "secundario",
+        "descripcion_visual": "Hombre adulto de animación 3D con cabello negro corto y degradado, ojos marrones grandes, expansores negros en las orejas y tatuajes visibles en el cuello, expresión concentrada y empática.",
+        "vestuario": "Camiseta negra y guantes negros de trabajo al sostener la máquina de tatuar."
+      }
+    ],
+    "audio_timeline": [
+      {
+        "timestamp": "00:00",
+        "hablante": "P1",
+        "emocion": "tímida y decidida",
+        "dialogo": "¿Cuánto cobran por golpear a alguien?"
+      },
+      {
+        "timestamp": "00:02",
+        "hablante": "P2",
+        "emocion": "seria y curiosa",
+        "dialogo": "Depende, ¿a quién quieres golpear pequeño?"
+      },
+      {
+        "timestamp": "00:05",
+        "hablante": "P1",
+        "emocion": "angustiada",
+        "dialogo": "Al monstruo de mi cabeza. Los doctores tuvieron que abrirla para sacarlo."
+      },
+      {
+        "timestamp": "00:10",
+        "hablante": "P1",
+        "emocion": "insegura y suplicante",
+        "dialogo": "Tengo tres dólares con 15 centavos, ¿les alcanza?"
+      },
+      {
+        "timestamp": "00:13",
+        "hablante": "P2",
+        "emocion": "compasiva",
+        "dialogo": "¿Qué te pasó, campeón?"
+      },
+      {
+        "timestamp": "00:16",
+        "hablante": "P1",
+        "emocion": "triste y avergonzada",
+        "dialogo": "Me veo horrible, todos se van a burlar de mí."
+      },
+      {
+        "timestamp": "00:20",
+        "hablante": "P1",
+        "emocion": "dolorida y temerosa",
+        "dialogo": "No quiero que vean mi cabeza, estoy calvo y esta cicatriz me hace sentir como un monstruo."
+      },
+      {
+        "timestamp": "00:25",
+        "hablante": "P3",
+        "emocion": "tierna y persuasiva",
+        "dialogo": "Mi amor, ¿por qué no te quitas la capucha?"
+      },
+      {
+        "timestamp": "00:30",
+        "hablante": "P2",
+        "emocion": "firme y alentadora",
+        "dialogo": "Escúchame, campeón, esa cicatriz no cambia lo valiente que eres."
+      },
+      {
+        "timestamp": "00:35",
+        "hablante": "P1",
+        "emocion": "abatida",
+        "dialogo": "El monstruo me dejó esta marca, ya no quiero que nadie me vea."
+      },
+      {
+        "timestamp": "00:39",
+        "hablante": "P2",
+        "emocion": "decidida y cómplice",
+        "dialogo": "Entonces vamos a enseñarte algo."
+      },
+      {
+        "timestamp": "00:42",
+        "hablante": "P2",
+        "emocion": "entusiasta y firme",
+        "dialogo": "Quiero que los dos llevemos esta misma cicatriz del lado derecho de la cabeza."
+      },
+      {
+        "timestamp": "00:46",
+        "hablante": "P5",
+        "emocion": "sorprendida",
+        "dialogo": "¿Los dos? ¿Todos el mismo tatuaje?"
+      },
+      {
+        "timestamp": "00:48",
+        "hablante": "P2",
+        "emocion": "segura y afirmativa",
+        "dialogo": "Exactamente, exactamente, igualito al del niño."
+      },
+      {
+        "timestamp": "00:51",
+        "hablante": "P3",
+        "emocion": "dulce y emocionada",
+        "dialogo": "Mateo cariño, mira quién vino a verte."
+      },
+      {
+        "timestamp": "00:57",
+        "hablante": "P2",
+        "emocion": "orgullosa y protectora",
+        "dialogo": "Todos tenemos tu misma cicatriz no es una marca fea, es una medalla de guerrero y tú eres uno de los nuestros."
+      },
+      {
+        "timestamp": "01:11",
+        "hablante": "P1",
+        "emocion": "esperanzada",
+        "dialogo": "Entonces, ¿sí van a ayudarme a vencer al monstruo?"
+      },
+      {
+        "timestamp": "01:13",
+        "hablante": "P2",
+        "emocion": "cálida, firme y fraternal",
+        "dialogo": "Claro, campeón, esta vez no tienes que pagarnos, los hermanos nunca abandonan a los suyos."
+      }
+    ],
+    "planos": [
+      {
+        "id": 1,
+        "inicio": "00:00",
+        "fin": "00:02",
+        "accion": "Mateo se acerca con su alcancía de cerdito en un frasco frente a una mesa donde están sentados los motociclistas y hace su pregunta.",
+        "encuadre": "plano medio",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Terraza o entrada junto a muro de ladrillo rojo y ventana oscura, mesa de madera en primer plano.",
+        "iluminacion": "Luz natural cálida de tarde con sombras suaves."
+      },
+      {
+        "id": 2,
+        "inicio": "00:02",
+        "fin": "00:04",
+        "accion": "El líder motociclista bebe de una taza blanca y responde al niño.",
+        "encuadre": "primer plano",
+        "angulo": "contrapicado ligero",
+        "movimiento": "fija",
+        "escenario": "Exterior junto a fachada de ladrillo y edificio desenfocado al fondo.",
+        "iluminacion": "Luz cálida lateral de atardecer."
+      },
+      {
+        "id": 3,
+        "inicio": "00:04",
+        "fin": "00:06",
+        "accion": "Mateo vuelca el frasco y deja caer monedas sobre la mesa de madera mientras explica lo del monstruo en su cabeza.",
+        "encuadre": "primerísimo primer plano",
+        "angulo": "picado",
+        "movimiento": "fija",
+        "escenario": "Superficie de mesa de madera con monedas dispersas y fondo desenfocado.",
+        "iluminacion": "Luz cálida suave enfocada en las manos y las monedas."
+      },
+      {
+        "id": 4,
+        "inicio": "00:06",
+        "fin": "00:12",
+        "accion": "Mateo mira angustiado y pregunta si le alcanza con tres dólares con 15 centavos.",
+        "encuadre": "primer plano",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Exterior frente a la mesa de madera con fondo urbano desenfocado.",
+        "iluminacion": "Luz natural cálida con reflejos en los ojos llorosos."
+      },
+      {
+        "id": 5,
+        "inicio": "00:12",
+        "fin": "00:13",
+        "accion": "Plano general de Mateo de espaldas frente a la mesa donde tres motociclistas lo observan.",
+        "encuadre": "plano entero",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Exterior junto a muro de ladrillo, ventanal, maceta colgante y mesa con servilletero.",
+        "iluminacion": "Luz cálida de tarde con contraste moderado."
+      },
+      {
+        "id": 6,
+        "inicio": "00:13",
+        "fin": "00:14",
+        "accion": "El motociclista canoso se inclina sobre la mesa y pregunta qué le pasó.",
+        "encuadre": "primer plano",
+        "angulo": "ligeramente picado",
+        "movimiento": "fija",
+        "escenario": "Mesa con monedas en primer plano y fondo cálido desenfocado con luz tenue.",
+        "iluminacion": "Luz cálida ambiental con resalte en el rostro."
+      },
+      {
+        "id": 7,
+        "inicio": "00:14",
+        "fin": "00:18",
+        "accion": "Mateo se baja la capucha mostrando su cabeza calva y su cicatriz mientras dice que todos se burlarán.",
+        "encuadre": "primer plano",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Exterior con fondo cálido desenfocado.",
+        "iluminacion": "Luz cálida suave que destaca la cicatriz y las lágrimas."
+      },
+      {
+        "id": 8,
+        "inicio": "00:18",
+        "fin": "00:21",
+        "accion": "El motociclista canoso observa conmovido y con ojos llorosos la cicatriz del niño mientras Mateo expresa su miedo.",
+        "encuadre": "primerísimo primer plano",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Primer plano cerrado sobre el rostro y mano tatuada del motociclista con fondo azul oscuro desenfocado.",
+        "iluminacion": "Luz dramática suave que resalta la emoción y el brillo de las lágrimas."
+      },
+      {
+        "id": 9,
+        "inicio": "00:21",
+        "fin": "00:27",
+        "accion": "En una habitación de hospital, Mateo está sentado en la cama con la capucha puesta y asustado mientras su madre sostiene un cepillo y le pide que se quite la capucha.",
+        "encuadre": "plano medio",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Habitación hospitalaria con cama, suero intravenoso, persiana, paneles médicos en pared y luz entrando por la ventana.",
+        "iluminacion": "Luz natural cálida filtrada por persiana combinada con luz interior suave."
+      },
+      {
+        "id": 10,
+        "inicio": "00:27",
+        "fin": "00:29",
+        "accion": "La madre abraza estrechamente a Mateo sobre la cama mientras el niño sostiene el cepillo.",
+        "encuadre": "plano medio",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Habitación de hospital con puerta de madera al fondo y luz cálida lateral.",
+        "iluminacion": "Luz cálida envolvente de tarde."
+      },
+      {
+        "id": 11,
+        "inicio": "00:29",
+        "fin": "00:40",
+        "accion": "El motociclista canoso entra a la habitación, se quita el casco, habla con Mateo, muestra un papel arrugado con un dibujo y se toca su propia cicatriz.",
+        "encuadre": "plano medio",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Interior de la habitación junto a la cama y la puerta de madera.",
+        "iluminacion": "Luz interior cálida y suave."
+      },
+      {
+        "id": 12,
+        "inicio": "00:40",
+        "fin": "00:46",
+        "accion": "En un taller, los motociclistas se quitan los cascos y el líder sostiene el dibujo de una carita con cicatriz mientras Mateo está sentado sobre una mesa metálica.",
+        "encuadre": "plano general",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Taller mecánico con portón abierto, motocicleta al fondo, herramientas, pósteres y mesa metálica.",
+        "iluminacion": "Luz cálida de atardecer entrando por el portón con sombras alargadas."
+      },
+      {
+        "id": 13,
+        "inicio": "00:46",
+        "fin": "00:47",
+        "accion": "El tatuador mira sorprendido y pregunta si todos llevarán el mismo tatuaje.",
+        "encuadre": "primer plano",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Interior del estudio o taller con fondo oscuro desenfocado.",
+        "iluminacion": "Luz suave centrada en el rostro."
+      },
+      {
+        "id": 14,
+        "inicio": "00:47",
+        "fin": "00:51",
+        "accion": "Se muestra el tatuaje de la cicatriz realizándose en la cabeza del líder motociclista y luego el grupo aparece con la misma cicatriz frente a Mateo.",
+        "encuadre": "primer plano",
+        "angulo": "contrapicado ligero",
+        "movimiento": "zoom out",
+        "escenario": "Estudio o taller con fondo decorado desenfocado y Mateo de espaldas en primer plano.",
+        "iluminacion": "Luz cálida y firme que destaca el tatuaje y las expresiones."
+      },
+      {
+        "id": 15,
+        "inicio": "00:51",
+        "fin": "00:54",
+        "accion": "La madre abre la cortina en la habitación de hospital y llama a Mateo para que mire quién vino a verlo.",
+        "encuadre": "plano medio",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Habitación de hospital junto a la ventana con cortinas claras y cama.",
+        "iluminacion": "Luz brillante y cálida entrando por la ventana."
+      },
+      {
+        "id": 16,
+        "inicio": "00:54",
+        "fin": "00:56",
+        "accion": "Siete motociclistas alineados en el césped exterior frente al edificio se quitan los cascos.",
+        "encuadre": "plano general",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Área verde exterior con césped, árboles, fachada moderna del hospital y cielo despejado.",
+        "iluminacion": "Luz solar diurna brillante y limpia."
+      },
+      {
+        "id": 17,
+        "inicio": "00:56",
+        "fin": "00:58",
+        "accion": "Mateo mira asombrado desde la habitación con la capucha puesta.",
+        "encuadre": "primerísimo primer plano",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Interior de la habitación con luz cálida de fondo.",
+        "iluminacion": "Luz cálida suave en el rostro."
+      },
+      {
+        "id": 18,
+        "inicio": "00:58",
+        "fin": "01:03",
+        "accion": "El líder motociclista levanta el puño y afirma que la cicatriz es una medalla de guerrero y que Mateo es uno de ellos.",
+        "encuadre": "primer plano",
+        "angulo": "contrapicado ligero",
+        "movimiento": "fija",
+        "escenario": "Exterior sobre el césped frente al edificio con compañeros detrás y cielo azul.",
+        "iluminacion": "Luz solar diurna clara con resalte en los rostros."
+      },
+      {
+        "id": 19,
+        "inicio": "01:03",
+        "fin": "01:19",
+        "accion": "Mateo llora emocionado, se quita la capucha, es abrazado por su madre, el líder le entrega monedas y le dice que los hermanos nunca abandonan a los suyos mientras los motociclistas alzan el puño afuera.",
+        "encuadre": "primer plano",
+        "angulo": "frontal",
+        "movimiento": "fija",
+        "escenario": "Habitación de hospital junto a la cama y ventana, alternando con la vista hacia los motociclistas en el césped.",
+        "iluminacion": "Luz cálida y luminosa de día que transmite esperanza y calidez."
+      }
+    ]
+  },
+  "versiones_generadas": [
+    {
+      "id": 1,
+      "titulo": "El campeón de los dragones",
+      "angulo": "Adaptación fiel y dramática de la interacción original entre el niño y los moteros.",
+      "source": "ollama",
+      "personajes": [
+        {
+          "id": "P1",
+          "nombre": "Protagonista",
+          "rol": "protagonista",
+          "rasgo_visual": "personaje principal del estilo elegido",
+          "descripcion_completa": "Protagonista adaptado al estilo visual seleccionado."
+        }
+      ],
+      "sinopsis": "Mateo, un bebé dragón con cicatriz, ofrece sus ahorros para 'matar' al monstruo de su cabeza. El líder motero, conmovido, lo invita a ser uno de ellos. La banda le tatúa una marca de honor, transformando su dolor en hermandad incondicional.",
+      "gancho_final": "¿Cuánto cobran por golpear a alguien? Depende, ¿a quién quieres golpear pequeño?",
+      "tesis_central": "La empatía, la hermandad y el apoyo incondicional ayudan a un niño a aceptar su cicatriz y a no sentirse solo frente a su enfermedad.",
+      "hook_categoria": "conflicto"
+    },
+    {
+      "id": 2,
+      "titulo": "Ritual de las escamas",
+      "angulo": "Giro del mecanismo donde el pago se convierte en un ritual de aceptación visual.",
+      "source": "ollama",
+      "personajes": [
+        {
+          "id": "P1",
+          "nombre": "Protagonista",
+          "rol": "protagonista",
+          "rasgo_visual": "personaje principal del estilo elegido",
+          "descripcion_completa": "Protagonista adaptado al estilo visual seleccionado."
+        }
+      ],
+      "sinopsis": "Los dragones moteros reinterpretan la petición de Mateo. En lugar de violencia, el líder acepta el pago simbólico. El tatuador les aplica a todos la misma cicatriz en sus escamas, uniendo al grupo mediante la vulnerabilidad compartida y el apoyo mutuo.",
+      "gancho_final": "¿Cuánto cobran por golpear a alguien? Depende, ¿a quién quieres golpear pequeño?",
+      "tesis_central": "La empatía, la hermandad y el apoyo incondicional ayudan a un niño a aceptar su cicatriz y a no sentirse solo frente a su enfermedad.",
+      "hook_categoria": "conflicto"
+    },
+    {
+      "id": 3,
+      "titulo": "La regla del escudo",
+      "angulo": "Cambio de regla donde la agresión se transforma en protección comunitaria.",
+      "source": "ollama",
+      "personajes": [
+        {
+          "id": "P1",
+          "nombre": "Protagonista",
+          "rol": "protagonista",
+          "rasgo_visual": "personaje principal del estilo elegido",
+          "descripcion_completa": "Protagonista adaptado al estilo visual seleccionado."
+        }
+      ],
+      "sinopsis": "La banda cambia las reglas: nadie ataca, todos protegen. Ante el miedo de Mateo, el líder declara que su cicatriz es un escudo. Los dragones mayores adoptan al pequeño, demostrando que la verdadera fuerza reside en el abrazo y la aceptación total.",
+      "gancho_final": "¿Cuánto cobran por golpear a alguien? Depende, ¿a quién quieres golpear pequeño?",
+      "tesis_central": "La empatía, la hermandad y el apoyo incondicional ayudan a un niño a aceptar su cicatriz y a no sentirse solo frente a su enfermedad.",
+      "hook_categoria": "conflicto"
+    }
+  ],
+  "excluded_angles": [],
+  "version_elegida": {
+    "id": 3,
+    "titulo": "La regla del escudo",
+    "angulo": "Cambio de regla donde la agresión se transforma en protección comunitaria.",
+    "source": "ollama",
+    "personajes": [
+      {
+        "id": "P1",
+        "nombre": "Protagonista",
+        "rol": "protagonista",
+        "rasgo_visual": "personaje principal del estilo elegido",
+        "descripcion_completa": "Protagonista adaptado al estilo visual seleccionado."
+      }
+    ],
+    "sinopsis": "La banda cambia las reglas: nadie ataca, todos protegen. Ante el miedo de Mateo, el líder declara que su cicatriz es un escudo. Los dragones mayores adoptan al pequeño, demostrando que la verdadera fuerza reside en el abrazo y la aceptación total.",
+    "gancho_final": "¿Cuánto cobran por golpear a alguien? Depende, ¿a quién quieres golpear pequeño?",
+    "tesis_central": "La empatía, la hermandad y el apoyo incondicional ayudan a un niño a aceptar su cicatriz y a no sentirse solo frente a su enfermedad.",
+    "hook_categoria": "conflicto"
+  },
+  "tesis_editada": "La empatía, la hermandad y el apoyo incondicional ayudan a un niño a aceptar su cicatriz y a no sentirse solo frente a su enfermedad.",
+  "l7a_titulos": {},
+  "breakdown": null,
+  "breakdown_editado": false,
+  "personajes_borrador": [],
+  "personajes_completos": [],
+  "personajes_editados": false,
+  "nota_coherencia_grupal": "",
+  "escenarios_borrador": [],
+  "escenarios": [],
+  "planos_con_prompts": [],
+  "titulo_elegido": "",
+  "descripcion_portada": "",
+  "hashtags": [],
+  "created_at": "2026-12-07T00:08:02",
+  "updated_at": "2026-12-07T00:08:59"
+}

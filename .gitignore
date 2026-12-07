@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+input_videos/*
+!input_videos/.gitkeep
+logs/
+data/db/backups/
+data/db/chroma/
+data/db/*.db
+outputs/
+work/
+.pytest_cache/

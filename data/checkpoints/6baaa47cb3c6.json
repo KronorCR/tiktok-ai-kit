@@ -1,0 +1,148 @@
+{
+  "run_id": "6baaa47cb3c6",
+  "plan": "B1",
+  "etapa": "guardado",
+  "machine_time_s": 258.18482910003513,
+  "pausa_humana": {
+    "activa": false,
+    "desde": null
+  },
+  "datos": {
+    "l2_esqueleto": {
+      "tesis_central": "Aprender a usar la técnica de la mano de la izquierda para mejorar la postura y la fluidez en el movimiento de los dedos.",
+      "hook_texto": "¿Sabías que mover tu mano izquierda puede cambiar tu postura y la forma en que usas los dedos?",
+      "hook_categoria": "pregunta_retorica",
+      "cta_texto": "¡Sigue este tutorial para aprender a usar la técnica de la mano izquierda!",
+      "cta_tipo": "follow",
+      "bloques": [
+        {
+          "posicion": 0,
+          "tipo": "hook",
+          "duracion_s": 4,
+          "texto_es": "¿Sabías que mover tu mano izquierda puede cambiar tu postura y la forma en que usas los dedos?",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 1,
+          "tipo": "escena",
+          "duracion_s": 6,
+          "texto_es": "Para empezar, coloca tu mano izquierda sobre la mesa y relaja los dedos.",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 2,
+          "tipo": "re_hook",
+          "duracion_s": 6,
+          "texto_es": "¿Cómo afecta esto a tu postura?",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 3,
+          "tipo": "escena",
+          "duracion_s": 8,
+          "texto_es": "Ahora, flexiona los dedos de tu mano izquierda lentamente mientras mantienes la postura relajada.",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 4,
+          "tipo": "re_hook",
+          "duracion_s": 6,
+          "texto_es": "¿Qué pasa si no lo haces correctamente?",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 5,
+          "tipo": "escena",
+          "duracion_s": 8,
+          "texto_es": "Si no flexionas los dedos correctamente, tu postura se vuelve rígida y pierdes fluidez en los movimientos.",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 6,
+          "tipo": "re_hook",
+          "duracion_s": 6,
+          "texto_es": "¿Cómo mejorar la fluidez?",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 7,
+          "tipo": "escena",
+          "duracion_s": 8,
+          "texto_es": "Para mejorar la fluidez, repite el movimiento 5 veces con una postura relajada y sin tensión.",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 8,
+          "tipo": "cta",
+          "duracion_s": 4,
+          "texto_es": "¡Sigue este tutorial para aprender a usar la técnica de la mano izquierda!",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        }
+      ]
+    },
+    "l3a_personajes": [
+      {
+        "id_personaje": "P1",
+        "nombre_es": null,
+        "nombre_en": "Instructor",
+        "descripcion_es": null,
+        "descripcion_en": "Un instructor amigable y experimentado que guía al espectador en el tutorial de postura y fluidez de los dedos.",
+        "rasgos_vestuario_es": null,
+        "rasgos_vestuario_en": null,
+        "prompt_negativo_en": null
+      },
+      {
+        "id_personaje": "P2",
+        "nombre_es": null,
+        "nombre_en": "Espectador",
+        "descripcion_es": null,
+        "descripcion_en": "El espectador que sigue el tutorial y aplica las técnicas enseñadas para mejorar su postura y fluidez en los dedos.",
+        "rasgos_vestuario_es": null,
+        "rasgos_vestuario_en": null,
+        "prompt_negativo_en": null
+      }
+    ],
+    "l3a_utensilios": [
+      {
+        "id_utensilio": "U1",
+        "nombre_en": "Mesa",
+        "descripcion_en": "Una mesa lisa y estable para colocar la mano izquierda y realizar los ejercicios de postura."
+      },
+      {
+        "id_utensilio": "U2",
+        "nombre_en": "Mano izquierda",
+        "descripcion_en": "La mano izquierda del espectador que se usa para realizar los ejercicios de flexión y relajación."
+      }
+    ],
+    "l6_anticlone": {
+      "max_jaccard": 0.0,
+      "max_coseno": 0.0
+    },
+    "l7a_titulos": {
+      "titulo_1": "¿Sabías que mover tu mano izquierda mejora tu postura y fluidez en los dedos? 🤸‍♀️",
+      "titulo_2": "Técnica secreta: Usar la mano izquierda para mejorar tu postura y fluidez en los dedos 💡",
+      "titulo_3": "¡Aprende a usar la técnica de la mano izquierda para mejorar tu postura y fluide: 5 pasos simples!",
+      "descripcion_portada": "¿Sabías que mover tu mano izquierda puede cambiar tu postura y la forma en que usas los dedos? Para empezar, coloca tu mano izquierda sobre la mesa y relaja los dedos. ¿Cómo afecta esto a tu postura? Ahora, flexiona los dedos lentamente mientras mantienes la postura relajada. Si no lo haces correctamente, tu postura se vuelve rígida y pierdes fluidez. ¡Sigue este tutorial para aprender a usar la técnica de la mano izquierda y mejorar tu postura y fluidez en los dedos!",
+      "hashtags": [
+        "#postura",
+        "#fluidezdedos",
+        "#tecnicasecreta",
+        "#manoizquierda",
+        "#ejercicios"
+      ]
+    }
+  },
+  "errores": [],
+  "completado": true,
+  "ts_inicio": "2026-12-06T17:27:47Z",
+  "ts_ultimo": "2026-12-06T17:32:05Z"
+}

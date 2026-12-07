@@ -1,0 +1,118 @@
+{
+  "run_id": "ddf714671673",
+  "plan": "B1",
+  "etapa": "L7a",
+  "machine_time_s": 139.39168509980664,
+  "pausa_humana": {
+    "activa": false,
+    "desde": null
+  },
+  "datos": {
+    "l2_esqueleto": {
+      "tesis_central": "Cómo crear un guion viral en TikTok que atrae millones de vistas en 72 segundos",
+      "hook_texto": "¿Sabías que un 90% de los usuarios de TikTok se desvían en menos de 3 segundos?",
+      "hook_categoria": "dato_sorprendente",
+      "cta_texto": "¡Haz clic en el enlace en la descripción para aprender a crear tu propio guion viral!",
+      "cta_tipo": "like_comentar",
+      "bloques": [
+        {
+          "posicion": 0,
+          "tipo": "hook",
+          "duracion_s": 3,
+          "texto_es": "¿Sabías que un 90% de los usuarios de TikTok se desvían en menos de 3 segundos?",
+          "ids_utensilios_en_escena": [
+            "textos",
+            "sonido"
+          ]
+        },
+        {
+          "posicion": 1,
+          "tipo": "cta",
+          "duracion_s": 2,
+          "texto_es": "¡Haz clic en el enlace en la descripción para aprender a crear tu propio guion viral!",
+          "ids_utensilios_en_escena": [
+            "textos",
+            "sonido"
+          ]
+        },
+        {
+          "posicion": 2,
+          "tipo": "cta",
+          "duracion_s": 2,
+          "texto_es": "¡Haz clic en el enlace en la descripción para aprender a crear tu propio guion viral!",
+          "ids_utensilios_en_escena": [
+            "textos",
+            "sonido"
+          ]
+        },
+        {
+          "posicion": 3,
+          "tipo": "cta",
+          "duracion_s": 2,
+          "texto_es": "¡Haz clic en el enlace en la descripción para aprender a crear tu propio guion viral!",
+          "ids_utensilios_en_escena": [
+            "textos",
+            "sonido"
+          ]
+        }
+      ]
+    },
+    "l3a_personajes": [
+      {
+        "id_personaje": "P1",
+        "nombre_es": null,
+        "nombre_en": "TikTok Viral Expert",
+        "descripcion_es": null,
+        "descripcion_en": "Un experto en creación de guiones virales para TikTok que utiliza datos y ejemplos prácticos para captar la atención del público en 72 segundos.",
+        "rasgos_vestuario_es": null,
+        "rasgos_vestuario_en": null,
+        "prompt_negativo_en": null
+      },
+      {
+        "id_personaje": "P2",
+        "nombre_es": null,
+        "nombre_en": "The Hook",
+        "descripcion_es": null,
+        "descripcion_en": "Un personaje abstracto que representa el 'hook' del video, mostrando cómo los usuarios se desvían en menos de 3 segundos.",
+        "rasgos_vestuario_es": null,
+        "rasgos_vestuario_en": null,
+        "prompt_negativo_en": null
+      },
+      {
+        "id_personaje": "P3",
+        "nombre_es": null,
+        "nombre_en": "The CTA",
+        "descripcion_es": null,
+        "descripcion_en": "Un personaje abstracto que representa la llamada a la acción (CTA) en el video, destacando el enlace en la descripción para aprender a crear guiones virales.",
+        "rasgos_vestuario_es": null,
+        "rasgos_vestuario_en": null,
+        "prompt_negativo_en": null
+      }
+    ],
+    "l3a_utensilios": [
+      {
+        "id_utensilio": "U1",
+        "nombre_en": "Statista",
+        "descripcion_en": "Una herramienta de datos que muestra que el 90% de los usuarios de TikTok se desvían en menos de 3 segundos."
+      },
+      {
+        "id_utensilio": "U2",
+        "nombre_en": "TikTok Creator Tool",
+        "descripcion_en": "Una herramienta virtual que ayuda a los usuarios a crear guiones virales en TikTok con ejemplos prácticos."
+      },
+      {
+        "id_utensilio": "U3",
+        "nombre_en": "CTA Button",
+        "descripcion_en": "Un botón virtual que aparece en la descripción del video para redirigir a los usuarios a aprender a crear guiones virales."
+      }
+    ],
+    "l6_anticlone": {
+      "max_jaccard": 0.0,
+      "max_coseno": 0.0
+    }
+  },
+  "errores": [],
+  "completado": false,
+  "ts_inicio": "2026-12-05T08:44:58Z",
+  "ts_ultimo": "2026-12-05T08:47:17Z"
+}

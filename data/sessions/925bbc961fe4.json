@@ -1,0 +1,22 @@
+{
+  "session_id": "925bbc961fe4",
+  "modo": null,
+  "idea_inicial": "",
+  "video_referencia": null,
+  "estilo_id": null,
+  "estilo_custom_imagen": null,
+  "estilo_custom_notas": "",
+  "estilo_data": null,
+  "run_id": null,
+  "motor": "ollama",
+  "paso_actual": "inicio",
+  "pasos_completos": [],
+  "ficha_maestra": null,
+  "versiones_generadas": [],
+  "excluded_angles": [],
+  "version_elegida": null,
+  "tesis_editada": "",
+  "l7a_titulos": {},
+  "created_at": "2026-12-06T14:36:05",
+  "updated_at": "2026-12-06T14:36:05"
+}

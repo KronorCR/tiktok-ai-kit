@@ -1,0 +1,239 @@
+{
+  "duration_s": 78.669002,
+  "frames": [
+    {
+      "index": 1,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0001.jpg",
+      "timestamp_s": 1.009,
+      "timestamp_fmt": "00:01"
+    },
+    {
+      "index": 2,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0002.jpg",
+      "timestamp_s": 3.026,
+      "timestamp_fmt": "00:03"
+    },
+    {
+      "index": 3,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0003.jpg",
+      "timestamp_s": 5.043,
+      "timestamp_fmt": "00:05"
+    },
+    {
+      "index": 4,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0004.jpg",
+      "timestamp_s": 7.06,
+      "timestamp_fmt": "00:07"
+    },
+    {
+      "index": 5,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0005.jpg",
+      "timestamp_s": 9.077,
+      "timestamp_fmt": "00:09"
+    },
+    {
+      "index": 6,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0006.jpg",
+      "timestamp_s": 11.094,
+      "timestamp_fmt": "00:11"
+    },
+    {
+      "index": 7,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0007.jpg",
+      "timestamp_s": 13.112,
+      "timestamp_fmt": "00:13"
+    },
+    {
+      "index": 8,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0008.jpg",
+      "timestamp_s": 15.129,
+      "timestamp_fmt": "00:15"
+    },
+    {
+      "index": 9,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0009.jpg",
+      "timestamp_s": 17.146,
+      "timestamp_fmt": "00:17"
+    },
+    {
+      "index": 10,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0010.jpg",
+      "timestamp_s": 19.163,
+      "timestamp_fmt": "00:19"
+    },
+    {
+      "index": 11,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0011.jpg",
+      "timestamp_s": 21.18,
+      "timestamp_fmt": "00:21"
+    },
+    {
+      "index": 12,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0012.jpg",
+      "timestamp_s": 23.197,
+      "timestamp_fmt": "00:23"
+    },
+    {
+      "index": 13,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0013.jpg",
+      "timestamp_s": 25.214,
+      "timestamp_fmt": "00:25"
+    },
+    {
+      "index": 14,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0014.jpg",
+      "timestamp_s": 27.232,
+      "timestamp_fmt": "00:27"
+    },
+    {
+      "index": 15,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0015.jpg",
+      "timestamp_s": 29.249,
+      "timestamp_fmt": "00:29"
+    },
+    {
+      "index": 16,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0016.jpg",
+      "timestamp_s": 31.266,
+      "timestamp_fmt": "00:31"
+    },
+    {
+      "index": 17,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0017.jpg",
+      "timestamp_s": 33.283,
+      "timestamp_fmt": "00:33"
+    },
+    {
+      "index": 18,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0018.jpg",
+      "timestamp_s": 35.3,
+      "timestamp_fmt": "00:35"
+    },
+    {
+      "index": 19,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0019.jpg",
+      "timestamp_s": 37.317,
+      "timestamp_fmt": "00:37"
+    },
+    {
+      "index": 20,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0020.jpg",
+      "timestamp_s": 39.335,
+      "timestamp_fmt": "00:39"
+    },
+    {
+      "index": 21,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0021.jpg",
+      "timestamp_s": 41.352,
+      "timestamp_fmt": "00:41"
+    },
+    {
+      "index": 22,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0022.jpg",
+      "timestamp_s": 43.369,
+      "timestamp_fmt": "00:43"
+    },
+    {
+      "index": 23,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0023.jpg",
+      "timestamp_s": 45.386,
+      "timestamp_fmt": "00:45"
+    },
+    {
+      "index": 24,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0024.jpg",
+      "timestamp_s": 47.403,
+      "timestamp_fmt": "00:47"
+    },
+    {
+      "index": 25,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0025.jpg",
+      "timestamp_s": 49.42,
+      "timestamp_fmt": "00:49"
+    },
+    {
+      "index": 26,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0026.jpg",
+      "timestamp_s": 51.437,
+      "timestamp_fmt": "00:51"
+    },
+    {
+      "index": 27,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0027.jpg",
+      "timestamp_s": 53.455,
+      "timestamp_fmt": "00:53"
+    },
+    {
+      "index": 28,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0028.jpg",
+      "timestamp_s": 55.472,
+      "timestamp_fmt": "00:55"
+    },
+    {
+      "index": 29,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0029.jpg",
+      "timestamp_s": 57.489,
+      "timestamp_fmt": "00:57"
+    },
+    {
+      "index": 30,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0030.jpg",
+      "timestamp_s": 59.506,
+      "timestamp_fmt": "01:00"
+    },
+    {
+      "index": 31,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0031.jpg",
+      "timestamp_s": 61.523,
+      "timestamp_fmt": "01:02"
+    },
+    {
+      "index": 32,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0032.jpg",
+      "timestamp_s": 63.54,
+      "timestamp_fmt": "01:04"
+    },
+    {
+      "index": 33,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0033.jpg",
+      "timestamp_s": 65.558,
+      "timestamp_fmt": "01:06"
+    },
+    {
+      "index": 34,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0034.jpg",
+      "timestamp_s": 67.575,
+      "timestamp_fmt": "01:08"
+    },
+    {
+      "index": 35,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0035.jpg",
+      "timestamp_s": 69.592,
+      "timestamp_fmt": "01:10"
+    },
+    {
+      "index": 36,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0036.jpg",
+      "timestamp_s": 71.609,
+      "timestamp_fmt": "01:12"
+    },
+    {
+      "index": 37,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0037.jpg",
+      "timestamp_s": 73.626,
+      "timestamp_fmt": "01:14"
+    },
+    {
+      "index": 38,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0038.jpg",
+      "timestamp_s": 75.643,
+      "timestamp_fmt": "01:16"
+    },
+    {
+      "index": 39,
+      "path": "C:\\ProyectoTikTok\\data\\preprocessed\\Crypto_News_video_no_watermark\\frames_gemini\\frame_0039.jpg",
+      "timestamp_s": 77.66,
+      "timestamp_fmt": "01:18"
+    }
+  ]
+}

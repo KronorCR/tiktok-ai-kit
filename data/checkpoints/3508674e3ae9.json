@@ -1,0 +1,155 @@
+{
+  "run_id": "3508674e3ae9",
+  "plan": "B1",
+  "etapa": "L7a",
+  "machine_time_s": 280.4772184002213,
+  "pausa_humana": {
+    "activa": false,
+    "desde": null
+  },
+  "datos": {
+    "l2_esqueleto": {
+      "tesis_central": "La tecnología de los ojos humanos es más avanzada que la de los robots, y la visión humana es un recurso único que no se puede replicar con IA.",
+      "hook_texto": "¿Sabías que los ojos humanos pueden detectar 100 veces más colores que los robots?",
+      "hook_categoria": "dato_sorprendente",
+      "cta_texto": "¿Cómo reaccionarías tú si tuviera que elegir entre tu visión humana y la de un robot? ¡Déjame saber en los comentarios!",
+      "cta_tipo": "like_comentar",
+      "bloques": [
+        {
+          "posicion": 0,
+          "tipo": "hook",
+          "duracion_s": 4,
+          "texto_es": "¿Sabías que los ojos humanos pueden detectar 100 veces más colores que los robots?",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 1,
+          "tipo": "escena",
+          "duracion_s": 6,
+          "texto_es": "¡Me quedé helado! Los ojos humanos ven 100 veces más colores que los robots, pero los robots ven 100 veces más detalles en un mismo espacio.",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 2,
+          "tipo": "re_hook",
+          "duracion_s": 6,
+          "texto_es": "¡Espera! ¿Y qué pasa con la visión humana en la oscuridad?",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 3,
+          "tipo": "escena",
+          "duracion_s": 8,
+          "texto_es": "Los ojos humanos no ven en la oscuridad, pero los robots pueden ver en la oscuridad gracias a sensores nocturnos. ¡Pero los humanos tenemos la capacidad de ver en la oscuridad con la luz de la luna!",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 4,
+          "tipo": "re_hook",
+          "duracion_s": 8,
+          "texto_es": "¿Y qué pasa con la visión humana en el vacío?",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 5,
+          "tipo": "escena",
+          "duracion_s": 8,
+          "texto_es": "Los humanos no podemos ver en el vacío, pero los robots pueden ver en el vacío gracias a sensores de gravedad. ¡Los humanos tenemos la capacidad de ver en el vacío con la luz de las estrellas!",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 6,
+          "tipo": "re_hook",
+          "duracion_s": 6,
+          "texto_es": "¡Espera! ¿Y qué pasa con la visión humana en el tiempo?",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 7,
+          "tipo": "escena",
+          "duracion_s": 8,
+          "texto_es": "Los humanos no podemos ver en el tiempo, pero los robots pueden predecir el futuro. ¡Los humanos tenemos la capacidad de ver en el tiempo con la memoria!",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        },
+        {
+          "posicion": 8,
+          "tipo": "cta",
+          "duracion_s": 4,
+          "texto_es": "¿Cómo reaccionarías tú si tuviera que elegir entre tu visión humana y la de un robot? ¡Déjame saber en los comentarios!",
+          "ids_personajes_en_escena": [],
+          "ids_utensilios_en_escena": []
+        }
+      ]
+    },
+    "l3a_personajes": [
+      {
+        "id_personaje": "P1",
+        "nombre_es": null,
+        "nombre_en": "Dr. Elena Vargas",
+        "descripcion_es": null,
+        "descripcion_en": "Investigadora en neurociencia con un enfoque en visión humana. Usa un tono científico pero accesible para explicar conceptos complejos. Su estilo visual es moderno y minimalista, con colores que reflejan la claridad mental.",
+        "rasgos_vestuario_es": null,
+        "rasgos_vestuario_en": null,
+        "prompt_negativo_en": null
+      },
+      {
+        "id_personaje": "P2",
+        "nombre_es": null,
+        "nombre_en": "Kai Tanaka",
+        "descripcion_es": null,
+        "descripcion_en": "Tecnólogo de IA con un enfoque en robótica. Su estilo visual es tecnológico y futurista, con colores que reflejan la precisión y la velocidad de los robots. Representa la perspectiva técnica y lógica.",
+        "rasgos_vestuario_es": null,
+        "rasgos_vestuario_en": null,
+        "prompt_negativo_en": null
+      },
+      {
+        "id_personaje": "P3",
+        "nombre_es": null,
+        "nombre_en": "Luna Chen",
+        "descripcion_es": null,
+        "descripcion_en": "Joven estudiante de astronomía que ayuda a conectar la visión humana con el universo. Su estilo visual es místico y cósmico, con colores que evocan la luz estelar y la oscuridad cósmica. Representa la conexión humana con el cosmos.",
+        "rasgos_vestuario_es": null,
+        "rasgos_vestuario_en": null,
+        "prompt_negativo_en": null
+      }
+    ],
+    "l3a_utensilios": [
+      {
+        "id_utensilio": "U1",
+        "nombre_en": "Ojo humano digital",
+        "descripcion_en": "Un modelo 3D de un ojo humano que muestra la capacidad de detectar 100 veces más colores que los robots. Se usa en el bloque 0 para introducir el tema de la visión humana y la cantidad de colores dete"
+      },
+      {
+        "id_utensilio": "U2",
+        "nombre_en": "Sensor nocturno robótico",
+        "descripcion_en": "Un sensor nocturno que muestra la capacidad de los robots para ver en la oscuridad. Se usa en el bloque 3 para contrastar la visión humana con la visión robótica en la oscuridad."
+      },
+      {
+        "id_utensilio": "U3",
+        "nombre_en": "Sensor de gravedad robótico",
+        "descripcion_en": "Un sensor de gravedad que muestra la capacidad de los robots para ver en el vacío. Se usa en el bloque 5 para contrastar la visión humana con la visión robótica en el vacío."
+      },
+      {
+        "id_utensilio": "U4",
+        "nombre_en": "Memoria humana",
+        "descripcion_en": "Un símbolo abstracto que representa la memoria humana como la capacidad de ver en el tiempo. Se usa en el bloque 7 para contrastar la visión humana con la predicción robótica en el tiempo."
+      }
+    ],
+    "l6_anticlone": {
+      "max_jaccard": 0.0,
+      "max_coseno": 0.0
+    }
+  },
+  "errores": [],
+  "completado": false,
+  "ts_inicio": "2026-12-06T17:14:03Z",
+  "ts_ultimo": "2026-12-06T17:18:43Z"
+}

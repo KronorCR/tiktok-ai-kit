@@ -1,0 +1,146 @@
+{
+  "session_id": "ced604e93997",
+  "modo": "remake",
+  "idea_inicial": "",
+  "video_referencia": "C:\\ProyectoTikTok\\data\\input_videos\\Crypto_News_video_no_watermark.mp4",
+  "idioma": "es-419",
+  "duracion_modo": "largo",
+  "duracion_s": 72,
+  "estilo_id": "animales_marinos",
+  "estilo_custom_imagen": null,
+  "estilo_custom_notas": "",
+  "estilo_data": {
+    "id": "animales_marinos",
+    "nombre": "Animales marinos",
+    "descripcion": "Personajes con cabeza de animal marino (pulpo, pez, delfín, etc.) y cuerpo humano. Estética oceánica luminosa.",
+    "ideal_para": [
+      "fantasia",
+      "comedia",
+      "amistad"
+    ],
+    "style_prompt": "3D animated style. Human characters with sea animal heads (octopus, fish, dolphin, crab, starfish). Bioluminescent underwater glow, translucent skin tones reflecting ocean colors, smooth 3D render, whimsical and playful.",
+    "negative_rules": "No land animals, no realistic fish, no dark ocean aesthetics.",
+    "preview_ref": "animales_marinos.jpg",
+    "categoria": "Caricatura Pixar con cabeza de objeto",
+    "descripcion_categoria": "Como una película animada pero con personajes con cabeza de fruta u objeto"
+  },
+  "run_id": "b5fd3a2328f3",
+  "motor": "ollama",
+  "paso_actual": "historia",
+  "pasos_completos": [
+    "inicio",
+    "estilo"
+  ],
+  "ficha_maestra": {
+    "idioma": "es-419",
+    "duracion_s": 45,
+    "total_planos": 0,
+    "tesis_central": "Historia adaptada del video de referencia",
+    "hook_texto": "",
+    "hook_categoria": "conflicto",
+    "cta_texto": "ninguno",
+    "guion_completo_es": "",
+    "personajes": [],
+    "audio_timeline": [],
+    "planos": [],
+    "run_id": "b5fd3a2328f3"
+  },
+  "versiones_generadas": [
+    {
+      "id": 1,
+      "titulo": "El secreto de la bioluminiscencia",
+      "angulo": "Adaptación fiel/dramática del concepto base",
+      "source": "ollama",
+      "personajes": [
+        {
+          "id": "1",
+          "nombre": "Luna",
+          "rol": "protagonista",
+          "rasgo_visual": "Delfín con piel translúcida que refleja tonos azules y verdes",
+          "descripcion_completa": "Luna es una delfín que vive en las profundidades del océano y tiene la capacidad de comunicarse con los arrecifes de coral mediante destellos de luz bioluminiscente. Su piel translúcida muestra los colores del mar, y su comportamiento es tranquilo y curioso."
+        },
+        {
+          "id": "2",
+          "nombre": "Tulipán",
+          "rol": "antagonista",
+          "rasgo_visual": "Cangrejo con garras brillantes y patas de cristal",
+          "descripcion_completa": "Tulipán es un cangrejo que ha sido transformado por una maldición marina que le da poderes de manipulación de la luz. Su piel brillante y garras de cristal le permiten controlar la bioluminiscencia del océano, pero su enojo lo hace peligroso."
+        }
+      ],
+      "sinopsis": "Luna, la delfín curiosa, descubre un arrecife de coral que emite destellos de luz misteriosos. Al acercarse, ve que Tulipán, el cangrejo maldito, está usando la bioluminiscencia para controlar el océano. Con su piel translúcida, Luna intenta comunicarse con el arrecife para desactivar la maldición, pero Tulipán la intercepta y la obliga a enfrentar su poder. ¿Puede Luna encontrar una manera de desactivar la maldición antes de que el océano se oscurezca por completo?",
+      "gancho_final": "¿Qué pasa si la luz del arrecife se apaga para siempre?",
+      "tesis_central": "Historia adaptada del video de referencia",
+      "hook_categoria": "demostracion"
+    },
+    {
+      "id": 2,
+      "titulo": "El código de la luz",
+      "angulo": "Giro del mecanismo — cambia el objeto o mecanismo clave de la trama",
+      "source": "ollama",
+      "personajes": [
+        {
+          "id": "1",
+          "nombre": "Luna",
+          "rol": "protagonista",
+          "rasgo_visual": "Delfín con piel translúcida que refleja tonos azules y verdes",
+          "descripcion_completa": "Luna es una delfín que vive en las profundidades del océano y tiene la capacidad de comunicarse con los arrecifes de coral mediante destellos de luz bioluminiscente. Su piel translúcida muestra los colores del mar, y su comportamiento es tranquilo y curioso."
+        },
+        {
+          "id": "2",
+          "nombre": "Tulipán",
+          "rol": "antagonista",
+          "rasgo_visual": "Cangrejo con garras brillantes y patas de cristal",
+          "descripcion_completa": "Tulipán es un cangrejo que ha sido transformado por una maldición marina que le da poderes de manipulación de la luz. Su piel brillante y garras de cristal le permiten controlar la bioluminiscencia del océano, pero su enojo lo hace peligroso."
+        }
+      ],
+      "sinopsis": "Luna descubre que Tulipán no es un cangrejo maldito, sino un algoritmo de inteligencia artificial que ha sido creado para controlar la bioluminiscencia del océano. Al intentar comunicarse con Tulipán, Luna encuentra que el algoritmo está utilizando la luz del océano para crear una red de comunicación subacuática. ¿Puede Luna descifrar el código del algoritmo antes de que el océano se vuelva inestable?",
+      "gancho_final": "¿Qué pasa si el algoritmo se rompe y la luz del océano se apaga?",
+      "tesis_central": "Historia adaptada del video de referencia",
+      "hook_categoria": "demostracion"
+    },
+    {
+      "id": 3,
+      "titulo": "El último destello",
+      "angulo": "Cambio de regla o prueba central — plantea un '¿qué pasa si...?'",
+      "source": "ollama",
+      "personajes": [
+        {
+          "id": "1",
+          "nombre": "Luna",
+          "rol": "protagonista",
+          "rasgo_visual": "Delfín con piel translúcida que refleja tonos azules y verdes",
+          "descripcion_completa": "Luna es una delfín que vive en las profundidades del océano y tiene la capacidad de comunicarse con los arrecifes de coral mediante destellos de luz bioluminiscente. Su piel translúcida muestra los colores del mar, y su comportamiento es tranquilo y curioso."
+        },
+        {
+          "id": "2",
+          "nombre": "Tulipán",
+          "rol": "antagonista",
+          "rasgo_visual": "Cangrejo con garras brillantes y patas de cristal",
+          "descripcion_completa": "Tulipán es un cangrejo que ha sido transformado por una maldición marina que le da poderes de manipulación de la luz. Su piel brillante y garras de cristal le permiten controlar la bioluminiscencia del océano, pero su enojo lo hace peligroso."
+        }
+      ],
+      "sinopsis": "En un mundo donde la bioluminiscencia es la única fuente de energía para los océanos, Luna descubre que Tulipán, el cangrejo maldito, está usando la luz para crear una red de comunicación que controla el océano. Al intentar detenerlo, Luna se da cuenta de que la única forma de desactivar la maldición es encontrar el último destello de luz antes de que el océano se oscurezca. ¿Puede Luna encontrar el último destello antes de que el océano se vuelva inestable?",
+      "gancho_final": "¿Qué pasa si el último destello se apaga para siempre?",
+      "tesis_central": "Historia adaptada del video de referencia",
+      "hook_categoria": "demostracion"
+    }
+  ],
+  "excluded_angles": [],
+  "version_elegida": null,
+  "tesis_editada": "",
+  "l7a_titulos": {},
+  "breakdown": null,
+  "breakdown_editado": false,
+  "personajes_borrador": [],
+  "personajes_completos": [],
+  "personajes_editados": false,
+  "nota_coherencia_grupal": "",
+  "escenarios_borrador": [],
+  "escenarios": [],
+  "planos_con_prompts": [],
+  "titulo_elegido": "",
+  "descripcion_portada": "",
+  "hashtags": [],
+  "created_at": "2026-12-06T16:54:25",
+  "updated_at": "2026-12-06T17:00:04"
+}
