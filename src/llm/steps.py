@@ -143,7 +143,7 @@ SCHEMA_DESGLOSE: dict[str, Any] = {
                 "id":            {"type": "string"},
                 "nombre":        {"type": "string"},
                 "rasgo":         {"type": "string"},
-                "rol":           {"type": "string", "enum": ["protagonista","antagonista","secundario","narrador"]},
+                "rol":           {"type": "string"},
                 "edad_aparente": {"type": "string"},
             },
             "required": ["id","nombre","rasgo","rol","edad_aparente"],
@@ -238,7 +238,8 @@ def build_desglose_request(
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="desglose", json_schema=SCHEMA_DESGLOSE,
-        temperature=0.35, max_output_tokens=950,  # Groq free: 1000 output/min
+        temperature=0.35,
+        max_output_tokens=950 if provider == "groq" else 2500,  # Groq free: 1000 output/min
     )
 
 
@@ -316,7 +317,8 @@ def build_personajes_request(
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="personajes", json_schema=SCHEMA_PERSONAJES,
-        temperature=0.3, max_output_tokens=950,  # Groq free: 1000 output/min
+        temperature=0.3,
+        max_output_tokens=950 if provider == "groq" else 2000,  # Groq free: 1000 output/min
     )
 
 

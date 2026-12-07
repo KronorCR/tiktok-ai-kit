@@ -101,11 +101,22 @@ def call(
             continue
 
         # --- Intentos por proveedor ---
+        # Groq free tier: max 1000 output tokens/min -- ajustar si el request viene de otro proveedor
+        active_request = request
+        if provider_name == "groq" and request.max_output_tokens > 950:
+            active_request = LLMRequest(
+                system=request.system,
+                prompt=request.prompt,
+                step_name=request.step_name,
+                json_schema=request.json_schema,
+                temperature=request.temperature,
+                max_output_tokens=950,
+            )
         for attempt in range(1, config.MAX_RETRIES_PER_PROVIDER + 1):
             validation_errors: list[str] = []
             fallback_reason: str | None = None
             try:
-                resp = provider.generate(request)
+                resp = provider.generate(active_request)
                 resp.attempts = attempt
 
                 # Validación en código (sin LLM)
@@ -126,6 +137,15 @@ def call(
                             json_schema=request.json_schema,
                             temperature=request.temperature,
                             max_output_tokens=request.max_output_tokens,
+                        )
+                        # Actualizar active_request con el hint, respetando el límite de Groq
+                        active_request = LLMRequest(
+                            system=request.system,
+                            prompt=request.prompt + error_hint,
+                            step_name=request.step_name,
+                            json_schema=request.json_schema,
+                            temperature=request.temperature,
+                            max_output_tokens=min(request.max_output_tokens, 950) if provider_name == "groq" else request.max_output_tokens,
                         )
                         telemetry.record(resp, step_name, validation_errors=validation_errors)
                         continue  # reintenta con el mismo proveedor

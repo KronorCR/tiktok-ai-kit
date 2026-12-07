@@ -94,6 +94,10 @@ def validar_desglose(parsed: Any, ficha: dict[str, Any], version: dict[str, Any]
     if not isinstance(parsed, dict):
         return False, ["La respuesta no es un objeto JSON."]
 
+    # Normalizar clave raíz: "escenas" o "scenes"
+    if not parsed.get("scenes") and parsed.get("escenas"):
+        parsed["scenes"] = parsed["escenas"]
+
     scenes = parsed.get("scenes") or []
     if not isinstance(scenes, list) or len(scenes) == 0:
         return False, ["El campo 'scenes' está vacío o ausente."]
@@ -106,6 +110,32 @@ def validar_desglose(parsed: Any, ficha: dict[str, Any], version: dict[str, Any]
 
     for s in scenes:
         sid = s.get("id", "?")
+        # Normalizar nombres de campos alternativos que el modelo puede usar (inglés vs español)
+        aliases_escena = {
+            "titulo":             ["title", "name", "nombre", "scene_title"],
+            "duration_sec":       ["duration", "duration_s", "duracion", "duracion_sec", "seconds"],
+            "action":             ["accion", "description", "desc", "scene_description"],
+            "characters_present": ["characters", "personajes", "chars", "character_ids"],
+        }
+        for campo_es, alts in aliases_escena.items():
+            if s.get(campo_es) is None:
+                for alt in alts:
+                    if s.get(alt) is not None:
+                        s[campo_es] = s[alt]
+                        break
+        # Normalizar diálogos: character_id puede venir como "character", "speaker", "personaje"
+        for d in (s.get("dialogues") or []):
+            if not d.get("character_id"):
+                for alt in ["character", "speaker", "personaje", "persona", "char_id"]:
+                    if d.get(alt):
+                        d["character_id"] = d[alt]
+                        break
+            if not d.get("text"):
+                for alt in ["content", "dialogue", "line", "texto", "dialogo"]:
+                    if d.get(alt):
+                        d["text"] = d[alt]
+                        break
+
         for campo in DESGLOSE_CAMPOS_ESCENA:
             if s.get(campo) is None:
                 errors.append(f"Escena {sid}: falta el campo '{campo}'.")
