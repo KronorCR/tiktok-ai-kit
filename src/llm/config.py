@@ -1,0 +1,73 @@
+"""
+llm/config.py -- Carga .env y expone toda la configuración del módulo LLM.
+Nada más importa directamente de os.environ; todo pasa por aquí.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Carga .env desde la raíz del proyecto (dos niveles arriba de src/llm/)
+_ENV_PATH = Path(__file__).parent.parent.parent / ".env"
+load_dotenv(_ENV_PATH)
+
+# ---------------------------------------------------------------------------
+# Keys de proveedores
+# ---------------------------------------------------------------------------
+GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen3:4b")
+
+# ---------------------------------------------------------------------------
+# Modelos por proveedor
+# ---------------------------------------------------------------------------
+GROQ_MODEL: str = "qwen/qwen3.8-27b"
+GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+
+# ---------------------------------------------------------------------------
+# Timeouts (segundos)
+# ---------------------------------------------------------------------------
+TIMEOUT_GROQ_S: int = 45
+TIMEOUT_GEMINI_S: int = 45
+TIMEOUT_OLLAMA_S: int = 60       # 60s max; si no responde, cae a plantilla
+
+# ---------------------------------------------------------------------------
+# Reintentos y circuit breaker
+# ---------------------------------------------------------------------------
+MAX_RETRIES_PER_PROVIDER: int = 2       # intentos antes de pasar al siguiente
+CIRCUIT_BREAKER_TTL_S: int = 3600       # 1h: tiempo que el breaker permanece abierto
+
+# ---------------------------------------------------------------------------
+# Cadenas de fallback por paso
+# ---------------------------------------------------------------------------
+# Orden: proveedor primario -> fallback 1 -> fallback final (Ollama siempre último)
+CHAINS: dict[str, list[str]] = {
+    "historia":   ["groq",   "gemini", "ollama"],
+    "desglose":   ["gemini", "groq",   "ollama"],
+    "personajes": ["gemini", "groq",   "ollama"],
+    "titulos":    ["groq",   "gemini", "ollama"],
+}
+
+# ---------------------------------------------------------------------------
+# Límites por minuto (token bucket) -- verificar en consola de cada proveedor
+# ---------------------------------------------------------------------------
+# Groq qwen/qwen3.8-27b: ~1,000 output tokens/min en tier gratuito (on_demand)
+# Gemini Flash 2.0: 1,000,000 tokens/min en tier gratuito (límite real: req/min)
+RATE_LIMITS: dict[str, dict[str, int]] = {
+    "groq":   {"tokens_per_min": 1_000,       "requests_per_min": 30},
+    "gemini": {"tokens_per_min": 1_000_000,   "requests_per_min": 15},
+    "ollama": {"tokens_per_min": 999_999,     "requests_per_min": 999},
+}
+
+# ---------------------------------------------------------------------------
+# Contexto reducido para Ollama (num_ctx)
+# ---------------------------------------------------------------------------
+OLLAMA_NUM_CTX: int = 4096       # ajusta según RAM libre; 2048 si hay <2GB
+OLLAMA_KEEP_ALIVE_S: int = 60    # libera VRAM rápido tras el paso
+
+# ---------------------------------------------------------------------------
+# Telemetría
+# ---------------------------------------------------------------------------
+TELEMETRY_PATH: Path = Path(__file__).parent.parent.parent / "logs" / "llm_telemetry.jsonl"
