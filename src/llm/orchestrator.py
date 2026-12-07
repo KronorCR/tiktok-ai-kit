@@ -7,7 +7,8 @@ Uso:
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from llm import config, telemetry
@@ -36,6 +37,9 @@ _PROVIDERS: dict[str, BaseProvider] = {
 # ---------------------------------------------------------------------------
 _BREAKER_OPEN_UNTIL: dict[str, datetime] = {}
 
+# Límite de retry_after_s a partir del cual hacemos break directo (no dormimos)
+_MAX_RETRY_WAIT_S = 10.0
+
 
 def _breaker_is_open(name: str) -> bool:
     until = _BREAKER_OPEN_UNTIL.get(name)
@@ -47,11 +51,17 @@ def _breaker_is_open(name: str) -> bool:
     return True
 
 
-def _open_breaker(name: str) -> None:
-    from datetime import timedelta
+def _open_breaker(name: str, ttl_s: float | None = None) -> None:
     _BREAKER_OPEN_UNTIL[name] = datetime.now(timezone.utc) + timedelta(
-        seconds=config.CIRCUIT_BREAKER_TTL_S
+        seconds=ttl_s if ttl_s is not None else config.CIRCUIT_BREAKER_TTL_S
     )
+
+
+def _cap_tokens(req: LLMRequest, provider_name: str) -> LLMRequest:
+    """Devuelve una copia del request con max_output_tokens ajustado para Groq free tier."""
+    if provider_name == "groq" and req.max_output_tokens > 950:
+        return replace(req, max_output_tokens=950)
+    return req
 
 
 # ---------------------------------------------------------------------------
@@ -86,6 +96,8 @@ def call(
         if force_provider
         else config.CHAINS.get(step_name, ["groq", "gemini", "ollama"])
     )
+    # `request` es inmutable desde aquí: cada proveedor parte del mismo base.
+    base_request = request
     all_reasons: list[str] = []
 
     for provider_name in chain_names:
@@ -100,77 +112,47 @@ def call(
             all_reasons.append(f"{provider_name}: circuit breaker abierto.")
             continue
 
-        # --- Intentos por proveedor ---
-        # Groq free tier: max 1000 output tokens/min -- ajustar si el request viene de otro proveedor
-        active_request = request
-        if provider_name == "groq" and request.max_output_tokens > 950:
-            active_request = LLMRequest(
-                system=request.system,
-                prompt=request.prompt,
-                step_name=request.step_name,
-                json_schema=request.json_schema,
-                temperature=request.temperature,
-                max_output_tokens=950,
-            )
+        # Request ajustado para este proveedor (tokens, etc.) -- no muta base_request
+        provider_request = _cap_tokens(base_request, provider_name)
+
         for attempt in range(1, config.MAX_RETRIES_PER_PROVIDER + 1):
-            validation_errors: list[str] = []
-            fallback_reason: str | None = None
+            # active_request puede incluir hint de errores del intento anterior
+            active_request = provider_request if attempt == 1 else _with_hint(
+                provider_request, validation_errors_prev  # definido en el intento anterior
+            )
+            validation_errors_prev: list[str] = []
+
             try:
                 resp = provider.generate(active_request)
                 resp.attempts = attempt
 
                 # Validación en código (sin LLM)
-                ok, validation_errors = validar(
+                ok, validation_errors_prev = validar(
                     step_name, resp.parsed_json, ficha=ficha, version=version
                 )
                 if not ok:
                     if attempt < config.MAX_RETRIES_PER_PROVIDER:
-                        # Reinyecta los errores en el prompt para el reintento
-                        error_hint = (
-                            "\n\nEl intento anterior falló la validación. "
-                            "Corrige estos problemas:\n- " + "\n- ".join(validation_errors)
-                        )
-                        request = LLMRequest(
-                            system=request.system,
-                            prompt=request.prompt + error_hint,
-                            step_name=request.step_name,
-                            json_schema=request.json_schema,
-                            temperature=request.temperature,
-                            max_output_tokens=request.max_output_tokens,
-                        )
-                        # Actualizar active_request con el hint, respetando el límite de Groq
-                        active_request = LLMRequest(
-                            system=request.system,
-                            prompt=request.prompt + error_hint,
-                            step_name=request.step_name,
-                            json_schema=request.json_schema,
-                            temperature=request.temperature,
-                            max_output_tokens=min(request.max_output_tokens, 950) if provider_name == "groq" else request.max_output_tokens,
-                        )
-                        telemetry.record(resp, step_name, validation_errors=validation_errors)
-                        continue  # reintenta con el mismo proveedor
-                    # Agotados los intentos de este proveedor
+                        telemetry.record(resp, step_name, validation_errors=validation_errors_prev)
+                        continue  # reintenta con hint en la siguiente vuelta
                     all_reasons.append(
                         f"{provider_name}: validación falló tras {attempt} intento(s): "
-                        + "; ".join(validation_errors)
+                        + "; ".join(validation_errors_prev)
                     )
-                    telemetry.record(resp, step_name, validation_errors=validation_errors,
+                    telemetry.record(resp, step_name, validation_errors=validation_errors_prev,
                                      fallback_reason="validación fallida")
                     break  # pasa al siguiente proveedor
 
                 # Éxito
-                if provider_name == "ollama" or attempt > 1:
-                    resp.degraded = provider_name == "ollama"
-                    resp.fallback_reason = (
-                        f"Falló(n): {'; '.join(all_reasons)}" if all_reasons else None
-                    )
+                resp.degraded = provider_name == "ollama"
+                if all_reasons:
+                    resp.fallback_reason = "Fallaron: " + "; ".join(all_reasons)
                 telemetry.record(resp, step_name)
                 return resp
 
             except AuthError as exc:
                 _open_breaker(provider_name)
                 all_reasons.append(f"{provider_name}: error de autenticación ({exc}).")
-                break  # no reintentar con key inválida
+                break
 
             except QuotaExhaustedError as exc:
                 _open_breaker(provider_name)
@@ -178,11 +160,22 @@ def call(
                 break
 
             except RateLimitError as exc:
+                # Si la ventana de espera es mayor al umbral, no reintentar: ir al siguiente
+                if exc.retry_after_s > _MAX_RETRY_WAIT_S:
+                    all_reasons.append(f"{provider_name}: rate limit (retry_after={exc.retry_after_s:.0f}s, muy largo).")
+                    break
                 if attempt < config.MAX_RETRIES_PER_PROVIDER:
-                    wait = min(exc.retry_after_s * attempt, 8.0)
-                    time.sleep(wait)
+                    time.sleep(min(exc.retry_after_s * attempt, _MAX_RETRY_WAIT_S))
                     continue
                 all_reasons.append(f"{provider_name}: rate limit persistente ({exc}).")
+                break
+
+            except InvalidOutputError as exc:
+                # La salida no es JSON o no pasó validación interna del proveedor
+                if attempt < config.MAX_RETRIES_PER_PROVIDER:
+                    validation_errors_prev = list(exc.errors) or ["La respuesta no es un objeto JSON válido."]
+                    continue
+                all_reasons.append(f"{provider_name}: salida inválida tras {attempt} intento(s) ({exc}).")
                 break
 
             except (TimeoutError, ServerError) as exc:
@@ -192,4 +185,19 @@ def call(
                 all_reasons.append(f"{provider_name}: {type(exc).__name__} ({exc}).")
                 break
 
+            except Exception as exc:  # red de seguridad: no dejar escapar errores inesperados
+                all_reasons.append(f"{provider_name}: error inesperado {type(exc).__name__} ({exc}).")
+                break
+
     raise AllProvidersFailedError(step_name, all_reasons)
+
+
+def _with_hint(req: LLMRequest, errors: list[str]) -> LLMRequest:
+    """Devuelve copia del request con el hint de errores añadido al prompt."""
+    if not errors:
+        return req
+    hint = (
+        "\n\nEl intento anterior falló la validación. "
+        "Corrige estos problemas:\n- " + "\n- ".join(errors)
+    )
+    return replace(req, prompt=req.prompt + hint)
