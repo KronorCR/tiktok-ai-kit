@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 # Importa constantes de rutas desde db (única fuente de verdad)
-from db import (
+from constants import (
     ROOT_DIR, DATA_DIR, SESSIONS_DIR, DB_PATH,
     INPUT_VIDEOS_DIR, PREPROCESSED_DIR,
     ESTILOS_CATALOGO_PATH, ESTILOS_PREVIEW_DIRS, CUSTOM_STYLES_DIR,

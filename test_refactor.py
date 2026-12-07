@@ -2,8 +2,8 @@
 import sys
 sys.path.insert(0, 'src')
 
-# --- db.py ---
-from db import crear_proyecto_nuevo, guardar_sesion_proyecto, cargar_sesion_proyecto
+# --- session_store.py ---
+from session_store import crear_proyecto_nuevo, guardar_sesion_proyecto, cargar_sesion_proyecto
 
 proy = crear_proyecto_nuevo('val_test')
 proy['modo'] = 'remake'

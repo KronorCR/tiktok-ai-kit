@@ -84,3 +84,25 @@ PASOS_FLUJO: list[dict[str, Any]] = [
 ]
 
 PASOS_IDS = [p["id"] for p in PASOS_FLUJO]
+
+# ---------------------------------------------------------------------------
+# Rutas base del proyecto (resueltas desde src/)
+# ---------------------------------------------------------------------------
+import os as _os
+from pathlib import Path as _Path
+
+_SRC_DIR = _Path(__file__).resolve().parent
+ROOT_DIR = _SRC_DIR.parent
+DATA_DIR = ROOT_DIR / "data"
+
+INPUT_VIDEOS_DIR = _Path(_os.environ.get("TIKTOK_INPUT_VIDEOS_DIR", str(DATA_DIR / "input_videos")))
+SESSIONS_DIR = _Path(_os.environ.get("TIKTOK_SESSIONS_DIR", str(DATA_DIR / "sessions")))
+CUSTOM_STYLES_DIR = SESSIONS_DIR / "custom_styles"
+ESTILOS_CATALOGO_PATH = DATA_DIR / "estilos_catalogo.json"
+ESTILOS_PREVIEW_DIRS = (
+    DATA_DIR / "estilos_previews",
+    DATA_DIR / "estilos",
+    ROOT_DIR / "assets" / "estilos",
+)
+PREPROCESSED_DIR = _Path(_os.environ.get("TIKTOK_PREPROCESSED_DIR", str(DATA_DIR / "preprocessed")))
+DB_PATH = _Path(_os.environ.get("TIKTOK_DB_PATH", str(DATA_DIR / "db" / "viral.db")))

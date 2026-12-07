@@ -111,7 +111,7 @@ from pydantic import BaseModel, Field, ValidationError
 # ---------------------------------------------------------------------------
 # Módulos separados (refactor: lógica extraída de app_v2.py)
 # ---------------------------------------------------------------------------
-from db import (  # noqa: E402
+from session_store import (  # noqa: E402
     crear_proyecto_nuevo,
     _guardar_sesion_sqlite,
     guardar_sesion_proyecto,
@@ -120,7 +120,6 @@ from db import (  # noqa: E402
     _sincronizar_pasos_completos,
     cargar_catalogo_estilos,
     guardar_archivo_subido,
-    _guardar_upload_si_cambia,
     listar_videos_disponibles,
 )
 from pipeline_utils import (  # noqa: E402
@@ -151,7 +150,6 @@ from pipeline_utils import (  # noqa: E402
 from historia import (  # noqa: E402
     _build_version_item_schema,
     _ollama_chat_con_timeout,
-    _run,
     _construir_prompt_3_versiones,
     generar_3_versiones_ollama,
     sintetizar_versiones_base_desde_ficha,

@@ -152,16 +152,6 @@ def _ollama_chat_con_timeout(kwargs: dict[str, Any], timeout_s: int = OLLAMA_TIM
 
     return resultado[0]
 
-    def _run() -> None:
-
-        try:
-
-            resultado[0] = ollama.chat(**kwargs)
-
-        except Exception as exc:  # noqa: BLE001
-
-            excepcion[0] = exc
-
 def _construir_prompt_3_versiones(
 
     ficha_maestra: dict[str, Any],
