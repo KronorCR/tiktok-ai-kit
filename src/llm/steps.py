@@ -154,7 +154,7 @@ SCHEMA_DESGLOSE: dict[str, Any] = {
                 "id":            {"type": "string"},
                 "categoria":     {"type": "string"},
                 "texto_preview": {"type": "string"},
-                "dialogues":     {"type": "array"},
+                "dialogues":     {"type": "array", "items": {"type": "string"}},
             },
             "required": ["id","categoria","texto_preview","dialogues"],
         }},

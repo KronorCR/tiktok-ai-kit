@@ -2788,7 +2788,7 @@ def generar_3_versiones_ollama(
 
             import logging
 
-            logging.getLogger(__name__).warning("Orquestador historia falló, usando Ollama: %s", _orch_err)
+            raise RuntimeError(f"Orquestador historia: {type(_orch_err).__name__}: {_orch_err}") from _orch_err
 
     """
 
@@ -5920,7 +5920,7 @@ def generar_desglose_ollama(
 
             import logging
 
-            logging.getLogger(__name__).warning("Orquestador desglose falló, usando Ollama: %s", _orch_err)
+            raise RuntimeError(f"Orquestador desglose: {type(_orch_err).__name__}: {_orch_err}") from _orch_err
 
     mensajes = _construir_prompt_desglose(proyecto)
 
@@ -6754,7 +6754,7 @@ def generar_personajes_ollama(
 
             import logging
 
-            logging.getLogger(__name__).warning("Orquestador personajes falló, usando Ollama: %s", _orch_err)
+            raise RuntimeError(f"Orquestador personajes: {type(_orch_err).__name__}: {_orch_err}") from _orch_err
 
     """Genera las fichas visuales completas de personajes con `qwen3:4b`."""
 
