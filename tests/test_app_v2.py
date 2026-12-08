@@ -179,7 +179,7 @@ def test_import_app_v2_sin_error() -> None:
     modulos_src = {
         p.stem for p in SRC_DIR.glob("*.py") if p.stem not in ("app", "app_v2", "__init__")
     }
-    permitidos = {"constants", "session_store", "pipeline_utils", "historia", "db", "llm", "schemas_v2"}
+    permitidos = {"constants", "session_store", "pipeline_utils", "historia", "db", "llm", "schemas_v2", "pasos_llm", "produccion"}
     prohibidos = modulos_src - permitidos
     tree = ast.parse(APP_V2_PATH.read_text(encoding="utf-8"))
     importados: set[str] = set()

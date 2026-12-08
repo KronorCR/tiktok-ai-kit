@@ -1,0 +1,1376 @@
+"""
+pasos_llm.py -- Lógica de backend de los Pasos 3-5 (Desglose, Personajes, Escenarios).
+Extraído de app_v2.py en Fase 5. No importa streamlit.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from typing import Any, Callable, Optional
+
+import ollama
+
+from constants import (
+    OLLAMA_MODEL_MAIN, OLLAMA_MAX_RETRIES, OLLAMA_KEEPALIVE_S,
+    ROLES_VALIDOS, HOOK_CATEGORIAS_VALIDAS,
+)
+from schemas_v2 import VersionHistoria, PersonajeVersion
+from historia import _ollama_chat_con_timeout, ensamblar_prompt_escenario
+
+SCHEMA_DESGLOSE: dict[str, Any] = {
+
+    "type": "object",
+
+    "properties": {
+
+        "characters": {
+
+            "type": "array",
+
+            "items": {
+
+                "type": "object",
+
+                "properties": {
+
+                    "id": {"type": "string"},
+
+                    "nombre": {"type": "string"},
+
+                    "rasgo": {"type": "string"},
+
+                    "rol": {
+
+                        "type": "string",
+
+                        "enum": ["protagonista", "antagonista", "secundario", "narrador"],
+
+                    },
+
+                    "edad_aparente": {"type": "string"},
+
+                },
+
+                "required": ["id", "nombre", "rasgo", "rol", "edad_aparente"],
+
+            },
+
+        },
+
+        "hooks": {
+
+            "type": "array",
+
+            "items": {
+
+                "type": "object",
+
+                "properties": {
+
+                    "id": {"type": "string"},
+
+                    "categoria": {"type": "string"},
+
+                    "texto_preview": {"type": "string"},
+
+                    "dialogues": {
+
+                        "type": "array",
+
+                        "items": {
+
+                            "type": "object",
+
+                            "properties": {
+
+                                "character_id": {"type": "string"},
+
+                                "text": {"type": "string"},
+
+                            },
+
+                            "required": ["character_id", "text"],
+
+                        },
+
+                    },
+
+                },
+
+                "required": ["id", "categoria", "texto_preview", "dialogues"],
+
+            },
+
+        },
+
+        "scenes": {
+
+            "type": "array",
+
+            "items": {
+
+                "type": "object",
+
+                "properties": {
+
+                    "id": {"type": "integer"},
+
+                    "titulo": {"type": "string"},
+
+                    "duration_sec": {"type": "integer"},
+
+                    "characters_present": {"type": "array", "items": {"type": "string"}},
+
+                    "action": {"type": "string"},
+
+                    "encuadre": {"type": "string"},
+
+                    "escenario": {"type": "string"},
+
+                    "dialogues": {
+
+                        "type": "array",
+
+                        "items": {
+
+                            "type": "object",
+
+                            "properties": {
+
+                                "character_id": {"type": "string"},
+
+                                "text": {"type": "string"},
+
+                            },
+
+                            "required": ["character_id", "text"],
+
+                        },
+
+                    },
+
+                },
+
+                "required": [
+
+                    "id",
+
+                    "titulo",
+
+                    "duration_sec",
+
+                    "characters_present",
+
+                    "action",
+
+                    "encuadre",
+
+                    "escenario",
+
+                    "dialogues",
+
+                ],
+
+            },
+
+        },
+
+        "has_cta": {"type": "boolean"},
+
+        "total_seconds": {"type": "integer"},
+
+    },
+
+    "required": ["characters", "hooks", "scenes", "has_cta", "total_seconds"],
+
+}
+
+
+def _normalizar_desglose(
+
+    raw: dict[str, Any],
+
+    version_elegida: Optional[dict[str, Any]] = None,
+
+    selected_hook_id: Optional[str] = None,
+
+) -> dict[str, Any]:
+
+    """Normaliza la respuesta del LLM al contrato de `breakdown` del SPEC UI V2."""
+
+    chars_raw = raw.get("characters") or []
+
+    characters: list[dict[str, str]] = []
+
+    for idx, ch in enumerate(chars_raw, start=1):
+
+        if not isinstance(ch, dict):
+
+            continue
+
+        rol = str(ch.get("rol") or "secundario").strip().lower()
+
+        if rol not in ROLES_VALIDOS:
+
+            rol = "protagonista" if idx == 1 else "secundario"
+
+        characters.append(
+
+            {
+
+                "id": str(ch.get("id") or f"P{idx}").strip(),
+
+                "nombre": str(ch.get("nombre") or f"Personaje {idx}").strip(),
+
+                "rasgo": str(ch.get("rasgo") or "rasgo distintivo").strip(),
+
+                "rol": rol,
+
+                "edad_aparente": str(ch.get("edad_aparente") or "25 años").strip(),
+
+            }
+
+        )
+
+    if not characters and isinstance(version_elegida, dict):
+
+        for idx, p in enumerate(version_elegida.get("personajes") or [], start=1):
+
+            rol = str(p.get("rol") or "protagonista").strip().lower()
+
+            if rol not in ROLES_VALIDOS:
+
+                rol = "secundario"
+
+            characters.append(
+
+                {
+
+                    "id": str(p.get("id") or f"P{idx}").strip(),
+
+                    "nombre": str(p.get("nombre") or f"Personaje {idx}").strip(),
+
+                    "rasgo": str(p.get("rasgo_visual") or "rasgo principal").strip(),
+
+                    "rol": rol,
+
+                    "edad_aparente": "25 años",
+
+                }
+
+            )
+
+    char_default_id = characters[0]["id"] if characters else "P1"
+
+    hooks: list[dict[str, Any]] = []
+
+    cats_default = ("reproche/aviso", "pregunta/amenaza", "revelación/cuestión")
+
+    for idx, hk in enumerate(raw.get("hooks") or [], start=1):
+
+        if not isinstance(hk, dict):
+
+            continue
+
+        dlgs_hk: list[dict[str, str]] = []
+
+        for d in hk.get("dialogues") or []:
+
+            if isinstance(d, dict) and str(d.get("text") or "").strip():
+
+                dlgs_hk.append(
+
+                    {
+
+                        "character_id": str(d.get("character_id") or char_default_id).strip(),
+
+                        "text": str(d.get("text") or "").strip(),
+
+                    }
+
+                )
+
+        preview = str(hk.get("texto_preview") or "").strip()
+
+        if not dlgs_hk and preview:
+
+            dlgs_hk = [{"character_id": char_default_id, "text": preview}]
+
+        if not preview and dlgs_hk:
+
+            preview = dlgs_hk[0]["text"]
+
+        hooks.append(
+
+            {
+
+                "id": str(hk.get("id") or f"H{idx}").strip(),
+
+                "categoria": str(
+
+                    hk.get("categoria") or cats_default[(idx - 1) % len(cats_default)]
+
+                ).strip(),
+
+                "texto_preview": preview or f"Gancho {idx}",
+
+                "dialogues": dlgs_hk,
+
+            }
+
+        )
+
+    if not hooks:
+
+        gancho = str((version_elegida or {}).get("gancho_final") or "?Qué está pasando aquí?")
+
+        hooks = [
+
+            {
+
+                "id": "H1",
+
+                "categoria": "reproche/aviso",
+
+                "texto_preview": gancho,
+
+                "dialogues": [{"character_id": char_default_id, "text": gancho}],
+
+            },
+
+            {
+
+                "id": "H2",
+
+                "categoria": "pregunta/amenaza",
+
+                "texto_preview": "?Qué harías si te pasara justo hoy?",
+
+                "dialogues": [
+
+                    {"character_id": char_default_id, "text": "?Qué harías si te pasara justo hoy?"}
+
+                ],
+
+            },
+
+            {
+
+                "id": "H3",
+
+                "categoria": "revelación/cuestión",
+
+                "texto_preview": "Nadie esperaba lo que ocurrió después.",
+
+                "dialogues": [
+
+                    {"character_id": char_default_id, "text": "Nadie esperaba lo que ocurrió después."}
+
+                ],
+
+            },
+
+        ]
+
+    hook_ids = [h["id"] for h in hooks]
+
+    hook_elegido_id = (
+
+        selected_hook_id
+
+        if selected_hook_id in hook_ids
+
+        else (str(raw.get("selected_hook_id") or "") if str(raw.get("selected_hook_id") or "") in hook_ids else hooks[0]["id"])
+
+    )
+
+    scenes: list[dict[str, Any]] = []
+
+    for idx, sc in enumerate(raw.get("scenes") or [], start=1):
+
+        if not isinstance(sc, dict):
+
+            continue
+
+        try:
+
+            dur = int(sc.get("duration_sec") or 8)
+
+        except (TypeError, ValueError):
+
+            dur = 8
+
+        dur = max(4, min(15, dur))
+
+        presentes = [str(x).strip() for x in (sc.get("characters_present") or []) if str(x).strip()]
+
+        if not presentes:
+
+            presentes = [char_default_id]
+
+        dlgs = [
+
+            {
+
+                "character_id": str(d.get("character_id") or presentes[0]).strip(),
+
+                "text": str(d.get("text") or "").strip(),
+
+            }
+
+            for d in (sc.get("dialogues") or [])
+
+            if isinstance(d, dict)
+
+        ]
+
+        scenes.append(
+
+            {
+
+                "id": idx,
+
+                "titulo": str(sc.get("titulo") or f"Escena {idx}").strip(),
+
+                "duration_sec": dur,
+
+                "characters_present": presentes,
+
+                "action": str(sc.get("action") or "Acción en escena.").strip(),
+
+                "encuadre": str(sc.get("encuadre") or "plano medio").strip(),
+
+                "escenario": str(sc.get("escenario") or "Escenario principal").strip(),
+
+                "dialogues": dlgs,
+
+            }
+
+        )
+
+    if not scenes:
+
+        hook_sel = next((h for h in hooks if h["id"] == hook_elegido_id), hooks[0])
+
+        scenes = [
+
+            {
+
+                "id": 1,
+
+                "titulo": "Apertura",
+
+                "duration_sec": 8,
+
+                "characters_present": [char_default_id],
+
+                "action": str((version_elegida or {}).get("sinopsis") or "Inicio de la escena."),
+
+                "encuadre": "primer plano",
+
+                "escenario": "Escenario principal",
+
+                "dialogues": copy.deepcopy(hook_sel["dialogues"]),
+
+            }
+
+        ]
+
+    elif not scenes[0]["dialogues"]:
+
+        hook_sel = next((h for h in hooks if h["id"] == hook_elegido_id), hooks[0])
+
+        scenes[0]["dialogues"] = copy.deepcopy(hook_sel["dialogues"])
+
+    total_sec = sum(s["duration_sec"] for s in scenes)
+
+    seq_summary = " → ".join(f"Escena {s['id']}" for s in scenes)
+
+    return {
+
+        "characters": characters,
+
+        "hooks": hooks,
+
+        "selected_hook_id": hook_elegido_id,
+
+        "scenes": scenes,
+
+        "has_cta": bool(raw.get("has_cta", True)),
+
+        "total_seconds": total_sec,
+
+        "sequence_summary": seq_summary,
+
+    }
+
+
+def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]:
+
+    """Construye los mensajes para generar el desglose completo con `qwen3:4b`."""
+
+    version = proyecto.get("version_elegida") or {}
+
+    estilo = proyecto.get("estilo_data") or {}
+
+    ficha = proyecto.get("ficha_maestra") or {}
+
+    idioma = str(proyecto.get("idioma") or "es-419")
+
+    dur_modo = str(proyecto.get("duracion_modo") or "largo")
+
+    dur_s = int(proyecto.get("duracion_s") or DURACION_DEFAULT_S)
+
+    rango_escenas = "4 a 6 escenas" if dur_modo == "corto" else "8 a 12 escenas"
+
+    personajes_txt = "\n".join(
+
+        f"- {p.get('id', 'Pé')}: {p.get('nombre', '')} ({p.get('rol', '')}) … {p.get('rasgo_visual', '')}"
+
+        for p in (version.get("personajes") or [])
+
+    )
+
+    planos_ref = "\n".join(
+
+        f"- Plano {pl.get('id', '?')} ({pl.get('encuadre', '')} → {pl.get('escenario', '')}): {pl.get('accion', '')[:120]}"
+
+        for pl in (ficha.get("planos") or [])[:10]
+
+    )
+
+    sistema = (
+
+        "Eres un director y guionista experto en videos virales cortos para TikTok.\n"
+
+        "Genera el desglose completo escena por escena en un único JSON válido.\n"
+
+        "Reglas estrictas:\n"
+
+        f"1. Idioma de todos los textos y diálogos: {idioma}.\n"
+
+        f"2. Duración objetivo: ~{dur_s}s ({rango_escenas}). Cada escena debe durar entre 4 y 15 segundos, "
+
+        "proporcional al largo del diálogo y la acción.\n"
+
+        "3. `action` debe ser concreto y observable: postura, gestos y qué mira cada personaje.\n"
+
+        "4. `hooks`: genera exactamente 3 hooks alternativos para la Escena 1 con ángulos distintos "
+
+        "(reproche/aviso, pregunta/amenaza, revelación/cuestión), con sus `dialogues`.\n"
+
+        "5. `scenes[0]` debe usar los diálogos del primer hook (`H1`).\n"
+
+        "6. Cada personaje en `characters` debe respetar el estilo visual elegido en `rasgo`."
+
+    )
+
+    usuario = (
+
+        f"Estilo visual elegido: {estilo.get('nombre', 'Estilo')}\n"
+
+        f"Reglas visuales: {estilo.get('style_prompt') or estilo.get('descripcion') or ''}\n\n"
+
+        f"Historia elegida: {version.get('titulo', '')}\n"
+
+        f"Tesis central: {proyecto.get('tesis_editada') or version.get('tesis_central', '')}\n"
+
+        f"Sinopsis: {version.get('sinopsis', '')}\n"
+
+        f"Gancho final: {version.get('gancho_final', '')}\n\n"
+
+        f"Personajes base:\n{personajes_txt or '(define los personajes necesarios)'}\n\n"
+
+        f"Referencia de planos previos:\n{planos_ref or '(sin planos previos, créalos desde la sinopsis)'}\n\n"
+
+        "Devuelve el JSON con `characters`, `hooks`, `scenes`, `has_cta` y `total_seconds`."
+
+    )
+
+    return [
+
+        {"role": "system", "content": sistema},
+
+        {"role": "user", "content": usuario},
+
+    ]
+
+
+def generar_desglose_ollama(
+
+    proyecto: dict[str, Any],
+
+    chat_fn: Optional[Callable[..., Any]] = None,
+
+) -> dict[str, Any]:
+
+    """Genera el desglose vía orquestador LLM (Gemini -> Groq -> Ollama)."""
+
+    if chat_fn is None:
+
+        try:
+
+            from llm import orchestrator as _orch
+
+            from llm.steps import build_desglose_request as _build
+
+            _req = _build(proyecto, provider="gemini")
+
+            _resp = _orch.call(
+
+                "desglose", _req,
+
+                ficha=proyecto.get("ficha_maestra") or {},
+
+                version=proyecto.get("version_elegida") or {},
+
+            )
+
+            if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("scenes"):
+
+                return _normalizar_desglose(
+                    _resp.parsed_json,
+                    version_elegida=proyecto.get("version_elegida"),
+                )
+
+        except Exception as _orch_err:  # noqa: BLE001
+
+            import logging
+
+            raise RuntimeError(f"Orquestador desglose: {type(_orch_err).__name__}: {_orch_err}") from _orch_err
+
+    mensajes = _construir_prompt_desglose(proyecto)
+
+    ultimo_error: Optional[Exception] = None
+
+    for intento in range(1, OLLAMA_MAX_RETRIES + 1):
+
+        kwargs = {
+
+            "model": OLLAMA_MODEL_MAIN,
+
+            "messages": mensajes,
+
+            "format": SCHEMA_DESGLOSE,
+
+            "options": {"temperature": 0.3},
+
+            "keep_alive": OLLAMA_KEEPALIVE_S,
+
+        }
+
+        try:
+
+            resp = chat_fn(**kwargs) if chat_fn is not None else _ollama_chat_con_timeout(kwargs)
+
+            contenido = (
+
+                resp["message"]["content"]
+
+                if isinstance(resp, dict)
+
+                else resp.message.content
+
+            )
+
+            crudo = json.loads(contenido)
+
+            if not isinstance(crudo, dict):
+
+                raise ValueError("El desglose devuelto no es un objeto JSON.")
+
+            return _normalizar_desglose(crudo, version_elegida=proyecto.get("version_elegida"))
+
+        except Exception as exc:  # noqa: BLE001
+
+            ultimo_error = exc
+
+            if intento < OLLAMA_MAX_RETRIES:
+
+                time.sleep(0.5)
+
+    raise RuntimeError(f"No se pudo generar el desglose con Ollama: {ultimo_error}")
+
+
+def revisar_desglose_ollama(
+
+    breakdown_actual: dict[str, Any],
+
+    correcciones: str,
+
+    proyecto: dict[str, Any],
+
+    chat_fn: Optional[Callable[..., Any]] = None,
+
+) -> dict[str, Any]:
+
+    """Aplica una revisión parcial al desglose conservando intacto lo no mencionado."""
+
+    estilo = proyecto.get("estilo_data") or {}
+
+    sistema = (
+
+        "Eres un script supervisor aplicando correcciones puntuales sobre un desglose existente.\n"
+
+        "REGLA CR…TICA: realiza ÚNICAMENTE los cambios pedidos por el usuario y conserva "
+
+        "INTACTOS todos los personajes, hooks, escenas, escenarios y diálogos que no fueron mencionados.\n"
+
+        "Devuelve el JSON completo actualizado con `characters`, `hooks`, `scenes`, `has_cta` y `total_seconds`."
+
+    )
+
+    usuario = (
+
+        f"Estilo visual: {estilo.get('nombre', '')} ({estilo.get('style_prompt') or ''})\n"
+
+        f"Desglose actual en JSON:\n{json.dumps(breakdown_actual, ensure_ascii=False)}\n\n"
+
+        f"Correcciones solicitadas por el usuario:\n{correcciones.strip()}\n\n"
+
+        "Aplica únicamente esas correcciones y conserva intacto todo lo demás."
+
+    )
+
+    mensajes = [
+
+        {"role": "system", "content": sistema},
+
+        {"role": "user", "content": usuario},
+
+    ]
+
+    ultimo_error: Optional[Exception] = None
+
+    for intento in range(1, OLLAMA_MAX_RETRIES + 1):
+
+        kwargs = {
+
+            "model": OLLAMA_MODEL_MAIN,
+
+            "messages": mensajes,
+
+            "format": SCHEMA_DESGLOSE,
+
+            "options": {"temperature": 0.2},
+
+            "keep_alive": OLLAMA_KEEPALIVE_S,
+
+        }
+
+        try:
+
+            resp = chat_fn(**kwargs) if chat_fn is not None else _ollama_chat_con_timeout(kwargs)
+
+            contenido = (
+
+                resp["message"]["content"]
+
+                if isinstance(resp, dict)
+
+                else resp.message.content
+
+            )
+
+            crudo = json.loads(contenido)
+
+            if not isinstance(crudo, dict):
+
+                raise ValueError("La revisión devuelta no es un objeto JSON.")
+
+            return _normalizar_desglose(
+
+                crudo,
+
+                version_elegida=proyecto.get("version_elegida"),
+
+                selected_hook_id=breakdown_actual.get("selected_hook_id"),
+
+            )
+
+        except Exception as exc:  # noqa: BLE001
+
+            ultimo_error = exc
+
+            if intento < OLLAMA_MAX_RETRIES:
+
+                time.sleep(0.5)
+
+    raise RuntimeError(f"No se pudo revisar el desglose con Ollama: {ultimo_error}")
+
+
+SCHEMA_PERSONAJES: dict[str, Any] = {
+
+    "type": "object",
+
+    "properties": {
+
+        "personajes": {
+
+            "type": "array",
+
+            "items": {
+
+                "type": "object",
+
+                "properties": {
+
+                    "id": {"type": "string"},
+
+                    "nombre": {"type": "string"},
+
+                    "rol": {"type": "string"},
+
+                    "resumen_narrativo": {"type": "string"},
+
+                    "apariencia": {"type": "string"},
+
+                    "vestuario": {"type": "string"},
+
+                    "paleta_colores": {"type": "string"},
+
+                    "expresiones": {"type": "string"},
+
+                    "ancla_consistencia": {"type": "string"},
+
+                    "reglas_continuidad": {"type": "array", "items": {"type": "string"}},
+
+                    "prompt_visual_final": {"type": "string"},
+
+                },
+
+                "required": [
+
+                    "id",
+
+                    "nombre",
+
+                    "rol",
+
+                    "resumen_narrativo",
+
+                    "apariencia",
+
+                    "vestuario",
+
+                    "expresiones",
+
+                    "ancla_consistencia",
+
+                    "reglas_continuidad",
+
+                    "prompt_visual_final",
+
+                ],
+
+            },
+
+        },
+
+        "nota_coherencia_grupal": {"type": "string"},
+
+    },
+
+    "required": ["personajes", "nota_coherencia_grupal"],
+
+}
+
+
+def ensamblar_prompt_personaje(
+
+    ancla_consistencia: str,
+
+    estilo_data: Optional[dict[str, Any]],
+
+) -> str:
+
+    """Combina `ancla_consistencia` + `estilo.style_prompt`."""
+
+    ancla = str(ancla_consistencia or "").strip()
+
+    style_prompt = str((estilo_data or {}).get("style_prompt") or "").strip()
+
+    if ancla and style_prompt:
+
+        return f"{ancla}\n\n{style_prompt}"
+
+    return ancla or style_prompt
+
+
+def _valor_a_texto(valor: Any) -> str:
+
+    """Convierte strings, listas o sub-dicts en texto limpio para campos editables."""
+
+    if isinstance(valor, dict):
+
+        return ", ".join(f"{k}: {v}" for k, v in valor.items() if v)
+
+    if isinstance(valor, list):
+
+        return ", ".join(str(x) for x in valor if x)
+
+    return str(valor or "").strip()
+
+
+def _normalizar_personajes_resultado(
+
+    raw: dict[str, Any],
+
+    characters_base: list[dict[str, Any]],
+
+    estilo_data: Optional[dict[str, Any]],
+
+) -> tuple[list[dict[str, Any]], str]:
+
+    """Normaliza la lista de fichas completas de personajes y ensambla `prompt_visual_final`."""
+
+    lista_raw = raw.get("personajes") or []
+
+    base_por_id = {str(c.get("id") or ""): c for c in characters_base}
+
+    normalizados: list[dict[str, Any]] = []
+
+    for idx, p in enumerate(lista_raw, start=1):
+
+        if not isinstance(p, dict):
+
+            continue
+
+        pid = str(p.get("id") or f"P{idx}").strip()
+
+        ref = base_por_id.get(pid) or (
+
+            characters_base[idx - 1] if idx - 1 < len(characters_base) else {}
+
+        )
+
+        ancla = _valor_a_texto(p.get("ancla_consistencia")) or (
+
+            f"{p.get('nombre', ref.get('nombre', 'Personaje'))}, {ref.get('rasgo', '')}."
+
+        ).strip()
+
+        reglas_raw = p.get("reglas_continuidad") or []
+
+        if isinstance(reglas_raw, str):
+
+            reglas = [ln.strip() for ln in reglas_raw.splitlines() if ln.strip()]
+
+        else:
+
+            reglas = [str(r).strip() for r in reglas_raw if str(r).strip()]
+
+        normalizados.append(
+
+            {
+
+                "id": pid,
+
+                "nombre": str(p.get("nombre") or ref.get("nombre") or f"Personaje {idx}").strip(),
+
+                "rol": str(p.get("rol") or ref.get("rol") or "protagonista").strip(),
+
+                "resumen_narrativo": _valor_a_texto(p.get("resumen_narrativo")),
+
+                "apariencia": _valor_a_texto(p.get("apariencia")),
+
+                "vestuario": _valor_a_texto(p.get("vestuario")),
+
+                "paleta_colores": _valor_a_texto(p.get("paleta_colores")),
+
+                "expresiones": _valor_a_texto(p.get("expresiones")),
+
+                "ancla_consistencia": ancla,
+
+                "reglas_continuidad": reglas,
+
+                "prompt_visual_final": ensamblar_prompt_personaje(ancla, estilo_data),
+
+            }
+
+        )
+
+    nota = str(raw.get("nota_coherencia_grupal") or "").strip()
+
+    return normalizados, nota
+
+
+def generar_personajes_ollama(
+
+    proyecto: dict[str, Any],
+
+    chat_fn: Optional[Callable[..., Any]] = None,
+
+) -> tuple[list[dict[str, Any]], str]:
+
+    """Genera fichas de personajes vía orquestador LLM (Gemini -> Groq -> Ollama)."""
+
+    if chat_fn is None:
+
+        try:
+
+            from llm import orchestrator as _orch
+
+            from llm.steps import build_personajes_request as _build
+
+            _req = _build(proyecto, provider="gemini")
+
+            _resp = _orch.call(
+                "personajes", _req,
+                ficha=proyecto.get("ficha_maestra") or {},
+                version=proyecto.get("version_elegida") or {},
+            )
+
+            if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("personajes"):
+                characters_base = (
+                    (proyecto.get("breakdown") or {}).get("characters")
+                    or (proyecto.get("version_elegida") or {}).get("personajes")
+                    or []
+                )
+                fichas, nota = _normalizar_personajes_resultado(
+                    _resp.parsed_json,
+                    characters_base,
+                    proyecto.get("estilo_data"),
+                )
+                if fichas:
+                    return fichas, nota
+
+        except Exception as _orch_err:  # noqa: BLE001
+
+            import logging
+
+            raise RuntimeError(f"Orquestador personajes: {type(_orch_err).__name__}: {_orch_err}") from _orch_err
+
+    """Genera las fichas visuales completas de personajes con `qwen3:4b`."""
+
+    breakdown = proyecto.get("breakdown") or {}
+
+    characters = breakdown.get("characters") or []
+
+    version = proyecto.get("version_elegida") or {}
+
+    estilo = proyecto.get("estilo_data") or {}
+
+    idioma = str(proyecto.get("idioma") or "es-419")
+
+    chars_txt = "\n".join(
+
+        f"- {c.get('id', '')}: {c.get('nombre', '')} | rol={c.get('rol', '')} | "
+
+        f"rasgo={c.get('rasgo', '')} | edad={c.get('edad_aparente', '')}"
+
+        for c in characters
+
+    )
+
+    sistema = (
+
+        "Eres un diseñador de personajes y supervisor de continuidad visual para animación 3D/TikTok.\n"
+
+        f"Genera una ficha visual completa por cada personaje en idioma {idioma} (con términos claros).\n"
+
+        "Reglas:\n"
+
+        "1. Respeta exactamente los IDs y nombres de la lista de personajes del desglose.\n"
+
+        "2. `ancla_consistencia`: bloque compacto de 35-60 palabras con rasgos físicos fijos, vestuario e iluminación.\n"
+
+        "3. `reglas_continuidad`: 2-4 elementos invariables entre planos.\n"
+
+        "4. `nota_coherencia_grupal`: cómo dialogan visualmente los personajes entre s? y con el estilo."
+
+    )
+
+    usuario = (
+
+        f"Estilo visual: {estilo.get('nombre', '')}\n"
+
+        f"Style prompt: {estilo.get('style_prompt') or estilo.get('descripcion') or ''}\n"
+
+        f"Reglas negativas: {estilo.get('negative_rules') or ''}\n\n"
+
+        f"Historia: {version.get('titulo', '')} … {version.get('sinopsis', '')}\n\n"
+
+        f"Personajes a desarrollar:\n{chars_txt}\n\n"
+
+        "Devuelve el JSON con `personajes` y `nota_coherencia_grupal`."
+
+    )
+
+    mensajes = [
+
+        {"role": "system", "content": sistema},
+
+        {"role": "user", "content": usuario},
+
+    ]
+
+    ultimo_error: Optional[Exception] = None
+
+    for intento in range(1, OLLAMA_MAX_RETRIES + 1):
+
+        kwargs = {
+
+            "model": OLLAMA_MODEL_MAIN,
+
+            "messages": mensajes,
+
+            "format": SCHEMA_PERSONAJES,
+
+            "options": {"temperature": 0.3},
+
+            "keep_alive": OLLAMA_KEEPALIVE_S,
+
+        }
+
+        try:
+
+            resp = chat_fn(**kwargs) if chat_fn is not None else _ollama_chat_con_timeout(kwargs)
+
+            contenido = (
+
+                resp["message"]["content"]
+
+                if isinstance(resp, dict)
+
+                else resp.message.content
+
+            )
+
+            crudo = json.loads(contenido)
+
+            if not isinstance(crudo, dict):
+
+                raise ValueError("La respuesta de personajes no es un objeto JSON.")
+
+            fichas, nota = _normalizar_personajes_resultado(crudo, characters, estilo)
+
+            if not fichas:
+
+                raise ValueError("El modelo devolvió una lista vacía de personajes.")
+
+            return fichas, nota
+
+        except Exception as exc:  # noqa: BLE001
+
+            ultimo_error = exc
+
+            if intento < OLLAMA_MAX_RETRIES:
+
+                time.sleep(0.5)
+
+    raise RuntimeError(f"No se pudieron generar los personajes con Ollama: {ultimo_error}")
+
+
+SCHEMA_ESCENARIOS_ENRIQUECIDOS: dict[str, Any] = {
+
+    "type": "object",
+
+    "properties": {
+
+        "escenarios": {
+
+            "type": "array",
+
+            "items": {
+
+                "type": "object",
+
+                "properties": {
+
+                    "id": {"type": "string"},
+
+                    "nombre": {"type": "string"},
+
+                    "descripcion_visual": {"type": "string"},
+
+                    "iluminacion": {"type": "string"},
+
+                    "elementos_clave": {"type": "string"},
+
+                    "prompt_visual_final": {"type": "string"},
+
+                },
+
+                "required": ["id", "nombre", "descripcion_visual", "iluminacion", "elementos_clave", "prompt_visual_final"],
+
+            },
+
+        }
+
+    },
+
+    "required": ["escenarios"],
+
+}
+
+
+def enriquecer_escenarios_ollama(
+
+    escenarios_base: list[dict[str, Any]],
+
+    estilo_data: Optional[dict[str, Any]],
+
+    idioma: str = "es-419",
+
+    chat_fn: Optional[Callable[..., Any]] = None,
+
+) -> list[dict[str, Any]]:
+
+    """Enriquece cada escenario con Ollama: iluminación detallada, elementos clave y prompt visual completo."""
+
+    estilo_nombre = str((estilo_data or {}).get("nombre") or "estilo cinematográfico 3D")
+
+    style_prompt = str((estilo_data or {}).get("style_prompt") or "")
+
+    resumen_esc = "\n".join(
+
+        f"- {e['id']}: {e['nombre']} (planos {e['planos_que_lo_usan']}): {e.get('descripcion_visual','')}"
+
+        for e in escenarios_base
+
+    )
+
+    sistema = (
+
+        f"Eres un director de fotografía y diseñador de producción experto en animación {estilo_nombre}.\n"
+
+        f"Enriquece cada escenario con descripción visual detallada, iluminación exacta y elementos clave.\n"
+
+        f"Reglas visuales del estilo: {style_prompt}\n"
+
+        f"Idioma de todos los textos: {idioma}.\n"
+
+        "Devuelve ÚNICAMENTE JSON válido con el array `escenarios`."
+
+    )
+
+    usuario = (
+
+        f"Escenarios a enriquecer:\n{resumen_esc}\n\n"
+
+        "Para cada escenario genera:\n"
+
+        "- descripcion_visual: descripción detallada del lugar (20-40 palabras)\n"
+
+        "- iluminacion: tipo de luz, color, hora del día, dirección\n"
+
+        "- elementos_clave: 3-5 objetos o detalles visuales fijos del escenario\n"
+
+        "- prompt_visual_final: todo lo anterior + reglas del estilo en un bloque de 50-80 palabras listo para generador de imágenes"
+
+    )
+
+    kwargs: dict[str, Any] = {
+
+        "model": OLLAMA_MODEL_MAIN,
+
+        "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
+
+        "format": SCHEMA_ESCENARIOS_ENRIQUECIDOS,
+
+        "options": {"temperature": 0.3},
+
+        "keep_alive": OLLAMA_KEEPALIVE_S,
+
+    }
+
+    ultimo_error: Optional[Exception] = None
+
+    for intento in range(1, OLLAMA_MAX_RETRIES + 1):
+
+        try:
+
+            resp = chat_fn(**kwargs) if chat_fn is not None else _ollama_chat_con_timeout(kwargs)
+
+            contenido = resp["message"]["content"] if isinstance(resp, dict) else resp.message.content
+
+            crudo = json.loads(contenido)
+
+            enriquecidos = crudo.get("escenarios") or []
+
+            # Fusionar con los datos base (planos_que_lo_usan se conserva)
+
+            id_map = {e["id"]: e for e in escenarios_base}
+
+            resultado = []
+
+            for esc_llm in enriquecidos:
+
+                base = id_map.get(str(esc_llm.get("id") or ""), {})
+
+                merged = {**base, **{k: v for k, v in esc_llm.items() if v}}
+
+                resultado.append(merged)
+
+            # Si el LLM no devolvió todos los escenarios, completar con los base
+
+            ids_devueltos = {e.get("id") for e in resultado}
+
+            for base in escenarios_base:
+
+                if base["id"] not in ids_devueltos:
+
+                    resultado.append(base)
+
+            return resultado
+
+        except Exception as exc:  # noqa: BLE001
+
+            ultimo_error = exc
+
+            if intento < OLLAMA_MAX_RETRIES:
+
+                time.sleep(0.5)
+
+    raise RuntimeError(f"No se pudieron enriquecer los escenarios con Ollama: {ultimo_error}")
+
+
+def extraer_escenarios_unicos(
+
+    scenes: list[dict[str, Any]],
+
+    estilo_data: Optional[dict[str, Any]] = None,
+
+) -> list[dict[str, Any]]:
+
+    """Extrae escenarios únicos de `scenes` agrupando por `escenario` (sin LLM)."""
+
+    vistos: dict[str, dict[str, Any]] = {}
+
+    for escena in scenes:
+
+        nombre_esc = str(escena.get("escenario") or "Escenario principal").strip()
+
+        key = nombre_esc.lower()
+
+        if key not in vistos:
+
+            desc = str(escena.get("action") or "").strip()
+
+            vistos[key] = {
+
+                "id": f"E{len(vistos) + 1}",
+
+                "nombre": nombre_esc,
+
+                "descripcion_visual": desc,
+
+                "prompt_visual_final": ensamblar_prompt_escenario(desc, estilo_data)
+
+                if estilo_data is not None
+
+                else "",
+
+                "planos_que_lo_usan": [],
+
+            }
+
+        escena_id = escena.get("id")
+
+        if escena_id is not None and escena_id not in vistos[key]["planos_que_lo_usan"]:
+
+            vistos[key]["planos_que_lo_usan"].append(escena_id)
+
+    return list(vistos.values())
