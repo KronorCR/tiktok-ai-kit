@@ -88,17 +88,17 @@ def enriquecer_prompts_animacion_ollama(
 
         planos_llm = _resp.parsed_json["planos"]
 
-        id_map = {p["id"]: p for p in planos}
+        id_map = {str(p["id"]): p for p in planos}
 
         resultado = list(planos)
 
         for pl_llm in planos_llm:
 
-            pid = pl_llm.get("id")
+            pid = str(pl_llm.get("id") or "")
 
             if pid in id_map:
 
-                idx = next(i for i, p in enumerate(resultado) if p["id"] == pid)
+                idx = next(i for i, p in enumerate(resultado) if str(p["id"]) == pid)
 
                 if pl_llm.get("prompt_completo"):
 
@@ -176,17 +176,17 @@ def enriquecer_prompts_animacion_ollama(
 
             planos_llm = crudo.get("planos") or []
 
-            id_map = {p["id"]: p for p in planos}
+            id_map = {str(p["id"]): p for p in planos}
 
             resultado = list(planos)  # copia con todos los datos base
 
             for pl_llm in planos_llm:
 
-                pid = pl_llm.get("id")
+                pid = str(pl_llm.get("id") or "")
 
                 if pid in id_map:
 
-                    idx = next(i for i, p in enumerate(resultado) if p["id"] == pid)
+                    idx = next(i for i, p in enumerate(resultado) if str(p["id"]) == pid)
 
                     if pl_llm.get("prompt_completo"):
 

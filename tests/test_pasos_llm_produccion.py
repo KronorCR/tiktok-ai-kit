@@ -215,9 +215,11 @@ def test_enriquecer_animacion_usa_orquestador(monkeypatch):
     import produccion
     from llm import orchestrator as _orch
 
-    planos = [{"id": "P1", "duracion_s": 6, "prompt_completo": "descripción base"}]
+    # id is int in production (from _normalizar_desglose)
+    planos = [{"id": 1, "duracion_s": 6, "prompt_completo": "descripción base"}]
+    # LLM returns integer id (new schema) -- must still match
     _payload = {"planos": [
-        {"id": "P1", "prompt_completo": "descripción mejorada", "director_notes": "zoom lento"},
+        {"id": 1, "prompt_completo": "descripción mejorada", "director_notes": "zoom lento"},
     ]}
     _resp = _make_orch_resp(_payload)
 
@@ -226,7 +228,8 @@ def test_enriquecer_animacion_usa_orquestador(monkeypatch):
 
     result = produccion.enriquecer_prompts_animacion_ollama(planos, estilo_data={})
     assert calls == ["enriquecer_animacion"]
-    assert result[0]["prompt_completo"] == "descripción mejorada"
+    assert result[0]["prompt_completo"] == "descripción mejorada", \
+        "Las mejoras deben aplicarse aunque el id sea int"
     assert result[0]["director_notes"] == "zoom lento"
 
 

@@ -388,7 +388,7 @@ def build_revisar_desglose_request(
         "Eres un script supervisor aplicando correcciones puntuales sobre un desglose existente.\n"
         "REGLA CRÍTICA: realiza ÚNICAMENTE los cambios pedidos por el usuario y conserva "
         "INTACTOS todos los personajes, hooks, escenas, escenarios y diálogos no mencionados.\n"
-        "Devuelve el JSON completo actualizado con `characters`, `hooks`, `scenes`, `has_cta` y `total_seconds`."
+        "Devuelve el JSON completo actualizado con `characters`, `hooks`, `scenes`, `has_cta`, `total_seconds` y `selected_hook_id`."
     )
     usuario = (
         f"Estilo visual: {estilo.get('nombre', '')} ({estilo.get('style_prompt') or ''})\n"
@@ -471,7 +471,7 @@ SCHEMA_PROMPTS_ANIMACION: dict[str, Any] = {
             "items": {
                 "type": "object",
                 "properties": {
-                    "id":              {"type": "string"},
+                    "id":              {"type": "integer"},
                     "prompt_completo": {"type": "string"},
                     "director_notes":  {"type": "string"},
                 },

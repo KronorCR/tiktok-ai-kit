@@ -718,6 +718,8 @@ def revisar_desglose_ollama(
 
             ficha=proyecto.get("ficha_maestra") or {},
 
+            version=proyecto.get("version_elegida") or {},
+
         )
 
         if not isinstance(_resp.parsed_json, dict):
