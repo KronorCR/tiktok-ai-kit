@@ -94,7 +94,7 @@ def enriquecer_prompts_animacion_ollama(
 
         for pl_llm in planos_llm:
 
-            pid = str(pl_llm.get("id") or "")
+            pid = str(pl_llm.get("id")) if pl_llm.get("id") is not None else ""
 
             if pid in id_map:
 
@@ -182,7 +182,7 @@ def enriquecer_prompts_animacion_ollama(
 
             for pl_llm in planos_llm:
 
-                pid = str(pl_llm.get("id") or "")
+                pid = str(pl_llm.get("id")) if pl_llm.get("id") is not None else ""
 
                 if pid in id_map:
 
