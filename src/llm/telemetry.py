@@ -21,6 +21,7 @@ def record(
     step_name: str,
     validation_errors: list[str] | None = None,
     fallback_reason: str | None = None,
+    validated: bool | None = None,
 ) -> None:
     entry: dict[str, Any] = {
         "ts":               datetime.now(timezone.utc).isoformat(),
@@ -32,6 +33,7 @@ def record(
         "latency_ms":       response.latency_ms,
         "attempts":         response.attempts,
         "degraded":         response.degraded,
+        "validated":        validated,
         "fallback_reason":  fallback_reason or response.fallback_reason,
         "validation_errors": validation_errors or [],
     }

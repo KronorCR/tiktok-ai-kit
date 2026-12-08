@@ -97,7 +97,11 @@ class GroqProvider(BaseProvider):
                 raise RateLimitError(str(exc), retry_after_s=retry_after) from exc
             if status >= 500:
                 raise ServerError(str(exc)) from exc
-            raise ServerError(str(exc)) from exc
+            # 400/404 y otros 4xx: error de cliente, no reintentar
+            raise InvalidOutputError(
+                f"Groq HTTP {status}: {exc}",
+                errors=[f"HTTP {status}: {str(exc)[:200]}"],
+            ) from exc
 
         latency_ms = int((time.monotonic() - t0) * 1000)
         content = resp.choices[0].message.content or ""

@@ -313,11 +313,11 @@ def parsear_linea_pipeline(linea: str) -> dict[str, Any]:
 
         resultado["progress"] = 1.0
 
-        resultado["message"] = "?????? Kit generado"
+        resultado["message"] = "✓ Kit generado"
 
         return resultado
 
-    if texto.startswith("??????") or texto.startswith("ERR_"):
+    if texto.startswith("[ ]") or texto.startswith("ERR_"):
 
         resultado["error"] = True
 
@@ -453,7 +453,7 @@ def _normalizar_personaje_checkpoint(raw: dict[str, Any]) -> dict[str, str]:
 
             or raw.get("descripcion")
 
-            or "???????"
+            or "Sin descripción"
 
         ),
 

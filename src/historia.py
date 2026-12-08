@@ -131,13 +131,13 @@ def _construir_prompt_3_versiones(
 
         "remake": (
 
-            "REGLA ABSOLUTA: La historia emocional del video de referencia debe permanecer INTACTA ??????? "
+            "REGLA ABSOLUTA: La historia emocional del video de referencia debe permanecer INTACTA —"
 
             "los mismos eventos, el mismo arco emocional, el mismo conflicto y resolución. "
 
-            "El estilo visual SOLO cambia el ASPECTO de los personajes y escenarios (humanos ??????? criaturas del estilo, "
+            "El estilo visual SOLO cambia el ASPECTO de los personajes y escenarios (humanos → criaturas del estilo, "
 
-            "hospitales ??????? equivalentes del mundo del estilo), NUNCA la trama ni la tesis. "
+            "hospitales → equivalentes del mundo del estilo), NUNCA la trama ni la tesis. "
 
             "Ejemplo: si un niño tiene cáncer y motociclistas lo apoyan, en estilo 'animales marinos' "
 
@@ -147,7 +147,7 @@ def _construir_prompt_3_versiones(
 
         "segunda_parte": (
 
-            "Continúa la historia DESPU????S de los eventos del video de referencia. "
+            "Continúa la historia DESPUÉS de los eventos del video de referencia. "
 
             "Mantén exactamente los mismos personajes (con su aspecto en el estilo elegido) y la continuidad emocional. "
 
@@ -173,15 +173,15 @@ def _construir_prompt_3_versiones(
 
         "que compartan EXACTAMENTE la misma tesis_central, pero cada una ataque un ángulo narrativo distinto:\n"
 
-        "- version_1: Adaptación fiel/dramática ??????? preserva el arco emocional del video base aplicando el estilo visual.\n"
+        "- version_1: Adaptación fiel/dramática — preserva el arco emocional del video base aplicando el estilo visual.\n"
 
-        "- version_2: Giro del mecanismo ??????? el MISMO conflicto pero con el objeto o mecanismo clave reemplazado "
+        "- version_2: Giro del mecanismo — el MISMO conflicto pero con el objeto o mecanismo clave reemplazado "
 
         "(el estilo visual sigue igual, solo cambia un elemento de la trama).\n"
 
-        "- version_3: Cambio de regla central ??????? el mismo conflicto con una condición diferente: '?qué pasa si...?'.\n\n"
+        "- version_3: Cambio de regla central — el mismo conflicto con una condición diferente: '?qué pasa si...?'.\n\n"
 
-        "REGLA DE ORO: El estilo visual cambia C????MO SE VEN los personajes y escenarios, NUNCA la historia emocional.\n"
+        "REGLA DE ORO: El estilo visual cambia CÓMO SE VEN los personajes y escenarios, NUNCA la historia emocional.\n"
 
         "Reglas adicionales:\n"
 

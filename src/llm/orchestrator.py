@@ -82,6 +82,13 @@ def _cap_tokens(req: LLMRequest, provider_name: str) -> LLMRequest:
 # Función principal
 # ---------------------------------------------------------------------------
 
+def _empty_resp(provider_name: str) -> LLMResponse:
+    return LLMResponse(
+        text="", parsed_json=None, provider=provider_name,
+        model="", tokens_in=0, tokens_out=0, latency_ms=0,
+    )
+
+
 def call(
     step_name: str,
     request: LLMRequest,
@@ -148,42 +155,51 @@ def call(
                 )
                 if not ok:
                     if attempt < config.MAX_RETRIES_PER_PROVIDER:
-                        telemetry.record(resp, step_name, validation_errors=validation_errors_prev)
+                        telemetry.record(resp, step_name, validation_errors=validation_errors_prev,
+                                         validated=False)
                         continue  # reintenta con hint en la siguiente vuelta
                     all_reasons.append(
                         f"{provider_name}: validación falló tras {attempt} intento(s): "
                         + "; ".join(validation_errors_prev)
                     )
                     telemetry.record(resp, step_name, validation_errors=validation_errors_prev,
-                                     fallback_reason="validación fallida")
+                                     validated=False, fallback_reason="validación fallida")
                     break  # pasa al siguiente proveedor
 
                 # Éxito
                 resp.degraded = provider_name == "ollama"
                 if all_reasons:
                     resp.fallback_reason = "Fallaron: " + "; ".join(all_reasons)
-                telemetry.record(resp, step_name)
+                telemetry.record(resp, step_name, validated=True)
                 return resp
 
             except AuthError as exc:
                 _open_breaker(provider_name)
                 all_reasons.append(f"{provider_name}: error de autenticación ({exc}).")
+                telemetry.record(_empty_resp(provider_name), step_name,
+                                 fallback_reason=f"AuthError: {exc}")
                 break
 
             except QuotaExhaustedError as exc:
                 _open_breaker(provider_name)
                 all_reasons.append(f"{provider_name}: cuota diaria agotada ({exc}).")
+                telemetry.record(_empty_resp(provider_name), step_name,
+                                 fallback_reason=f"QuotaExhaustedError: {exc}")
                 break
 
             except RateLimitError as exc:
                 # Si la ventana de espera es mayor al umbral, no reintentar: ir al siguiente
                 if exc.retry_after_s > _MAX_RETRY_WAIT_S:
                     all_reasons.append(f"{provider_name}: rate limit (retry_after={exc.retry_after_s:.0f}s, muy largo).")
+                    telemetry.record(_empty_resp(provider_name), step_name,
+                                     fallback_reason=f"RateLimitError retry_after={exc.retry_after_s:.0f}s")
                     break
                 if attempt < config.MAX_RETRIES_PER_PROVIDER:
                     time.sleep(min(exc.retry_after_s * attempt, _MAX_RETRY_WAIT_S))
                     continue
                 all_reasons.append(f"{provider_name}: rate limit persistente ({exc}).")
+                telemetry.record(_empty_resp(provider_name), step_name,
+                                 fallback_reason=f"RateLimitError persistente: {exc}")
                 break
 
             except InvalidOutputError as exc:
@@ -192,6 +208,8 @@ def call(
                     validation_errors_prev = list(exc.errors) or ["La respuesta no es un objeto JSON válido."]
                     continue
                 all_reasons.append(f"{provider_name}: salida inválida tras {attempt} intento(s) ({exc}).")
+                telemetry.record(_empty_resp(provider_name), step_name,
+                                 fallback_reason=f"InvalidOutputError: {exc}")
                 break
 
             except (TimeoutError, ServerError) as exc:
@@ -199,15 +217,14 @@ def call(
                     time.sleep(1.5 * attempt)
                     continue
                 all_reasons.append(f"{provider_name}: {type(exc).__name__} ({exc}).")
+                telemetry.record(_empty_resp(provider_name), step_name,
+                                 fallback_reason=f"{type(exc).__name__}: {exc}")
                 break
 
             except Exception as exc:  # red de seguridad: no dejar escapar errores inesperados
                 all_reasons.append(f"{provider_name}: error inesperado {type(exc).__name__} ({exc}).")
                 telemetry.record(
-                    LLMResponse(
-                        text="", parsed_json=None, provider=provider_name,
-                        model="", tokens_in=0, tokens_out=0, latency_ms=0,
-                    ),
+                    _empty_resp(provider_name),
                     step_name,
                     validation_errors=[f"{type(exc).__name__}: {exc}"],
                     fallback_reason="excepcion inesperada",
