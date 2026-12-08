@@ -156,71 +156,13 @@ from produccion import (  # noqa: E402
 )
 
 
-def _limpiar_claves_ui_sesion() -> None:
+from ui.theme import (  # noqa: E402
+    banner_de_paso,
+    inyectar_tema,
+    limpiar_claves_ui_sesion as _limpiar_claves_ui_sesion,
+    render_chips_html as _render_chips_html,
+)
 
-    """Limpia estado transitorio de widgets al cambiar o crear proyecto."""
-
-    claves = (
-
-        "modo_historia_manual",
-
-        "prompt_gemini_copiado",
-
-        "estilo_modal_idx",
-
-        "gemini_ficha_textarea",
-
-        "paso0_idea_inicial",
-
-        "input_estilo_custom_notas",
-
-        "ollama_tesis_input",
-
-        "pipeline_corriendo",
-
-        "titulo_editado",
-
-        "desc_portada_input",
-
-        "hashtags_input",
-
-    )
-
-    for k in claves:
-
-        st.session_state.pop(k, None)
-
-    for k in list(st.session_state.keys()):
-
-        if k.startswith(("upload_cache_", "p3_", "p4_", "p5_", "p6_", "p7_", "p8_", "prompt_plano_", "estado_plano_")):
-
-            st.session_state.pop(k, None)
-
-def _render_chips_html(etiquetas: list[str], acento: str = "#3B82F6") -> str:
-
-    """Genera HTML seguro para chips/etiquetas inline."""
-
-    if not etiquetas:
-
-        return ""
-
-    chips = []
-
-    for tag in etiquetas:
-
-        limpio = html.escape(str(tag))
-
-        chips.append(
-
-            f"<span style='display:inline-block;padding:2px 9px;margin:2px 4px 2px 0;"
-
-            f"border-radius:999px;font-size:12px;font-weight:500;"
-
-            f"border:1px solid {acento}55;background:{acento}1A;'>{limpio}</span>"
-
-        )
-
-    return "".join(chips)
 
 def _render_preview_estilo(estilo: dict[str, Any], altura_px: int = 135) -> None:
 
@@ -4535,6 +4477,8 @@ def main() -> None:
 
     st.set_page_config(page_title="TikTok AI Kit V2", layout="wide")
 
+    inyectar_tema()
+
     st.title("TikTok AI Kit · Estudio V2")
 
     if "proyecto" not in st.session_state or not isinstance(st.session_state["proyecto"], dict):
@@ -4556,6 +4500,9 @@ def main() -> None:
     _render_barra_progreso(proyecto)
 
     paso_actual = proyecto.get("paso_actual") or "inicio"
+
+    banner_de_paso(paso_actual)
+
 
     if paso_actual == "inicio":
 
