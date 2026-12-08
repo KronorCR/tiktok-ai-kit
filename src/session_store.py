@@ -18,13 +18,12 @@ from pathlib import Path
 from typing import Any, Optional
 
 from constants import (
-    DATA_DIR,
-    DB_PATH,
     ESTILOS_CATALOGO_PATH,
-    INPUT_VIDEOS_DIR,
     PASOS_IDS,
-    SESSIONS_DIR,
     VIDEO_EXTENSIONS,
+    get_db_path,
+    get_input_videos_dir,
+    get_sessions_dir,
 )
 from pipeline_utils import paso_desbloqueado, validar_paso_completo
 
@@ -128,10 +127,12 @@ def _guardar_sesion_sqlite(proyecto: dict[str, Any], db_path: Path) -> None:
 
 def guardar_sesion_proyecto(
     proyecto: dict[str, Any],
-    sessions_dir: Path = SESSIONS_DIR,
-    db_path: Optional[Path] = DB_PATH,
+    sessions_dir: Optional[Path] = None,
+    db_path: Optional[Path] = None,
 ) -> Path:
     """Serializa `proyecto` de forma atómica a `data/sessions/<session_id>.json`."""
+    sessions_dir = sessions_dir or get_sessions_dir()
+    db_path = db_path or get_db_path()
     sessions_dir.mkdir(parents=True, exist_ok=True)
     proyecto["updated_at"] = datetime.now().isoformat(timespec="seconds")
     sid = re.sub(r"[^A-Za-z0-9_-]", "_", str(proyecto.get("session_id") or "default"))
@@ -149,9 +150,10 @@ def guardar_sesion_proyecto(
 
 def cargar_sesion_proyecto(
     session_id: str,
-    sessions_dir: Path = SESSIONS_DIR,
+    sessions_dir: Optional[Path] = None,
 ) -> Optional[dict[str, Any]]:
     """Carga `data/sessions/<session_id>.json` fusionado con valores por defecto."""
+    sessions_dir = sessions_dir or get_sessions_dir()
     ruta = sessions_dir / f"{session_id}.json"
     if not ruta.is_file():
         return None
@@ -166,8 +168,9 @@ def cargar_sesion_proyecto(
     return base
 
 
-def listar_sesiones_guardadas(sessions_dir: Path = SESSIONS_DIR) -> list[dict[str, Any]]:
+def listar_sesiones_guardadas(sessions_dir: Optional[Path] = None) -> list[dict[str, Any]]:
     """Lista `data/sessions/*.json` ordenadas por actualización."""
+    sessions_dir = sessions_dir or get_sessions_dir()
     if not sessions_dir.is_dir():
         return []
     sesiones: list[dict[str, Any]] = []
@@ -228,8 +231,9 @@ def guardar_archivo_subido(
     return ruta_destino
 
 
-def listar_videos_disponibles(videos_dir: Path = INPUT_VIDEOS_DIR) -> list[Path]:
+def listar_videos_disponibles(videos_dir: Optional[Path] = None) -> list[Path]:
     """Devuelve los videos guardados en `data/input_videos`."""
+    videos_dir = videos_dir or get_input_videos_dir()
     if not videos_dir.is_dir():
         return []
     videos = [

@@ -106,3 +106,26 @@ ESTILOS_PREVIEW_DIRS = (
 )
 PREPROCESSED_DIR = _Path(_os.environ.get("TIKTOK_PREPROCESSED_DIR", str(DATA_DIR / "preprocessed")))
 DB_PATH = _Path(_os.environ.get("TIKTOK_DB_PATH", str(DATA_DIR / "db" / "viral.db")))
+
+
+# ---------------------------------------------------------------------------
+# Resolución de rutas EN TIEMPO DE LLAMADA (para respetar TIKTOK_* del entorno)
+# ---------------------------------------------------------------------------
+def get_sessions_dir() -> _Path:
+    return _Path(_os.environ.get("TIKTOK_SESSIONS_DIR", str(DATA_DIR / "sessions")))
+
+
+def get_db_path() -> _Path:
+    return _Path(_os.environ.get("TIKTOK_DB_PATH", str(DATA_DIR / "db" / "viral.db")))
+
+
+def get_input_videos_dir() -> _Path:
+    return _Path(_os.environ.get("TIKTOK_INPUT_VIDEOS_DIR", str(DATA_DIR / "input_videos")))
+
+
+def get_preprocessed_dir() -> _Path:
+    return _Path(_os.environ.get("TIKTOK_PREPROCESSED_DIR", str(DATA_DIR / "preprocessed")))
+
+
+def get_checkpoints_dir() -> _Path:
+    return _Path(_os.environ.get("TIKTOK_CHECKPOINTS_DIR", str(DATA_DIR / "checkpoints")))

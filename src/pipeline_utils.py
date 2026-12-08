@@ -29,7 +29,7 @@ from constants import (
 )
 
 # Constantes adicionales de pipeline
-CHECKPOINTS_DIR = Path(os.environ.get("TIKTOK_CHECKPOINTS_DIR", str(DATA_DIR / "checkpoints")))
+# CHECKPOINTS_DIR se resuelve con get_checkpoints_dir() en tiempo de llamada
 MAIN_SCRIPT = ROOT_DIR / "src" / "main.py"
 
 # Constantes de dominio compartidas
@@ -37,7 +37,23 @@ from constants import (  # noqa: E402
     MODOS_INFO, ROLES_VALIDOS, HOOK_CATEGORIAS_VALIDAS,
     OLLAMA_TIMEOUT_S, OLLAMA_MODEL_MAIN, FFMPEG_BIN, FFPROBE_BIN,
     MAX_FRAMES_GEMINI, VIDEO_EXTENSIONS, IMAGE_EXTENSIONS,
-    PASOS_IDS, PASOS_FLUJO,
+    PASOS_IDS, PASOS_FLUJO, DURACION_DEFAULT_S,
+)
+from constants import (  # noqa: E402
+    get_checkpoints_dir,
+    get_preprocessed_dir,
+)
+
+from pydantic import ValidationError  # noqa: E402
+
+from schemas_v2 import (  # noqa: E402
+    FichaMaestraGemini,
+    VersionHistoria,
+    _RE_RUN_ID,
+    _RE_STEP,
+    _RE_SUBSTAGE,
+    _STEP_PROGRESS,
+    _SUBSTAGE_INFO,
 )
 
 def validar_paso_completo(proyecto: dict[str, Any], paso_id: str) -> bool:
@@ -250,28 +266,6 @@ def buscar_imagen_estilo(
 
     return None
 
-def listar_videos_disponibles(videos_dir: Path = INPUT_VIDEOS_DIR) -> list[Path]:
-
-    """Devuelve los videos guardados en `data/input_videos`."""
-
-    if not videos_dir.is_dir():
-
-        return []
-
-    videos = [
-
-        p
-
-        for p in videos_dir.iterdir()
-
-        if p.is_file() and p.suffix.lower().lstrip(".") in VIDEO_EXTENSIONS
-
-    ]
-
-    videos.sort(key=lambda p: p.name.lower())
-
-    return videos
-
 def parsear_linea_pipeline(linea: str) -> dict[str, Any]:
 
     """Parsea una línea de stdout/stderr de `main.py run`."""
@@ -480,11 +474,12 @@ def leer_checkpoint(
 
     run_id: str,
 
-    checkpoints_dir: Path = CHECKPOINTS_DIR,
+    checkpoints_dir: Optional[Path] = None,
 
 ) -> dict[str, Any]:
 
     """Lee `<checkpoints_dir>/<run_id>.json` y extrae esqueleto, personajes y títulos."""
+    checkpoints_dir = checkpoints_dir or get_checkpoints_dir()
 
     ruta = checkpoints_dir / f"{run_id}.json"
 
@@ -736,7 +731,7 @@ def obtener_o_extraer_frames(
 
     video_path: Path,
 
-    preprocessed_dir: Path = PREPROCESSED_DIR,
+    preprocessed_dir: Optional[Path] = None,
 
 ) -> list[dict[str, Any]]:
 
@@ -747,6 +742,7 @@ def obtener_o_extraer_frames(
     Reutiliza los frames ya generados por el preprocesador o los extrae con ffmpeg.
 
     """
+    preprocessed_dir = preprocessed_dir or get_preprocessed_dir()
 
     if not video_path.is_file():
 
@@ -1286,42 +1282,3 @@ def _normalizar_version_dict(
 
     return validado.model_dump()
 
-def _limpiar_claves_ui_sesion() -> None:
-
-    """Limpia estado transitorio de widgets al cambiar o crear proyecto."""
-
-    claves = (
-
-        "modo_historia_manual",
-
-        "prompt_gemini_copiado",
-
-        "estilo_modal_idx",
-
-        "gemini_ficha_textarea",
-
-        "paso0_idea_inicial",
-
-        "input_estilo_custom_notas",
-
-        "ollama_tesis_input",
-
-        "pipeline_corriendo",
-
-        "titulo_editado",
-
-        "desc_portada_input",
-
-        "hashtags_input",
-
-    )
-
-    for k in claves:
-
-        st.session_state.pop(k, None)
-
-    for k in list(st.session_state.keys()):
-
-        if k.startswith(("upload_cache_", "p3_", "p4_", "p5_", "p6_", "p7_", "p8_", "prompt_plano_", "estado_plano_")):
-
-            st.session_state.pop(k, None)

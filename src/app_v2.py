@@ -34,6 +34,27 @@ from __future__ import annotations
 
 
 
+# src/ en sys.path ANTES de los imports locales
+import sys
+
+
+
+from pathlib import Path as _PathForSys
+
+
+
+_SRC_DIR = _PathForSys(__file__).resolve().parent
+
+
+
+if str(_SRC_DIR) not in sys.path:
+
+
+
+    sys.path.insert(0, str(_SRC_DIR))
+
+
+
 import copy
 
 
@@ -145,7 +166,25 @@ from pipeline_utils import (  # noqa: E402
     limpiar_y_parsear_json_gemini,
     construir_ficha_desde_pipeline,
     _normalizar_version_dict,
-    _limpiar_claves_ui_sesion,
+)
+from schemas_v2 import (  # noqa: E402
+    FichaMaestraGemini,
+    FichaPersonajeGemini,
+    FichaAudioGemini,
+    FichaPlanoGemini,
+    PersonajeVersion,
+    VersionHistoria,
+    SCHEMA_3_VERSIONES_OLLAMA,
+    _build_version_item_schema,
+    _RE_RUN_ID,
+    _RE_STEP,
+    _RE_SUBSTAGE,
+    _STEP_PROGRESS,
+    _SUBSTAGE_INFO,
+)
+from constants import (  # noqa: E402
+    get_input_videos_dir,
+    get_preprocessed_dir,
 )
 from historia import (  # noqa: E402
     _build_version_item_schema,
@@ -163,19 +202,11 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 
-# Asegurar que src/ este?? en sys.path para que `from llm import ...` funcione
+# Asegurar que src/ esté en sys.path: ya resuelto al inicio del archivo
 
 
 
-_SRC_DIR = Path(__file__).resolve().parent
 
-
-
-if str(_SRC_DIR) not in sys.path:
-
-
-
-    sys.path.insert(0, str(_SRC_DIR))
 
 
 
@@ -6739,7 +6770,7 @@ def _seleccionar_video_en_tarjeta(modo: str, key_prefix: str, proyecto: dict[str
 
 
 
-            INPUT_VIDEOS_DIR,
+            get_input_videos_dir(),
 
 
 
@@ -6819,7 +6850,7 @@ def _seleccionar_video_en_tarjeta(modo: str, key_prefix: str, proyecto: dict[str
 
 
 
-            return str(INPUT_VIDEOS_DIR / elegido)
+            return str(get_input_videos_dir() / elegido)
 
 
 
@@ -8371,7 +8402,7 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
 
 
-            INPUT_VIDEOS_DIR,
+            get_input_videos_dir(),
 
 
 
@@ -9083,7 +9114,7 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
 
 
 
-            INPUT_VIDEOS_DIR,
+            get_input_videos_dir(),
 
 
 

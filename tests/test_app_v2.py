@@ -23,6 +23,8 @@ SCHEMA_PATH = SRC_DIR / "db_schema.sql"
 
 sys.path.insert(0, str(SRC_DIR))
 
+import pipeline_utils as pipeline_utils_mod  # noqa: E402
+
 from llm.types import LLMResponse  # noqa: E402
 
 
@@ -177,7 +179,7 @@ def test_import_app_v2_sin_error() -> None:
     modulos_src = {
         p.stem for p in SRC_DIR.glob("*.py") if p.stem not in ("app", "app_v2", "__init__")
     }
-    permitidos = {"constants", "session_store", "pipeline_utils", "historia", "db", "llm"}
+    permitidos = {"constants", "session_store", "pipeline_utils", "historia", "db", "llm", "schemas_v2"}
     prohibidos = modulos_src - permitidos
     tree = ast.parse(APP_V2_PATH.read_text(encoding="utf-8"))
     importados: set[str] = set()
@@ -330,7 +332,10 @@ def test_frames_y_asociar_encuadre(tmp_path: Path) -> None:
     for i in range(1, 5):
         (frames_dir / f"frame_{i:04d}.jpg").write_bytes(b"jpg")
 
-    with patch.object(app_v2, "obtener_duracion_video_s", return_value=12.0):
+    with (
+        patch.object(app_v2, "obtener_duracion_video_s", return_value=12.0),
+        patch.object(pipeline_utils_mod, "obtener_duracion_video_s", return_value=12.0),
+    ):
         frames = app_v2.obtener_o_extraer_frames(video, preprocessed_dir=tmp_path / "prep")
 
     assert len(frames) == 4

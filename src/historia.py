@@ -12,111 +12,26 @@ import json
 import threading
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import ollama
 
-from llm import orchestrator as _orch
-from llm.steps import build_historia_request as _build_hist
 
-# Constantes de Ollama
-from constants import OLLAMA_MODEL_MAIN, OLLAMA_TIMEOUT_S
-
-def _build_version_item_schema() -> dict[str, Any]:
-
-    """Schema JSON plano por versión (sin $defs ni $ref para Ollama 0.6.x)."""
-
-    return {
-
-        "type": "object",
-
-        "properties": {
-
-            "titulo": {"type": "string"},
-
-            "angulo": {"type": "string"},
-
-            "personajes": {
-
-                "type": "array",
-
-                "items": {
-
-                    "type": "object",
-
-                    "properties": {
-
-                        "id": {"type": "string"},
-
-                        "nombre": {"type": "string"},
-
-                        "rol": {
-
-                            "type": "string",
-
-                            "enum": list(ROLES_VALIDOS),
-
-                        },
-
-                        "rasgo_visual": {"type": "string"},
-
-                        "descripcion_completa": {"type": "string"},
-
-                    },
-
-                    "required": [
-
-                        "id",
-
-                        "nombre",
-
-                        "rol",
-
-                        "rasgo_visual",
-
-                        "descripcion_completa",
-
-                    ],
-
-                },
-
-            },
-
-            "sinopsis": {"type": "string"},
-
-            "gancho_final": {"type": "string"},
-
-            "tesis_central": {"type": "string"},
-
-            "hook_categoria": {
-
-                "type": "string",
-
-                "enum": list(HOOK_CATEGORIAS_VALIDAS),
-
-            },
-
-        },
-
-        "required": [
-
-            "titulo",
-
-            "angulo",
-
-            "personajes",
-
-            "sinopsis",
-
-            "gancho_final",
-
-            "tesis_central",
-
-            "hook_categoria",
-
-        ],
-
-    }
+from constants import (
+    HOOK_CATEGORIAS_VALIDAS,
+    OLLAMA_KEEPALIVE_S,
+    OLLAMA_MAX_RETRIES,
+    OLLAMA_MODEL_MAIN,
+    OLLAMA_TIMEOUT_S,
+    ROLES_VALIDOS,
+)
+from pipeline_utils import _normalizar_version_dict
+from schemas_v2 import (
+    SCHEMA_3_VERSIONES_OLLAMA,
+    PersonajeVersion,
+    VersionHistoria,
+    _build_version_item_schema,
+)
 
 def _ollama_chat_con_timeout(kwargs: dict[str, Any], timeout_s: int = OLLAMA_TIMEOUT_S) -> Any:
 
