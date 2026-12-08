@@ -1017,37 +1017,6 @@ def test_generar_guion_md() -> None:
     assert "**P2:** ¡No es lo que piensas!" in md
 
 
-def test_generar_zip_kit() -> None:
-    """El ZIP contiene exactamente los 5 archivos esperados."""
-    import zipfile
-
-    app_v2 = importlib.import_module("app_v2")
-
-    proy = app_v2.crear_proyecto_nuevo(session_id="test_p8_zip")
-    proy["estilo_id"] = "fruta_disney"
-    proy["titulo_elegido"] = "El Misterio de la Cocina"
-    proy["descripcion_portada"] = "Portada impactante"
-    proy["hashtags"] = ["#drama", "#frutas"]
-    proy["breakdown"] = json.loads(_sample_desglose_ollama_resp()["message"]["content"])
-    proy["personajes_completos"] = json.loads(_sample_personajes_ollama_resp()["message"]["content"])["personajes"]
-    proy["escenarios"] = app_v2.extraer_escenarios_unicos(proy["breakdown"]["scenes"])
-    proy["planos_con_prompts"] = app_v2.construir_planos_con_prompts(proy)
-
-    buf = app_v2.generar_zip_kit(proy)
-    with zipfile.ZipFile(buf, "r") as zf:
-        nombres = set(zf.namelist())
-        assert nombres == {
-            "guion.md",
-            "personajes.json",
-            "escenarios.json",
-            "planos.json",
-            "metadata.json",
-        }
-        meta = json.loads(zf.read("metadata.json").decode("utf-8"))
-        assert meta["titulo"] == "El Misterio de la Cocina"
-        assert meta["session_id"] == "test_p8_zip"
-
-
 def test_validar_paso_publicacion() -> None:
     """validar_paso_completo('publicacion') siempre devuelve True."""
     app_v2 = importlib.import_module("app_v2")

@@ -69,7 +69,7 @@ PRODUCCION_SYMBOLS = [
     "SCHEMA_PROMPTS_ANIMACION", "enriquecer_prompts_animacion_ollama",
     "ensamblar_prompt_plano", "construir_planos_con_prompts",
     "SCHEMA_TITULOS", "generar_titulos_ollama",
-    "generar_guion_md", "generar_zip_kit",
+    "generar_guion_md",
 ]
 
 

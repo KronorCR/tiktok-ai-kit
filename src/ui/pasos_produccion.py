@@ -45,7 +45,6 @@ from produccion import (  # noqa: E402
     enriquecer_prompts_animacion_ollama,
     generar_guion_md,
     generar_titulos_ollama,
-    generar_zip_kit,
 )
 from ui.theme import (  # noqa: E402
     limpiar_claves_ui_sesion as _limpiar_claves_ui_sesion,
@@ -2115,24 +2114,6 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
             st.code(contenido, language=lenguaje)
 
     st.divider()
-
-    zip_buf = generar_zip_kit(proyecto)
-
-    st.download_button(
-
-        "📦 Exportar kit completo (.zip)",
-
-        data=zip_buf,
-
-        file_name=f"kit_{sid}.zip",
-
-        mime="application/zip",
-
-        type="primary",
-
-        use_container_width=True,
-
-    )
 
     if st.button("✨ Nuevo proyecto", key=f"p8_nuevo_proyecto_{sid}", use_container_width=True):
 

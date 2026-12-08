@@ -4,10 +4,8 @@ Extraído de app_v2.py en Fase 5. No importa streamlit.
 """
 from __future__ import annotations
 
-import io
 import json
 import time
-import zipfile
 from typing import Any, Callable, Optional
 
 from constants import (
@@ -561,73 +559,3 @@ def generar_guion_md(proyecto: dict[str, Any]) -> str:
 
     return "\n".join(lineas)
 
-
-def generar_zip_kit(proyecto: dict[str, Any]) -> io.BytesIO:
-
-    """Empaqueta los 5 archivos del kit de producción en un ZIP en memoria."""
-
-    buf = io.BytesIO()
-
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-
-        zf.writestr("guion.md", generar_guion_md(proyecto))
-
-        zf.writestr(
-
-            "personajes.json",
-
-            json.dumps(proyecto.get("personajes_completos", []), ensure_ascii=False, indent=2),
-
-        )
-
-        zf.writestr(
-
-            "escenarios.json",
-
-            json.dumps(proyecto.get("escenarios", []), ensure_ascii=False, indent=2),
-
-        )
-
-        zf.writestr(
-
-            "planos.json",
-
-            json.dumps(proyecto.get("planos_con_prompts", []), ensure_ascii=False, indent=2),
-
-        )
-
-        zf.writestr(
-
-            "metadata.json",
-
-            json.dumps(
-
-                {
-
-                    "titulo": proyecto.get("titulo_elegido", ""),
-
-                    "descripcion_portada": proyecto.get("descripcion_portada", ""),
-
-                    "hashtags": proyecto.get("hashtags", []),
-
-                    "estilo": proyecto.get("estilo_id", ""),
-
-                    "duracion_s": proyecto.get("duracion_s", 72),
-
-                    "idioma": proyecto.get("idioma", "es-419"),
-
-                    "session_id": proyecto.get("session_id", ""),
-
-                },
-
-                ensure_ascii=False,
-
-                indent=2,
-
-            ),
-
-        )
-
-    buf.seek(0)
-
-    return buf
