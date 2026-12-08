@@ -46,7 +46,7 @@ CIRCUIT_BREAKER_TTL_S: int = 3600       # 1h: tiempo que el breaker permanece ab
 # ---------------------------------------------------------------------------
 # Orden: proveedor primario -> fallback 1 -> fallback final (Ollama siempre último)
 CHAINS: dict[str, list[str]] = {
-    "historia":        ["groq",   "gemini", "ollama"],
+    "historia":        ["gemini", "groq",   "ollama"],  # JSON de 3 versiones puede superar el tope de Groq (950 tok)
     "desglose":        ["gemini", "groq",   "ollama"],
     "personajes":      ["gemini", "groq",   "ollama"],
     "titulos":         ["groq",   "gemini", "ollama"],
