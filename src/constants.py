@@ -129,3 +129,85 @@ def get_preprocessed_dir() -> _Path:
 
 def get_checkpoints_dir() -> _Path:
     return _Path(_os.environ.get("TIKTOK_CHECKPOINTS_DIR", str(DATA_DIR / "checkpoints")))
+
+CHECKPOINTS_DIR = _Path(_os.environ.get("TIKTOK_CHECKPOINTS_DIR", str(DATA_DIR / "checkpoints")))
+MAIN_SCRIPT = ROOT_DIR / "src" / "main.py"
+
+# ---------------------------------------------------------------------------
+# Paletas y iconos de estilos visuales
+# ---------------------------------------------------------------------------
+_CATEGORIA_PALETAS: dict[str, tuple[str, str, str]] = {
+    "Realistas":                              ("#1E293B", "#3B82F6", "🎬"),
+    "Humanos animados":                       ("#312E81", "#EC4899", "🎭"),
+    "Caricatura Pixar con cabeza de objeto":  ("#7C2D12", "#F59E0B", "🎪"),
+    "Fantástico":                             ("#064E3B", "#10B981", "✨"),
+    "Personalizado":                          ("#374151", "#8B5CF6", "🎨"),
+}
+
+_ESTILO_ICONOS: dict[str, str] = {
+    "original":          "🎬",
+    "pelicula_realista": "🎥",
+    "hiperrealista":     "📸",
+    "humano_pixar":      "🎭",
+    "cartoon_exagerado": "🎪",
+    "cuento_de_hadas":   "🧚",
+    "encanto":           "🌺",
+    "fruta_disney":      "🍎",
+    "fruta_humana":      "🍊",
+    "animales_marinos":  "🐠",
+    "piedra_preciosa":   "💎",
+    "glamour":           "✨",
+    "bubble_tea":        "🧋",
+    "cafe_gourmet":      "☕",
+    "monstruos_tiernos": "👾",
+    "bebes_dragon":      "🐉",
+    "elementales":       "🌊",
+    "robots_vintage":    "🤖",
+    "estilo_propio":     "🎨",
+}
+
+# ---------------------------------------------------------------------------
+# Prompt de extracción Gemini (usado en pipeline_utils y app_v2)
+# ---------------------------------------------------------------------------
+GEMINI_EXTRACTION_PROMPT = """Analiza este video como director de fotografía + script supervisor + sociólogo de redes.
+Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta (sin explicaciones):
+
+{
+    "idioma": "código de idioma (ej: es-419)",
+    "duracion_s": número entero,
+    "total_planos": número entero,
+    "tesis_central": "la idea central en una oración",
+    "hook_texto": "primeras 1-2 oraciones exactas del audio",
+    "hook_categoria": "uno de: pregunta_retorica, dato_sorprendente, conflicto, promesa, demostracion",
+    "cta_texto": "llamado a la acción final o 'ninguno'",
+    "personajes": [
+        {
+            "id": "P1",
+            "nombre": "nombre o apodo del personaje",
+            "rol": "protagonista | antagonista | secundario | narrador",
+            "descripcion_visual": "descripción física detallada: tipo de personaje, cabeza, cuerpo, piel, cabello, ojos, rasgos faciales, expresión, postura",
+            "vestuario": "ropa, accesorios, colores"
+        }
+    ],
+    "audio_timeline": [
+        {
+            "timestamp": "MM:SS",
+            "hablante": "id del personaje o 'narrador' o 'sfx' o 'musica'",
+            "emocion": "emoción o tono",
+            "dialogo": "texto exacto dicho"
+        }
+    ],
+    "planos": [
+        {
+            "id": número,
+            "inicio": "MM:SS",
+            "fin": "MM:SS",
+            "accion": "qué ocurre en este plano",
+            "encuadre": "tipo de plano (ej: plano entero, plano medio, primer plano)",
+            "angulo": "ángulo de cámara (ej: frontal, picado, contrapicado)",
+            "movimiento": "movimiento de cámara (ej: fija, zoom in, travelling)",
+            "escenario": "lugar, ambiente, elementos de fondo",
+            "iluminacion": "tipo de luz, color, momento del día"
+        }
+    ]
+}"""
