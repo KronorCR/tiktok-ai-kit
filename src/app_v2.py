@@ -570,7 +570,7 @@ def _render_sidebar(proyecto: dict[str, Any]) -> None:
 
             st.write(f"**Run ID:** `{proyecto['run_id']}`")
 
-        if st.button("… Nuevo proyecto", use_container_width=True):
+        if st.button("✨ Nuevo proyecto", use_container_width=True):
 
             nuevo = crear_proyecto_nuevo()
 
@@ -936,9 +936,9 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
         # --- Idioma ---
 
-        st.markdown("### ?En qué idioma quieres tu TikTok ")
+        st.markdown("### 🌐 ¿En qué idioma quieres tu TikTok?")
 
-        st.caption("Diélogos, voces y publicación. El video original puede estar en cualquier idioma.")
+        st.caption("Diálogos, voces y publicación. El video original puede estar en cualquier idioma.")
 
         IDIOMAS_V2 = {
 
@@ -998,7 +998,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
         # --- Duración ---
 
-        st.markdown("### ?Qué duración quieres para tus videos?")
+        st.markdown("### ⏱️ ¿Qué duración quieres para tus videos?")
 
         duracion_modo = proyecto.get("duracion_modo") or "largo"
 
@@ -1014,7 +1014,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 f"""<div style="border:2px solid {borde};background:{fondo};border-radius:10px;padding:14px;">
 
-                <span style="background:#374151;color:#FFF;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700">M…S DE 1 MIN</span>
+                <span style="background:#374151;color:#FFF;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700">MÁS DE 1 MIN</span>
 
                 <div style="font-size:17px;font-weight:700;margin-top:8px">Videos de más de 1 min</div>
 
@@ -1338,13 +1338,13 @@ def _render_paso_1_estilo(proyecto: dict[str, Any]) -> None:
 
         with col_izq:
 
-            st.markdown(f"### … {custom_info['nombre']}" + (" …" if es_custom_elegido else ""))
+            st.markdown(f"### 🎨 {custom_info['nombre']}" + (" ✅" if es_custom_elegido else ""))
 
             st.write(custom_info.get("descripcion") or "")
 
             st.markdown(
 
-                _render_chips_html(custom_info.get("ideal_para") or ["cualquier generó"], acento="#8B5CF6"),
+                _render_chips_html(custom_info.get("ideal_para") or ["cualquier género"], acento="#8B5CF6"),
 
                 unsafe_allow_html=True,
 
@@ -1462,7 +1462,7 @@ def _render_paso_1_estilo(proyecto: dict[str, Any]) -> None:
 
 # ---------------------------------------------------------------------------
 
-# Paso 2 · Historia (Tab Ollama, Tab Gemini, Grid 2…2 + Crear mi historia)
+# Paso 2 · Historia (Tab Ollama, Tab Gemini, Grid 2×2 + Crear mi historia)
 
 # ---------------------------------------------------------------------------
 
@@ -1600,7 +1600,7 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
         generar_video = st.button(
 
-            "… Generar",
+            "🚀 Generar",
 
             type="primary",
 
@@ -1620,7 +1620,7 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
             generar_solo_idea = st.button(
 
-                "… Generar 3 versiones desde idea (sin video)",
+                "💡 Generar 3 versiones desde idea (sin video)",
 
                 disabled=(not tesis_input.strip() or corriendo),
 
@@ -1694,7 +1694,7 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
                 guardar_sesion_proyecto(proyecto)
 
-                st.success("?3 versiones generadas correctamente!")
+                st.success("¡3 versiones generadas correctamente!")
 
                 st.rerun()
 
@@ -1936,7 +1936,7 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
 
     with col_copy:
 
-        if st.button("… Copiar prompt", key="btn_copiar_prompt_gemini", use_container_width=True):
+        if st.button("📋 Copiar prompt", key="btn_copiar_prompt_gemini", use_container_width=True):
 
             copiar_al_portapapeles(GEMINI_EXTRACTION_PROMPT)
 
@@ -1998,9 +1998,9 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
 
         st.info(
 
-            "… Generando 3 versiones (Groq -> Gemini -> Ollama). "
+            "⏳ Generando 3 versiones (Groq -> Gemini -> Ollama). "
 
-            "Si se queda colgado más de 2 minutos, libera RAM desde el sidebar … **… Liberar RAM de Ollama**."
+            "Si se queda colgado más de 2 minutos, libera RAM desde el sidebar → **🧠 Liberar RAM de Ollama**."
 
         )
 
@@ -2026,7 +2026,7 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
 
                 st.warning(
 
-                    f"Ollama no respondi? para enriquecer las 3 variaciones ({exc}). "
+                    f"Ollama no respondió para enriquecer las 3 variaciones ({exc}). "
 
                     "Se generaron 3 propuestas base directamente desde tu ficha de Gemini."
 
@@ -2056,7 +2056,7 @@ def _render_editor_historia_manual(proyecto: dict[str, Any]) -> None:
 
     st.divider()
 
-    st.subheader("… Crear mi historia (edición manual)")
+    st.subheader("✏️ Crear mi historia (edición manual)")
 
     versiones = proyecto.get("versiones_generadas") or []
 
@@ -2090,7 +2090,7 @@ def _render_editor_historia_manual(proyecto: dict[str, Any]) -> None:
 
             "sinopsis": ficha.get("hook_texto") or "",
 
-            "gancho_final": "?Qué pasar? al final?",
+            "gancho_final": "¿Qué pasará al final?",
 
             "personajes": [
 
@@ -2196,7 +2196,7 @@ def _render_editor_historia_manual(proyecto: dict[str, Any]) -> None:
 
         )
 
-        guardar_manual = st.form_submit_button("… Guardar mi historia", type="primary")
+        guardar_manual = st.form_submit_button("💾 Guardar mi historia", type="primary")
 
     if guardar_manual:
 
@@ -2282,7 +2282,7 @@ def _render_editor_historia_manual(proyecto: dict[str, Any]) -> None:
 
 def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
 
-    """Grid 2…2 compartido: 3 versiones generadas + tarjeta 'Crear mi historia'."""
+    """Grid 2×2 compartido: 3 versiones generadas + tarjeta 'Crear mi historia'."""
 
     versiones = proyecto.get("versiones_generadas") or []
 
@@ -2336,7 +2336,7 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
 
                 st.markdown(
 
-                    f"#### Versión {v['id']}: {v['titulo']}" + (" …" if es_elegida else "")
+                    f"#### Versión {v['id']}: {v['titulo']}" + (" ✅" if es_elegida else "")
 
                 )
 
@@ -2496,7 +2496,7 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
 
     estilo_nombre = (proyecto.get("estilo_data") or {}).get("nombre") or proyecto.get("estilo_id") or "🎬"
 
-    modo_titulo = MODOS_INFO.get(str(proyecto.get("modo") or ""), {}).get("titulo", "…")
+    modo_titulo = MODOS_INFO.get(str(proyecto.get("modo") or ""), {}).get("titulo", "—")
 
     st.caption(f"Modo: **{modo_titulo}** • Estilo visual: **{estilo_nombre}**")
 
@@ -2512,7 +2512,7 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
 
     )
 
-    tab_ollama, tab_gemini = st.tabs(["… Ollama (gratis)", "… Gemini (preciso)"])
+    tab_ollama, tab_gemini = st.tabs(["🦙 Ollama (gratis)", "✨ Gemini (preciso)"])
 
     with tab_ollama:
 
@@ -2528,9 +2528,9 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
 
         st.info(
 
-            "… Puedes usar **Ollama (gratis)** para generar las 3 versiones sin necesidad del JSON de Gemini. "
+            "💡 Puedes usar **Ollama (gratis)** para generar las 3 versiones sin necesidad del JSON de Gemini. "
 
-            "Cambia al tab Ollama y presiona **… Generar**."
+            "Cambia al tab Ollama y presiona **🚀 Generar**."
 
         )
 
@@ -2546,7 +2546,7 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
 
         )
 
-        if st.button("… Generar 3 versiones desde la ficha guardada", type="primary", key="btn_reintentar_3_versiones"):
+        if st.button("🔄 Generar 3 versiones desde la ficha guardada", type="primary", key="btn_reintentar_3_versiones"):
 
             with st.spinner("Generando 3 versiones con Ollama…"):
 
@@ -2584,7 +2584,7 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
 
         st.success(f"Historia seleccionada: **{elegida['titulo']}** (tesis: {proyecto.get('tesis_editada', '')})")
 
-        if st.button("Continuar a Paso 3: Desglose …", type="primary", key="paso2_continuar"):
+        if st.button("Continuar a Paso 3: Desglose →", type="primary", key="paso2_continuar"):
 
             proyecto["paso_actual"] = "desglose"
 
@@ -2594,7 +2594,7 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
 
 # --- NUEVO PASO 3 ---
 
-# Paso 3 … Desglose escena por escena
+# Paso 3 · Desglose escena por escena
 
 # ---------------------------------------------------------------------------
 
@@ -2657,7 +2657,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     with col_tit:
 
-        st.header("Paso 3 … Desglose")
+        st.header("Paso 3 · Desglose")
 
         st.caption("Personajes, selector de hook de Escena 1 y guion escena por escena.")
 
@@ -2677,7 +2677,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     if regenerar_click or (not proyecto.get("breakdown") and not st.session_state.get(err_key)):
 
-        with st.status("Generando desglose escena por escena con qwen3:4bé…", expanded=True) as status:
+        with st.status("Generando desglose escena por escena con IA…", expanded=True) as status:
 
             try:
 
@@ -2697,19 +2697,19 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                 _limpiar_claves_widgets_prefijo(f"p3_cta_toggle_{sid}")
 
-                status.update(label="… Desglose generado", state="complete", expanded=False)
+                status.update(label="✅ Desglose generado", state="complete", expanded=False)
 
             except Exception as exc:  # noqa: BLE001
 
                 st.session_state[err_key] = str(exc)
 
-                status.update(label="… Error al generar desglose", state="error", expanded=True)
+                status.update(label="❌ Error al generar desglose", state="error", expanded=True)
 
     if st.session_state.get(err_key) and not proyecto.get("breakdown"):
 
         st.error(f"No se pudo generar el desglose: {st.session_state[err_key]}")
 
-        if st.button("… Reintentar generación", type="primary", key=f"p3_retry_{sid}"):
+        if st.button("🔄 Reintentar generación", type="primary", key=f"p3_retry_{sid}"):
 
             st.session_state.pop(err_key, None)
 
@@ -2763,7 +2763,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                         f"**ID:** `{ch.get('id', '')}` · **Rol:** {ch.get('rol', '')} · "
 
-                        f"**Edad:** {ch.get('edad_aparente', '…')}"
+                        f"**Edad:** {ch.get('edad_aparente', '—')}"
 
                     )
 
@@ -2807,7 +2807,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                         <div style="font-weight:700;font-size:14px;color:{'#2563EB' if es_hk else 'inherit'};">
 
-                            {cat_esc} {"…" if es_hk else ""}
+                            {cat_esc} {"✅" if es_hk else ""}
 
                         </div>
 
@@ -2823,7 +2823,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                 st.button(
 
-                    "… Elegido" if es_hk else "Elegir",
+                    "✅ Elegido" if es_hk else "Elegir",
 
                     key=f"p3_btn_hook_{sid}_{hk.get('id')}",
 
@@ -2875,7 +2875,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                 f"Encuadre: **{sc.get('encuadre', 'plano medio')}** · "
 
-                f"Escenario: **{sc.get('escenario', '…')}**"
+                f"Escenario: **{sc.get('escenario', '—')}**"
 
             )
 
@@ -2919,7 +2919,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     cta_nuevo = st.toggle(
 
-        "?Tiene llamado a la acción al final?",
+        "¿Tiene llamado a la acción al final?",
 
         value=cta_actual,
 
@@ -2943,11 +2943,11 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     breakdown["sequence_summary"] = secuencia_txt
 
-    st.info(f"… **{secuencia_txt}** · **{total_seconds}s total**")
+    st.info(f"🎬 **{secuencia_txt}** · **{total_seconds}s total**")
 
     correcciones = st.text_area(
 
-        "?Algo que corregirá",
+        "¿Algo que corregir?",
 
         placeholder="Ej. Cambia a P1 por una piña con gafas, o acorta la Escena 2.",
 
@@ -2959,7 +2959,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     if st.button(
 
-        "… Revisar desglose",
+        "✏️ Revisar desglose",
 
         key=f"p3_btn_revisar_{sid}",
 
@@ -2967,7 +2967,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     ):
 
-        with st.status("Aplicando correcciones parciales con qwen3:4bé…", expanded=True) as status:
+        with st.status("Aplicando correcciones parciales con IA…", expanded=True) as status:
 
             try:
 
@@ -2987,13 +2987,13 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                 _limpiar_claves_widgets_prefijo(f"p3_cta_toggle_{sid}")
 
-                status.update(label="… Desglose actualizado", state="complete", expanded=False)
+                status.update(label="✅ Desglose actualizado", state="complete", expanded=False)
 
                 st.rerun()
 
             except Exception as exc:  # noqa: BLE001
 
-                status.update(label="… Error al revisar desglose", state="error", expanded=True)
+                status.update(label="❌ Error al revisar desglose", state="error", expanded=True)
 
                 st.error(f"No se pudo revisar el desglose: {exc}")
 
@@ -3003,7 +3003,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     with col_g1:
 
-        if st.button("… Guardar desglose", key=f"p3_btn_guardar_{sid}", use_container_width=True):
+        if st.button("💾 Guardar desglose", key=f"p3_btn_guardar_{sid}", use_container_width=True):
 
             proyecto["breakdown"] = breakdown
 
@@ -3019,7 +3019,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
         st.button(
 
-            "Continuar a Paso 4: Personajes …",
+            "Continuar a Paso 4: Personajes →",
 
             type="primary",
 
@@ -3037,7 +3037,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
 # --- NUEVO PASO 4 ---
 
-# Paso 4 … Personajes (Biblia visual y consistencia)
+# Paso 4 · Personajes (Biblia visual y consistencia)
 
 # ---------------------------------------------------------------------------
 
@@ -3062,7 +3062,7 @@ def _render_placeholder_visual(
 
     categoria = str((estilo_data or {}).get("categoria") or "Realistas")
 
-    c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#3B82F6", "…"))
+    c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#3B82F6", "🎨"))
 
     titulo_esc = html.escape(titulo)
 
@@ -3100,7 +3100,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
     with col_tit:
 
-        st.header("Paso 4 … Personajes")
+        st.header("Paso 4 · Personajes")
 
         st.caption("Biblia visual de personajes con ancla de consistencia y prompt listo para copiar.")
 
@@ -3122,7 +3122,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
     if regenerar_click or (not tiene_datos and not st.session_state.get(err_key)):
 
-        with st.status("Generando fichas completas de personajes con qwen3:4bé…", expanded=True) as status:
+        with st.status("Generando fichas completas de personajes con IA…", expanded=True) as status:
 
             try:
 
@@ -3142,19 +3142,19 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
                 _limpiar_claves_widgets_prefijo(f"p4_")
 
-                status.update(label="… Fichas de personajes generadas", state="complete", expanded=False)
+                status.update(label="✅ Fichas de personajes generadas", state="complete", expanded=False)
 
             except Exception as exc:  # noqa: BLE001
 
                 st.session_state[err_key] = str(exc)
 
-                status.update(label="… Error al generar personajes", state="error", expanded=True)
+                status.update(label="❌ Error al generar personajes", state="error", expanded=True)
 
     if st.session_state.get(err_key) and not tiene_datos:
 
         st.error(f"No se pudieron generar los personajes: {st.session_state[err_key]}")
 
-        if st.button("… Reintentar generación", type="primary", key=f"p4_retry_{sid}"):
+        if st.button("🔄 Reintentar generación", type="primary", key=f"p4_retry_{sid}"):
 
             st.session_state.pop(err_key, None)
 
@@ -3184,7 +3184,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
         rol = str(p.get("rol") or "protagonista")
 
-        with st.expander(f"{nombre} … {rol}", expanded=True):
+        with st.expander(f"{nombre} · {rol}", expanded=True):
 
             col_izq, col_der = st.columns([1, 2])
 
@@ -3306,7 +3306,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
                     prompt_final = st.text_area(
 
-                        "… Prompt visual final (listo para copiar)",
+                        "🎨 Prompt visual final (listo para copiar)",
 
                         value=prompt_calculado,
 
@@ -3322,7 +3322,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
                     st.write("")
 
-                    if st.button("… Copiar", key=f"p4_copy_{sid}_{idx}", use_container_width=True):
+                    if st.button("📋 Copiar", key=f"p4_copy_{sid}_{idx}", use_container_width=True):
 
                         copiar_al_portapapeles(prompt_final)
 
@@ -3364,7 +3364,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
     if nota_grup:
 
-        st.info(f"… **Nota de coherencia grupal:** {nota_grup}")
+        st.info(f"🎯 **Nota de coherencia grupal:** {nota_grup}")
 
     st.divider()
 
@@ -3374,7 +3374,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
         if st.button(
 
-            "… Guardar personajes",
+            "💾 Guardar personajes",
 
             type="primary",
 
@@ -3400,7 +3400,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
         st.button(
 
-            "Continuar a Paso 5: Escenarios …",
+            "Continuar a Paso 5: Escenarios →",
 
             type="primary" if validar_paso_completo(proyecto, "personajes") else "secondary",
 
@@ -3418,7 +3418,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
 # --- NUEVO PASO 5 ---
 
-# Paso 5 … Escenarios (Extracción sin LLM + prompts ensamblados)
+# Paso 5 · Escenarios (Extracción sin LLM + prompts ensamblados)
 
 # ---------------------------------------------------------------------------
 
@@ -3437,7 +3437,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
     with col_tit:
 
-        st.header("Paso 5 … Escenarios")
+        st.header("Paso 5 · Escenarios")
 
         st.caption("Escenarios únicos extraídos automáticamente del desglose.")
 
@@ -3585,7 +3585,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
                     prompt_final = st.text_area(
 
-                        "… Prompt visual final",
+                        "🎨 Prompt visual final",
 
                         value=prompt_calc,
 
@@ -3601,7 +3601,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
                     st.write("")
 
-                    if st.button("… Copiar", key=f"p5_copy_{sid}_{idx}", use_container_width=True):
+                    if st.button("📋 Copiar", key=f"p5_copy_{sid}_{idx}", use_container_width=True):
 
                         copiar_al_portapapeles(prompt_final)
 
@@ -3633,7 +3633,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
         if st.button(
 
-            "… Guardar escenarios",
+            "💾 Guardar escenarios",
 
             type="primary",
 
@@ -3657,7 +3657,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
         st.button(
 
-            "Continuar a Paso 6: Animación …",
+            "Continuar a Paso 6: Animación →",
 
             type="primary" if validar_paso_completo(proyecto, "escenarios") else "secondary",
 
@@ -3675,7 +3675,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
 # --- NUEVO PASO 6 ---
 
-# Paso 6 … Animación (Ensamblado local + enriquecimiento de prompts con Ollama)
+# Paso 6 · Animación (Ensamblado local + enriquecimiento de prompts con Ollama)
 
 # ---------------------------------------------------------------------------
 
@@ -3793,7 +3793,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
     with col_tit:
 
-        st.header("Paso 6 … Animación")
+        st.header("Paso 6 · Animación")
 
         st.caption("Revisión plano por plano con prompts ensamblados desde personajes, escenario y estilo.")
 
@@ -3893,7 +3893,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                     categoria = str(estilo_data.get("categoria") or "Realistas")
 
-                    c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#3B82F6", "…"))
+                    c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#3B82F6", "🎨"))
 
                     st.markdown(
 
@@ -3931,15 +3931,15 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                     )
 
-                st.caption(f"Escenario: {pl.get('escenario', '…')}")
+                st.caption(f"Escenario: {pl.get('escenario', '—')}")
 
-                st.caption(f"Encuadre: {pl.get('encuadre', '…')}")
+                st.caption(f"Encuadre: {pl.get('encuadre', '—')}")
 
             with col_der:
 
                 nuevo_prompt = st.text_area(
 
-                    "… Prompt completo",
+                    "🎬 Prompt completo",
 
                     value=str(pl.get("prompt_completo") or ""),
 
@@ -3949,7 +3949,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                 )
 
-                if st.button("… Copiar", key=f"p6_copy_{sid}_{pid}"):
+                if st.button("📋 Copiar", key=f"p6_copy_{sid}_{pid}"):
 
                     copiar_al_portapapeles(nuevo_prompt)
 
@@ -3961,7 +3961,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                 if pl.get("director_notes"):
 
-                    st.caption(f"… Dirección: {pl['director_notes']}")
+                    st.caption(f"🎥 Dirección: {pl['director_notes']}")
 
                 estados_opts = ["pendiente", "generado", "aprobado"]
 
@@ -3983,7 +3983,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                 st.button(
 
-                    "… Generar imagen (próximamente)",
+                    "🖼️ Generar imagen (próximamente)",
 
                     key=f"p6_btn_gen_{sid}_{pid}",
 
@@ -4017,7 +4017,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
     st.button(
 
-        "Guardar y continuar …",
+        "Guardar y continuar →",
 
         type="primary",
 
@@ -4033,7 +4033,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
 # --- NUEVO PASO 7 ---
 
-# Paso 7 … Título y Portada
+# Paso 7 · Título y Portada
 
 # ---------------------------------------------------------------------------
 
@@ -4093,7 +4093,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
     with col_tit:
 
-        st.header("Paso 7 … Título y Portada")
+        st.header("Paso 7 · Título y Portada")
 
         st.caption("Elige o edita el título final, descripción de portada, hashtags y vista previa 9:16.")
 
@@ -4137,7 +4137,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
     if regenerar_tit or (not titulos_actuales.get("titulo_1") and not st.session_state.get(err_key)):
 
-        with st.status("Generando opciones de título y portada con qwen3:4bé…", expanded=True) as status:
+        with st.status("Generando opciones de título y portada con IA…", expanded=True) as status:
 
             try:
 
@@ -4161,7 +4161,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
                 st.session_state.pop(err_key, None)
 
-                status.update(label="… Títulos generados", state="complete", expanded=False)
+                status.update(label="✅ Títulos generados", state="complete", expanded=False)
 
                 titulos_actuales = nuevos_tit
 
@@ -4169,7 +4169,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
                 st.session_state[err_key] = str(exc)
 
-                status.update(label="… Error al generar títulos", state="error", expanded=True)
+                status.update(label="❌ Error al generar títulos", state="error", expanded=True)
 
     if st.session_state.get(err_key):
 
@@ -4211,7 +4211,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
                     st.markdown(
 
-                        "<div style='border:2px solid #2563EB;border-radius:8px;padding:6px 10px;background:rgba(37,99,235,0.10);margin-bottom:6px;color:#2563EB;font-weight:700;font-size:12px;'>… Título seleccionado</div>",
+                        "<div style='border:2px solid #2563EB;border-radius:8px;padding:6px 10px;background:rgba(37,99,235,0.10);margin-bottom:6px;color:#2563EB;font-weight:700;font-size:12px;'>✓ Título seleccionado</div>",
 
                         unsafe_allow_html=True,
 
@@ -4221,7 +4221,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
                 st.button(
 
-                    "… Elegido" if es_sel else "Elegir este título",
+                    "✅ Elegido" if es_sel else "Elegir este título",
 
                     key=f"p7_btn_titulo_{sid}_{idx}",
 
@@ -4241,7 +4241,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
         titulo_editado = st.text_input(
 
-            "… Editar título elegido",
+            "✏️ Editar título elegido",
 
             value=titulo_elegido_key,
 
@@ -4331,7 +4331,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
                 <div style="display:flex;justify-content:space-around;margin-top:8px;color:#fff;font-size:11px">
 
-                    <span>… 0</span><span>… 0</span><span>… 0</span>
+                    <span>❤️ 0</span><span>💬 0</span><span>↗️ 0</span>
 
                 </div>
 
@@ -4347,7 +4347,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
     st.button(
 
-        "Guardar y continuar …",
+        "Guardar y continuar →",
 
         type="primary",
 
@@ -4387,7 +4387,7 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric("Estilo", str(proyecto.get("estilo_id") or "…"))
+    c1.metric("Estilo", str(proyecto.get("estilo_id") or "—"))
 
     c2.metric("Duración", f"{proyecto.get('duracion_s', 72)}s")
 
@@ -4397,7 +4397,7 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
 
     st.divider()
 
-    # Sección 2 … Kit completo en tabs
+    # Sección 2 · Kit completo en tabs
 
     guion_txt = generar_guion_md(proyecto)
 
@@ -4445,15 +4445,15 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
 
     tab_specs = [
 
-        ("… Guion", "guion", guion_txt, "markdown"),
+        ("📝 Guion", "guion", guion_txt, "markdown"),
 
-        ("… Personajes", "personajes", personajes_txt, "json"),
+        ("👤 Personajes", "personajes", personajes_txt, "json"),
 
-        ("… Escenarios", "escenarios", escenarios_txt, "json"),
+        ("🏞️ Escenarios", "escenarios", escenarios_txt, "json"),
 
-        ("… Planos", "planos", planos_txt, "json"),
+        ("🎬 Planos", "planos", planos_txt, "json"),
 
-        ("… Metadata", "metadata", metadata_txt, "json"),
+        ("📦 Metadata", "metadata", metadata_txt, "json"),
 
     ]
 
@@ -4463,7 +4463,7 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
 
         with tab:
 
-            if st.button("… Copiar", key=f"p8_copy_{sid}_{clave_tab}"):
+            if st.button("📋 Copiar", key=f"p8_copy_{sid}_{clave_tab}"):
 
                 copiar_al_portapapeles(contenido)
 
@@ -4477,7 +4477,7 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
 
     st.download_button(
 
-        "… Exportar kit completo (.zip)",
+        "📦 Exportar kit completo (.zip)",
 
         data=zip_buf,
 
@@ -4491,7 +4491,7 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
 
     )
 
-    if st.button("… Nuevo proyecto", key=f"p8_nuevo_proyecto_{sid}", use_container_width=True):
+    if st.button("✨ Nuevo proyecto", key=f"p8_nuevo_proyecto_{sid}", use_container_width=True):
 
         nuevo = crear_proyecto_nuevo()
 
@@ -4513,9 +4513,9 @@ def _render_paso_pendiente(proyecto: dict[str, Any]) -> None:
 
     paso_id = proyecto.get("paso_actual") or "inicio"
 
-    st.header(f"Paso desconocido … {paso_id}")
+    st.header(f"Paso desconocido · {paso_id}")
 
-    if st.button("… Volver a Inicio", key="btn_volver_inicio"):
+    if st.button("⬅️ Volver a Inicio", key="btn_volver_inicio"):
 
         proyecto["paso_actual"] = "inicio"
 
