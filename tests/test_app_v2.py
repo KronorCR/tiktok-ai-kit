@@ -9,6 +9,7 @@ import importlib
 import io
 import json
 import sqlite3
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -19,6 +20,23 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT_DIR / "src"
 APP_V2_PATH = SRC_DIR / "app_v2.py"
 SCHEMA_PATH = SRC_DIR / "db_schema.sql"
+
+sys.path.insert(0, str(SRC_DIR))
+
+from llm.types import LLMResponse  # noqa: E402
+
+
+def _orch_resp(payload: dict, provider: str = "gemini") -> LLMResponse:
+    """LLMResponse falso con parsed_json listo, para mockear llm.orchestrator.call."""
+    return LLMResponse(
+        text=json.dumps(payload, ensure_ascii=False),
+        parsed_json=payload,
+        provider=provider,
+        model="test-model",
+        tokens_in=100,
+        tokens_out=100,
+        latency_ms=50,
+    )
 
 
 def _sample_ficha_gemini_dict() -> dict:
@@ -159,6 +177,8 @@ def test_import_app_v2_sin_error() -> None:
     modulos_src = {
         p.stem for p in SRC_DIR.glob("*.py") if p.stem not in ("app", "app_v2", "__init__")
     }
+    permitidos = {"constants", "session_store", "pipeline_utils", "historia", "db", "llm"}
+    prohibidos = modulos_src - permitidos
     tree = ast.parse(APP_V2_PATH.read_text(encoding="utf-8"))
     importados: set[str] = set()
     for node in ast.walk(tree):
@@ -168,8 +188,9 @@ def test_import_app_v2_sin_error() -> None:
         elif isinstance(node, ast.ImportFrom) and node.module:
             importados.add(node.module.split(".")[0])
 
-    assert importados.isdisjoint(modulos_src), (
-        f"app_v2.py no debe importar módulos internos de src/: {importados & modulos_src}"
+    assert importados.isdisjoint(prohibidos), (
+        f"app_v2.py solo debe importar el backend permitido {sorted(permitidos)}: "
+        f"{importados & prohibidos}"
     )
 
 
@@ -394,12 +415,14 @@ def test_apptest_flujo_paso0_paso1_paso2_gemini_y_manual(
     at.button(key="btn_gemini_continuar").click().run()
     assert len(at.error) >= 1
 
-    # Tab Gemini con JSON válido + mock de ollama.chat
+    # Tab Gemini con JSON válido + mock del orquestador
     ficha_dict = _sample_ficha_gemini_dict()
     ficha_json = json.dumps(ficha_dict, ensure_ascii=False)
+    _versiones_payload = json.loads(
+        _sample_3_versiones_ollama_resp(ficha_dict["tesis_central"])["message"]["content"]
+    )
     with patch(
-        "ollama.chat",
-        return_value=_sample_3_versiones_ollama_resp(ficha_dict["tesis_central"]),
+        "llm.orchestrator.call", return_value=_orch_resp(_versiones_payload)
     ):
         at.text_area(key="gemini_ficha_textarea").input(ficha_json)
         at.button(key="btn_gemini_continuar").click().run()
@@ -421,9 +444,11 @@ def test_apptest_flujo_paso0_paso1_paso2_gemini_y_manual(
     assert nav_desglose.disabled is False
 
     # Regenerar otras 3 versiones -> acumula excluded_angles
+    _versiones_v2_payload = json.loads(
+        _sample_3_versiones_ollama_resp(ficha_dict["tesis_central"], sufijo=" v2")["message"]["content"]
+    )
     with patch(
-        "ollama.chat",
-        return_value=_sample_3_versiones_ollama_resp(ficha_dict["tesis_central"], sufijo=" v2"),
+        "llm.orchestrator.call", return_value=_orch_resp(_versiones_v2_payload)
     ):
         at.button(key="btn_regenerar_3_versiones").click().run()
     assert len(at.exception) == 0
@@ -546,13 +571,16 @@ def test_apptest_tab_ollama_pipeline_y_3_versiones(
     )
     fake_proc.wait.return_value = 0
 
+    _versiones_tab_payload = json.loads(
+        _sample_3_versiones_ollama_resp(
+            "La curiosidad revela el secreto mejor guardado."
+        )["message"]["content"]
+    )
     with (
         patch("subprocess.Popen", return_value=fake_proc) as mock_popen,
         patch(
-            "ollama.chat",
-            return_value=_sample_3_versiones_ollama_resp(
-                "La curiosidad revela el secreto mejor guardado."
-            ),
+            "llm.orchestrator.call",
+            return_value=_orch_resp(_versiones_tab_payload, provider="ollama"),
         ),
     ):
         at.button(key="btn_ollama_generar").click().run()
@@ -795,10 +823,13 @@ def test_apptest_pasos_3_4_5_completos(
     at = AppTest.from_file(str(APP_V2_PATH), default_timeout=20)
     at.session_state["proyecto"] = proy
 
-    # Paso 3: genera breakdown al entrar (1 llamado Ollama)
-    with patch("ollama.chat", return_value=_sample_desglose_ollama_resp()) as mock_chat:
+    # Paso 3: genera breakdown al entrar (1 llamado al orquestador)
+    _desglose_payload = json.loads(_sample_desglose_ollama_resp()["message"]["content"])
+    with patch(
+        "llm.orchestrator.call", return_value=_orch_resp(_desglose_payload)
+    ) as mock_orch:
         at.run()
-        assert mock_chat.call_count == 1
+        assert mock_orch.call_count == 1
     assert len(at.exception) == 0
     assert len(at.session_state["proyecto"]["breakdown"]["scenes"]) == 3
 
@@ -829,8 +860,11 @@ def test_apptest_pasos_3_4_5_completos(
         assert mock_rev.call_count == 1
     assert len(at.exception) == 0
 
-    # Continuar a Paso 4: Personajes (genera fichas en 1 llamado)
-    with patch("ollama.chat", return_value=_sample_personajes_ollama_resp()) as mock_p4:
+    # Continuar a Paso 4: Personajes (genera fichas en 1 llamado al orquestador)
+    _personajes_payload = json.loads(_sample_personajes_ollama_resp()["message"]["content"])
+    with patch(
+        "llm.orchestrator.call", return_value=_orch_resp(_personajes_payload)
+    ) as mock_p4:
         at.button(key="p3_btn_continuar_ses_p345_ui").click().run()
         assert mock_p4.call_count == 1
     assert len(at.exception) == 0
@@ -1062,7 +1096,10 @@ def test_apptest_pasos_6_7_8_completos(
     at.selectbox(key="estado_plano_1").select("aprobado").run()
     assert at.session_state["proyecto"]["planos_con_prompts"][0]["estado"] == "aprobado"
 
-    with patch("ollama.chat", return_value=_sample_titulos_ollama_resp()) as mock_tit:
+    _titulos_payload = json.loads(_sample_titulos_ollama_resp()["message"]["content"])
+    with patch(
+        "llm.orchestrator.call", return_value=_orch_resp(_titulos_payload, provider="groq")
+    ) as mock_tit:
         at.button(key="p6_btn_continuar_ses_p678_ui").click().run()
         assert mock_tit.call_count == 1
     assert len(at.exception) == 0

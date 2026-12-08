@@ -6315,7 +6315,7 @@ def _render_barra_progreso(proyecto: dict[str, Any]) -> None:
 
 
 
-                "Ir" if not es_actual else "Aqué",
+                "Ir" if not es_actual else "Aquí",
 
 
 
@@ -7687,7 +7687,7 @@ def _mostrar_modal_estilo(estilos_regulares: list[dict[str, Any]], proyecto: dic
 
 
 
-                "???? Anterior",
+                "⬅ Anterior",
 
 
 
@@ -7715,7 +7715,7 @@ def _mostrar_modal_estilo(estilos_regulares: list[dict[str, Any]], proyecto: dic
 
 
 
-                "Siguiente ???",
+                "Siguiente ➡",
 
 
 
@@ -7743,7 +7743,7 @@ def _mostrar_modal_estilo(estilos_regulares: list[dict[str, Any]], proyecto: dic
 
 
 
-                "?????? Elegir este estilo",
+                "✓ Elegir este estilo",
 
 
 
@@ -10099,7 +10099,7 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
 
 
 
-                    "?????? Elegir esta versión",
+                    "✓ Elegir esta versión",
 
 
 
@@ -10159,7 +10159,7 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
 
 
 
-            st.markdown("#### Versión 4: Crear mi historia" + (" ??????" if es_manual_elegida else ""))
+            st.markdown("#### Versión 4: Crear mi historia" + (" ✏" if es_manual_elegida else ""))
 
 
 
@@ -10195,7 +10195,7 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
 
 
 
-                "???????? Crear mi historia",
+                "✏️ Crear mi historia",
 
 
 
@@ -10235,7 +10235,7 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
 
 
 
-    if st.button("???????? Generar otras 3 versiones", key="btn_regenerar_3_versiones", use_container_width=True):
+    if st.button("🔄 Generar otras 3 versiones", key="btn_regenerar_3_versiones", use_container_width=True):
 
 
 
@@ -11503,7 +11503,7 @@ def _normalizar_desglose(
 
 
 
-    seq_summary = " ??????? ".join(f"Escena {s['id']}" for s in scenes)
+    seq_summary = " → ".join(f"Escena {s['id']}" for s in scenes)
 
 
 
@@ -12227,7 +12227,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
 
 
-            "???????? Regenerar",
+            "🔄 Regenerar",
 
 
 
@@ -12767,7 +12767,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
 
 
-    secuencia_txt = " ??????? ".join(f"Escena {s.get('id', idx + 1)}" for idx, s in enumerate(scenes))
+    secuencia_txt = " → ".join(f"Escena {s.get('id', idx + 1)}" for idx, s in enumerate(scenes))
 
 
 
@@ -13811,7 +13811,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
 
 
-            "???????? Regenerar",
+            "🔄 Regenerar",
 
 
 
@@ -14939,7 +14939,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
 
 
-            "???????? Regenerar",
+            "🔄 Regenerar",
 
 
 
@@ -14967,39 +14967,43 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
 
 
-        with st.status("Enriqueciendo escenarios con qwen3:4bé????", expanded=True) as status_esc:
+        if regenerar_click:
 
 
 
-            try:
+            with st.status("✨ Enriqueciendo escenarios con IA", expanded=True) as status_esc:
 
 
 
-                extraidos = enriquecer_escenarios_ollama(
+                try:
 
 
 
-                    extraidos, estilo_data=estilo_data,
+                    extraidos = enriquecer_escenarios_ollama(
 
 
 
-                    idioma=str(proyecto.get("idioma") or "es-419"),
+                        extraidos, estilo_data=estilo_data,
 
 
 
-                )
+                        idioma=str(proyecto.get("idioma") or "es-419"),
 
 
 
-                status_esc.update(label="?????? Escenarios enriquecidos", state="complete", expanded=False)
+                    )
 
 
 
-            except Exception as exc_esc:  # noqa: BLE001
+                    status_esc.update(label="✨ Escenarios enriquecidos", state="complete", expanded=False)
 
 
 
-                status_esc.update(label=f"??? Ollama no disponible, usando extracción bésica ({exc_esc})", state="error", expanded=False)
+                except Exception as exc_esc:  # noqa: BLE001
+
+
+
+                    status_esc.update(label=f"⚠️ Usando extracción básica ({exc_esc})", state="error", expanded=False)
 
 
 
@@ -16175,7 +16179,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
 
 
-            "???????? Reensamblar",
+            "🔄 Reensamblar",
 
 
 
@@ -16199,39 +16203,43 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
 
 
-        with st.status("Enriqueciendo prompts de animación con qwen3:4bé????", expanded=True) as status_p6:
+        if reensamblar:
 
 
 
-            try:
+            with st.status("✨ Enriqueciendo prompts de animación con IA", expanded=True) as status_p6:
 
 
 
-                planos_base = enriquecer_prompts_animacion_ollama(
+                try:
 
 
 
-                    planos_base, estilo_data=estilo_data,
+                    planos_base = enriquecer_prompts_animacion_ollama(
 
 
 
-                    idioma=str(proyecto.get("idioma") or "es-419"),
+                        planos_base, estilo_data=estilo_data,
 
 
 
-                )
+                        idioma=str(proyecto.get("idioma") or "es-419"),
 
 
 
-                status_p6.update(label="?????? Prompts de animación enriquecidos", state="complete", expanded=False)
+                    )
 
 
 
-            except Exception as exc_p6:  # noqa: BLE001
+                    status_p6.update(label="✨ Prompts de animación enriquecidos", state="complete", expanded=False)
 
 
 
-                status_p6.update(label=f"??? Usando prompts bésicos ({exc_p6})", state="error", expanded=False)
+                except Exception as exc_p6:  # noqa: BLE001
+
+
+
+                    status_p6.update(label=f"⚠️ Usando prompts básicos ({exc_p6})", state="error", expanded=False)
 
 
 
@@ -17167,7 +17175,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
 
 
-            "???????? Regenerar",
+            "🔄 Regenerar",
 
 
 
@@ -17751,7 +17759,7 @@ def generar_guion_md(proyecto: dict[str, Any]) -> str:
 
 
 
-            f"\n## ESCENA {escena['id']} → {escena.get('titulo', '')} ({escena.get('duration_sec', 0)}s)"
+            f"\n## ESCENA {escena['id']} · {escena.get('titulo', '')} ({escena.get('duration_sec', 0)}s)"
 
 
 
