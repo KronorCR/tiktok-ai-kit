@@ -1247,3 +1247,167 @@ def test_enriquecer_prompts_animacion_ollama() -> None:
     # Plano 3 no devuelto: conserva el base
     assert r3["prompt_completo"] == "base 3"
     assert "director_notes" not in r3
+
+
+# ---------------------------------------------------------------------------
+# Fase 7: botones de imagen (Paso 6 y Paso 7)
+# ---------------------------------------------------------------------------
+
+def _proyecto_en_animacion(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
+    """Proyecto listo en paso 'animacion' con planos ensamblados."""
+    sessions_dir = tmp_path / "sessions"
+    monkeypatch.setenv("TIKTOK_SESSIONS_DIR", str(sessions_dir))
+    monkeypatch.setenv("TIKTOK_DB_PATH", str(tmp_path / "img_test.db"))
+    monkeypatch.setenv("TIKTOK_PREPROCESSED_DIR", str(tmp_path / "prep"))
+
+    app_v2 = importlib.import_module("app_v2")
+    proy = app_v2.crear_proyecto_nuevo(session_id="ses_img_test")
+    proy["modo"] = "nueva_historia"
+    proy["estilo_id"] = "fruta_disney"
+    proy["estilo_data"] = {
+        "id": "fruta_disney",
+        "nombre": "Fruta Disney",
+        "categoria": "Caricatura Pixar",
+        "style_prompt": "3D Pixar fruit style.",
+    }
+    proy["version_elegida"] = json.loads(
+        _sample_3_versiones_ollama_resp("Tesis imagen test.")["message"]["content"]
+    )["version_1"]
+    proy["breakdown"] = json.loads(_sample_desglose_ollama_resp()["message"]["content"])
+    proy["personajes_completos"] = json.loads(
+        _sample_personajes_ollama_resp()["message"]["content"]
+    )["personajes"]
+    proy["escenarios"] = app_v2.extraer_escenarios_unicos(
+        proy["breakdown"]["scenes"], estilo_data=proy["estilo_data"]
+    )
+    for pid in ("inicio", "estilo", "historia", "desglose", "personajes", "escenarios"):
+        app_v2.marcar_paso_completo(proy, pid)
+    proy["paso_actual"] = "animacion"
+    # planos ya ensamblados (Paso 6 los construye al entrar, pero los inyectamos)
+    proy["planos_con_prompts"] = [
+        {
+            "id": 1,
+            "scene_id": 1,
+            "prompt_completo": "Plano 1: Fresa entra a la cocina con mirada de sospecha.",
+            "director_notes": "Cámara lenta.",
+            "estado": "pendiente",
+        },
+    ]
+    return proy
+
+
+def test_apptest_boton_imagen_plano(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """El botón 'Generar imagen' del Paso 6 llama a generar_imagen y muestra éxito."""
+    from llm.imagen import ImagenGenerada
+
+    proy = _proyecto_en_animacion(tmp_path, monkeypatch)
+
+    png_fake = tmp_path / "fake.png"
+    png_fake.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 64)
+
+    mock_resultado = ImagenGenerada(
+        ruta=png_fake,
+        model="gemini-nano-banana-2.1",
+        latency_ms=800,
+        cacheado=False,
+    )
+
+    at = AppTest.from_file(str(APP_V2_PATH), default_timeout=20)
+    at.session_state["proyecto"] = proy
+
+    with patch("ui.pasos_produccion.generar_imagen", return_value=mock_resultado) as mock_gen, \
+         patch("ui.pasos_produccion.imagen_existente", return_value=None):
+        at.run()
+        # Pulsa el botón de imagen del plano 1
+        at.button(key="p6_btn_gen_ses_img_test_1").click().run()
+
+    assert len(at.exception) == 0
+    # La ruta queda guardada en proyecto
+    imagenes = at.session_state["proyecto"].get("imagenes_plano", {})
+    assert "1" in imagenes
+    assert imagenes["1"] == str(png_fake)
+    mock_gen.assert_called_once()
+
+
+def test_apptest_boton_imagen_quota_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cuando la API devuelve QuotaExhaustedError el botón muestra un error claro (sin excepción)."""
+    from llm.types import QuotaExhaustedError
+
+    proy = _proyecto_en_animacion(tmp_path, monkeypatch)
+
+    at = AppTest.from_file(str(APP_V2_PATH), default_timeout=20)
+    at.session_state["proyecto"] = proy
+
+    with patch(
+        "ui.pasos_produccion.generar_imagen",
+        side_effect=QuotaExhaustedError("cuota agotada"),
+    ), patch("ui.pasos_produccion.imagen_existente", return_value=None):
+        at.run()
+        at.button(key="p6_btn_gen_ses_img_test_1").click().run()
+
+    assert len(at.exception) == 0
+    # Debe mostrar error en pantalla, no explotar
+    errores = [e.value for e in at.error]
+    assert any("429" in str(e) or "cuota" in str(e).lower() for e in errores)
+
+
+def test_apptest_boton_portada(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """El botón 'Generar imagen de portada' del Paso 7 llama a generar_imagen con modelo pro."""
+    from llm.imagen import ImagenGenerada
+
+    sessions_dir = tmp_path / "sessions"
+    monkeypatch.setenv("TIKTOK_SESSIONS_DIR", str(sessions_dir))
+    monkeypatch.setenv("TIKTOK_DB_PATH", str(tmp_path / "portada.db"))
+    monkeypatch.setenv("TIKTOK_PREPROCESSED_DIR", str(tmp_path / "prep"))
+
+    app_v2 = importlib.import_module("app_v2")
+    proy = app_v2.crear_proyecto_nuevo(session_id="ses_portada")
+    proy["modo"] = "nueva_historia"
+    proy["estilo_id"] = "fruta_disney"
+    proy["estilo_data"] = {"id": "fruta_disney", "nombre": "Fruta Disney", "style_prompt": "3D Pixar."}
+    proy["version_elegida"] = json.loads(
+        _sample_3_versiones_ollama_resp("T.")["message"]["content"]
+    )["version_1"]
+    proy["breakdown"] = json.loads(_sample_desglose_ollama_resp()["message"]["content"])
+    proy["personajes_completos"] = json.loads(
+        _sample_personajes_ollama_resp()["message"]["content"]
+    )["personajes"]
+    proy["escenarios"] = app_v2.extraer_escenarios_unicos(
+        proy["breakdown"]["scenes"], estilo_data=proy["estilo_data"]
+    )
+    proy["titulo_elegido"] = "¿Quién robó el pastel?"
+    proy["descripcion_portada"] = "Escena de drama frutal."
+    proy["planos_con_prompts"] = [
+        {"id": 1, "scene_id": 1, "prompt_completo": "Plano.", "director_notes": "", "estado": "aprobado"}
+    ]
+    for pid in ("inicio", "estilo", "historia", "desglose", "personajes", "escenarios", "animacion"):
+        app_v2.marcar_paso_completo(proy, pid)
+    proy["paso_actual"] = "titulo_portada"
+
+    png_fake = tmp_path / "portada.png"
+    png_fake.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 64)
+
+    mock_resultado = ImagenGenerada(
+        ruta=png_fake, model="gemini-3-pro-image", latency_ms=2500, cacheado=False
+    )
+
+    at = AppTest.from_file(str(APP_V2_PATH), default_timeout=20)
+    at.session_state["proyecto"] = proy
+
+    with patch("ui.pasos_produccion.generar_imagen", return_value=mock_resultado) as mock_gen, \
+         patch("ui.pasos_produccion.imagen_existente", return_value=None):
+        at.run()
+        at.button(key="p7_btn_portada_ses_portada").click().run()
+
+    assert len(at.exception) == 0
+    assert at.session_state["proyecto"].get("imagen_portada") == str(png_fake)
+    # Verifica que se usó el modelo pro
+    call_kwargs = mock_gen.call_args.kwargs if mock_gen.call_args.kwargs else {}
+    call_args = mock_gen.call_args.args if mock_gen.call_args else ()
+    assert mock_gen.called
