@@ -52,7 +52,7 @@ from ui.theme import (  # noqa: E402
     render_chips_html as _render_chips_html,
 )
 from llm import config as _llm_config  # noqa: E402
-from llm.imagen import generar_imagen, imagen_existente  # noqa: E402
+from llm.imagen import generar_imagen, generar_imagen_consistente, imagen_existente  # noqa: E402
 from llm.types import QuotaExhaustedError  # noqa: E402
 
 
@@ -65,6 +65,38 @@ def _limpiar_claves_widgets_prefijo(prefijo: str) -> None:
         if clave.startswith(prefijo):
 
             st.session_state.pop(clave, None)
+
+
+def _refs_personajes(proyecto: dict[str, Any], sid: str) -> list[Path]:
+    """Devuelve hasta MAX_CHAR_REFS rutas de imágenes de personajes ya generadas.
+
+    Busca primero en proyecto['imagenes_personaje'] (dict nombre->ruta),
+    luego en proyecto['imagenes_plano'] para los primeros planos generados.
+    Omite archivos inexistentes o vacíos.
+    """
+    from llm.providers.gemini_images import MAX_CHAR_REFS
+
+    rutas: list[Path] = []
+
+    # 1. Imágenes de personajes explícitas (Paso 4) -- refs de personaje (hasta 4)
+    for ruta_str in (proyecto.get("imagenes_personaje") or {}).values():
+        p = Path(str(ruta_str))
+        if p.is_file() and p.stat().st_size > 0:
+            rutas.append(p)
+        if len(rutas) >= MAX_CHAR_REFS:
+            return rutas
+
+    # 2. Fallback: primeras imágenes de planos ya generadas (misma sesión = consistencia aproximada)
+    if len(rutas) < MAX_CHAR_REFS:
+        imagenes_plano = proyecto.get("imagenes_plano") or {}
+        for ruta_str in imagenes_plano.values():
+            p = Path(str(ruta_str))
+            if p.is_file() and p.stat().st_size > 0 and p not in rutas:
+                rutas.append(p)
+            if len(rutas) >= MAX_CHAR_REFS:
+                break
+
+    return rutas
 
 
 
@@ -649,17 +681,46 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
                 _render_placeholder_visual(nombre, estilo_data, icono=icono_estilo, altura_px=210)
 
-                st.button(
+                # Mostrar imagen de referencia si ya existe
+                nombre_key = nombre.lower().replace(" ", "_")
+                img_ref_previa = None
+                prompt_ref = str(p.get("prompt_visual_final") or p.get("ancla_consistencia") or "").strip()
+                if prompt_ref:
+                    img_ref_previa = imagen_existente(prompt_ref, sid, f"personaje_{nombre_key}")
+                if img_ref_previa is not None:
+                    st.image(str(img_ref_previa), caption=f"Ref · {nombre}", use_container_width=True)
 
-                    "Generar imagen de referencia (próximamente)",
+                if st.button(
+
+                    "🖼️ Generar imagen de referencia",
 
                     key=f"p4_btn_img_{sid}_{idx}",
 
-                    disabled=True,
+                    disabled=(not prompt_ref),
 
                     use_container_width=True,
 
-                )
+                ):
+
+                    try:
+
+                        res_ref = generar_imagen(prompt_ref, sid, f"personaje_{nombre_key}")
+
+                        proyecto.setdefault("imagenes_personaje", {})[nombre] = str(res_ref.ruta)
+
+                        guardar_sesion_proyecto(proyecto)
+
+                        st.image(str(res_ref.ruta), caption=f"Ref · {nombre}", use_container_width=True)
+
+                        st.success("Imagen de referencia guardada.")
+
+                    except QuotaExhaustedError:
+
+                        st.error("Sin cuota de imágenes (429). Habilita facturación en Google AI Studio.")
+
+                    except Exception as exc:  # noqa: BLE001
+
+                        st.error(f"No se pudo generar la imagen de {nombre}: {exc}")
 
             with col_der:
 
@@ -976,17 +1037,44 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
                 _render_placeholder_visual(nombre_esc, estilo_data, icono="🎬", altura_px=195)
 
-                st.button(
+                # Mostrar imagen de referencia si ya existe
+                esc_key = str(esc.get("id") or f"esc_{idx}").lower().replace(" ", "_")
+                prompt_esc_ref = str(esc.get("prompt_visual_final") or esc.get("descripcion_visual") or "").strip()
+                img_esc_previa = imagen_existente(prompt_esc_ref, sid, f"escenario_{esc_key}") if prompt_esc_ref else None
+                if img_esc_previa is not None:
+                    st.image(str(img_esc_previa), caption=f"Ref · {nombre_esc}", use_container_width=True)
 
-                    "Generar imagen de referencia (próximamente)",
+                if st.button(
+
+                    "🏞️ Generar imagen de escenario",
 
                     key=f"p5_btn_img_{sid}_{idx}",
 
-                    disabled=True,
+                    disabled=(not prompt_esc_ref),
 
                     use_container_width=True,
 
-                )
+                ):
+
+                    try:
+
+                        res_esc = generar_imagen(prompt_esc_ref, sid, f"escenario_{esc_key}")
+
+                        proyecto.setdefault("imagenes_escenario", {})[str(esc.get("id") or idx)] = str(res_esc.ruta)
+
+                        guardar_sesion_proyecto(proyecto)
+
+                        st.image(str(res_esc.ruta), caption=f"Ref · {nombre_esc}", use_container_width=True)
+
+                        st.success("Imagen de escenario guardada.")
+
+                    except QuotaExhaustedError:
+
+                        st.error("Sin cuota de imágenes (429). Habilita facturación en Google AI Studio.")
+
+                    except Exception as exc:  # noqa: BLE001
+
+                        st.error(f"No se pudo generar la imagen del escenario {nombre_esc}: {exc}")
 
             with col_der:
 
@@ -1464,7 +1552,12 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                     try:
 
-                        res_img = generar_imagen(prompt_img, sid, f"plano_{pid}")
+                        # Recolectar referencias de personajes (imágenes ya generadas)
+                        refs_personaje = _refs_personajes(proyecto, sid)
+
+                        res_img = generar_imagen_consistente(
+                            prompt_img, sid, f"plano_{pid}", ref_paths=refs_personaje
+                        )
 
                         proyecto.setdefault("imagenes_plano", {})[str(pid)] = str(res_img.ruta)
 
@@ -1472,7 +1565,8 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                         st.image(str(res_img.ruta), use_container_width=True)
 
-                        st.success("Imagen generada." + (" (desde caché)" if res_img.cacheado else ""))
+                        label_ref = f" · {len(refs_personaje)} ref(s)" if refs_personaje else ""
+                        st.success("Imagen generada." + label_ref + (" (desde caché)" if res_img.cacheado else ""))
 
                     except QuotaExhaustedError:
 

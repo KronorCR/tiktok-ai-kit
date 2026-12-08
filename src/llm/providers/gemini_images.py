@@ -1,8 +1,14 @@
 """
 llm/providers/gemini_images.py -- Proveedor de generación de imágenes (Nano Banana).
 
-Usa la ruta models.generate_content con response_modalities=["IMAGE"], que es
-la que responde (la ruta interactions.create cuelga en tier gratuito).
+Dos rutas:
+- generate_image: usa models.generate_content con response_modalities=["IMAGE"]
+  (funciona en tier gratuito; interactions.create cuelga ahí).
+- generate_image_with_refs: pasa imágenes de referencia vía interactions.create
+  (Nano Banana 2.1 acepta hasta 4 refs de personajes + 10 de objetos = 14 total).
+  Si interactions.create falla (p.ej. tier gratuito), cae automáticamente a
+  generate_image sin referencias.
+
 Devuelve PNG en bytes; los errores se tipan igual que el resto de providers.
 """
 from __future__ import annotations
@@ -10,6 +16,7 @@ from __future__ import annotations
 import base64
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional
 
 from google import genai
@@ -24,6 +31,9 @@ from llm.types import (
     ServerError,
     TimeoutError,
 )
+
+# Cap de referencias según la doc: hasta 4 de personajes (Nano Banana 2.1)
+MAX_CHAR_REFS = 4
 
 
 @dataclass(slots=True)
@@ -142,3 +152,84 @@ class GeminiImagesProvider:
         if "500" in msg or "503" in msg or "unavailable" in msg:
             raise ServerError(str(exc)) from exc
         raise ServerError(str(exc)) from exc
+
+    def generate_image_with_refs(
+        self,
+        prompt: str,
+        ref_images: list[bytes],
+        aspect_ratio: str = "9:16",
+        model: Optional[str] = None,
+    ) -> ImageResult:
+        """Genera una imagen pasando ref_images como contexto de consistencia.
+
+        Usa interactions.create (soporta input multimodal con refs de personajes).
+        Si falla (tier gratuito, timeout, 400), cae a generate_image sin refs.
+
+        ref_images: lista de PNG/JPEG en bytes, máximo MAX_CHAR_REFS (4) elementos.
+        """
+        if not ref_images:
+            return self.generate_image(prompt=prompt, aspect_ratio=aspect_ratio, model=model)
+
+        nombre = model or config.GEMINI_IMAGE_MODEL
+        # Cap de seguridad
+        refs = ref_images[:MAX_CHAR_REFS]
+
+        t0 = time.monotonic()
+        try:
+            return self._call_with_refs(nombre, prompt, refs, aspect_ratio)
+        except (QuotaExhaustedError, AuthError):
+            raise
+        except Exception:
+            # Fallback: genera sin referencias (mejor que nada)
+            return self.generate_image(prompt=prompt, aspect_ratio=aspect_ratio, model=model)
+
+    def _call_with_refs(
+        self,
+        model: str,
+        prompt: str,
+        ref_images: list[bytes],
+        aspect_ratio: str,
+    ) -> ImageResult:
+        t0 = time.monotonic()
+
+        # Construir input multimodal: texto + imágenes de referencia
+        input_blocks: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+        for img_bytes in ref_images:
+            b64 = base64.b64encode(img_bytes).decode("utf-8")
+            input_blocks.append({
+                "type": "image",
+                "data": b64,
+                "mime_type": "image/png",
+            })
+
+        response_format: dict[str, Any] = {"type": "image"}
+        if aspect_ratio:
+            response_format["aspect_ratio"] = aspect_ratio
+
+        try:
+            interaction = self._client_instance().interactions.create(
+                model=model,
+                input=input_blocks,
+                response_format=response_format,
+            )
+        except Exception as exc:
+            self._raise_typed(exc, str(exc).lower())
+
+        img = getattr(interaction, "output_image", None)
+        if img is None or not img.data:
+            raise InvalidOutputError(
+                f"{model} no devolvió imagen con referencias (sin output_image)",
+                errors=["Respuesta sin imagen"],
+                retryable=False,
+            )
+
+        raw: Any = img.data
+        if isinstance(raw, str):
+            raw = base64.b64decode(raw)
+
+        return ImageResult(
+            png_bytes=raw,
+            model=model,
+            latency_ms=int((time.monotonic() - t0) * 1000),
+            mime_type=getattr(img, "mime_type", None) or "image/png",
+        )

@@ -120,3 +120,89 @@ def imagen_existente(prompt: str, session_id: str, prefijo: str) -> Optional[Pat
 
     ruta = _directorio_sesion(session_id) / _nombre_cache(prompt, prefijo)
     return ruta if ruta.is_file() and ruta.stat().st_size > 0 else None
+
+
+def generar_imagen_consistente(
+    prompt: str,
+    session_id: str,
+    prefijo: str,
+    ref_paths: list[Path],
+    aspect_ratio: str = "9:16",
+    model: Optional[str] = None,
+    forzar: bool = False,
+) -> ImagenGenerada:
+    """Como generar_imagen, pero pasa ref_paths como imágenes de referencia de personajes.
+
+    Si ref_paths está vacío se comporta igual que generar_imagen.
+    Las refs se cargan del disco; los archivos inexistentes se omiten silenciosamente.
+    """
+    directorio = _directorio_sesion(session_id)
+
+    if not forzar:
+        previa = directorio / _nombre_cache(prompt, prefijo)
+        if previa.is_file() and previa.stat().st_size > 0:
+            return ImagenGenerada(
+                ruta=previa, model="(cache)", latency_ms=0, cacheado=True
+            )
+
+    provider = GeminiImagesProvider()
+
+    if not provider.is_available():
+        raise AuthError("Falta GEMINI_API_KEY: no se pueden generar imágenes.")
+
+    # Cargar bytes de referencia (omite rutas inexistentes o vacías)
+    ref_bytes: list[bytes] = []
+    for p in ref_paths:
+        if isinstance(p, Path) and p.is_file() and p.stat().st_size > 0:
+            ref_bytes.append(p.read_bytes())
+
+    t0 = time.monotonic()
+    try:
+        resultado: ImageResult = provider.generate_image_with_refs(
+            prompt=prompt,
+            ref_images=ref_bytes,
+            aspect_ratio=aspect_ratio,
+            model=model,
+        )
+    except QuotaExhaustedError:
+        telemetry.record_imagen(
+            step_name="imagen_consistente",
+            provider="gemini",
+            model=model or config.GEMINI_IMAGE_MODEL,
+            latency_ms=int((time.monotonic() - t0) * 1000),
+            prompt_chars=len(prompt),
+            validated=False,
+            error="cuota agotada (tier sin imágenes)",
+        )
+        raise
+    except Exception as exc:  # noqa: BLE001
+        telemetry.record_imagen(
+            step_name="imagen_consistente",
+            provider="gemini",
+            model=model or config.GEMINI_IMAGE_MODEL,
+            latency_ms=int((time.monotonic() - t0) * 1000),
+            prompt_chars=len(prompt),
+            validated=False,
+            error=str(exc)[:300],
+        )
+        raise
+
+    ruta = directorio / _nombre_cache(prompt, prefijo)
+    ruta.write_bytes(resultado.png_bytes)
+
+    telemetry.record_imagen(
+        step_name="imagen_consistente",
+        provider="gemini",
+        model=resultado.model,
+        latency_ms=resultado.latency_ms,
+        prompt_chars=len(prompt),
+        validated=True,
+        bytes_salida=len(resultado.png_bytes),
+    )
+
+    return ImagenGenerada(
+        ruta=ruta,
+        model=resultado.model,
+        latency_ms=resultado.latency_ms,
+        cacheado=False,
+    )

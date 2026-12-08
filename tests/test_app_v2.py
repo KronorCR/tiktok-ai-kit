@@ -1317,7 +1317,7 @@ def test_apptest_boton_imagen_plano(
     at = AppTest.from_file(str(APP_V2_PATH), default_timeout=20)
     at.session_state["proyecto"] = proy
 
-    with patch("ui.pasos_produccion.generar_imagen", return_value=mock_resultado) as mock_gen, \
+    with patch("ui.pasos_produccion.generar_imagen_consistente", return_value=mock_resultado) as mock_gen, \
          patch("ui.pasos_produccion.imagen_existente", return_value=None):
         at.run()
         # Pulsa el botón de imagen del plano 1
@@ -1343,7 +1343,7 @@ def test_apptest_boton_imagen_quota_error(
     at.session_state["proyecto"] = proy
 
     with patch(
-        "ui.pasos_produccion.generar_imagen",
+        "ui.pasos_produccion.generar_imagen_consistente",
         side_effect=QuotaExhaustedError("cuota agotada"),
     ), patch("ui.pasos_produccion.imagen_existente", return_value=None):
         at.run()
