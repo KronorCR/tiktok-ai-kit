@@ -204,7 +204,7 @@ def call(
 
             except InvalidOutputError as exc:
                 # La salida no es JSON o no pasó validación interna del proveedor
-                if attempt < config.MAX_RETRIES_PER_PROVIDER:
+                if exc.retryable and attempt < config.MAX_RETRIES_PER_PROVIDER:
                     validation_errors_prev = list(exc.errors) or ["La respuesta no es un objeto JSON válido."]
                     continue
                 all_reasons.append(f"{provider_name}: salida inválida tras {attempt} intento(s) ({exc}).")

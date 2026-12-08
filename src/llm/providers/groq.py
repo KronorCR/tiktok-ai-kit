@@ -101,6 +101,7 @@ class GroqProvider(BaseProvider):
             raise InvalidOutputError(
                 f"Groq HTTP {status}: {exc}",
                 errors=[f"HTTP {status}: {str(exc)[:200]}"],
+                retryable=False,
             ) from exc
 
         latency_ms = int((time.monotonic() - t0) * 1000)

@@ -131,7 +131,7 @@ def _construir_prompt_3_versiones(
 
         "remake": (
 
-            "REGLA ABSOLUTA: La historia emocional del video de referencia debe permanecer INTACTA —"
+            "REGLA ABSOLUTA: La historia emocional del video de referencia debe permanecer INTACTA — "
 
             "los mismos eventos, el mismo arco emocional, el mismo conflicto y resolución. "
 
@@ -179,7 +179,7 @@ def _construir_prompt_3_versiones(
 
         "(el estilo visual sigue igual, solo cambia un elemento de la trama).\n"
 
-        "- version_3: Cambio de regla central — el mismo conflicto con una condición diferente: '?qué pasa si...?'.\n\n"
+        "- version_3: Cambio de regla central — el mismo conflicto con una condición diferente: '¿qué pasa si...?'.\n\n"
 
         "REGLA DE ORO: El estilo visual cambia CÓMO SE VEN los personajes y escenarios, NUNCA la historia emocional.\n"
 

@@ -76,9 +76,10 @@ class ServerError(LLMError):
 
 class InvalidOutputError(LLMError):
     """La salida no pasó la validación. Se reinyecta el error en el reintento."""
-    def __init__(self, msg: str = "", errors: list[str] | None = None):
+    def __init__(self, msg: str = "", errors: list[str] | None = None, retryable: bool = True):
         super().__init__(msg)
         self.errors: list[str] = errors or []
+        self.retryable: bool = retryable  # False para errores HTTP 4xx (no tiene sentido reintentar)
 
 
 class AllProvidersFailedError(LLMError):

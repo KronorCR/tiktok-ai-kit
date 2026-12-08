@@ -118,7 +118,7 @@ class GeminiProvider(BaseProvider):
         if "timeout" in msg or "deadline" in msg:
             raise TimeoutError(str(exc)) from exc
         if "400" in msg or "invalid" in msg:
-            raise InvalidOutputError(str(exc), errors=[str(exc)]) from exc
+            raise InvalidOutputError(str(exc), errors=[str(exc)], retryable=False) from exc
         if "500" in msg or "503" in msg or "unavailable" in msg:
             raise ServerError(str(exc)) from exc
         raise ServerError(str(exc)) from exc
