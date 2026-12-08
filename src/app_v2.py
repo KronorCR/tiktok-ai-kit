@@ -31,25 +31,15 @@ import copy
 
 import html
 
-import io
-
 import json
 
 import os
 
 import re
 
-import sqlite3
-
 import subprocess
 
-import threading
-
 import time
-
-import uuid
-
-import zipfile
 
 from datetime import datetime
 
@@ -57,11 +47,9 @@ from pathlib import Path
 
 from typing import Any, Callable, Literal, Optional
 
-import ollama
-
 import streamlit as st
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import ValidationError
 
 # ---------------------------------------------------------------------------
 # Módulos separados (refactor: lógica extraída de app_v2.py)
@@ -134,10 +122,7 @@ from constants import (  # noqa: E402
     DURACION_MIN_S,
     DURACION_MAX_S,
     DURACION_DEFAULT_S,
-    OLLAMA_MODEL_MAIN,
     OLLAMA_TIMEOUT_S,
-    OLLAMA_KEEPALIVE_S,
-    OLLAMA_MAX_RETRIES,
     FFMPEG_BIN,
     FFPROBE_BIN,
     MAX_FRAMES_GEMINI,
@@ -152,7 +137,6 @@ from constants import (  # noqa: E402
     GEMINI_EXTRACTION_PROMPT,
 )
 from historia import (  # noqa: E402
-    _ollama_chat_con_timeout,
     _construir_prompt_3_versiones,
     generar_3_versiones_ollama,
     sintetizar_versiones_base_desde_ficha,

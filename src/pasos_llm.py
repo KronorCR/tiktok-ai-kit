@@ -7,7 +7,7 @@ from __future__ import annotations
 import copy
 import json
 import time
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from constants import (
     OLLAMA_MODEL_MAIN, OLLAMA_MAX_RETRIES, OLLAMA_KEEPALIVE_S,

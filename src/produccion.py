@@ -6,17 +6,12 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import time
 import zipfile
-from pathlib import Path
-from typing import Any, Optional
-
-import ollama
+from typing import Any, Callable, Optional
 
 from constants import (
     OLLAMA_MODEL_MAIN, OLLAMA_MAX_RETRIES, OLLAMA_KEEPALIVE_S,
-    CHECKPOINTS_DIR,
 )
 from historia import _ollama_chat_con_timeout
 
@@ -101,7 +96,7 @@ def enriquecer_prompts_animacion_ollama(
 
         "1. Reescribe `prompt_completo` como un prompt de imagen profesional (60-100 palabras): personajes con sus anclas visuales, escenario exacto, acción, encuadre, iluminación, estilo.\n"
 
-        "2. Agrega `director_notes`: 1-2 líneas de instrucción para el animador (movimiento de cámara, transición, ?nfasis emocional).\n"
+        "2. Agrega `director_notes`: 1-2 líneas de instrucción para el animador (movimiento de cámara, transición, énfasis emocional).\n"
 
         "Devuelve ÚNICAMENTE JSON válido."
 
