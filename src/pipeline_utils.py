@@ -26,6 +26,7 @@ from constants import (
     ROOT_DIR, DATA_DIR, SESSIONS_DIR, DB_PATH,
     INPUT_VIDEOS_DIR, PREPROCESSED_DIR,
     ESTILOS_CATALOGO_PATH, ESTILOS_PREVIEW_DIRS, CUSTOM_STYLES_DIR,
+    get_db_path,
 )
 
 # Constantes adicionales de pipeline
@@ -527,11 +528,14 @@ def obtener_resultado_bd(
 
     run_id: str,
 
-    db_path: Path = DB_PATH,
+    db_path: Optional[Path] = None,
 
 ) -> dict[str, Any]:
 
     """Consulta guion y estado de un `run_id` desde SQLite (`viral.db`)."""
+
+    if db_path is None:
+        db_path = get_db_path()
 
     if not run_id or not db_path.is_file():
 
@@ -585,13 +589,16 @@ def obtener_resultado_bd(
 
 def obtener_historial_runs(
 
-    db_path: Path = DB_PATH,
+    db_path: Optional[Path] = None,
 
     limit: int = 10,
 
 ) -> list[dict[str, Any]]:
 
     """Devuelve los últimos `limit` runs completados de `proyectos`."""
+
+    if db_path is None:
+        db_path = get_db_path()
 
     if not db_path.is_file():
 

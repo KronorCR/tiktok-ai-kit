@@ -125,14 +125,24 @@ def _guardar_sesion_sqlite(proyecto: dict[str, Any], db_path: Path) -> None:
         pass
 
 
+_UNSET: object = object()
+
+
 def guardar_sesion_proyecto(
     proyecto: dict[str, Any],
     sessions_dir: Optional[Path] = None,
-    db_path: Optional[Path] = None,
+    db_path: Any = _UNSET,
 ) -> Path:
-    """Serializa `proyecto` de forma atómica a `data/sessions/<session_id>.json`."""
+    """Serializa `proyecto` de forma atómica a `data/sessions/<session_id>.json`.
+
+    db_path:
+      - omitido   → resuelve get_db_path() y guarda en SQLite
+      - None      → omite SQLite (útil en tests)
+      - Path      → usa esa ruta explícita
+    """
     sessions_dir = sessions_dir or get_sessions_dir()
-    db_path = db_path or get_db_path()
+    if db_path is _UNSET:
+        db_path = get_db_path()
     sessions_dir.mkdir(parents=True, exist_ok=True)
     proyecto["updated_at"] = datetime.now().isoformat(timespec="seconds")
     sid = re.sub(r"[^A-Za-z0-9_-]", "_", str(proyecto.get("session_id") or "default"))
