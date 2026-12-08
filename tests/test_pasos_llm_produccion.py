@@ -94,3 +94,51 @@ def test_app_v2_reexporta_pasos_llm():
     app_v2 = importlib.import_module("app_v2")
     for sym in PASOS_LLM_SYMBOLS + PRODUCCION_SYMBOLS:
         assert hasattr(app_v2, sym), f"app_v2 no re-exporta {sym}"
+
+
+# ---------------------------------------------------------------------------
+# 5. Ramas de _normalizar_desglose y _construir_prompt_desglose
+#    que usan copy.deepcopy y DURACION_DEFAULT_S (NameError latentes cubertos)
+# ---------------------------------------------------------------------------
+def test_normalizar_desglose_sin_escenas_no_crashea():
+    """
+    _normalizar_desglose con scenes=[] no debe lanzar NameError por copy.
+    La función debe devolver un dict con 'scenes' vacío y 'has_cta' booleano.
+    """
+    import pasos_llm
+
+    raw = {
+        "characters": [{"id": "p1", "name": "Ana"}],
+        "scenes": [],
+        "has_cta": False,
+    }
+    # version_elegida mínima para que no falle por campos faltantes
+    version = {"personajes": [], "titulo_2": "T"}
+    result = pasos_llm._normalizar_desglose(raw, version_elegida=version)
+    assert isinstance(result, dict)
+    assert "scenes" in result
+
+
+def test_construir_prompt_desglose_sin_duracion_usa_default():
+    """
+    _construir_prompt_desglose con un proyecto sin 'duracion_s' debe
+    usar DURACION_DEFAULT_S sin lanzar NameError.
+    """
+    import pasos_llm
+
+    # La firma real es _construir_prompt_desglose(proyecto) -> list[dict]
+    # Pasamos un proyecto sin 'duracion_s' para activar el fallback a DURACION_DEFAULT_S
+    proyecto = {
+        "genero": "Drama",
+        "estilo": "Realista",
+        "prompt_base": "Una historia",
+        "version_elegida": {
+            "sinopsis": "Sinopsis breve",
+            "personajes": [{"id": "p1", "nombre": "Ana", "descripcion_completa": "Protagonista"}],
+            "titulo_2": "Título",
+        },
+        # sin 'duracion_s' intencionalmente
+    }
+    messages = pasos_llm._construir_prompt_desglose(proyecto)
+    assert isinstance(messages, list)
+    assert len(messages) > 0

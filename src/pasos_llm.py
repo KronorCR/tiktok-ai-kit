@@ -4,18 +4,15 @@ Extraído de app_v2.py en Fase 5. No importa streamlit.
 """
 from __future__ import annotations
 
+import copy
 import json
-import re
 import time
-from typing import Any, Callable, Optional
-
-import ollama
+from typing import Any, Optional
 
 from constants import (
     OLLAMA_MODEL_MAIN, OLLAMA_MAX_RETRIES, OLLAMA_KEEPALIVE_S,
-    ROLES_VALIDOS, HOOK_CATEGORIAS_VALIDAS,
+    DURACION_DEFAULT_S, ROLES_VALIDOS,
 )
-from schemas_v2 import VersionHistoria, PersonajeVersion
 from historia import _ollama_chat_con_timeout, ensamblar_prompt_escenario
 
 SCHEMA_DESGLOSE: dict[str, Any] = {
