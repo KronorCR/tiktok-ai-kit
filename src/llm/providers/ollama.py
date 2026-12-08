@@ -117,7 +117,7 @@ class OllamaProvider(BaseProvider):
             parsed_json=parsed,
             provider="ollama",
             model=config.OLLAMA_MODEL,
-            tokens_in=usage.prompt_tokens if usage else 0,
-            tokens_out=usage.completion_tokens if usage else 0,
+            tokens_in=getattr(resp, "prompt_eval_count", None) or 0,
+            tokens_out=getattr(resp, "eval_count", None) or 0,
             latency_ms=latency_ms,
         )

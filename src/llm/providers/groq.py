@@ -83,7 +83,7 @@ class GroqProvider(BaseProvider):
             raise TimeoutError(str(exc)) from exc
         except APIStatusError as exc:
             status = exc.status_code
-            if status == 401:
+            if status in (401, 403):
                 raise AuthError(str(exc)) from exc
             if status == 429:
                 retry_after = float(

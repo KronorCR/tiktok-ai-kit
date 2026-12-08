@@ -8014,17 +8014,9 @@ def generar_personajes_ollama(
 
 
             _resp = _orch.call(
-
-
-
                 "personajes", _req,
-
-
-
                 ficha=proyecto.get("ficha_maestra") or {},
-
-
-
+                version=proyecto.get("version_elegida") or {},
             )
 
             if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("personajes"):

@@ -14,43 +14,7 @@ from llm.types import LLMRequest
 # PASO 2 -- Historia: 3 versiones
 # ---------------------------------------------------------------------------
 
-SCHEMA_3_VERSIONES: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "version_1": {"$ref": "#/$defs/Version"},
-        "version_2": {"$ref": "#/$defs/Version"},
-        "version_3": {"$ref": "#/$defs/Version"},
-    },
-    "required": ["version_1", "version_2", "version_3"],
-    "$defs": {
-        "Version": {
-            "type": "object",
-            "properties": {
-                "titulo":        {"type": "string"},
-                "angulo":        {"type": "string"},
-                "personajes":    {"type": "array", "items": {
-                    "type": "object",
-                    "properties": {
-                        "id":                  {"type": "string"},
-                        "nombre":              {"type": "string"},
-                        "rol":                 {"type": "string"},
-                        "rasgo_visual":        {"type": "string"},
-                        "descripcion_completa":{"type": "string"},
-                    },
-                    "required": ["id", "nombre", "rol", "rasgo_visual", "descripcion_completa"],
-                }},
-                "sinopsis":      {"type": "string"},
-                "gancho_final":  {"type": "string"},
-                "tesis_central": {"type": "string"},
-                "hook_categoria":{"type": "string"},
-                "source":        {"type": "string"},
-            },
-            "required": ["titulo", "angulo", "personajes", "sinopsis", "gancho_final", "tesis_central"],
-        }
-    },
-}
-
-# Schema plano para Groq y Ollama (sin $defs/$ref, compatible con json_object y Ollama 0.6.x)
+# Schema plano para todos los providers (sin $defs/$ref, compatible con Groq, Gemini y Ollama 0.6.x)
 _VERSION_ITEM: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -75,7 +39,7 @@ _VERSION_ITEM: dict[str, Any] = {
     "required": ["titulo", "angulo", "personajes", "sinopsis", "gancho_final", "tesis_central"],
 }
 
-SCHEMA_3_VERSIONES_GROQ: dict[str, Any] = {
+SCHEMA_3_VERSIONES: dict[str, Any] = {
     "type": "object",
     "properties": {
         "version_1": _VERSION_ITEM,
@@ -84,6 +48,9 @@ SCHEMA_3_VERSIONES_GROQ: dict[str, Any] = {
     },
     "required": ["version_1", "version_2", "version_3"],
 }
+
+# Alias para Groq (mismo schema plano; json_object mode)
+SCHEMA_3_VERSIONES_GROQ: dict[str, Any] = SCHEMA_3_VERSIONES
 
 
 def build_historia_request(
@@ -147,8 +114,8 @@ def build_historia_request(
         '"sinopsis": "...(máx 60 palabras)...", "gancho_final": "...", "tesis_central": "..."}}, '
         '"version_2": {{...}}, "version_3": {{...}}}}'
     )
-    # Groq usa schema simplificado (json_object); Gemini usa schema completo
-    schema = SCHEMA_3_VERSIONES if provider == "gemini" else SCHEMA_3_VERSIONES_GROQ
+    # Mismo schema plano para todos los providers
+    schema = SCHEMA_3_VERSIONES
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="historia", json_schema=schema,
@@ -194,7 +161,6 @@ SCHEMA_DESGLOSE: dict[str, Any] = {
                 "action":             {"type": "string"},
                 "encuadre":           {"type": "string"},
                 "escenario":          {"type": "string"},
-                "has_cta":            {"type": "boolean"},
                 "dialogues":          {"type": "array","items":{
                     "type":"object",
                     "properties":{
@@ -205,12 +171,13 @@ SCHEMA_DESGLOSE: dict[str, Any] = {
                     "required":["character_id","text"],
                 }},
             },
-            "required": ["id","titulo","duration_sec","characters_present","action","dialogues","has_cta"],
+            "required": ["id","titulo","duration_sec","characters_present","action","dialogues"],
         }},
         "selected_hook_id": {"type": "string"},
         "total_seconds":    {"type": "integer"},
+        "has_cta":          {"type": "boolean"},
     },
-    "required": ["characters","hooks","scenes","selected_hook_id","total_seconds"],
+    "required": ["characters","hooks","scenes","selected_hook_id","total_seconds","has_cta"],
 }
 
 
@@ -291,13 +258,13 @@ SCHEMA_PERSONAJES: dict[str, Any] = {
                 "ancla_consistencia":  {"type": "string"},
                 "prompt_visual_final": {"type": "string"},
                 "paleta_colores":      {"type": "string"},
-                "nota_coherencia_grupal": {"type": "string"},
-                "reglas_continuidad":  {"type": "array","items":{"type":"string"}},
+                "reglas_continuidad":  {"type": "array", "items": {"type": "string"}},
             },
-            "required": ["id","nombre","rol","ancla_consistencia","prompt_visual_final"],
-        }}
+            "required": ["id", "nombre", "rol", "ancla_consistencia", "prompt_visual_final"],
+        }},
+        "nota_coherencia_grupal": {"type": "string"},
     },
-    "required": ["personajes"],
+    "required": ["personajes", "nota_coherencia_grupal"],
 }
 
 
