@@ -1204,8 +1204,15 @@ def _normalizar_version_dict(
     for p_idx, p in enumerate(raw.get("personajes") or [], start=1):
 
         if not isinstance(p, dict):
-
-            continue
+            # Respaldo: LLM devolvió string en vez de objeto
+            nombre_str = str(p).strip() if p else f"Personaje {p_idx}"
+            p = {
+                "id": f"P{p_idx}",
+                "nombre": nombre_str,
+                "rol": "protagonista" if p_idx == 1 else "secundario",
+                "rasgo_visual": "rasgo distintivo del estilo elegido",
+                "descripcion_completa": nombre_str,
+            }
 
         rol = str(p.get("rol") or "secundario").strip().lower()
 

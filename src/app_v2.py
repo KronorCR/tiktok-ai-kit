@@ -6398,7 +6398,10 @@ def generar_desglose_ollama(
 
 
 
-                return _resp.parsed_json
+                return _normalizar_desglose(
+                    _resp.parsed_json,
+                    version_elegida=proyecto.get("version_elegida"),
+                )
 
 
 
@@ -8024,21 +8027,19 @@ def generar_personajes_ollama(
 
             )
 
-
-
-            if isinstance(_resp.parsed_json, dict):
-
-
-
-                personajes = _resp.parsed_json.get("personajes") or []
-
-
-
-                if personajes:
-
-
-
-                    return personajes, _resp.provider
+            if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("personajes"):
+                characters_base = (
+                    (proyecto.get("breakdown") or {}).get("characters")
+                    or (proyecto.get("version_elegida") or {}).get("personajes")
+                    or []
+                )
+                fichas, nota = _normalizar_personajes_resultado(
+                    _resp.parsed_json,
+                    characters_base,
+                    proyecto.get("estilo_data"),
+                )
+                if fichas:
+                    return fichas, nota
 
 
 

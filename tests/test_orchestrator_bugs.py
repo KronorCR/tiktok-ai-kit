@@ -250,3 +250,170 @@ class TestMaxTokensPorProveedor:
 
         assert prov_groq._calls[0].max_output_tokens <= 950
         assert prov_gemini._calls[0].max_output_tokens == 2500
+
+
+# ---------------------------------------------------------------------------
+# Bloque 4: tests de contrato nuevos
+# ---------------------------------------------------------------------------
+
+class TestGroq429RateLimitNoBreakerLargo:
+    """429 con 'rate limit reached' (TPM) NO debe abrir el circuit breaker de 1h."""
+
+    def test_rate_limit_tpm_no_abre_breaker(self, monkeypatch):
+        import llm.orchestrator as orch
+        from llm.providers.groq import GroqProvider
+        from llm.types import RateLimitError
+
+        # Resetear breakers
+        orch._BREAKER_OPEN_UNTIL.clear()
+
+        def fake_generate(self, req):
+            # retry_after_s > _MAX_RETRY_WAIT_S (10s) => break directo, sin sleep
+            raise RateLimitError("Rate limit reached for requests", retry_after_s=60.0)
+
+        monkeypatch.setattr(GroqProvider, "generate", fake_generate)
+        monkeypatch.setattr(GroqProvider, "is_available", lambda self: True)
+
+        # Desactivar gemini y ollama para que falle rápido
+        from llm.providers.gemini import GeminiProvider
+        from llm.providers.ollama import OllamaProvider
+        monkeypatch.setattr(GeminiProvider, "is_available", lambda self: False)
+        monkeypatch.setattr(OllamaProvider, "is_available", lambda self: False)
+
+        with pytest.raises(Exception):
+            orch.call("historia", _req(), ficha={})
+
+        # El breaker de Groq NO debe estar abierto
+        assert not orch._breaker_is_open("groq"), (
+            "Un 429 de rate-limit por minuto NO debe abrir el circuit breaker de 1h"
+        )
+
+
+class TestFencesMarkdownProveedores:
+    """Los 3 providers deben limpiar fences ``` antes de json.loads."""
+
+    def test_groq_limpia_fences(self):
+        from llm.providers.groq import _parse_json
+        result = _parse_json('```json\n{"key": "value"}\n```')
+        assert result == {"key": "value"}
+
+    def test_gemini_limpia_fences(self):
+        from llm.providers.gemini import _parse_json
+        result = _parse_json('```\n{"key": "value"}\n```')
+        assert result == {"key": "value"}
+
+    def test_ollama_limpia_fences(self):
+        from llm.providers.ollama import _parse_json
+        result = _parse_json('```json\n{"key": "val"}\n```')
+        assert result == {"key": "val"}
+
+    def test_groq_lanza_invalid_output_si_no_json(self):
+        from llm.providers.groq import _parse_json
+        from llm.types import InvalidOutputError
+        with pytest.raises(InvalidOutputError):
+            _parse_json("esto no es json")
+
+    def test_gemini_lanza_invalid_output_si_no_json(self):
+        from llm.providers.gemini import _parse_json
+        from llm.types import InvalidOutputError
+        with pytest.raises(InvalidOutputError):
+            _parse_json("esto no es json")
+
+    def test_ollama_lanza_invalid_output_si_no_json(self):
+        from llm.providers.ollama import _parse_json
+        from llm.types import InvalidOutputError
+        with pytest.raises(InvalidOutputError):
+            _parse_json("esto no es json")
+
+
+class TestValidadorPersonajesNuevaHistoria:
+    """validar_personajes con ficha vacía usa los IDs de version_elegida."""
+
+    def test_nueva_historia_sin_ficha_usa_version(self):
+        from llm.validators import validar_personajes
+        # Ficha vacía (nueva_historia)
+        ficha = {}
+        # Version tiene personajes P1 y P2
+        version = {"personajes": [
+            {"id": "P1", "nombre": "Ana"},
+            {"id": "P2", "nombre": "Luis"},
+        ]}
+        # Respuesta correcta con P1 y P2
+        parsed = {"personajes": [
+            {"id": "P1", "nombre": "Ana", "rol": "protagonista",
+             "ancla_consistencia": "cabello rojo", "prompt_visual_final": "Ana, cabello rojo"},
+            {"id": "P2", "nombre": "Luis", "rol": "secundario",
+             "ancla_consistencia": "traje azul", "prompt_visual_final": "Luis, traje azul"},
+        ]}
+        ok, errors = validar_personajes(parsed, ficha, version)
+        assert ok, f"Debería pasar: {errors}"
+
+    def test_nueva_historia_falta_personaje_de_version(self):
+        from llm.validators import validar_personajes
+        ficha = {}
+        version = {"personajes": [
+            {"id": "P1", "nombre": "Ana"},
+            {"id": "P2", "nombre": "Luis"},
+        ]}
+        # Solo devuelve P1, falta P2
+        parsed = {"personajes": [
+            {"id": "P1", "nombre": "Ana", "rol": "protagonista",
+             "ancla_consistencia": "x", "prompt_visual_final": "y"},
+        ]}
+        ok, errors = validar_personajes(parsed, ficha, version)
+        assert not ok
+        assert any("P2" in e for e in errors)
+
+
+class TestNormalizarVersionDictStringRespaldo:
+    """_normalizar_version_dict convierte strings en el array personajes a dicts."""
+
+    def test_string_en_personajes_convierte_a_dict(self):
+        import sys
+        sys.path.insert(0, 'src')
+        from pipeline_utils import _normalizar_version_dict
+        raw = {
+            "titulo": "Mi Video",
+            "angulo": "Drama familiar",
+            "personajes": ["Elena", "Carlos"],   # strings, no objetos
+            "sinopsis": "Elena descubre que Carlos " + "x" * 40,
+            "gancho_final": "El giro final",
+            "tesis_central": "La familia lo es todo",
+            "hook_categoria": "conflicto",
+        }
+        result = _normalizar_version_dict(raw, idx=1, tesis_base="La familia lo es todo",
+                                          angulo_default="drama", motor="gemini")
+        personajes = result.get("personajes", [])
+        assert len(personajes) == 2
+        assert all(isinstance(p, dict) for p in personajes)
+        assert personajes[0]["nombre"] == "Elena"
+        assert personajes[1]["nombre"] == "Carlos"
+
+
+class TestAdaptSchemaOllama:
+    """_adapt_schema_for_provider reemplaza $defs por schema plano para Ollama."""
+
+    def test_ollama_schema_con_defs_se_reemplaza(self):
+        from llm.orchestrator import _adapt_schema_for_provider
+        from llm.types import LLMRequest
+        from llm.steps import SCHEMA_3_VERSIONES, SCHEMA_3_VERSIONES_GROQ
+
+        req = LLMRequest(
+            system="s", prompt="p", step_name="historia",
+            json_schema=SCHEMA_3_VERSIONES,  # tiene $defs
+        )
+        adapted = _adapt_schema_for_provider(req, "ollama")
+        assert "$defs" not in adapted.json_schema
+        assert adapted.json_schema == SCHEMA_3_VERSIONES_GROQ
+
+    def test_gemini_schema_con_defs_no_cambia(self):
+        from llm.orchestrator import _adapt_schema_for_provider
+        from llm.types import LLMRequest
+        from llm.steps import SCHEMA_3_VERSIONES
+
+        req = LLMRequest(
+            system="s", prompt="p", step_name="historia",
+            json_schema=SCHEMA_3_VERSIONES,
+        )
+        adapted = _adapt_schema_for_provider(req, "gemini")
+        assert adapted.json_schema is SCHEMA_3_VERSIONES  # no cambia

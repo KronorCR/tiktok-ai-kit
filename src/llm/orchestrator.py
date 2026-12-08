@@ -57,6 +57,20 @@ def _open_breaker(name: str, ttl_s: float | None = None) -> None:
     )
 
 
+def _adapt_schema_for_provider(req: LLMRequest, provider_name: str) -> LLMRequest:
+    """Devuelve copia del request con el schema adaptado al proveedor.
+
+    - Ollama 0.6.x no soporta $defs/$ref: si el schema los usa, sustituye por SCHEMA_3_VERSIONES_GROQ.
+    - Groq ya recibe SCHEMA_3_VERSIONES_GROQ desde build_historia_request; no necesita ajuste.
+    """
+    if provider_name == "ollama" and req.json_schema is not None:
+        schema = req.json_schema
+        if "$defs" in schema or any("$ref" in str(v) for v in schema.get("properties", {}).values()):
+            from llm.steps import SCHEMA_3_VERSIONES_GROQ
+            return replace(req, json_schema=SCHEMA_3_VERSIONES_GROQ)
+    return req
+
+
 def _cap_tokens(req: LLMRequest, provider_name: str) -> LLMRequest:
     """Devuelve una copia del request con max_output_tokens ajustado para Groq free tier."""
     if provider_name == "groq" and req.max_output_tokens > 950:
@@ -112,8 +126,10 @@ def call(
             all_reasons.append(f"{provider_name}: circuit breaker abierto.")
             continue
 
-        # Request ajustado para este proveedor (tokens, etc.) -- no muta base_request
-        provider_request = _cap_tokens(base_request, provider_name)
+        # Request ajustado para este proveedor (tokens, schema) -- no muta base_request
+        provider_request = _adapt_schema_for_provider(
+            _cap_tokens(base_request, provider_name), provider_name
+        )
 
         for attempt in range(1, config.MAX_RETRIES_PER_PROVIDER + 1):
             # active_request puede incluir hint de errores del intento anterior
@@ -187,6 +203,15 @@ def call(
 
             except Exception as exc:  # red de seguridad: no dejar escapar errores inesperados
                 all_reasons.append(f"{provider_name}: error inesperado {type(exc).__name__} ({exc}).")
+                telemetry.record(
+                    LLMResponse(
+                        text="", parsed_json=None, provider=provider_name,
+                        model="", tokens_in=0, tokens_out=0, latency_ms=0,
+                    ),
+                    step_name,
+                    validation_errors=[f"{type(exc).__name__}: {exc}"],
+                    fallback_reason="excepcion inesperada",
+                )
                 break
 
     raise AllProvidersFailedError(step_name, all_reasons)

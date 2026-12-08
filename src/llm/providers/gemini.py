@@ -1,5 +1,5 @@
 """
-llm/providers/gemini.py -- Proveedor Gemini Flash 2.0 (google-genai SDK).
+llm/providers/gemini.py -- Proveedor Gemini Flash (google-genai SDK).
 """
 from __future__ import annotations
 
@@ -14,9 +14,33 @@ from llm import config
 from llm.providers.base import BaseProvider
 from llm.types import (
     LLMRequest, LLMResponse,
-    AuthError, QuotaExhaustedError, RateLimitError,
+    AuthError, InvalidOutputError, QuotaExhaustedError, RateLimitError,
     ServerError, TimeoutError,
 )
+
+
+def _parse_json(content: str) -> Any:
+    """Limpia fences markdown y parsea JSON; lanza InvalidOutputError si falla."""
+    text = content.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        inner = lines[1:] if lines[0].startswith("```") else lines
+        if inner and inner[-1].strip() == "```":
+            inner = inner[:-1]
+        text = "\n".join(inner).strip()
+    try:
+        result = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise InvalidOutputError(
+            f"Gemini devolvió texto no JSON: {exc}",
+            errors=[f"JSON decode error: {exc}"],
+        ) from exc
+    if not isinstance(result, dict):
+        raise InvalidOutputError(
+            "Gemini devolvió JSON pero no es un objeto.",
+            errors=["La respuesta no es un objeto JSON."],
+        )
+    return result
 
 
 class GeminiProvider(BaseProvider):
@@ -26,26 +50,29 @@ class GeminiProvider(BaseProvider):
         self._client: genai.Client | None = None
 
     def is_available(self) -> bool:
-        # Acepta keys AIza (clásicas) y AQ. (nuevo formato Google AI Studio 2026+)
         key = config.GEMINI_API_KEY
         return bool(key and (key.startswith("AIza") or key.startswith("AQ.")))
 
     def _client_instance(self) -> genai.Client:
         if self._client is None:
-            self._client = genai.Client(api_key=config.GEMINI_API_KEY)
+            self._client = genai.Client(
+                api_key=config.GEMINI_API_KEY,
+                http_options=genai_types.HttpOptions(
+                    timeout=config.TIMEOUT_GEMINI_S * 1000,  # ms
+                ),
+            )
         return self._client
 
     def generate(self, request: LLMRequest) -> LLMResponse:
         t0 = time.monotonic()
 
         gen_config_kwargs: dict[str, Any] = {
-            "temperature":     request.temperature,
+            "temperature":       request.temperature,
             "max_output_tokens": request.max_output_tokens,
         }
         if request.json_schema is not None:
             gen_config_kwargs["response_mime_type"] = "application/json"
-            # Gemini acepta el schema directamente
-            gen_config_kwargs["response_schema"] = request.json_schema
+            gen_config_kwargs["response_schema"]    = request.json_schema
 
         gen_config = genai_types.GenerateContentConfig(
             system_instruction=request.system,
@@ -68,10 +95,7 @@ class GeminiProvider(BaseProvider):
 
         parsed: Any = None
         if request.json_schema is not None:
-            try:
-                parsed = json.loads(content)
-            except json.JSONDecodeError:
-                parsed = None
+            parsed = _parse_json(content)   # lanza InvalidOutputError si falla
 
         return LLMResponse(
             text=content,
@@ -88,11 +112,13 @@ class GeminiProvider(BaseProvider):
         if "api key" in msg or "401" in msg or "unauthenticated" in msg:
             raise AuthError(str(exc)) from exc
         if "quota" in msg or "429" in msg or "resource_exhausted" in msg:
-            if "daily" in msg or "per day" in msg:
+            if "daily" in msg or "per day" in msg or "tpd" in msg:
                 raise QuotaExhaustedError(str(exc)) from exc
             raise RateLimitError(str(exc)) from exc
         if "timeout" in msg or "deadline" in msg:
             raise TimeoutError(str(exc)) from exc
+        if "400" in msg or "invalid" in msg:
+            raise InvalidOutputError(str(exc), errors=[str(exc)]) from exc
         if "500" in msg or "503" in msg or "unavailable" in msg:
             raise ServerError(str(exc)) from exc
         raise ServerError(str(exc)) from exc

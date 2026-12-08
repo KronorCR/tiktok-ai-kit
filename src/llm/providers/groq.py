@@ -1,5 +1,5 @@
 """
-llm/providers/groq.py -- Proveedor Groq (llama-3.3-70b-versatile).
+llm/providers/groq.py -- Proveedor Groq.
 """
 from __future__ import annotations
 
@@ -14,9 +14,35 @@ from llm import config
 from llm.providers.base import BaseProvider
 from llm.types import (
     LLMRequest, LLMResponse,
-    AuthError, QuotaExhaustedError, RateLimitError,
+    AuthError, InvalidOutputError, QuotaExhaustedError, RateLimitError,
     ServerError, TimeoutError,
 )
+
+
+def _parse_json(content: str) -> Any:
+    """Limpia fences markdown y parsea JSON; lanza InvalidOutputError si falla."""
+    text = content.strip()
+    # Quitar ```json ... ``` o ``` ... ```
+    if text.startswith("```"):
+        lines = text.splitlines()
+        # Quitar primera línea (```json o ```) y última (```)
+        inner = lines[1:] if lines[0].startswith("```") else lines
+        if inner and inner[-1].strip() == "```":
+            inner = inner[:-1]
+        text = "\n".join(inner).strip()
+    try:
+        result = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise InvalidOutputError(
+            f"Groq devolvió texto no JSON: {exc}",
+            errors=[f"JSON decode error: {exc}"],
+        ) from exc
+    if not isinstance(result, dict):
+        raise InvalidOutputError(
+            "Groq devolvió JSON pero no es un objeto.",
+            errors=["La respuesta no es un objeto JSON."],
+        )
+    return result
 
 
 class GroqProvider(BaseProvider):
@@ -48,7 +74,7 @@ class GroqProvider(BaseProvider):
             "timeout":     config.TIMEOUT_GROQ_S,
         }
         if request.json_schema is not None:
-            # Groq soporta json_object; el schema se incluye en el system prompt
+            # Groq usa json_object; el schema se describe en el system prompt
             kwargs["response_format"] = {"type": "json_object"}
 
         try:
@@ -65,7 +91,8 @@ class GroqProvider(BaseProvider):
                     if hasattr(exc, "response") and exc.response else 2
                 )
                 body = str(exc).lower()
-                if "quota" in body or "daily" in body or "limit" in body:
+                # Solo cuota diaria abre el breaker de 1h; límite por minuto es RateLimitError
+                if "quota" in body or "daily" in body or "per day" in body or "tpd" in body:
                     raise QuotaExhaustedError(str(exc)) from exc
                 raise RateLimitError(str(exc), retry_after_s=retry_after) from exc
             if status >= 500:
@@ -78,10 +105,7 @@ class GroqProvider(BaseProvider):
 
         parsed: Any = None
         if request.json_schema is not None:
-            try:
-                parsed = json.loads(content)
-            except json.JSONDecodeError:
-                parsed = None
+            parsed = _parse_json(content)   # lanza InvalidOutputError si falla
 
         return LLMResponse(
             text=content,

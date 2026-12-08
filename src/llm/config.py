@@ -23,8 +23,10 @@ OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen3:4b")
 # ---------------------------------------------------------------------------
 # Modelos por proveedor
 # ---------------------------------------------------------------------------
-GROQ_MODEL: str = "qwen/qwen3.8-27b"
-GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+# Groq: qwen/qwen3.6-27b es el slug actual recomendado (qwen3.8-27b fue deprecado).
+# Gemini: gemini-3.5-flash-lite está disponible en la API actual.
+GROQ_MODEL: str = os.getenv("GROQ_MODEL", "qwen/qwen3.6-27b")
+GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 # ---------------------------------------------------------------------------
 # Timeouts (segundos)

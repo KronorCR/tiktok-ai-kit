@@ -158,7 +158,7 @@ def validar_desglose(parsed: Any, ficha: dict[str, Any], version: dict[str, Any]
 PERSONAJE_CAMPOS = ["id", "nombre", "rol", "ancla_consistencia", "prompt_visual_final"]
 ROLES_VALIDOS = {"protagonista", "antagonista", "secundario", "narrador"}
 
-def validar_personajes(parsed: Any, ficha: dict[str, Any]) -> tuple[bool, list[str]]:
+def validar_personajes(parsed: Any, ficha: dict[str, Any], version: dict[str, Any] | None = None) -> tuple[bool, list[str]]:
     errors: list[str] = []
     if not isinstance(parsed, dict):
         return False, ["La respuesta no es un objeto JSON."]
@@ -167,12 +167,17 @@ def validar_personajes(parsed: Any, ficha: dict[str, Any]) -> tuple[bool, list[s
     if not isinstance(personajes, list) or len(personajes) == 0:
         return False, ["El campo 'personajes' está vacío o ausente."]
 
+    # IDs de referencia: ficha principal, o version_elegida cuando ficha está vacía
     ids_ficha = {str(p.get("id", "")) for p in (ficha.get("personajes") or [])}
+    ids_version = {str(p.get("id", "")) for p in ((version or {}).get("personajes") or [])}
+    ids_referencia = ids_ficha or ids_version  # usa lo que haya
+
     ids_respuesta = {str(p.get("id", "")) for p in personajes}
 
-    faltantes = ids_ficha - ids_respuesta
-    if faltantes:
-        errors.append(f"Faltan personajes de la ficha: {', '.join(sorted(faltantes))}.")
+    if ids_referencia:
+        faltantes = ids_referencia - ids_respuesta
+        if faltantes:
+            errors.append(f"Faltan personajes de la ficha: {', '.join(sorted(faltantes))}.")
 
     for p in personajes:
         pid = p.get("id", "?")
@@ -233,7 +238,7 @@ def validar(
     if step_name == "desglose":
         return validar_desglose(parsed, ficha, version)
     if step_name == "personajes":
-        return validar_personajes(parsed, ficha)
+        return validar_personajes(parsed, ficha, version)
     if step_name == "titulos":
         return validar_titulos(parsed)
     # Paso sin validador específico: pasa siempre

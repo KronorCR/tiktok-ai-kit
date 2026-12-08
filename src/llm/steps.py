@@ -50,13 +50,37 @@ SCHEMA_3_VERSIONES: dict[str, Any] = {
     },
 }
 
-# Schema simplificado para Groq (no soporta $defs bien en json_object mode)
+# Schema plano para Groq y Ollama (sin $defs/$ref, compatible con json_object y Ollama 0.6.x)
+_VERSION_ITEM: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "titulo":        {"type": "string"},
+        "angulo":        {"type": "string"},
+        "personajes": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "id":                   {"type": "string"},
+                "nombre":               {"type": "string"},
+                "rol":                  {"type": "string"},
+                "rasgo_visual":         {"type": "string"},
+                "descripcion_completa": {"type": "string"},
+            },
+            "required": ["id", "nombre", "rol", "rasgo_visual", "descripcion_completa"],
+        }},
+        "sinopsis":      {"type": "string"},
+        "gancho_final":  {"type": "string"},
+        "tesis_central": {"type": "string"},
+        "hook_categoria":{"type": "string"},
+    },
+    "required": ["titulo", "angulo", "personajes", "sinopsis", "gancho_final", "tesis_central"],
+}
+
 SCHEMA_3_VERSIONES_GROQ: dict[str, Any] = {
     "type": "object",
     "properties": {
-        "version_1": {"type": "object"},
-        "version_2": {"type": "object"},
-        "version_3": {"type": "object"},
+        "version_1": _VERSION_ITEM,
+        "version_2": _VERSION_ITEM,
+        "version_3": _VERSION_ITEM,
     },
     "required": ["version_1", "version_2", "version_3"],
 }
@@ -99,10 +123,10 @@ def build_historia_request(
     sistema = (
         "Eres un showrunner experto en guiones virales para TikTok en español.\n"
         "Devuelve ÚNICAMENTE un objeto JSON con exactamente estas claves: version_1, version_2, version_3.\n"
-        "Cada clave es un OBJETO (no un string) con estos campos OBLIGATORIOS:\n"
+        "Cada clave es un OBJETO con estos campos OBLIGATORIOS:\n"
         "  - titulo: string (título del video, máx 8 palabras)\n"
         "  - angulo: string (el ángulo narrativo, 1 frase corta)\n"
-        "  - personajes: array de strings con los nombres de los personajes\n"
+        "  - personajes: array de OBJETOS, cada uno con id, nombre, rol, rasgo_visual, descripcion_completa\n"
         "  - sinopsis: string (resumen de la historia, MÁXIMO 60 PALABRAS)\n"
         "  - gancho_final: string (el gancho emocional, 1 frase)\n"
         "  - tesis_central: string (copia EXACTA de la tesis que se te dará)\n"
@@ -115,9 +139,11 @@ def build_historia_request(
         f"Estilo visual: {estilo_nombre}\nReglas de aspecto: {estilo_prompt}\n\n"
         f"TESIS CENTRAL (copia exacta en campo tesis_central de las 3 versiones): {tesis}\n"
         f"Hook de gancho_final: {hook}\n\n"
-        f"Personajes (incluye sus nombres en el array personajes):\n{personajes_resumen}\n\n"
+        f"Personajes (incluye sus objetos en el array personajes):\n{personajes_resumen}\n\n"
         f"Eventos clave del video:\n{planos_resumen}\n\n"
-        'Responde con JSON: {{"version_1": {{"titulo": "...", "angulo": "...", "personajes": ["..."], '
+        'Responde con JSON: {{"version_1": {{"titulo": "...", "angulo": "...", '
+        '"personajes": [{{"id": "P1", "nombre": "...", "rol": "protagonista", '
+        '"rasgo_visual": "...", "descripcion_completa": "..."}}], '
         '"sinopsis": "...(máx 60 palabras)...", "gancho_final": "...", "tesis_central": "..."}}, '
         '"version_2": {{...}}, "version_3": {{...}}}}'
     )
@@ -154,7 +180,7 @@ SCHEMA_DESGLOSE: dict[str, Any] = {
                 "id":            {"type": "string"},
                 "categoria":     {"type": "string"},
                 "texto_preview": {"type": "string"},
-                "dialogues":     {"type": "array", "items": {"type": "string"}},
+                "dialogues": {"type": "array", "items": {"type": "object", "properties": {"character_id": {"type": "string"}, "text": {"type": "string"}}, "required": ["character_id", "text"]}},
             },
             "required": ["id","categoria","texto_preview","dialogues"],
         }},
@@ -168,6 +194,7 @@ SCHEMA_DESGLOSE: dict[str, Any] = {
                 "action":             {"type": "string"},
                 "encuadre":           {"type": "string"},
                 "escenario":          {"type": "string"},
+                "has_cta":            {"type": "boolean"},
                 "dialogues":          {"type": "array","items":{
                     "type":"object",
                     "properties":{
@@ -178,7 +205,7 @@ SCHEMA_DESGLOSE: dict[str, Any] = {
                     "required":["character_id","text"],
                 }},
             },
-            "required": ["id","titulo","duration_sec","characters_present","action","dialogues"],
+            "required": ["id","titulo","duration_sec","characters_present","action","dialogues","has_cta"],
         }},
         "selected_hook_id": {"type": "string"},
         "total_seconds":    {"type": "integer"},
@@ -258,11 +285,13 @@ SCHEMA_PERSONAJES: dict[str, Any] = {
                 "rol":                 {"type": "string"},
                 "edad_aparente":       {"type": "string"},
                 "resumen_narrativo":   {"type": "string"},
-                "apariencia_fisica":   {"type": "string"},
+                "apariencia":          {"type": "string"},
                 "vestuario":           {"type": "string"},
                 "expresiones":         {"type": "string"},
                 "ancla_consistencia":  {"type": "string"},
                 "prompt_visual_final": {"type": "string"},
+                "paleta_colores":      {"type": "string"},
+                "nota_coherencia_grupal": {"type": "string"},
                 "reglas_continuidad":  {"type": "array","items":{"type":"string"}},
             },
             "required": ["id","nombre","rol","ancla_consistencia","prompt_visual_final"],
