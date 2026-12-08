@@ -11,3 +11,6 @@ data/db/*.db
 outputs/
 work/
 .pytest_cache/
+
+_check_unused.py
+data/sessions/*.json
