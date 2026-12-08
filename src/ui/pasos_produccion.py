@@ -51,6 +51,9 @@ from ui.theme import (  # noqa: E402
     limpiar_claves_ui_sesion as _limpiar_claves_ui_sesion,
     render_chips_html as _render_chips_html,
 )
+from llm import config as _llm_config  # noqa: E402
+from llm.imagen import generar_imagen, imagen_existente  # noqa: E402
+from llm.types import QuotaExhaustedError  # noqa: E402
 
 
 def _limpiar_claves_widgets_prefijo(prefijo: str) -> None:
@@ -1435,15 +1438,49 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                 )
 
-                st.button(
+                prompt_img = str(pl.get("prompt_completo") or "").strip()
 
-                    "🖼️ Generar imagen (próximamente)",
+                img_previa = None
+
+                if prompt_img:
+
+                    img_previa = imagen_existente(prompt_img, sid, f"plano_{pid}")
+
+                if img_previa is not None:
+
+                    st.image(str(img_previa), caption=f"Imagen generada · {img_previa.name}", use_container_width=True)
+
+                if st.button(
+
+                    "🖼️ Generar imagen",
 
                     key=f"p6_btn_gen_{sid}_{pid}",
 
-                    disabled=True,
+                    disabled=(not prompt_img),
 
-                )
+                    use_container_width=True,
+
+                ):
+
+                    try:
+
+                        res_img = generar_imagen(prompt_img, sid, f"plano_{pid}")
+
+                        proyecto.setdefault("imagenes_plano", {})[str(pid)] = str(res_img.ruta)
+
+                        guardar_sesion_proyecto(proyecto)
+
+                        st.image(str(res_img.ruta), use_container_width=True)
+
+                        st.success("Imagen generada." + (" (desde caché)" if res_img.cacheado else ""))
+
+                    except QuotaExhaustedError:
+
+                        st.error("Tu clave de Gemini no tiene cuota de imágenes (429). Habilita facturación en Google AI Studio o usa una clave con acceso a Nano Banana.")
+
+                    except Exception as exc:  # noqa: BLE001
+
+                        st.error(f"No se pudo generar la imagen del plano {pid}: {exc}")
 
                 if nuevo_prompt != pl.get("prompt_completo") or nuevo_estado != pl.get("estado"):
 
@@ -1796,6 +1833,64 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
             unsafe_allow_html=True,
 
         )
+
+        prompt_portada = (
+
+            f"Imagen de portada vertical 9:16 para un TikTok titulado "
+
+            f"'{titulo_elegido_actual or 'Tu título aquí'}'. "
+
+            f"Descripción: {desc_portada or ''}. "
+
+            f"Estilo visual: {(proyecto.get('estilo_data') or {}).get('style_prompt', '')}. "
+
+            f"Sin texto sobreimpreso."
+
+        )
+
+        portada_previa = imagen_existente(prompt_portada, sid, "portada")
+
+        if portada_previa is not None:
+
+            st.image(str(portada_previa), caption="Portada generada", use_container_width=True)
+
+        if st.button(
+
+            "🎨 Generar imagen de portada",
+
+            key=f"p7_btn_portada_{sid}",
+
+            use_container_width=True,
+
+        ):
+
+            try:
+
+                res_portada = generar_imagen(
+
+                    prompt_portada, sid, "portada",
+
+                    aspect_ratio="9:16",
+
+                    model=_llm_config.GEMINI_IMAGE_MODEL_PORTADA,
+
+                )
+
+                proyecto["imagen_portada"] = str(res_portada.ruta)
+
+                guardar_sesion_proyecto(proyecto)
+
+                st.image(str(res_portada.ruta), use_container_width=True)
+
+                st.success("Portada generada.")
+
+            except QuotaExhaustedError:
+
+                st.error("Tu clave de Gemini no tiene cuota de imágenes (429). Habilita facturación en Google AI Studio o usa una clave con acceso a Nano Banana.")
+
+            except Exception as exc:  # noqa: BLE001
+
+                st.error(f"No se pudo generar la portada: {exc}")
 
     st.divider()
 

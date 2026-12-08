@@ -34,6 +34,15 @@ GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 TIMEOUT_GROQ_S: int = 45
 TIMEOUT_GEMINI_S: int = 45
 TIMEOUT_OLLAMA_S: int = 60       # 60s max; si no responde, cae a plantilla
+GEMINI_IMAGE_TIMEOUT_S: int = 120
+
+# ---------------------------------------------------------------------------
+# Modelos de imágenes (Nano Banana) y directorio de salida
+# ---------------------------------------------------------------------------
+GEMINI_IMAGE_MODEL: str = os.getenv("GEMINI_IMAGE_MODEL", "gemini-nano-banana-2.1")
+GEMINI_IMAGE_MODEL_FALLBACK: str = "gemini-3.1-flash-lite-image"
+GEMINI_IMAGE_MODEL_PORTADA: str = "gemini-3-pro-image"
+IMAGENES_DIR: Path = Path(__file__).parent.parent.parent / "data" / "imagenes"
 
 # ---------------------------------------------------------------------------
 # Reintentos y circuit breaker
