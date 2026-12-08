@@ -7,6 +7,7 @@ from ui.theme import (
     pill,
     render_chips_html,
 )
+from ui.sidebar import render_sidebar
 
 __all__ = [
     "banner_paso",
@@ -14,4 +15,5 @@ __all__ = [
     "limpiar_claves_ui_sesion",
     "pill",
     "render_chips_html",
+    "render_sidebar",
 ]
