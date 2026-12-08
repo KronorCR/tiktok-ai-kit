@@ -704,6 +704,36 @@ def revisar_desglose_ollama(
 
     """Aplica una revisión parcial al desglose conservando intacto lo no mencionado."""
 
+    if chat_fn is None:
+
+        from llm import orchestrator as _orch
+
+        from llm.steps import build_revisar_desglose_request as _build
+
+        _req = _build(breakdown_actual, correcciones, proyecto)
+
+        _resp = _orch.call(
+
+            "revisar_desglose", _req,
+
+            ficha=proyecto.get("ficha_maestra") or {},
+
+        )
+
+        if not isinstance(_resp.parsed_json, dict):
+
+            raise RuntimeError(f"Orquestador no devolvió un desglose revisado válido: {_resp.parsed_json!r}")
+
+        return _normalizar_desglose(
+
+            _resp.parsed_json,
+
+            version_elegida=proyecto.get("version_elegida"),
+
+            selected_hook_id=breakdown_actual.get("selected_hook_id"),
+
+        )
+
     estilo = proyecto.get("estilo_data") or {}
 
     sistema = (
@@ -1216,6 +1246,44 @@ def enriquecer_escenarios_ollama(
 ) -> list[dict[str, Any]]:
 
     """Enriquece cada escenario con Ollama: iluminación detallada, elementos clave y prompt visual completo."""
+
+    if chat_fn is None:
+
+        from llm import orchestrator as _orch
+
+        from llm.steps import build_escenarios_request as _build
+
+        _req = _build(escenarios_base, estilo_data, idioma)
+
+        _resp = _orch.call("enriquecer_escenarios", _req, ficha={})
+
+        if not (isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("escenarios")):
+
+            raise RuntimeError(f"Orquestador no devolvió escenarios válidos: {_resp.parsed_json!r}")
+
+        enriquecidos = _resp.parsed_json["escenarios"]
+
+        id_map = {e["id"]: e for e in escenarios_base}
+
+        resultado = []
+
+        for esc_llm in enriquecidos:
+
+            base = id_map.get(str(esc_llm.get("id") or ""), {})
+
+            merged = {**base, **{k: v for k, v in esc_llm.items() if v}}
+
+            resultado.append(merged)
+
+        ids_devueltos = {e.get("id") for e in resultado}
+
+        for base in escenarios_base:
+
+            if base["id"] not in ids_devueltos:
+
+                resultado.append(base)
+
+        return resultado
 
     estilo_nombre = str((estilo_data or {}).get("nombre") or "estilo cinematográfico 3D")
 

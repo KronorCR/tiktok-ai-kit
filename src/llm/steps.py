@@ -368,3 +368,145 @@ def build_titulos_request(
         step_name="titulos", json_schema=SCHEMA_TITULOS,
         temperature=0.4, max_output_tokens=512,
     )
+
+# ---------------------------------------------------------------------------
+# PASO 3b -- Revisar desglose: aplica correcciones editoriales
+# ---------------------------------------------------------------------------
+
+# Schema de salida: igual que SCHEMA_DESGLOSE (ya definido arriba) -- el orquestador
+# devuelve el desglose completo con los cambios aplicados.
+# Usamos SCHEMA_DESGLOSE directamente (importado como referencia).
+
+def build_revisar_desglose_request(
+    breakdown_actual: dict[str, Any],
+    correcciones: str,
+    proyecto: dict[str, Any],
+) -> LLMRequest:
+    """Construye la petición para revisar/corregir un desglose ya generado."""
+    estilo = proyecto.get("estilo_data") or {}
+    sistema = (
+        "Eres un script supervisor aplicando correcciones puntuales sobre un desglose existente.\n"
+        "REGLA CRÍTICA: realiza ÚNICAMENTE los cambios pedidos por el usuario y conserva "
+        "INTACTOS todos los personajes, hooks, escenas, escenarios y diálogos no mencionados.\n"
+        "Devuelve el JSON completo actualizado con `characters`, `hooks`, `scenes`, `has_cta` y `total_seconds`."
+    )
+    usuario = (
+        f"Estilo visual: {estilo.get('nombre', '')} ({estilo.get('style_prompt') or ''})\n"
+        f"Desglose actual en JSON:\n{__import__('json').dumps(breakdown_actual, ensure_ascii=False)}\n\n"
+        f"Correcciones solicitadas:\n{correcciones.strip()}\n\n"
+        "Aplica únicamente esas correcciones y conserva intacto todo lo demás."
+    )
+    return LLMRequest(
+        system=sistema, prompt=usuario,
+        step_name="revisar_desglose", json_schema=SCHEMA_DESGLOSE,
+        temperature=0.2, max_output_tokens=2048,
+    )
+
+# ---------------------------------------------------------------------------
+# PASO 5 -- Enriquecer escenarios
+# ---------------------------------------------------------------------------
+
+SCHEMA_ESCENARIOS_ENRIQUECIDOS: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "escenarios": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id":                  {"type": "string"},
+                    "nombre":              {"type": "string"},
+                    "descripcion_visual":  {"type": "string"},
+                    "iluminacion":         {"type": "string"},
+                    "elementos_clave":     {"type": "string"},
+                    "prompt_visual_final": {"type": "string"},
+                },
+                "required": ["id", "nombre", "descripcion_visual", "iluminacion",
+                             "elementos_clave", "prompt_visual_final"],
+            },
+        }
+    },
+    "required": ["escenarios"],
+}
+
+
+def build_escenarios_request(
+    escenarios_base: list[dict[str, Any]],
+    estilo_data: dict[str, Any] | None,
+    idioma: str = "es-419",
+) -> LLMRequest:
+    estilo_nombre = str((estilo_data or {}).get("nombre") or "estilo cinematográfico 3D")
+    style_prompt = str((estilo_data or {}).get("style_prompt") or "")
+    resumen_esc = "\n".join(
+        f"- {e['id']}: {e['nombre']} (planos {e['planos_que_lo_usan']}): {e.get('descripcion_visual','')}"
+        for e in escenarios_base
+    )
+    sistema = (
+        f"Eres un director de fotografía experto en animación {estilo_nombre}.\n"
+        f"Enriquece cada escenario con descripción visual detallada, iluminación exacta y elementos clave.\n"
+        f"Reglas visuales del estilo: {style_prompt}\n"
+        f"Idioma: {idioma}.\n"
+        "Devuelve ÚNICAMENTE JSON válido con el array `escenarios`."
+    )
+    usuario = (
+        f"Escenarios a enriquecer:\n{resumen_esc}\n\n"
+        "Para cada escenario genera: descripcion_visual, iluminacion, elementos_clave, prompt_visual_final."
+    )
+    return LLMRequest(
+        system=sistema, prompt=usuario,
+        step_name="enriquecer_escenarios", json_schema=SCHEMA_ESCENARIOS_ENRIQUECIDOS,
+        temperature=0.3, max_output_tokens=2048,
+    )
+
+
+# ---------------------------------------------------------------------------
+# PASO 6 -- Enriquecer prompts de animación
+# ---------------------------------------------------------------------------
+
+SCHEMA_PROMPTS_ANIMACION: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "planos": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id":              {"type": "string"},
+                    "prompt_completo": {"type": "string"},
+                    "director_notes":  {"type": "string"},
+                },
+                "required": ["id", "prompt_completo", "director_notes"],
+            },
+        }
+    },
+    "required": ["planos"],
+}
+
+
+def build_animacion_request(
+    planos: list[dict[str, Any]],
+    estilo_data: dict[str, Any] | None,
+    idioma: str = "es-419",
+) -> LLMRequest:
+    estilo_nombre = str((estilo_data or {}).get("nombre") or "animación 3D")
+    style_prompt = str((estilo_data or {}).get("style_prompt") or "")
+    resumen_planos = "\n".join(
+        f"- Plano {p['id']} ({p.get('duracion_s', 6)}s): {p.get('prompt_completo', '')[:200]}"
+        for p in planos
+    )
+    sistema = (
+        f"Eres un director de animación experto en {estilo_nombre}.\n"
+        f"Reglas visuales del estilo: {style_prompt}\n"
+        f"Idioma: {idioma}.\n"
+        "Para cada plano: reescribe `prompt_completo` (60-100 palabras) y agrega `director_notes` (1-2 líneas).\n"
+        "Devuelve ÚNICAMENTE JSON válido."
+    )
+    usuario = (
+        f"Planos a enriquecer:\n{resumen_planos}\n\n"
+        "Genera prompt_completo mejorado y director_notes para cada plano."
+    )
+    return LLMRequest(
+        system=sistema, prompt=usuario,
+        step_name="enriquecer_animacion", json_schema=SCHEMA_PROMPTS_ANIMACION,
+        temperature=0.3, max_output_tokens=2048,
+    )

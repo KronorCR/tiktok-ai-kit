@@ -142,3 +142,101 @@ def test_construir_prompt_desglose_sin_duracion_usa_default():
     messages = pasos_llm._construir_prompt_desglose(proyecto)
     assert isinstance(messages, list)
     assert len(messages) > 0
+
+
+# ---------------------------------------------------------------------------
+# 6. Rutas del orquestador para los 3 callers migrados en Fase 6
+# ---------------------------------------------------------------------------
+
+def _make_orch_resp(parsed_json):
+    """Mock mínimo de LLMResponse para los tests del orquestador."""
+    from unittest.mock import MagicMock
+    r = MagicMock()
+    r.parsed_json = parsed_json
+    return r
+
+
+def test_revisar_desglose_usa_orquestador(monkeypatch):
+    """revisar_desglose_ollama sin chat_fn debe llamar _orch.call, no Ollama directo."""
+    import pasos_llm
+    from llm import orchestrator as _orch
+
+    _desglose_raw = {
+        "characters": [{"id": "p1", "name": "Ana"}],
+        "scenes": [],
+        "has_cta": False,
+        "hooks": [],
+        "total_seconds": 30,
+    }
+    _resp = _make_orch_resp(_desglose_raw)
+
+    calls = []
+    def fake_call(step, req, **kw):
+        calls.append(step)
+        return _resp
+
+    monkeypatch.setattr(_orch, "call", fake_call)
+
+    result = pasos_llm.revisar_desglose_ollama(
+        breakdown_actual=_desglose_raw,
+        correcciones="Ajusta el inicio",
+        proyecto={"estilo_data": {}, "version_elegida": {"personajes": [], "titulo_2": "T"}},
+    )
+    assert calls == ["revisar_desglose"]
+    assert isinstance(result, dict)
+
+
+def test_enriquecer_escenarios_usa_orquestador(monkeypatch):
+    """enriquecer_escenarios_ollama sin chat_fn debe llamar _orch.call."""
+    import pasos_llm
+    from llm import orchestrator as _orch
+
+    escenarios_base = [
+        {"id": "E1", "nombre": "Sala", "planos_que_lo_usan": "1,2", "descripcion_visual": "sala oscura"},
+    ]
+    _payload = {"escenarios": [
+        {"id": "E1", "nombre": "Sala", "descripcion_visual": "sala con luz tenue",
+         "iluminacion": "luz cálida", "elementos_clave": "sofá, ventana",
+         "prompt_visual_final": "sala oscura, luz cálida, sofá..."},
+    ]}
+    _resp = _make_orch_resp(_payload)
+
+    calls = []
+    monkeypatch.setattr(_orch, "call", lambda step, req, **kw: (calls.append(step), _resp)[1])
+
+    result = pasos_llm.enriquecer_escenarios_ollama(escenarios_base, estilo_data={})
+    assert calls == ["enriquecer_escenarios"]
+    assert len(result) == 1
+    assert result[0]["iluminacion"] == "luz cálida"
+
+
+def test_enriquecer_animacion_usa_orquestador(monkeypatch):
+    """enriquecer_prompts_animacion_ollama sin chat_fn debe llamar _orch.call."""
+    import produccion
+    from llm import orchestrator as _orch
+
+    planos = [{"id": "P1", "duracion_s": 6, "prompt_completo": "descripción base"}]
+    _payload = {"planos": [
+        {"id": "P1", "prompt_completo": "descripción mejorada", "director_notes": "zoom lento"},
+    ]}
+    _resp = _make_orch_resp(_payload)
+
+    calls = []
+    monkeypatch.setattr(_orch, "call", lambda step, req, **kw: (calls.append(step), _resp)[1])
+
+    result = produccion.enriquecer_prompts_animacion_ollama(planos, estilo_data={})
+    assert calls == ["enriquecer_animacion"]
+    assert result[0]["prompt_completo"] == "descripción mejorada"
+    assert result[0]["director_notes"] == "zoom lento"
+
+
+def test_generar_titulos_sin_fallback_ollama(monkeypatch):
+    """generar_titulos_ollama sin chat_fn debe lanzar RuntimeError si el orquestador falla."""
+    import produccion
+    from llm import orchestrator as _orch
+
+    monkeypatch.setattr(_orch, "call", lambda *a, **kw: _make_orch_resp(None))
+
+    import pytest
+    with pytest.raises(RuntimeError, match="título"):
+        produccion.generar_titulos_ollama(proyecto={})

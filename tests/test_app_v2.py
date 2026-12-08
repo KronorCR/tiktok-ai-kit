@@ -859,7 +859,8 @@ def test_apptest_pasos_3_4_5_completos(
     assert at.session_state["proyecto"]["breakdown_editado"] is True
 
     # Revisar desglose con correcciones
-    with patch("ollama.chat", return_value=_sample_desglose_ollama_resp("Texto revisado")) as mock_rev:
+    _desglose_rev_payload = json.loads(_sample_desglose_ollama_resp("Texto revisado")["message"]["content"])
+    with patch("llm.orchestrator.call", return_value=_orch_resp(_desglose_rev_payload)) as mock_rev:
         at.text_area(key="p3_correcciones_ses_p345_ui").input("Ajusta el inicio").run()
         at.button(key="p3_btn_revisar_ses_p345_ui").click().run()
         assert mock_rev.call_count == 1

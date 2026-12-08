@@ -237,6 +237,15 @@ def validar(
         return validar_historia(parsed, ficha)
     if step_name == "desglose":
         return validar_desglose(parsed, ficha, version)
+    if step_name in ("revisar_desglose",):
+        # La revisión produce el mismo formato que el desglose
+        return validar_desglose(parsed, ficha, version)
+    if step_name in ("enriquecer_escenarios",):
+        ok = isinstance(parsed, dict) and bool((parsed.get("escenarios") or []))
+        return ok, [] if ok else ["escenarios vacío o ausente"]
+    if step_name in ("enriquecer_animacion",):
+        ok = isinstance(parsed, dict) and bool((parsed.get("planos") or []))
+        return ok, [] if ok else ["planos vacío o ausente"]
     if step_name == "personajes":
         return validar_personajes(parsed, ficha, version)
     if step_name == "titulos":

@@ -46,10 +46,13 @@ CIRCUIT_BREAKER_TTL_S: int = 3600       # 1h: tiempo que el breaker permanece ab
 # ---------------------------------------------------------------------------
 # Orden: proveedor primario -> fallback 1 -> fallback final (Ollama siempre último)
 CHAINS: dict[str, list[str]] = {
-    "historia":   ["groq",   "gemini", "ollama"],
-    "desglose":   ["gemini", "groq",   "ollama"],
-    "personajes": ["gemini", "groq",   "ollama"],
-    "titulos":    ["groq",   "gemini", "ollama"],
+    "historia":        ["groq",   "gemini", "ollama"],
+    "desglose":        ["gemini", "groq",   "ollama"],
+    "personajes":      ["gemini", "groq",   "ollama"],
+    "titulos":         ["groq",   "gemini", "ollama"],
+    "revisar_desglose":["gemini", "ollama"],         # Groq excluido: output puede superar 950 tokens
+    "enriquecer_escenarios": ["gemini", "groq", "ollama"],
+    "enriquecer_animacion":  ["gemini", "groq", "ollama"],
 }
 
 # ---------------------------------------------------------------------------

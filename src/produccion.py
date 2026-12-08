@@ -72,6 +72,44 @@ def enriquecer_prompts_animacion_ollama(
 
     """
 
+    if chat_fn is None:
+
+        from llm import orchestrator as _orch
+
+        from llm.steps import build_animacion_request as _build
+
+        _req = _build(planos, estilo_data, idioma)
+
+        _resp = _orch.call("enriquecer_animacion", _req, ficha={})
+
+        if not (isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("planos")):
+
+            raise RuntimeError(f"Orquestador no devolvió planos de animación válidos: {_resp.parsed_json!r}")
+
+        planos_llm = _resp.parsed_json["planos"]
+
+        id_map = {p["id"]: p for p in planos}
+
+        resultado = list(planos)
+
+        for pl_llm in planos_llm:
+
+            pid = pl_llm.get("id")
+
+            if pid in id_map:
+
+                idx = next(i for i, p in enumerate(resultado) if p["id"] == pid)
+
+                if pl_llm.get("prompt_completo"):
+
+                    resultado[idx]["prompt_completo"] = str(pl_llm["prompt_completo"])
+
+                if pl_llm.get("director_notes"):
+
+                    resultado[idx]["director_notes"] = str(pl_llm["director_notes"])
+
+        return resultado
+
     estilo_nombre = str((estilo_data or {}).get("nombre") or "animación 3D")
 
     style_prompt = str((estilo_data or {}).get("style_prompt") or "")
@@ -322,47 +360,41 @@ def generar_titulos_ollama(
 
     if chat_fn is None:
 
-        try:
+        from llm import orchestrator as _orch
 
-            from llm import orchestrator as _orch
+        from llm.steps import build_titulos_request as _build
 
-            from llm.steps import build_titulos_request as _build
+        _req = _build(proyecto, provider="groq")
 
-            _req = _build(proyecto, provider="groq")
+        _resp = _orch.call("titulos", _req, ficha=proyecto.get("ficha_maestra") or {})
 
-            _resp = _orch.call("titulos", _req, ficha=proyecto.get("ficha_maestra") or {})
+        if not (isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("titulo_1")):
 
-            if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("titulo_1"):
+            raise RuntimeError(f"Orquestador no devolvió títulos válidos: {_resp.parsed_json!r}")
 
-                raw = _resp.parsed_json
+        raw = _resp.parsed_json
 
-                hashtags = [
+        hashtags = [
 
-                    h if str(h).startswith("#") else f"#{str(h).strip()}"
+            h if str(h).startswith("#") else f"#{str(h).strip()}"
 
-                    for h in (raw.get("hashtags") or []) if str(h).strip()
+            for h in (raw.get("hashtags") or []) if str(h).strip()
 
-                ]
+        ]
 
-                return {
+        return {
 
-                    "titulo_1": str(raw.get("titulo_1") or "").strip(),
+            "titulo_1": str(raw.get("titulo_1") or "").strip(),
 
-                    "titulo_2": str(raw.get("titulo_2") or "").strip(),
+            "titulo_2": str(raw.get("titulo_2") or "").strip(),
 
-                    "titulo_3": str(raw.get("titulo_3") or "").strip(),
+            "titulo_3": str(raw.get("titulo_3") or "").strip(),
 
-                    "descripcion_portada": str(raw.get("descripcion_portada") or "").strip(),
+            "descripcion_portada": str(raw.get("descripcion_portada") or "").strip(),
 
-                    "hashtags": hashtags or ["#tiktok", "#historia", "#viral"],
+            "hashtags": hashtags or ["#tiktok", "#historia", "#viral"],
 
-                }
-
-        except Exception as _orch_err:  # noqa: BLE001
-
-            import logging
-
-            logging.getLogger(__name__).warning("Orquestador títulos falló, usando Ollama: %s", _orch_err)
+        }
 
     """Genera 3 títulos virales, descripción de portada y hashtags con `qwen3:4b`."""
 
