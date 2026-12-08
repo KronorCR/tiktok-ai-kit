@@ -317,7 +317,7 @@ def parsear_linea_pipeline(linea: str) -> dict[str, Any]:
 
         return resultado
 
-    if texto.startswith("[ ]") or texto.startswith("✗") or texto.startswith("ERR_"):
+    if texto.startswith("✗") or texto.startswith("ERR_"):
 
         resultado["error"] = True
 
