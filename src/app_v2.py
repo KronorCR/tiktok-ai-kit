@@ -458,7 +458,7 @@ def _render_barra_progreso(proyecto: dict[str, Any]) -> None:
 
             color_txt = "#2563EB"
 
-            estado_txt = "✅ Actual" if es_completo else "✅ Actual"
+            estado_txt = "🔵 En curso" if not es_completo else "✅ Listo"
 
         elif es_completo:
 
@@ -942,13 +942,13 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
         IDIOMAS_V2 = {
 
-            "es-419": ("🇲🇽", "Español",  "🤔 ¡Neta, en serio? ?Ese es MI pastel! ?"),
+            "es-419": ("🇲🇽", "Español",  "🤔 ¡Neta, en serio? ¡Ese es MI pastel! 😤"),
 
-            "en-US":  ("🇺🇸", "Inglés",   "😂 Bro, for real? That's MY cake! ?"),
+            "en-US":  ("🇺🇸", "Inglés",   "😂 Bro, for real? That's MY cake! 😤"),
 
-            "fr-FR":  ("🇫🇷", "Francés",  "😅 T'es sérieux, là ? C'est mon gâteau ! ?"),
+            "fr-FR":  ("🇫🇷", "Francés",  "😅 T'es sérieux, là ? C'est mon gâteau ! 😤"),
 
-            "de-DE":  ("🇩🇪", "Alemán",   "? Alter, echt jetzt? Das ist MEIN Kuchen! ?"),
+            "de-DE":  ("🇩🇪", "Alemán",   "😤 Alter, echt jetzt? Das ist MEIN Kuchen! 😤"),
 
         }
 
@@ -2134,7 +2134,7 @@ def _render_editor_historia_manual(proyecto: dict[str, Any]) -> None:
 
         titulo = st.text_input("Título de tu historia", value=str(base_data.get("titulo") or ""))
 
-        angulo = st.text_input("??ángulo narrativo", value=str(base_data.get("angulo") or "Versión manual"))
+        angulo = st.text_input("🎯 Ángulo narrativo", value=str(base_data.get("angulo") or "Versión manual"))
 
         tesis = st.text_input("Tesis central", value=str(base_data.get("tesis_central") or ""))
 
@@ -2340,7 +2340,7 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
 
                 )
 
-                st.caption(f"??ángulo: **{v['angulo']}** ? Hook: `{v.get('hook_categoria', 'conflicto')}`")
+                st.caption(f"🎯 Ángulo: **{v['angulo']}** · Hook: `{v.get('hook_categoria', 'conflicto')}`")
 
                 chips_personajes = [
 
@@ -2761,7 +2761,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                     st.caption(
 
-                        f"**ID:** `{ch.get('id', '')}` ? **Rol:** {ch.get('rol', '')} ? "
+                        f"**ID:** `{ch.get('id', '')}` · **Rol:** {ch.get('rol', '')} · "
 
                         f"**Edad:** {ch.get('edad_aparente', '…')}"
 
@@ -2873,7 +2873,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
             st.caption(
 
-                f"Encuadre: **{sc.get('encuadre', 'plano medio')}** ? "
+                f"Encuadre: **{sc.get('encuadre', 'plano medio')}** · "
 
                 f"Escenario: **{sc.get('escenario', '…')}**"
 
@@ -2943,7 +2943,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     breakdown["sequence_summary"] = secuencia_txt
 
-    st.info(f"… **{secuencia_txt}** ? **{total_seconds}s total**")
+    st.info(f"… **{secuencia_txt}** · **{total_seconds}s total**")
 
     correcciones = st.text_area(
 
@@ -3887,7 +3887,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                 if frame_path is not None and frame_path.is_file():
 
-                    st.image(str(frame_path), caption=f"Frame ref ? Escena {pid}", use_column_width=True)
+                    st.image(str(frame_path), caption=f"Frame ref · Escena {pid}", use_column_width=True)
 
                 else:
 
@@ -4535,7 +4535,7 @@ def main() -> None:
 
     st.set_page_config(page_title="TikTok AI Kit V2", layout="wide")
 
-    st.title("TikTok AI Kit ? Estudio V2")
+    st.title("TikTok AI Kit · Estudio V2")
 
     if "proyecto" not in st.session_state or not isinstance(st.session_state["proyecto"], dict):
 
