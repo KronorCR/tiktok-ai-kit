@@ -12,19 +12,111 @@ from typing import Any, Callable, Optional
 import streamlit as st
 
 from ui.theme import (
+    ACENTO,
     limpiar_claves_ui_sesion,
     pill,
     render_chips_html,
 )
 
+# Orden y metadatos de los pasos del flujo
+_PASOS_META: list[dict[str, str]] = [
+    {"id": "inicio",          "num": "0", "label": "Inicio"},
+    {"id": "estilo",          "num": "1", "label": "Estilo"},
+    {"id": "historia",        "num": "2", "label": "Historia"},
+    {"id": "desglose",        "num": "3", "label": "Desglose"},
+    {"id": "personajes",      "num": "4", "label": "Personajes"},
+    {"id": "escenarios",      "num": "5", "label": "Escenarios"},
+    {"id": "animacion",       "num": "6", "label": "Animación"},
+    {"id": "titulo_portada",  "num": "7", "label": "Títulos"},
+    {"id": "publicacion",     "num": "8", "label": "Publicación"},
+]
+
+_CSS_SIDEBAR: str = """
+<style>
+/* Stepper AB */
+.k-stepper { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; }
+.k-step {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 10px; border-radius: 10px; cursor: default;
+    border: 1px solid transparent;
+    transition: background 160ms ease, border-color 160ms ease;
+}
+.k-step--done  { opacity: 0.65; }
+.k-step--active {
+    background: rgba(99,102,241,0.12);
+    border-color: rgba(99,102,241,0.3);
+    box-shadow: 0 0 16px rgba(99,102,241,0.08);
+}
+.k-step-dot {
+    width: 25px; height: 25px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; flex-shrink: 0;
+    transition: all 160ms ease;
+}
+.k-step-dot--done   { background: rgba(34,197,94,0.15); color: #4ADE80; border: 1px solid rgba(34,197,94,0.25); }
+.k-step-dot--active { background: linear-gradient(135deg,#3B82F6,#8B5CF6); color: #fff; box-shadow: 0 0 10px rgba(99,102,241,0.3); }
+.k-step-dot--pend   { background: rgba(148,163,184,0.06); color: #475569; border: 1px solid rgba(148,163,184,0.1); }
+.k-step-label { font-size: 12.5px; font-weight: 500; color: #64748B; transition: color 160ms ease; }
+.k-step--active .k-step-label { color: #C4B5FD; font-weight: 700; }
+.k-step--done  .k-step-label  { color: rgba(74,222,128,0.65); }
+.k-step-conn {
+    width: 2px; height: 8px; margin: 0 auto 0 21px;
+    border-radius: 999px; background: rgba(148,163,184,0.08);
+}
+.k-step-conn--done { background: rgba(34,197,94,0.22); }
+/* Logo AB */
+.k-logo {
+    font-family: 'Archivo', sans-serif;
+    font-size: 15px; font-weight: 800; color: #E2E8F0;
+    display: flex; align-items: center; gap: 9px;
+}
+.k-logo-icon {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: linear-gradient(135deg,#3B82F6,#8B5CF6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; box-shadow: 0 0 10px rgba(99,102,241,0.3);
+}
+</style>
+"""
+
+
+def _stepper_html(paso_actual: str, pasos_completos: set[str]) -> str:
+    """Genera el HTML del stepper vertical AB."""
+
+    items: list[str] = []
+    for i, p in enumerate(_PASOS_META):
+        pid = p["id"]
+        es_done   = pid in pasos_completos
+        es_active = pid == paso_actual
+
+        cls_step = "k-step"
+        if es_done:   cls_step += " k-step--done"
+        if es_active: cls_step += " k-step--active"
+
+        cls_dot = "k-step-dot"
+        if es_done:        cls_dot += " k-step-dot--done";  dot_txt = "✓"
+        elif es_active:    cls_dot += " k-step-dot--active"; dot_txt = p["num"]
+        else:              cls_dot += " k-step-dot--pend";   dot_txt = p["num"]
+
+        item = (
+            f'<div class="{cls_step}">'
+            f'  <div class="{cls_dot}">{dot_txt}</div>'
+            f'  <div class="k-step-label">{p["label"]}</div>'
+            f'</div>'
+        )
+        items.append(item)
+
+        # Conector entre pasos
+        if i < len(_PASOS_META) - 1:
+            conn_cls = "k-step-conn--done" if es_done else ""
+            items.append(f'<div class="k-step-conn {conn_cls}"></div>')
+
+    return f'<div class="k-stepper">{"".join(items)}</div>'
+
+
 # ---------------------------------------------------------------------------
 # API esperada del router (todas inyectadas desde app_v2)
 # ---------------------------------------------------------------------------
-# on_nuevo() -> dict            : crea y guarda un proyecto nuevo
-# on_cargar(session_id) -> dict | None : lee una sesión guardada
-# listar_sesiones() -> list[dict] : sesiones disponibles en data/sessions
-# sincronizar(proyecto) -> None  : re-sincroniza pasos_completos tras cargar
-
 
 def render_sidebar(
 
@@ -44,47 +136,47 @@ def render_sidebar(
 
 ) -> None:
 
-    """Renderiza el panel lateral: avance, resumen, herramientas y sesiones."""
+    """Renderiza el panel lateral: logo, stepper, resumen, herramientas y sesiones."""
 
     with st.sidebar:
 
-        st.header("Proyecto actual")
+        # CSS del stepper (inyección única por run)
+        if not st.session_state.get("_sidebar_css_ok"):
+            st.markdown(_CSS_SIDEBAR, unsafe_allow_html=True)
+            st.session_state["_sidebar_css_ok"] = True
 
-        # --- Indicador de avance (X de N) ---
-
-        completados = len(list(proyecto.get("pasos_completos") or []))
-
+        # --- Logo AB ---
         st.markdown(
-
-            pill(f"{completados} / {total_pasos} pasos completos", "exito" if completos_listos(completados, total_pasos) else "info"),
-
+            '<div class="k-logo"><div class="k-logo-icon">🎬</div>TikTok AI Kit</div>',
             unsafe_allow_html=True,
+        )
+        st.caption(f"Proyecto: **{proyecto.get('modo') or 'nuevo'}**")
 
+        st.divider()
+
+        # --- Stepper vertical AB ---
+        paso_actual  = str(proyecto.get("paso_actual") or "inicio")
+        completos    = set(proyecto.get("pasos_completos") or [])
+        completados  = len(completos)
+
+        st.markdown(_stepper_html(paso_actual, completos), unsafe_allow_html=True)
+
+        st.divider()
+
+        # --- Avance resumido ---
+        st.markdown(
+            pill(
+                f"{completados} / {total_pasos} pasos completos",
+                "exito" if completos_listos(completados, total_pasos) else "info",
+            ),
+            unsafe_allow_html=True,
         )
 
-        # --- Resumen en chips ---
-
         chips = [
-
-            f"Modo: {proyecto.get('modo') or '—'}",
-
             f"Estilo: {proyecto.get('estilo_id') or '—'}",
-
             f"Motor: {proyecto.get('motor') or 'ollama'}",
-
         ]
-
-        st.markdown(render_chips_html(chips, acento="#2563EB"), unsafe_allow_html=True)
-
-        st.caption(f"Sesión: `{proyecto['session_id']}`")
-
-        if proyecto.get("video_referencia"):
-
-            st.write(f"**Video:** `{Path(proyecto['video_referencia']).name}`")
-
-        if proyecto.get("run_id"):
-
-            st.write(f"**Run ID:** `{proyecto['run_id']}`")
+        st.markdown(render_chips_html(chips), unsafe_allow_html=True)
 
         if st.button("✨ Nuevo proyecto", use_container_width=True):
 
@@ -98,7 +190,7 @@ def render_sidebar(
 
         st.divider()
 
-        # --- Herramientas técnicas (colapsadas por defecto) ---
+        # --- Herramientas técnicas (colapsadas) ---
 
         with st.expander("🧠 Herramientas técnicas", expanded=False):
 

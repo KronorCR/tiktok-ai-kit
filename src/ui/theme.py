@@ -12,56 +12,98 @@ from typing import Any
 import streamlit as st
 
 # ---------------------------------------------------------------------------
-# Paleta del estudio (una sola fuente de verdad visual)
+# Paleta del estudio A+B (una sola fuente de verdad visual)
+# Blend: azul de A (#3B82F6) + violeta de B (#8B5CF6) → Indigo (#6366F1)
 # ---------------------------------------------------------------------------
-FONDO: str = "#0F172A"
-FONDO_TARJETA: str = "#1E293B"
-FONDO_TARJETA_SUAVE: str = "#16213A"
-ACENTO: str = "#3B82F6"
-ACENTO_FUERTE: str = "#2563EB"
-EXITO: str = "#16A34A"
+FONDO: str = "#0C1120"
+FONDO_MID: str = "#111827"
+FONDO_TARJETA: str = "#1A2235"
+FONDO_TARJETA_SUAVE: str = "#161E2E"
+ACENTO: str = "#6366F1"          # indigo blend A+B
+ACENTO_FUERTE: str = "#4F46E5"
+ACENTO_GLOW: str = "rgba(99,102,241,0.25)"
+EXITO: str = "#22C55E"
 AVISO: str = "#F59E0B"
 TEXTO: str = "#E2E8F0"
 TEXTO_SUAVE: str = "#94A3B8"
-BORDE: str = "rgba(148, 163, 184, 0.22)"
+BORDE: str = "rgba(148, 163, 184, 0.12)"
 
 _CSS_GLOBAL: str = f"""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
 /* ---------- Base ---------- */
+html, body, .stApp {{
+    font-family: 'Space Grotesk', system-ui, sans-serif !important;
+    background: {FONDO} !important;
+}}
 section.main .block-container {{
     padding-top: 1.4rem;
     max-width: 1280px;
 }}
+h1, h2, h3, h4 {{
+    font-family: 'Archivo', system-ui, sans-serif !important;
+}}
 
-/* ---------- Tarjetas ---------- */
+/* ---------- Sidebar A+B: fondo negro profundo + glow top ---------- */
+section[data-testid="stSidebar"] > div:first-child {{
+    background: rgba(10, 14, 26, 0.96) !important;
+    backdrop-filter: blur(16px);
+    border-right: 1px solid {BORDE} !important;
+    position: relative;
+}}
+section[data-testid="stSidebar"] > div:first-child::before {{
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, {ACENTO}, transparent);
+    opacity: 0.6;
+    pointer-events: none;
+}}
+
+/* ---------- Tarjetas AB: sólidas con hover glow ---------- */
 .k-card {{
     background: {FONDO_TARJETA};
     border: 1px solid {BORDE};
     border-radius: 14px;
     padding: 16px 18px;
     margin-bottom: 12px;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}}
+.k-card:hover {{
+    border-color: rgba(99,102,241,0.25);
+    box-shadow: 0 0 22px rgba(99,102,241,0.07);
 }}
 .k-card--suave {{
     background: {FONDO_TARJETA_SUAVE};
 }}
 .k-card__titulo {{
+    font-family: 'Archivo', sans-serif;
     font-weight: 700;
     color: {TEXTO};
     font-size: 15px;
     margin-bottom: 6px;
 }}
 
-/* ---------- Banner de paso ---------- */
+/* ---------- Banner de paso AB ---------- */
 .k-banner {{
     display: flex;
     gap: 14px;
     align-items: flex-start;
-    background: linear-gradient(120deg, {FONDO_TARJETA} 0%, {FONDO_TARJETA_SUAVE} 100%);
+    background: linear-gradient(135deg, rgba(99,102,241,0.08) 0%, {FONDO_TARJETA_SUAVE} 100%);
     border: 1px solid {BORDE};
-    border-left: 4px solid {ACENTO_FUERTE};
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin: 4px 0 14px 0;
+    border-left: 3px solid {ACENTO};
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin: 4px 0 16px 0;
+    position: relative;
+    overflow: hidden;
+}}
+.k-banner::after {{
+    content: '';
+    position: absolute; top: -40px; right: -40px;
+    width: 160px; height: 160px;
+    background: radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%);
+    pointer-events: none;
 }}
 .k-banner__icono {{
     font-size: 26px;
@@ -70,21 +112,32 @@ section.main .block-container {{
 .k-banner__paso {{
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: {ACENTO};
-    margin-bottom: 2px;
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}}
+.k-banner__paso::before {{
+    content: '';
+    display: inline-block;
+    width: 16px; height: 1.5px;
+    background: {ACENTO};
+    border-radius: 999px;
 }}
 .k-banner__titulo {{
-    font-size: 16px;
-    font-weight: 700;
+    font-family: 'Archivo', sans-serif;
+    font-size: 17px;
+    font-weight: 800;
     color: {TEXTO};
-    margin-bottom: 4px;
+    margin-bottom: 5px;
 }}
 .k-banner__fila {{
     font-size: 12.5px;
     color: {TEXTO_SUAVE};
-    line-height: 1.45;
+    line-height: 1.5;
 }}
 .k-banner__fila b {{
     color: {TEXTO};
@@ -94,14 +147,14 @@ section.main .block-container {{
 /* ---------- Chips y pills ---------- */
 .k-chip {{
     display: inline-block;
-    padding: 2px 9px;
+    padding: 3px 10px;
     margin: 2px 4px 2px 0;
     border-radius: 999px;
     font-size: 12px;
-    font-weight: 500;
-    border: 1px solid {ACENTO}55;
-    background: {ACENTO}1A;
-    color: {TEXTO};
+    font-weight: 600;
+    border: 1px solid rgba(99,102,241,0.3);
+    background: rgba(99,102,241,0.1);
+    color: #A5B4FC;
 }}
 .k-pill {{
     display: inline-block;
@@ -112,7 +165,49 @@ section.main .block-container {{
     letter-spacing: 0.02em;
 }}
 
-/* ---------- Botones y separadores ---------- */
+/* ---------- Botones Streamlit AB: gradiente + hover animado ---------- */
+.stButton > button[kind="primary"],
+.stButton > button[data-testid="baseButton-primary"] {{
+    background: linear-gradient(135deg, #3B82F6, {ACENTO}) !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: 9px !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 16px rgba(99,102,241,0.3) !important;
+    transition: all 160ms cubic-bezier(.4,0,.2,1) !important;
+}}
+.stButton > button[kind="primary"]:hover,
+.stButton > button[data-testid="baseButton-primary"]:hover {{
+    box-shadow: 0 4px 24px rgba(99,102,241,0.5) !important;
+    transform: translateY(-1px) !important;
+}}
+.stButton > button[kind="primary"]:active,
+.stButton > button[data-testid="baseButton-primary"]:active {{
+    transform: translateY(0) !important;
+}}
+.stButton > button[kind="primary"]:focus-visible,
+.stButton > button[data-testid="baseButton-primary"]:focus-visible {{
+    outline: 2px solid {ACENTO} !important;
+    outline-offset: 2px !important;
+}}
+.stButton > button[kind="secondary"],
+.stButton > button[data-testid="baseButton-secondary"] {{
+    background: rgba(148,163,184,0.08) !important;
+    color: {TEXTO_SUAVE} !important;
+    border: 1px solid {BORDE} !important;
+    border-radius: 9px !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 600 !important;
+    transition: all 160ms ease !important;
+}}
+.stButton > button[kind="secondary"]:hover,
+.stButton > button[data-testid="baseButton-secondary"]:hover {{
+    background: rgba(148,163,184,0.14) !important;
+    color: {TEXTO} !important;
+}}
+
+/* ---------- Separadores y componentes ---------- */
 hr {{
     border-color: {BORDE};
 }}
@@ -121,10 +216,81 @@ div[data-testid="stMetric"] {{
     border: 1px solid {BORDE};
     border-radius: 10px;
     padding: 10px 12px;
+    transition: border-color 160ms ease;
+}}
+div[data-testid="stMetric"]:hover {{
+    border-color: rgba(99,102,241,0.25);
 }}
 div[data-testid="stExpander"] {{
-    border: 1px solid {BORDE};
-    border-radius: 12px;
+    border: 1px solid {BORDE} !important;
+    border-radius: 12px !important;
+    transition: border-color 160ms ease;
+}}
+div[data-testid="stExpander"]:hover {{
+    border-color: rgba(99,102,241,0.2) !important;
+}}
+
+/* ---------- Inputs ---------- */
+.stTextArea > div > div > textarea,
+.stTextInput > div > div > input {{
+    background: {FONDO} !important;
+    border: 1.5px solid {BORDE} !important;
+    border-radius: 9px !important;
+    color: {TEXTO} !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    transition: border-color 160ms ease !important;
+}}
+.stTextArea > div > div > textarea:focus,
+.stTextInput > div > div > input:focus {{
+    border-color: {ACENTO} !important;
+    box-shadow: 0 0 0 2px rgba(99,102,241,0.2) !important;
+}}
+
+/* ---------- File uploader ---------- */
+.stFileUploader {{
+    border: 1.5px dashed rgba(99,102,241,0.25) !important;
+    border-radius: 12px !important;
+    background: rgba(99,102,241,0.03) !important;
+    transition: border-color 160ms ease;
+}}
+.stFileUploader:hover {{
+    border-color: rgba(99,102,241,0.4) !important;
+}}
+
+/* ---------- Selectbox / radio ---------- */
+.stSelectbox > div > div,
+.stRadio > div {{
+    background: {FONDO_TARJETA} !important;
+    border-radius: 9px !important;
+}}
+
+/* ---------- Progress bar ---------- */
+.stProgress > div > div > div {{
+    background: linear-gradient(90deg, #3B82F6, {ACENTO}, #A78BFA) !important;
+    border-radius: 999px !important;
+}}
+
+/* ---------- Tabs ---------- */
+.stTabs [data-baseweb="tab-list"] {{
+    border-bottom: 1px solid {BORDE} !important;
+    background: transparent !important;
+}}
+.stTabs [data-baseweb="tab"] {{
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 600 !important;
+    color: {TEXTO_SUAVE} !important;
+    border-radius: 8px 8px 0 0 !important;
+    transition: color 160ms ease !important;
+}}
+.stTabs [aria-selected="true"] {{
+    color: {TEXTO} !important;
+    border-bottom: 2px solid {ACENTO} !important;
+}}
+
+/* ---------- Reduced-motion: quitar transforms ---------- */
+@media (prefers-reduced-motion: reduce) {{
+    .stButton > button, .k-card, .k-banner {{ transition: none !important; }}
+    .stButton > button:hover {{ transform: none !important; }}
 }}
 </style>
 """
