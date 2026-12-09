@@ -1921,32 +1921,35 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
 
                 st.caption(f"🎯 Ángulo: **{v['angulo']}** · Hook: `{v.get('hook_categoria', 'conflicto')}`")
 
-                chips_personajes = [
+                # Campos nuevos: qué cambia y ambientación
+                if v.get("que_cambia"):
+                    st.caption(f"🔀 **Qué cambia:** {v['que_cambia']}")
+                if v.get("ambientacion"):
+                    st.caption(f"🌊 **Ambientación:** {v['ambientacion']}")
+                if v.get("como_sirve_a_la_tesis"):
+                    st.caption(f"💡 {v['como_sirve_a_la_tesis']}")
 
-                    f"{p.get('nombre', '')} → {p.get('rol', '')} → {p.get('rasgo_visual', '')}"
-
-                    for p in (v.get("personajes") or [])
-
-                ]
-
-                if chips_personajes:
-
+                # Personajes: una sola vez, con especie si existe
+                personajes_v = v.get("personajes") or []
+                if personajes_v:
+                    chips_personajes = [
+                        f"{p.get('nombre', '')} ({p.get('especie') or p.get('rol', '')}): {p.get('rasgo_visual', '')}"
+                        for p in personajes_v
+                    ]
                     st.markdown("**Personajes:**")
-
                     st.markdown(
-
                         _render_chips_html(chips_personajes, acento="#10B981"),
-
                         unsafe_allow_html=True,
-
                     )
 
-                st.markdown("**Sinopsis**")
+                # Hook de apertura separado del gancho final
+                if v.get("hook_apertura"):
+                    st.markdown(f"**Hook apertura:** _{v['hook_apertura']}_")
 
+                st.markdown("**Sinopsis**")
                 st.write(v.get("sinopsis") or "")
 
                 st.markdown(f"**Gancho final:** _{v.get('gancho_final') or ''}_")
-
                 st.caption(f"Tesis: {v.get('tesis_central') or ''}")
 
                 if st.button(

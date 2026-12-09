@@ -23,25 +23,33 @@ from pasos_llm import (  # schemas canónicos -- fuente única de verdad
 _VERSION_ITEM: dict[str, Any] = {
     "type": "object",
     "properties": {
-        "titulo":        {"type": "string"},
-        "angulo":        {"type": "string"},
+        "titulo":               {"type": "string"},
+        "angulo":               {"type": "string"},
+        "que_cambia":           {"type": "string"},
+        "como_sirve_a_la_tesis":{"type": "string"},
+        "ambientacion":         {"type": "string"},
         "personajes": {"type": "array", "items": {
             "type": "object",
             "properties": {
                 "id":                   {"type": "string"},
                 "nombre":               {"type": "string"},
                 "rol":                  {"type": "string"},
+                "especie":              {"type": "string"},
                 "rasgo_visual":         {"type": "string"},
                 "descripcion_completa": {"type": "string"},
             },
-            "required": ["id", "nombre", "rol", "rasgo_visual", "descripcion_completa"],
+            "required": ["id", "nombre", "rol", "especie", "rasgo_visual", "descripcion_completa"],
         }},
         "sinopsis":      {"type": "string"},
+        "hook_categoria":{"type": "string"},
+        "hook_apertura": {"type": "string"},
         "gancho_final":  {"type": "string"},
         "tesis_central": {"type": "string"},
-        "hook_categoria":{"type": "string"},
     },
-    "required": ["titulo", "angulo", "personajes", "sinopsis", "gancho_final", "tesis_central"],
+    "required": [
+        "titulo", "angulo", "que_cambia", "como_sirve_a_la_tesis", "ambientacion",
+        "personajes", "sinopsis", "hook_categoria", "hook_apertura", "gancho_final", "tesis_central",
+    ],
 }
 
 SCHEMA_3_VERSIONES: dict[str, Any] = {
@@ -66,65 +74,93 @@ def build_historia_request(
     provider: str = "groq",
 ) -> LLMRequest:
     tesis = str(ficha.get("tesis_central") or "Historia viral original")
-    hook = str(ficha.get("hook_texto") or "")
+    hook_texto = str(ficha.get("hook_texto") or "")
+    hook_cat = str(ficha.get("hook_categoria") or "conflicto")
     estilo_nombre = estilo_data.get("nombre") or "Estilo elegido"
     estilo_prompt = estilo_data.get("style_prompt") or ""
 
+    # Inferir arco, mecanismo y regla desde la ficha si no vienen explícitos
+    arco = str(ficha.get("arco_emocional") or ficha.get("estructura_narrativa", {}).get("planteamiento") or "")
+    mecanismo = str(ficha.get("mecanismo_original") or "")
+    regla = str(ficha.get("regla_original") or "")
+
     personajes_resumen = "\n".join(
-        f"- {p.get('id','P?')}: {p.get('nombre','')} ({p.get('rol','personaje')}): "
+        f"- {p.get('id','P?')}: {p.get('nombre','')} ({p.get('rol','personaje')}"
+        f"{', ' + str(p.get('edad_aparente','')) if p.get('edad_aparente') else ''}): "
         f"{str(p.get('descripcion_visual', p.get('descripcion','')))[:160]}"
         for p in (ficha.get("personajes") or [])[:6]
     )
     planos_resumen = "\n".join(
         f"- {pl.get('inicio','')}-{pl.get('fin','')}: {str(pl.get('accion',''))[:120]}"
-        for pl in (ficha.get("planos") or [])[:8]
+        for pl in (ficha.get("planos") or [])[:10]
     )
     excluidos_txt = (
         "\nNO repitas estos títulos o giros:\n- " + "\n- ".join(excluded_angles)
         if excluded_angles else ""
     )
-    modo_nota = {
-        "remake": (
-            "REGLA ABSOLUTA: La historia emocional del video permanece INTACTA. "
-            "El estilo solo cambia el ASPECTO de los personajes y escenarios."
-        ),
-        "segunda_parte": "Continúa la historia DESPUÉS de los eventos del video. Mismos personajes, mismo aspecto en el estilo elegido.",
-        "nueva_historia": "Desarrolla una historia original inspirada en la tesis y el hook.",
-    }.get(modo, "Adapta el aspecto visual al estilo elegido sin cambiar la trama.")
+    modos_def = {
+        "remake": "remake: misma historia reconstruida; los eventos clave se conservan en version_1.",
+        "segunda_parte": "segunda_parte: continúa justo después del último evento del video, con los mismos personajes y la misma tesis; no repitas lo ya ocurrido.",
+        "nueva_historia": "nueva_historia: historia nueva con el mismo reparto y la misma tesis; no reutilices los eventos del video.",
+    }
+    modo_linea = modos_def.get(modo, f"Modo: {modo}")
 
     sistema = (
-        "Eres un showrunner experto en guiones virales para TikTok en español.\n"
-        "Devuelve ÚNICAMENTE un objeto JSON con exactamente estas claves: version_1, version_2, version_3.\n"
-        "Cada clave es un OBJETO con estos campos OBLIGATORIOS:\n"
-        "  - titulo: string (título del video, máx 8 palabras)\n"
-        "  - angulo: string (el ángulo narrativo, 1 frase corta)\n"
-        "  - personajes: array de OBJETOS, cada uno con id, nombre, rol, rasgo_visual, descripcion_completa\n"
-        "  - sinopsis: string (resumen de la historia, MÁXIMO 60 PALABRAS)\n"
-        "  - gancho_final: string (el gancho emocional, 1 frase)\n"
-        "  - tesis_central: string (copia EXACTA de la tesis que se te dará)\n"
-        "Ángulos: version_1=Adaptación fiel/dramática | version_2=Giro del mecanismo | version_3=Cambio de regla.\n"
-        "REGLA: el estilo visual cambia CÓMO SE VEN los personajes, NUNCA la historia emocional."
+        "Eres un showrunner experto en guiones virales para TikTok en español.\n\n"
+        "TAREA\n"
+        "Con los datos del video original, propones 3 versiones de una misma historia. "
+        "Las 3 comparten tesis, reparto y arco emocional; cambian el camino para llegar a él.\n\n"
+        "DEFINICIONES\n"
+        "- Mecanismo: el objeto o acción concreta que mueve el conflicto.\n"
+        "- Regla: la condición que gobierna el conflicto (quién decide, qué se exige, qué plazo o límite hay).\n"
+        "- Arco emocional: el recorrido emocional del protagonista. No cambia en ninguna versión.\n"
+        "- Tesis central: se copia EXACTA en las 3 versiones, y cada versión debe demostrarla por un camino distinto.\n\n"
+        "ÁNGULOS\n"
+        "- version_1 = Adaptación fiel/dramática: conserva mecanismo, regla y secuencia de eventos clave del video.\n"
+        "- version_2 = Giro del mecanismo: reemplaza el mecanismo original por otro objeto o acción CONCRETO, con nombre. Conserva la regla.\n"
+        "- version_3 = Cambio de regla: conserva el mecanismo, pero invierte o cambia la regla o prueba central. Dices cuál era y cuál es ahora.\n\n"
+        "MODOS\n"
+        f"- {modo_linea}\n\n"
+        "ESTILO VISUAL\n"
+        "- El estilo cambia CÓMO SE VEN los personajes y el ambiente. NUNCA cambia el conflicto ni el desenlace emocional.\n"
+        "- Asigna a cada personaje una especie marina elegida por afinidad con su personalidad, y nómbrala.\n"
+        "- Cada personaje conserva su rol y su edad. Si en el original es un niño, represéntalo como un animal marino joven (cría) de proporciones pequeñas, no como niño humano.\n"
+        "- Un grupo del original se describe como un personaje colectivo con su especie.\n\n"
+        "REGLAS DE CALIDAD\n"
+        "- Las 3 versiones deben ser claramente distintas: títulos, sinopsis y ganchos sin frases repetidas, y 3 categorías de hook diferentes.\n"
+        "- Prohibido el lenguaje genérico: 'un objeto imprevisto', 'una revelación inesperada', 'se invierte la regla'. Nombra el objeto, la regla o la revelación concretos.\n"
+        "- La sinopsis cuenta acciones filmables (quién hace qué, con qué objeto), en 3 momentos: planteamiento, giro, remate. Sin instrucciones de cámara.\n"
+        "- gancho_final menciona algo específico de ESTA versión (objeto, personaje o plazo concreto).\n"
+        "- Mismos id y nombres de personajes en las 3 versiones. No inventes personajes nuevos salvo que el ángulo lo exija (máximo 1, rol 'nuevo').\n"
+        "- Respeta los límites de palabras. Oraciones completas, sin cortar y sin puntos dobles.\n\n"
+        "FORMATO\n"
+        "Devuelve ÚNICAMENTE JSON válido en UTF-8, sin markdown ni texto antes o después, conservando tildes y signos ¿ ¡.\n"
+        "Claves exactas: version_1, version_2, version_3. Cada una con EXACTAMENTE estos campos obligatorios:\n"
+        "titulo (máx 8 palabras), angulo (1 frase), que_cambia, como_sirve_a_la_tesis (1 frase), "
+        "ambientacion (máx 25 palabras), personajes (array con id/nombre/rol/especie/rasgo_visual≤12palabras/descripcion_completa 30-45 palabras), "
+        "sinopsis (70-90 palabras, 3 momentos), hook_categoria (conflicto|pregunta_retorica|dato_sorprendente|promesa|demostracion), "
+        "hook_apertura (máx 15 palabras), gancho_final (1 frase específica), tesis_central (copia EXACTA)."
         f"{excluidos_txt}"
     )
+
     usuario = (
-        f"Instrucción de modo: {modo_nota}\n\n"
-        f"Estilo visual: {estilo_nombre}\nReglas de aspecto: {estilo_prompt}\n\n"
-        f"TESIS CENTRAL (copia exacta en campo tesis_central de las 3 versiones): {tesis}\n"
-        f"Hook de gancho_final: {hook}\n\n"
-        f"Personajes (incluye sus objetos en el array personajes):\n{personajes_resumen}\n\n"
-        f"Eventos clave del video:\n{planos_resumen}\n\n"
-        'Responde con JSON: {{"version_1": {{"titulo": "...", "angulo": "...", '
-        '"personajes": [{{"id": "P1", "nombre": "...", "rol": "protagonista", '
-        '"rasgo_visual": "...", "descripcion_completa": "..."}}], '
-        '"sinopsis": "...(máx 60 palabras)...", "gancho_final": "...", "tesis_central": "..."}}, '
-        '"version_2": {{...}}, "version_3": {{...}}}}'
+        f"Modo: {modo}\n"
+        f"Estilo visual: {estilo_nombre}\n"
+        f"Reglas de aspecto: {estilo_prompt}\n\n"
+        f"TESIS CENTRAL (copia exacta en tesis_central de las 3 versiones): {tesis}\n"
+        f"Arco emocional del protagonista: {arco if arco else 'Infiere desde los eventos clave'}\n"
+        f"Mecanismo original: {mecanismo if mecanismo else 'Infiere desde los eventos clave'}\n"
+        f"Regla original: {regla if regla else 'Infiere desde los eventos clave'}\n"
+        f"Hook original del video: {hook_texto} (categoría: {hook_cat})\n\n"
+        f"Personajes (mismos id en las 3 versiones):\n{personajes_resumen}\n\n"
+        f"Eventos clave del video:\n{planos_resumen}\n"
     )
-    # Mismo schema plano para todos los providers
+
     schema = SCHEMA_3_VERSIONES
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="historia", json_schema=schema,
-        temperature=0.7, max_output_tokens=3800,  # Groq puede truncar: la cadena prioriza gemini para historia
+        temperature=0.85, max_output_tokens=4200,
     )
 
 
