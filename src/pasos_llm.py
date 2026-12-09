@@ -912,22 +912,127 @@ def ensamblar_prompt_personaje(
 
     estilo_data: Optional[dict[str, Any]],
 
+    personaje_data: Optional[dict[str, Any]] = None,
+
 ) -> str:
 
-    """Combina `ancla_consistencia` + `estilo.style_prompt`."""
+    """Ensambla el prompt de hoja de referencia con estructura profesional.
+
+    Estructura: encabezado · STYLE · CHARACTER CONCEPT · WHO THEY ARE · POSE · AVOID
+    Compatible con ChatGPT, Nano Banana y Gemini Images.
+    """
 
     ancla = str(ancla_consistencia or "").strip()
 
-    style_prompt = str((estilo_data or {}).get("style_prompt") or "").strip()
+    ed = estilo_data or {}
 
-    if ancla and style_prompt:
+    style_prompt = str(ed.get("style_prompt") or "").strip()
 
-        return f"{ancla}\n\n{style_prompt}"
+    negative_rules = str(ed.get("negative_rules") or "").strip()
 
-    return ancla or style_prompt
+    tipo_personaje = str(ed.get("tipo_personaje") or "").strip()
+
+    # Fallback legacy: si no hay estructura, usa el formato anterior
+    if not style_prompt:
+        return ancla
+
+    # Encabezado fijo (igual en todos los prompts del plan)
+    encabezado = (
+        "Full-body character reference sheet of a single character, centered, "
+        "standing on a seamless pure white background. Vertical 9:16 composition."
+    )
+
+    # Bloque WHO THEY ARE: datos del personaje si están disponibles
+    who_lines: list[str] = []
+    if personaje_data:
+        p = personaje_data
+        nombre = str(p.get("nombre") or "").strip()
+        rol = str(p.get("rol") or "").strip()
+        desc = str(p.get("descripcion_visual") or p.get("descripcion") or "").strip()
+        vestuario = str(p.get("vestuario") or "").strip()
+        if nombre:
+            who_lines.append(f"Name: {nombre}.")
+        if rol:
+            who_lines.append(f"Story role: {rol}.")
+        if desc:
+            who_lines.append(desc)
+        if vestuario:
+            who_lines.append(f"Outfit: {vestuario}")
+
+    pose_block = (
+        "Upright, facing the viewer, calm neutral reference pose, feet slightly apart, "
+        "arms relaxed at the sides. Whole body in frame: head, hair, accessory and shoes "
+        "fully visible, with generous margin above the head and below the feet. Nothing cropped."
+    )
+
+    # Base AVOID según tipo de personaje
+    avoid_base = "No text, no watermark, no deformed hands."
+    if tipo_personaje in ("humano_real", "humano_realista", "humano_estilizado"):
+        avoid_base = "No fruit head, no fruit with a face or limbs, no text, no watermark, no deformed hands."
+    elif tipo_personaje == "cabeza_objeto":
+        avoid_base = "No realistic human head, no duplicated eyes or mouths, no text, no watermark, no deformed hands."
+
+    avoid_full = f"{avoid_base} {negative_rules}".strip() if negative_rules else avoid_base
+
+    secciones: list[str] = [encabezado, f"STYLE\n{style_prompt}"]
+
+    if ancla:
+        secciones.append(f"CHARACTER CONCEPT\n{ancla}")
+
+    if who_lines:
+        secciones.append("WHO THEY ARE\n" + "\n".join(who_lines))
+
+    secciones.append(f"POSE\n{pose_block}")
+    secciones.append(f"AVOID\n{avoid_full}")
+
+    return "\n\n".join(secciones)
 
 
-def _valor_a_texto(valor: Any) -> str:
+def ensamblar_prompt_escena(
+
+    prompt_completo: str,
+
+    personajes_refs: Optional[list[str]] = None,
+
+    estilo_data: Optional[dict[str, Any]] = None,
+
+) -> str:
+
+    """Ensambla el prompt de escena/plano con estructura profesional.
+
+    Estructura: referencia(s) de personaje · descripción de escena · encuadre · iluminación · formato
+    Compatible con ChatGPT, Nano Banana y Gemini Images (con refs).
+    """
+
+    prompt = str(prompt_completo or "").strip()
+
+    if not prompt:
+        return ""
+
+    ed = estilo_data or {}
+
+    iluminacion = str(ed.get("iluminacion_escena") or "").strip()
+
+    # Encabezado de referencia de personajes
+    if personajes_refs:
+        nombres = " and ".join(personajes_refs)
+        ref_line = (
+            f"Use the attached character sheet(s) as the exact reference: "
+            f"same face, hair, outfit, colors and render style for {nombres}."
+        )
+    else:
+        ref_line = (
+            "Keep all character faces, hair, outfits, colors and render style "
+            "consistent with the established character design."
+        )
+
+    # Bloque de formato fijo TikTok
+    formato = "Shallow depth of field, vertical 9:16 format."
+
+    # Iluminación del estilo o genérica
+    luz = iluminacion if iluminacion else "Warm motivated lighting with soft shadows."
+
+    return f"{ref_line}\n\n{prompt}\n\n{luz} {formato}"
 
     """Convierte strings, listas o sub-dicts en texto limpio para campos editables."""
 
@@ -1014,7 +1119,7 @@ def _normalizar_personajes_resultado(
 
                 "reglas_continuidad": reglas,
 
-                "prompt_visual_final": ensamblar_prompt_personaje(ancla, estilo_data),
+                "prompt_visual_final": ensamblar_prompt_personaje(ancla, estilo_data, p),
 
             }
 

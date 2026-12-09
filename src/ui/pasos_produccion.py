@@ -1592,6 +1592,19 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                 prompt_img = str(pl.get("prompt_completo") or "").strip()
 
+                # Ensambla la estructura profesional de escena (con refs de personaje y estilo)
+                nombres_pers = [
+                    str(p.get("nombre") or "")
+                    for p in proyecto.get("personajes", [])
+                    if p.get("nombre")
+                ]
+                from pasos_llm import ensamblar_prompt_escena  # noqa: E402  (import local para evitar ciclo)
+                prompt_img_ensamblado = ensamblar_prompt_escena(
+                    prompt_img,
+                    personajes_refs=nombres_pers or None,
+                    estilo_data=estilo_data,
+                ) if prompt_img else prompt_img
+
                 ruta_plano_guardada = proyecto.get("imagenes_plano", {}).get(str(pid))
 
                 img_previa = Path(ruta_plano_guardada) if ruta_plano_guardada and Path(ruta_plano_guardada).is_file() else None
@@ -1606,7 +1619,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                 if prompt_img and st.button("📋 Copiar prompt", key=f"p6_btn_copy_{sid}_{pid}", use_container_width=True):
 
-                    copiar_al_portapapeles(prompt_img)
+                    copiar_al_portapapeles(prompt_img_ensamblado or prompt_img)
 
                     st.success("Prompt copiado.")
 
