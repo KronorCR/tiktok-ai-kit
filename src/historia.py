@@ -593,20 +593,26 @@ def ensamblar_prompt_escenario(
 
     estilo_data: Optional[dict[str, Any]],
 
+    lugar: str = "",
+
 ) -> str:
 
-    """Combina `descripcion_visual` + `estilo.style_prompt` + formato 9:16 1080px."""
+    """Combina descripcion_visual + PLACE + estilo.style_prompt + formato 9:16."""
 
     desc = str(descripcion_visual or "").strip()
+
+    lugar_str = str(lugar or "").strip()
 
     style_prompt = str((estilo_data or {}).get("style_prompt") or "").strip()
 
     negative = str((estilo_data or {}).get("negative_rules") or "").strip()
 
-    formato = "Vertical 9:16 format, 1080×1920 px."
+    formato = "Vertical 9:16 format, 1080x1920 px."
 
     avoid = f"\n\nAVOID\n{negative}" if negative else ""
 
-    partes = [p for p in [desc, style_prompt, formato] if p]
+    place_block = f"PLACE\n{lugar_str}" if lugar_str else ""
+
+    partes = [p for p in [desc, place_block, style_prompt, formato] if p]
 
     return "\n\n".join(partes) + avoid

@@ -1606,7 +1606,7 @@ def extraer_escenarios_unicos(
             "lugar_base": nombre_esc,
             "duracion_s": dur,
             "descripcion_visual": desc,
-            "prompt_visual_final": ensamblar_prompt_escenario(desc, estilo_data)
+            "prompt_visual_final": ensamblar_prompt_escenario(desc, estilo_data, lugar=nombre_esc)
             if estilo_data is not None
             else "",
             "planos_que_lo_usan": [escena.get("id", idx)],

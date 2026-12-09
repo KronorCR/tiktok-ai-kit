@@ -1440,27 +1440,28 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                 )
 
                 prompt_key = f"p5_prompt_{sid}_{idx}"
+                _lugar_base = str(esc.get("lugar_base") or "")
 
                 if desc_nueva != desc_prev:
 
-                    prompt_calc = ensamblar_prompt_escenario(desc_nueva, estilo_data)
+                    prompt_calc = ensamblar_prompt_escenario(desc_nueva, estilo_data, lugar=_lugar_base)
 
                     st.session_state[prompt_key] = prompt_calc
 
                 else:
 
                     _pvf = str(esc.get("prompt_visual_final") or "")
-                    # Si el prompt guardado tiene anclas de personaje (sesión vieja), recalcular limpio
+                    # Si el prompt guardado tiene anclas de personaje (sesión vieja) o no tiene PLACE, recalcular
                     _contaminado = any(
                         kw in _pvf
                         for kw in ("CHARACTER CONCEPT", "character reference", "character sheet",
                                    "WHO THEY ARE", "POSE\n", "reference sheet")
                     )
-                    if _pvf and not _contaminado:
+                    _falta_place = _lugar_base and "PLACE" not in _pvf
+                    if _pvf and not _contaminado and not _falta_place:
                         prompt_calc = _pvf
                     else:
-                        prompt_calc = ensamblar_prompt_escenario(desc_nueva, estilo_data)
-                        # Actualizar en el objeto para que se guarde correctamente
+                        prompt_calc = ensamblar_prompt_escenario(desc_nueva, estilo_data, lugar=_lugar_base)
                         esc["prompt_visual_final"] = prompt_calc
 
                 col_pr, col_cp = st.columns([5, 1])
@@ -1486,8 +1487,18 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     st.write("")
 
                     if st.button("📋 Copiar", key=f"p5_copy_{sid}_{idx}", use_container_width=True):
-
-                        copiar_al_portapapeles(prompt_final)
+                        # Incluir bloque de personajes al inicio del prompt copiado
+                        _bloque_pj_copy = _bloque_personajes_escena(
+                            _personajes_por_escenario(proyecto).get(
+                                str(esc.get("escena_id") or esc.get("id") or ""), []
+                            )
+                        )
+                        _prompt_completo = (
+                            (_bloque_pj_copy + "\n\n" + prompt_final)
+                            if _bloque_pj_copy
+                            else prompt_final
+                        )
+                        copiar_al_portapapeles(_prompt_completo)
 
                         st.session_state[f"p5_copied_{sid}_{idx}"] = True
 
