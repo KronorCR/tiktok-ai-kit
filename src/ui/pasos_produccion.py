@@ -610,6 +610,8 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
         )
 
+    render_chat_asistente(proyecto, 'desglose')
+
 # --- NUEVO PASO 4 ---
 
 # Paso 4 · Personajes (Biblia visual y consistencia)
@@ -656,8 +658,6 @@ def _render_placeholder_visual(
         </div>
 
         """), unsafe_allow_html=True)
-
-    render_chat_asistente(proyecto, 'desglose')
 
 def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
