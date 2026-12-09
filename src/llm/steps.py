@@ -129,7 +129,7 @@ def build_historia_request(
         "REGLAS DE CALIDAD\n"
         "- Las 3 versiones deben ser claramente distintas: títulos, sinopsis y ganchos sin frases repetidas, y 3 categorías de hook diferentes.\n"
         "- Prohibido el lenguaje genérico: 'un objeto imprevisto', 'una revelación inesperada', 'se invierte la regla'. Nombra el objeto, la regla o la revelación concretos.\n"
-        "- La sinopsis cuenta acciones filmables (quién hace qué, con qué objeto), en 3 momentos: planteamiento, giro, remate. Sin instrucciones de cámara.\n"
+        "- La sinopsis cuenta acciones filmables (quién hace qué, con qué objeto), en 3 momentos: planteamiento, giro, remate. Sin instrucciones de cámara. MÍNIMO 70 palabras, MÁXIMO 90 palabras. Cuenta las palabras antes de responder.\n"
         "- gancho_final menciona algo específico de ESTA versión (objeto, personaje o plazo concreto).\n"
         "- Mismos id y nombres de personajes en las 3 versiones. No inventes personajes nuevos salvo que el ángulo lo exija (máximo 1, rol 'nuevo').\n"
         "- Respeta los límites de palabras. Oraciones completas, sin cortar y sin puntos dobles.\n\n"
@@ -138,7 +138,7 @@ def build_historia_request(
         "Claves exactas: version_1, version_2, version_3. Cada una con EXACTAMENTE estos campos obligatorios:\n"
         "titulo (máx 8 palabras), angulo (1 frase), que_cambia, como_sirve_a_la_tesis (1 frase), "
         "ambientacion (máx 25 palabras), personajes (array con id/nombre/rol/especie/rasgo_visual≤12palabras/descripcion_completa 30-45 palabras), "
-        "sinopsis (70-90 palabras, 3 momentos), hook_categoria (conflicto|pregunta_retorica|dato_sorprendente|promesa|demostracion), "
+        "sinopsis (MÍNIMO 70 palabras, MÁXIMO 90, 3 momentos obligatorios con objetos nombrados), hook_categoria (conflicto|pregunta_retorica|dato_sorprendente|promesa|demostracion), "
         "hook_apertura (máx 15 palabras), gancho_final (1 frase específica), tesis_central (copia EXACTA)."
         f"{excluidos_txt}"
     )

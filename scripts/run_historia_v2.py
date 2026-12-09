@@ -14,9 +14,22 @@ with open(SESSION_FILE, encoding="utf-8") as f:
     sesion = json.load(f)
 
 ficha  = sesion["ficha_maestra"]
-estilo = sesion.get("estilo_data") or {
-    "nombre": "Animales marinos antropomórficos",
-    "style_prompt": "Premium 3D animated feature-film look. Fully anthropomorphic marine animal.",
+estilo = {
+    "nombre": "Animales marinos",
+    "style_prompt": (
+        "Premium 3D animated feature-film look. Fully anthropomorphic marine animal: "
+        "an upright adult sea animal with its own animal head, skin and anatomy, standing and dressed like a person, "
+        "with human-like posture and hands (claws for crustaceans). Stylized-realistic proportions, large expressive "
+        "eyes on the front of the face, thick expressive eyebrows, heavy eyelids, a strong personality readable in "
+        "the face. Rich micro-texture on skin, scales or shell, subtle subsurface scattering, realistic fabric detail "
+        "on the clothes (stitching, folds, zippers, metal buttons). Soft warm studio lighting with a gentle rim light, "
+        "rich saturated colors, polished smooth render, playful comedic mood."
+    ),
+    "negative_rules": (
+        "No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, "
+        "no translucent or glowing skin, no flat 2D look, no extra characters, no background props. Adult body only."
+    ),
+    "tipo_personaje": "antropomorfico",
 }
 modo = "remake"
 
