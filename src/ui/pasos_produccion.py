@@ -47,6 +47,7 @@ from produccion import (  # noqa: E402
     generar_titulos_ollama,
 )
 from ui.theme import (  # noqa: E402
+    md_html,
     limpiar_claves_ui_sesion as _limpiar_claves_ui_sesion,
     render_chips_html as _render_chips_html,
 )
@@ -328,9 +329,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
             with col:
 
-                st.markdown(
-
-                    f"""
+                st.markdown(md_html(f"""
 
                     <div style="border:2px solid {borde}; background:{fondo}; border-radius:10px; padding:12px; min-height:115px; margin-bottom:6px;">
 
@@ -344,11 +343,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                     </div>
 
-                    """,
-
-                    unsafe_allow_html=True,
-
-                )
+                    """), unsafe_allow_html=True)
 
                 st.button(
 
@@ -597,9 +592,7 @@ def _render_placeholder_visual(
 
     cat_esc = html.escape(categoria)
 
-    st.markdown(
-
-        f"""
+    st.markdown(md_html(f"""
 
         <div style="height:{altura_px}px; border-radius:12px; background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; text-align:center; padding:12px; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
 
@@ -611,11 +604,7 @@ def _render_placeholder_visual(
 
         </div>
 
-        """,
-
-        unsafe_allow_html=True,
-
-    )
+        """), unsafe_allow_html=True)
 
 def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
@@ -1535,9 +1524,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                     c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#3B82F6", "🎨"))
 
-                    st.markdown(
-
-                        f"""
+                    st.markdown(md_html(f"""
 
                         <div style="height:175px; border-radius:12px; background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
 
@@ -1547,11 +1534,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                         </div>
 
-                        """,
-
-                        unsafe_allow_html=True,
-
-                    )
+                        """), unsafe_allow_html=True)
 
                 presentes = [
 
@@ -2056,9 +2039,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
         estilo_icono = _ESTILO_ICONOS.get(str(proyecto.get("estilo_id") or ""), "🎨")
 
-        st.markdown(
-
-            f"""
+        st.markdown(md_html(f"""
 
             <div style="width:200px; height:355px; background:#000; border-radius:12px; margin:0 auto; position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; padding:12px; box-shadow:0 4px 20px rgba(0,0,0,0.5);">
 
@@ -2078,11 +2059,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
             </div>
 
-            """,
-
-            unsafe_allow_html=True,
-
-        )
+            """), unsafe_allow_html=True)
 
         prompt_portada = (
 

@@ -7,6 +7,8 @@ y solo usa ``streamlit`` para inyectar CSS cuando se le pide.
 from __future__ import annotations
 
 import html
+import re
+import textwrap
 from typing import Any
 
 import streamlit as st
@@ -367,6 +369,19 @@ def pill(texto: str, tipo: str = "info") -> str:
     )
 
 
+def md_html(bloque: str) -> str:
+    """Dedenta y compacta un bloque HTML para ``st.markdown``.
+
+    Markdown trata 4+ espacios como bloque de código: un f-string HTML
+    indentado se renderizaría como texto crudo. Este helper quita la
+    indentación común, elimina líneas en blanco internas (que cortan
+    el bloque HTML en CommonMark) y recorta extremos.
+    """
+    txt = textwrap.dedent(bloque)
+    txt = re.sub(r"\n[ \t]*\n+", "\n", txt)
+    return txt.strip()
+
+
 def banner_paso(
 
     numero: int,
@@ -395,7 +410,9 @@ def banner_paso(
 
     st.markdown(
 
-        f"""
+        md_html(
+
+            f"""
 
         <div class="k-banner">
 
@@ -415,7 +432,9 @@ def banner_paso(
 
         </div>
 
-        """,
+        """
+
+        ),
 
         unsafe_allow_html=True,
 

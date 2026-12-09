@@ -252,10 +252,10 @@ def test_catalogo_estilos_y_schema_sin_defs() -> None:
     app_v2 = importlib.import_module("app_v2")
 
     catalogo = app_v2.cargar_catalogo_estilos()
-    assert len(catalogo) == 5
+    assert len(catalogo) == 6
 
     regulares = app_v2.aplanar_estilos_regulares(catalogo)
-    assert len(regulares) == 18
+    assert len(regulares) == 23
     assert any(e["id"] == "fruta_disney" for e in regulares)
     assert all(not e.get("requiere_imagen") for e in regulares)
 

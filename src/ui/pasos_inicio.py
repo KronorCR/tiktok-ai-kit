@@ -64,6 +64,7 @@ from historia import (  # noqa: E402
 )
 from schemas_v2 import PersonajeVersion, VersionHistoria  # noqa: E402
 from ui.theme import (  # noqa: E402
+    md_html,
     limpiar_claves_ui_sesion as _limpiar_claves_ui_sesion,
     render_chips_html as _render_chips_html,
 )
@@ -91,9 +92,7 @@ def _render_preview_estilo(estilo: dict[str, Any], altura_px: int = 135) -> None
 
     cat_esc = html.escape(categoria)
 
-    st.markdown(
-
-        f"""
+    st.markdown(md_html(f"""
 
         <div style="height:{altura_px}px; border-radius:10px; background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; text-align:center; padding:12px; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
 
@@ -105,11 +104,7 @@ def _render_preview_estilo(estilo: dict[str, Any], altura_px: int = 135) -> None
 
         </div>
 
-        """,
-
-        unsafe_allow_html=True,
-
-    )
+        """), unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
 
@@ -568,9 +563,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
             with col:
 
-                st.markdown(
-
-                    f"""<div style="border:2px solid {borde};background:{fondo};border-radius:10px;
+                st.markdown(md_html(f"""<div style="border:2px solid {borde};background:{fondo};border-radius:10px;
 
                     padding:10px 6px;text-align:center;margin-bottom:4px;">
 
@@ -582,11 +575,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                     {"<div style='color:#2563EB;font-weight:700;font-size:12px;margin-top:4px'>✅ ELEGIDO</div>" if elegido else ""}
 
-                    </div>""",
-
-                    unsafe_allow_html=True,
-
-                )
+                    </div>"""), unsafe_allow_html=True)
 
                 if st.button("Elegir" if not elegido else "✅", key=f"v2_idioma_{codigo}", use_container_width=True):
 
@@ -612,9 +601,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
             fondo = "rgba(37,99,235,0.1)" if duracion_modo == "largo" else "transparent"
 
-            st.markdown(
-
-                f"""<div style="border:2px solid {borde};background:{fondo};border-radius:10px;padding:14px;">
+            st.markdown(md_html(f"""<div style="border:2px solid {borde};background:{fondo};border-radius:10px;padding:14px;">
 
                 <span style="background:#374151;color:#FFF;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700">MÁS DE 1 MIN</span>
 
@@ -622,11 +609,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 <div style="font-size:13px;margin-top:4px;opacity:0.8">66 a 90 segundos por parte, 8 a 12 escenas. El formato clásico.</div>
 
-                </div>""",
-
-                unsafe_allow_html=True,
-
-            )
+                </div>"""), unsafe_allow_html=True)
 
             if st.button("Elegir más de 1 min", key="v2_dur_largo", use_container_width=True,
 
@@ -646,9 +629,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
             fondo = "rgba(37,99,235,0.1)" if duracion_modo == "corto" else "transparent"
 
-            st.markdown(
-
-                f"""<div style="border:2px solid {borde};background:{fondo};border-radius:10px;padding:14px;">
+            st.markdown(md_html(f"""<div style="border:2px solid {borde};background:{fondo};border-radius:10px;padding:14px;">
 
                 <span style="background:#92400E;color:#FFF;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700">MENOS DE 10K</span>
 
@@ -656,11 +637,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 <div style="font-size:13px;margin-top:4px;opacity:0.8">Para cuentas de menos de 10 000 seguidores. 4 a 6 escenas.</div>
 
-                </div>""",
-
-                unsafe_allow_html=True,
-
-            )
+                </div>"""), unsafe_allow_html=True)
 
             if st.button("Elegir menos de 10K", key="v2_dur_corto", use_container_width=True,
 

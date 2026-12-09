@@ -910,6 +910,31 @@ SCHEMA_PERSONAJES: dict[str, Any] = {
 }
 
 
+def _valor_a_texto(valor: Any) -> str:
+    """Convierte un valor del LLM (str, list, dict o None) a texto plano."""
+
+    if valor is None:
+        return ""
+
+    if isinstance(valor, str):
+        return valor.strip()
+
+    if isinstance(valor, list):
+        return " · ".join(
+            _valor_a_texto(v) for v in valor if _valor_a_texto(v)
+        )
+
+    if isinstance(valor, dict):
+        partes: list[str] = []
+        for clave, contenido in valor.items():
+            texto = _valor_a_texto(contenido)
+            if texto:
+                partes.append(f"{clave}: {texto}" if len(texto) > 40 else texto)
+        return " · ".join(partes)
+
+    return str(valor).strip()
+
+
 def ensamblar_prompt_personaje(
 
     ancla_consistencia: str,

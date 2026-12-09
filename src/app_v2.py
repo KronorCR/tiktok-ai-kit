@@ -143,6 +143,7 @@ from historia import (  # noqa: E402
     ensamblar_prompt_escenario,
 )
 from pasos_llm import (  # noqa: E402
+    _valor_a_texto,
     SCHEMA_DESGLOSE, _normalizar_desglose, _construir_prompt_desglose,
     generar_desglose_ollama, revisar_desglose_ollama,
     SCHEMA_PERSONAJES, ensamblar_prompt_personaje,
@@ -157,6 +158,7 @@ from produccion import (  # noqa: E402
 
 
 from ui.theme import (  # noqa: E402
+    md_html,
     banner_de_paso,
     inyectar_tema,
     limpiar_claves_ui_sesion as _limpiar_claves_ui_sesion,
@@ -257,9 +259,7 @@ def _render_barra_progreso(proyecto: dict[str, Any]) -> None:
 
         with col:
 
-            st.markdown(
-
-                f"""
+            st.markdown(md_html(f"""
 
                 <div style="border:2px solid {borde}; background:{fondo}; border-radius:10px; padding:6px 4px; text-align:center; margin-bottom:4px;">
 
@@ -277,11 +277,7 @@ def _render_barra_progreso(proyecto: dict[str, Any]) -> None:
 
                 </div>
 
-                """,
-
-                unsafe_allow_html=True,
-
-            )
+                """), unsafe_allow_html=True)
 
             if st.button(
 
