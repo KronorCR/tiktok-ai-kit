@@ -1000,6 +1000,19 @@ def _adaptar_ficha_enriquecida(data: dict) -> None:
     - planos: resuelve `escenario_id` (E1...) al nombre del escenario.
     """
 
+    # Numeros del formato v2 pueden venir con decimales: coercion a int
+    for campo in ("duracion_s", "total_planos"):
+        try:
+            data[campo] = int(round(float(data.get(campo) or 0)))
+        except (TypeError, ValueError):
+            pass
+    for pl in data.get("planos") or []:
+        if isinstance(pl, dict):
+            try:
+                pl["id"] = int(pl.get("id"))
+            except (TypeError, ValueError):
+                pass
+
     # Escenarios: id -> nombre
     escenarios = data.get("escenarios") or []
     esc_por_id = {
@@ -1103,9 +1116,19 @@ def limpiar_y_parsear_json_gemini(texto: str) -> FichaMaestraGemini:
 
             rol = p["rol"].strip().lower()
 
-            if rol in ROLES_VALIDOS:
+            primera = rol.split()[0] if rol.split() else ""
+
+            if primera in ROLES_VALIDOS:
+
+                p["rol"] = primera
+
+            elif rol in ROLES_VALIDOS:
 
                 p["rol"] = rol
+
+            else:
+
+                p["rol"] = "secundario"
 
     _adaptar_ficha_enriquecida(data)
 

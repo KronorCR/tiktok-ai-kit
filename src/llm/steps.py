@@ -124,7 +124,7 @@ def build_historia_request(
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="historia", json_schema=schema,
-        temperature=0.7, max_output_tokens=900,  # Groq free tier: 1000 output/min
+        temperature=0.7, max_output_tokens=3800,  # Groq puede truncar: la cadena prioriza gemini para historia
     )
 
 
