@@ -145,7 +145,7 @@ from historia import (  # noqa: E402
 from pasos_llm import (  # noqa: E402
     SCHEMA_DESGLOSE, _normalizar_desglose, _construir_prompt_desglose,
     generar_desglose_ollama, revisar_desglose_ollama,
-    SCHEMA_PERSONAJES, ensamblar_prompt_personaje, _valor_a_texto,
+    SCHEMA_PERSONAJES, ensamblar_prompt_personaje,
     _normalizar_personajes_resultado, generar_personajes_ollama,
     SCHEMA_ESCENARIOS_ENRIQUECIDOS, enriquecer_escenarios_ollama, extraer_escenarios_unicos,
 )
