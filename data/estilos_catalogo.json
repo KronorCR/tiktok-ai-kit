@@ -206,17 +206,18 @@
         "id": "animales_marinos",
         "nombre": "Animales marinos",
         "alias": [],
-        "descripcion": "Personajes con cabeza de animal marino (pulpo, pez, delfín, etc.) y cuerpo humano adulto. Estética oceánica luminosa.",
+        "descripcion": "Animales marinos completamente antropomórficos: tiburón, raya, pez rana, cangrejo... cuerpo de animal adulto erguido, vestido como persona, manos humanoides. Look 3D de película animada premium.",
         "ideal_para": ["fantasia", "comedia", "amistad"],
         "no_recomendado_para": ["suspense"],
-        "tipo_personaje": "cabeza_de_animal",
-        "style_prompt": "Whimsical 3D animated look. Adult human bodies with the head of a sea animal (octopus, fish, dolphin, crab or starfish) that replaces the human head entirely, with expressive eyes on the front of the head. Bioluminescent underwater glow, translucent skin tones reflecting ocean colors, smooth 3D render, soft caustic light patterns, playful mood.",
-        "negative_rules": "No land animals, no realistic fish photography, no dark deep-abyss aesthetic, no scary sea monsters. Adult bodies only. No text or watermark, no deformed hands.",
-        "iluminacion_escena": "Soft caustic light from above with glowing bioluminescent accents.",
-        "paleta_sugerida": "Aqua and teal base with coral and violet accents.",
+        "tipo_personaje": "antropomorfico",
+        "style_prompt": "Premium 3D animated feature-film look. Fully anthropomorphic marine animal: an upright adult sea animal with its own animal head, skin and anatomy, standing and dressed like a person, with human-like posture and hands (claws for crustaceans). Stylized-realistic proportions, large expressive eyes on the front of the face, thick expressive eyebrows, heavy eyelids, a strong personality readable in the face. Rich micro-texture on skin, scales or shell, subtle subsurface scattering, realistic fabric detail on the clothes (stitching, folds, zippers, metal buttons). Soft warm studio lighting with a gentle rim light, rich saturated colors, polished smooth render, playful comedic mood.",
+        "negative_rules": "No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, no translucent or glowing skin, no flat 2D look, no extra characters, no background props. Adult body only.",
+        "iluminacion_escena": "Soft warm studio lighting with a gentle rim light; escenas con luz cálida y rim sutil sobre pieles, escamas o caparazón.",
+        "paleta_sugerida": "Colores saturados cálidos según la especie, con acentos de la paleta del personaje.",
         "riesgos": [
-          "Tentáculos o aletas se vuelven brazos extra: especificar 'two human arms and two human legs'.",
-          "Las escenas bajo el agua complican la consistencia: empezar con escenas en puerto, playa o cafetería."
+          "Personajes emparentados (madre e hijo) deben ser de la MISMA especie y compartir rasgos visibles: pedir 'same species, shared family traits' en el CHARACTER CONCEPT.",
+          "Crustáceos: manos como pinzas, no dedos humanos.",
+          "Evitar mezclar especies dentro de una misma familia narrativa."
         ],
         "requiere_imagen": false,
         "preview_ref": "animales_marinos.jpg"

@@ -172,6 +172,9 @@ def build_desglose_request(
         f"Eres un showrunner experto. Genera el desglose escena por escena en {idioma}.\n"
         f"Estilo visual: {estilo_nombre}. Reglas: {estilo_prompt}\n"
         f"Duración total objetivo: {duracion_s}s. Número de escenas: {num_escenas}.\n"
+        f"DURACIÓN ESTRICTA: cada escena tiene 'duration_sec' entre 6 y 10, y la SUMA de "
+        f"todas las 'duration_sec' debe estar entre {duracion_s} y {duracion_s + 10} segundos. "
+        f"No entregues un desglose más corto que {duracion_s}s.\n"
         "Devuelve ÚNICAMENTE JSON válido conforme al schema."
     )
     usuario = (
@@ -224,6 +227,16 @@ def build_personajes_request(
         f"Eres un Director de Arte y Character Designer para videos cortos con IA ({estilo_nombre}).\n"
         f"Genera fichas de personajes precisas y coherentes en {idioma}.\n"
         f"Reglas visuales del estilo: {estilo_prompt}\n"
+        "REGLAS DE COHERENCIA FAMILIAR (estrictas):\n"
+        "- Si dos personajes son familia (madre e hijo, padre e hija, esposos, hermanos), "
+        "deben ser de la MISMA especie y compartir rasgos visibles heredados: misma base de color, "
+        "mismo tipo de cabeza o piel, detalles compartidos. Solo cambian edad, complexión y ropa.\n"
+        "- El nombre o la descripción marca la relación (p. ej. 'Madre de Mateo'): hazla visible "
+        "en 'apariencia' y en 'ancla_consistencia' ('same species, shared family traits').\n"
+        "REGLAS DE EXPRESIVIDAD (estrictas):\n"
+        "- Cada personaje debe tener una personalidad legible en la cara: expresión concreta "
+        "(sonrisa ladina, ceño aburrido, entusiasmo glamoroso), cejas gruesas, ojos grandes y expresivos.\n"
+        "- Nada de poses neutras ni caras vacías: el personaje debe verse animado, como de película.\n"
         "Devuelve ÚNICAMENTE JSON válido conforme al schema."
     )
     usuario = (

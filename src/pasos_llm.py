@@ -196,6 +196,8 @@ def _normalizar_desglose(
 
     selected_hook_id: Optional[str] = None,
 
+    duracion_objetivo_s: Optional[int] = None,
+
 ) -> dict[str, Any]:
 
     """Normaliza la respuesta del LLM al contrato de `breakdown` del SPEC UI V2."""
@@ -486,6 +488,16 @@ def _normalizar_desglose(
 
     total_sec = sum(s["duration_sec"] for s in scenes)
 
+    # Guard de duración: si el LLM devolvió menos del 85% del objetivo,
+    # re-escala proporcionalmente las duraciones de escena (5-15s por escena).
+    if duracion_objetivo_s and scenes:
+        objetivo = int(duracion_objetivo_s)
+        if 0 < total_sec < objetivo * 0.85:
+            factor = objetivo / total_sec
+            for s in scenes:
+                s["duration_sec"] = min(15, max(5, int(round(s["duration_sec"] * factor))))
+            total_sec = sum(s["duration_sec"] for s in scenes)
+
     seq_summary = " → ".join(f"Escena {s['id']}" for s in scenes)
 
     return {
@@ -552,8 +564,8 @@ def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]
         f"1. Idioma de todos los textos y diálogos: {idioma}.\n"
 
         f"2. Duración objetivo: ~{dur_s}s ({rango_escenas}). Cada escena debe durar entre 4 y 15 segundos, "
-
-        "proporcional al largo del diálogo y la acción.\n"
+        "proporcional al largo del diálogo y la acción. La SUMA de las duraciones de todas las escenas "
+        f"debe estar entre {dur_s} y {dur_s + 10} segundos: nunca entregues un desglose más corto que {dur_s}s.\n"
 
         "3. `action` debe ser concreto y observable: postura, gestos y qué mira cada personaje.\n"
 
@@ -633,6 +645,7 @@ def generar_desglose_ollama(
                 return _normalizar_desglose(
                     _resp.parsed_json,
                     version_elegida=proyecto.get("version_elegida"),
+                    duracion_objetivo_s=proyecto.get("duracion_s"),
                 )
 
         except Exception as _orch_err:  # noqa: BLE001
@@ -681,7 +694,7 @@ def generar_desglose_ollama(
 
                 raise ValueError("El desglose devuelto no es un objeto JSON.")
 
-            return _normalizar_desglose(crudo, version_elegida=proyecto.get("version_elegida"))
+            return _normalizar_desglose(crudo, version_elegida=proyecto.get("version_elegida"), duracion_objetivo_s=proyecto.get("duracion_s"))
 
         except Exception as exc:  # noqa: BLE001
 
@@ -737,6 +750,8 @@ def revisar_desglose_ollama(
             version_elegida=proyecto.get("version_elegida"),
 
             selected_hook_id=breakdown_actual.get("selected_hook_id"),
+
+            duracion_objetivo_s=proyecto.get("duracion_s"),
 
         )
 
@@ -819,6 +834,8 @@ def revisar_desglose_ollama(
                 version_elegida=proyecto.get("version_elegida"),
 
                 selected_hook_id=breakdown_actual.get("selected_hook_id"),
+
+                duracion_objetivo_s=proyecto.get("duracion_s"),
 
             )
 
@@ -965,10 +982,11 @@ def ensamblar_prompt_personaje(
     if not style_prompt:
         return ancla
 
-    # Encabezado fijo (igual en todos los prompts del plan)
+    # Encabezado fijo (plantilla ganadora del usuario, 2026-12-08)
     encabezado = (
         "Full-body character reference sheet of a single character, centered, "
-        "standing on a seamless pure white background. Vertical 9:16 composition."
+        "standing on a seamless pure white background with a soft contact shadow "
+        "under the feet. Vertical 9:16 composition."
     )
 
     # Bloque WHO THEY ARE: datos del personaje si están disponibles
@@ -990,18 +1008,35 @@ def ensamblar_prompt_personaje(
 
     pose_block = (
         "Upright, facing the viewer, calm neutral reference pose, feet slightly apart, "
-        "arms relaxed at the sides. Whole body in frame: head, hair, accessory and shoes "
-        "fully visible, with generous margin above the head and below the feet. Nothing cropped."
+        "arms relaxed at the sides. Whole body in frame: head, fins or crest if any, "
+        "hands, accessory and shoes fully visible, with generous margin above the head "
+        "and below the feet. Nothing cropped."
     )
 
-    # Base AVOID según tipo de personaje
-    avoid_base = "No text, no watermark, no deformed hands."
-    if tipo_personaje in ("humano_real", "humano_realista", "humano_estilizado"):
-        avoid_base = "No fruit head, no fruit with a face or limbs, no text, no watermark, no deformed hands."
-    elif tipo_personaje == "cabeza_objeto":
-        avoid_base = "No realistic human head, no duplicated eyes or mouths, no text, no watermark, no deformed hands."
+    # AVOID base (plantilla ganadora) + reglas del estilo, sin duplicar frases
+    evitar: list[str] = [
+        "No text, no watermark, no deformed hands, no extra fingers",
+        "no flat 2D look, no extra characters, no background props",
+        "adult body only",
+    ]
+    if tipo_personaje == "antropomorfico":
+        evitar.insert(
+            1,
+            "No human head, no land animals, no realistic animal photography, "
+            "no horror or scary look, no translucent or glowing skin",
+        )
+    elif tipo_personaje in ("humano_real", "humano_realista", "humano_estilizado"):
+        evitar.insert(1, "No fruit head, no fruit with a face or limbs")
+    elif tipo_personaje in ("cabeza_objeto", "cabeza_de_objeto"):
+        evitar.insert(1, "No realistic human head, no duplicated eyes or mouths")
 
-    avoid_full = f"{avoid_base} {negative_rules}".strip() if negative_rules else avoid_base
+    frases: list[str] = []
+    for trozo in evitar + ([negative_rules] if negative_rules else []):
+        for frase in str(trozo).split("."):
+            frase = frase.strip()
+            if frase and frase.lower() not in {f.lower() for f in frases}:
+                frases.append(frase)
+    avoid_full = ". ".join(frases) + "."
 
     secciones: list[str] = [encabezado, f"STYLE\n{style_prompt}"]
 
@@ -1055,25 +1090,24 @@ def ensamblar_prompt_escena(
             "consistent with the established character design."
         )
 
-    # Bloque de formato fijo TikTok
-    formato = "Shallow depth of field, vertical 9:16 format."
+    # Bloque de formato fijo TikTok (alineado con la plantilla ganadora)
+    formato = (
+        "Premium 3D animated feature-film look: rich micro-texture, subtle subsurface "
+        "scattering, realistic fabric detail. Shallow depth of field, vertical 9:16 "
+        "format, generous headroom, nothing cropped."
+    )
 
     # Iluminación del estilo o genérica
-    luz = iluminacion if iluminacion else "Warm motivated lighting with soft shadows."
+    luz = iluminacion if iluminacion else "Warm motivated lighting with a gentle rim light and soft shadows."
 
-    return f"{ref_line}\n\n{prompt}\n\n{luz} {formato}"
+    # AVOID del estilo (si existe)
+    negative = str(ed.get("negative_rules") or "").strip()
+    avoid = f"\n\nAVOID\n{negative}" if negative else ""
 
-    """Convierte strings, listas o sub-dicts en texto limpio para campos editables."""
+    style_prompt = str(ed.get("style_prompt") or "").strip()
+    style_block = f"STYLE\n{style_prompt}\n\n" if style_prompt else ""
 
-    if isinstance(valor, dict):
-
-        return ", ".join(f"{k}: {v}" for k, v in valor.items() if v)
-
-    if isinstance(valor, list):
-
-        return ", ".join(str(x) for x in valor if x)
-
-    return str(valor or "").strip()
+    return f"{style_block}{ref_line}\n\n{prompt}\n\n{luz} {formato}{avoid}"
 
 
 def _normalizar_personajes_resultado(
@@ -1241,7 +1275,17 @@ def generar_personajes_ollama(
 
         "3. `reglas_continuidad`: 2-4 elementos invariables entre planos.\n"
 
-        "4. `nota_coherencia_grupal`: cómo dialogan visualmente los personajes entre s? y con el estilo."
+        "4. `nota_coherencia_grupal`: cómo dialogan visualmente los personajes entre s? y con el estilo.\n"
+
+        "5. COHERENCIA FAMILIAR: personajes emparentados (madre/hijo, esposos, hermanos) deben ser "
+
+        "de la MISMA especie y compartir rasgos heredados visibles (misma base de color, mismo tipo de piel); "
+
+        "solo cambian edad, complexión y ropa. La relación debe verse en `apariencia` y en `ancla_consistencia`.\n"
+
+        "6. EXPRESIVIDAD: cada personaje con personalidad legible en la cara (expresión concreta, cejas "
+
+        "gruesas, ojos grandes y expresivos). Nada de caras neutras o vacías."
 
     )
 
