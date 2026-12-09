@@ -1,4 +1,4 @@
-﻿"""Pasos 3-8 del Estudio V2: desglose a publicación (solo presentación).
+"""Pasos 3-8 del Estudio V2: desglose a publicación (solo presentación).
 
 Render de los pasos productivos y sus helpers de navegación/estado.
 No importa ``app_v2``; la lógica de negocio vive en el backend.
@@ -793,31 +793,88 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                     key=f"p4_btn_regen_{sid}_{idx}",
                     use_container_width=True,
                 ):
-                    _proyecto_mini = dict(proyecto)
+                    _pid = str(p.get("id") or "")
+                    import copy as _copy
+
+                    _proyecto_mini = _copy.deepcopy(proyecto)
+
+                    def _solo_p(lst):
+                        lst = lst or []
+                        if not _pid:
+                            return lst
+                        _m = [q for q in lst if str(q.get("id") or "") == _pid]
+                        return _m or lst
+
+                    # Aislar al personaje en TODAS las fuentes que lee el generador
+                    if _proyecto_mini.get("breakdown"):
+                        _proyecto_mini["breakdown"]["characters"] = _solo_p(_proyecto_mini["breakdown"].get("characters"))
+                    if _proyecto_mini.get("version_elegida"):
+                        _proyecto_mini["version_elegida"]["personajes"] = _solo_p(_proyecto_mini["version_elegida"].get("personajes"))
+                    if _proyecto_mini.get("ficha_maestra"):
+                        _proyecto_mini["ficha_maestra"]["personajes"] = _solo_p(_proyecto_mini["ficha_maestra"].get("personajes"))
                     _proyecto_mini["personajes_borrador"] = [p]
                     _proyecto_mini["personajes_completos"] = None
                     with st.spinner(f"Regenerando {nombre}..."):
                         try:
                             _fichas, _ = generar_personajes_ollama(_proyecto_mini)
-                            if _fichas:
+                            _ficha_nueva = None
+                            for _f in (_fichas or []):
+                                _fn = str(_f.get("nombre") or "")
+                                _fid = str(_f.get("id") or "")
+                                if (_pid and _fid == _pid) or _fn.lower() == nombre.lower():
+                                    _ficha_nueva = _f
+                                    break
+                            if _ficha_nueva is None and _fichas:
+                                _ficha_nueva = _fichas[0]
+                                _ficha_nueva["nombre"] = nombre
+                                if _pid:
+                                    _ficha_nueva["id"] = _pid
+                            if _ficha_nueva is not None:
                                 _lista = list(proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or [])
-                                # Buscar por nombre, no por idx
                                 _sustituido = False
                                 for _i, _pl in enumerate(_lista):
-                                    if str(_pl.get("nombre", "")).lower() == nombre.lower():
-                                        _lista[_i] = _fichas[0]
+                                    _plid = str(_pl.get("id") or "")
+                                    _pln = str(_pl.get("nombre", "")).lower()
+                                    if (_pid and _plid == _pid) or _pln == nombre.lower():
+                                        _lista[_i] = _ficha_nueva
                                         _sustituido = True
                                         break
-                                if not _sustituido:
-                                    _lista[idx] = _fichas[0]
+                                if not _sustituido and idx < len(_lista):
+                                    _lista[idx] = _ficha_nueva
                                 if proyecto.get("personajes_completos"):
                                     proyecto["personajes_completos"] = _lista
                                 else:
                                     proyecto["personajes_borrador"] = _lista
                                 guardar_sesion_proyecto(proyecto)
                                 st.rerun()
+                            else:
+                                st.error("El LLM no devolvió ficha para este personaje.")
                         except Exception as _exc:
                             st.error(f"Error: {_exc}")
+
+                # Eliminar este personaje (para limpiar duplicados)
+                if st.button(
+                    f"🗑️ Eliminar {nombre}",
+                    key=f"p4_btn_del_{sid}_{idx}",
+                    use_container_width=True,
+                ):
+                    _lista = list(proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or [])
+                    _pid = str(p.get("id") or "")
+                    _lista = [
+                        _pl for _i, _pl in enumerate(_lista)
+                        if not (
+                            (_i == idx)
+                            or (_pid and str(_pl.get("id") or "") == _pid)
+                            or str(_pl.get("nombre", "")).lower() == nombre.lower()
+                        )
+                    ]
+                    if proyecto.get("personajes_completos"):
+                        proyecto["personajes_completos"] = _lista
+                    else:
+                        proyecto["personajes_borrador"] = _lista
+                    proyecto.setdefault("imagenes_personaje", {}).pop(nombre, None)
+                    guardar_sesion_proyecto(proyecto)
+                    st.rerun()
 
                 ruta_nueva = _render_uploader_con_paste(
                     "⬆️ Subir / 📋 Pegar imagen",
