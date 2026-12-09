@@ -788,6 +788,11 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                     st.success("Prompt copiado.")
 
                 # Regenerar solo este personaje
+                st.text_input(
+                    "✏️ Qué cambiar (opcional)",
+                    key=f"p4_instr_{sid}_{idx}",
+                    placeholder="Ej: que sea delfín, no pulpo",
+                )
                 if st.button(
                     f"🔄 Regenerar {nombre}",
                     key=f"p4_btn_regen_{sid}_{idx}",
@@ -796,7 +801,10 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                     _pid = str(p.get("id") or "")
                     import copy as _copy
 
+                    _instr = str(st.session_state.get(f"p4_instr_{sid}_{idx}") or "").strip()
                     _proyecto_mini = _copy.deepcopy(proyecto)
+                    if _instr:
+                        _proyecto_mini["regen_instruccion"] = _instr
 
                     def _solo_p(lst):
                         lst = lst or []
@@ -1144,6 +1152,46 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 
+def _personajes_por_escenario(proyecto: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Mapea nombre de escenario (lower) -> fichas de personajes que aparecen en él."""
+    scenes = (proyecto.get("breakdown") or {}).get("scenes") or []
+    fichas = list(proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or [])
+    ficha_por_id = {str(f.get("id") or "").lower(): f for f in fichas}
+    ficha_por_nombre = {str(f.get("nombre") or "").lower(): f for f in fichas}
+    out: dict[str, list[dict[str, Any]]] = {}
+    for sc in scenes:
+        nombre_esc = str(sc.get("escenario") or "Escenario principal").strip()
+        key = nombre_esc.lower()
+        presentes = [str(x).strip() for x in (sc.get("characters_present") or []) if str(x).strip()]
+        # también hablantes de diálogos
+        for d in (sc.get("dialogues") or []):
+            _h = str(d.get("character_id") or "").strip()
+            if _h and _h not in presentes:
+                presentes.append(_h)
+        bucket = out.setdefault(key, [])
+        for pid in presentes:
+            f = ficha_por_id.get(pid.lower()) or ficha_por_nombre.get(pid.lower())
+            if f and not any(str(x.get("id") or "") == str(f.get("id") or "") for x in bucket):
+                bucket.append(f)
+    return out
+
+
+def _bloque_personajes_escena(fichas: list[dict[str, Any]]) -> str:
+    """Texto listo para copiar: quién es cada personaje de la escena, por nombre."""
+    lineas = ["PERSONAJES EN ESTA ESCENA"]
+    for f in fichas:
+        nombre = str(f.get("nombre") or "")
+        pid = str(f.get("id") or "")
+        rol = str(f.get("rol") or "")
+        ap = str(f.get("apariencia") or "")[:160]
+        ancla = str(f.get("ancla_consistencia") or "")[:200]
+        linea = f"- {nombre} ({pid}), {rol}"
+        if ap:
+            linea += f": {ap}"
+        if ancla:
+            linea += f" | Ancla visual: {ancla}"
+        lineas.append(linea)
+    return "\n".join(lineas) if len(lineas) > 1 else ""
 
 
 def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
@@ -1264,7 +1312,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     with st.spinner(f"Regenerando {nombre_esc}..."):
                         try:
                             _esc_lista = enriquecer_escenarios_ollama(
-                                [esc_dict], estilo_data=estilo_data,
+                                [esc], estilo_data=estilo_data,
                                 idioma=str(proyecto.get("idioma") or "es-419"),
                             )
                             if _esc_lista:
@@ -1341,6 +1389,27 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                         unsafe_allow_html=True,
 
                     )
+
+                # Personajes que aparecen en este escenario
+                _fichas_esc = _personajes_por_escenario(proyecto).get(nombre_esc.lower(), [])
+                if _fichas_esc:
+                    st.markdown(
+                        _render_chips_html(
+                            [f"{f.get('nombre', '?')} ({f.get('id', '')})" for f in _fichas_esc],
+                            acento="#7C3AED",
+                        ),
+                        unsafe_allow_html=True,
+                    )
+                    _bloque_pj = _bloque_personajes_escena(_fichas_esc)
+                    if _bloque_pj and st.button(
+                        "👥 Copiar personajes de este escenario",
+                        key=f"p5_btn_pj_{sid}_{idx}",
+                        use_container_width=True,
+                    ):
+                        copiar_al_portapapeles(_bloque_pj)
+                        st.success("Personajes copiados (pega junto al prompt).")
+                    with st.expander("👥 Quién es quién en este escenario", expanded=False):
+                        st.code(_bloque_pj, language=None)
 
                 desc_prev = str(esc.get("descripcion_visual") or "")
 

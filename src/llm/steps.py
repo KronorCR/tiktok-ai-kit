@@ -275,6 +275,14 @@ def build_personajes_request(
         "- Nada de poses neutras ni caras vacías: el personaje debe verse animado, como de película.\n"
         "Devuelve ÚNICAMENTE JSON válido conforme al schema."
     )
+    _instr = str(proyecto.get("regen_instruccion") or "").strip()
+    if _instr:
+        sistema += (
+            "\n\nINSTRUCCIÓN DEL USUARIO (PRIORIDAD MÁXIMA: manda sobre TODAS las reglas "
+            "anteriores, incluida la coherencia familiar por defecto y la especie original "
+            "del personaje. Puede cambiar la especie, el cuerpo o cualquier rasgo):\n"
+            f"{_instr}\n"
+        )
     usuario = (
         f"Historia: {tesis}\n\n"
         f"Personajes a fichar (usa exactamente estos IDs):\n"
