@@ -1538,6 +1538,8 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
         )
 
+    render_chat_asistente(proyecto, 'escenarios')
+
 # --- NUEVO PASO 6 ---
 
 # Paso 6 · Animación (Ensamblado local + enriquecimiento de prompts con Ollama)
@@ -1641,8 +1643,6 @@ def _guardar_y_continuar_p6(proyecto: dict[str, Any]) -> None:
     proyecto["paso_actual"] = "titulo_portada"
 
     guardar_sesion_proyecto(proyecto)
-
-    render_chat_asistente(proyecto, 'escenarios')
 
 def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
@@ -1750,29 +1750,35 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
             with col_izq:
 
-                frame_path = _buscar_frame_mas_cercano(proyecto, inicio_plano_s, float(total_s_ref))
-
-                if frame_path is not None and frame_path.is_file():
-
-                    st.image(str(frame_path), caption=f"Frame ref · Escena {pid}", use_column_width=True)
-
+                # Imagen generada/guardada primero; frame del video solo como referencia si no hay
+                _img_gen_path = proyecto.get("imagenes_plano", {}).get(str(pid))
+                _img_gen = Path(_img_gen_path) if _img_gen_path and Path(_img_gen_path).is_file() else None
+                if _img_gen is not None:
+                    st.image(str(_img_gen), caption=f"Imagen · plano {pid}", use_column_width=True)
                 else:
+                    frame_path = _buscar_frame_mas_cercano(proyecto, inicio_plano_s, float(total_s_ref))
 
-                    categoria = str(estilo_data.get("categoria") or "Realistas")
+                    if frame_path is not None and frame_path.is_file():
 
-                    c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#3B82F6", "🎨"))
+                        st.image(str(frame_path), caption=f"🎬 Ref video original · Escena {pid}", use_column_width=True)
 
-                    st.markdown(md_html(f"""
+                    else:
 
-                        <div style="height:175px; border-radius:12px; background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
+                        categoria = str(estilo_data.get("categoria") or "Realistas")
 
-                            <div style="font-size:46px;font-weight:800;line-height:1;">#{pid}</div>
+                        c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#3B82F6", "🎨"))
 
-                            <div style="font-size:12px;opacity:0.85;margin-top:6px;">ESCENA {pid}</div>
+                        st.markdown(md_html(f"""
 
-                        </div>
+                            <div style="height:175px; border-radius:12px; background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
 
-                        """), unsafe_allow_html=True)
+                                <div style="font-size:46px;font-weight:800;line-height:1;">#{pid}</div>
+
+                                <div style="font-size:12px;opacity:0.85;margin-top:6px;">ESCENA {pid}</div>
+
+                            </div>
+
+                            """), unsafe_allow_html=True)
 
                 presentes = [
 
@@ -1992,6 +1998,8 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
     )
 
+    render_chat_asistente(proyecto, 'animacion')
+
 # --- NUEVO PASO 7 ---
 
 # Paso 7 · Título y Portada
@@ -2043,8 +2051,6 @@ def _guardar_y_continuar_p7(proyecto: dict[str, Any]) -> None:
     proyecto["paso_actual"] = "publicacion"
 
     guardar_sesion_proyecto(proyecto)
-
-    render_chat_asistente(proyecto, 'animacion')
 
 def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
@@ -2410,15 +2416,14 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
     )
 
+    render_chat_asistente(proyecto, 'titulo_portada')
+
 # --- NUEVO PASO 8 ---
 
 # Paso 8 → Publicación y Exportación de Kit Completo
 
 # ---------------------------------------------------------------------------
 
-
-
-    render_chat_asistente(proyecto, 'titulo_portada')
 
 def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
 
