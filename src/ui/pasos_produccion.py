@@ -1251,11 +1251,9 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
                     status_esc.update(label=f"⚠️ Usando extracción básica ({exc_esc})", state="error", expanded=False)
 
+        # Siempre reemplaza ambas claves al regenerar para evitar que datos viejos persistan
         proyecto["escenarios_borrador"] = extraidos
-
-        if regenerar_click and proyecto.get("escenarios"):
-
-            proyecto["escenarios"] = copy.deepcopy(extraidos)
+        proyecto["escenarios"] = copy.deepcopy(extraidos)
 
         guardar_sesion_proyecto(proyecto)
 
@@ -1760,9 +1758,20 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
             with col_izq:
 
-                # Imagen generada/guardada primero; frame del video solo como referencia si no hay
+                # Imagen generada/guardada primero; luego imagen del escenario de esta escena; frame del video como último recurso
                 _img_gen_path = proyecto.get("imagenes_plano", {}).get(str(pid))
                 _img_gen = Path(_img_gen_path) if _img_gen_path and Path(_img_gen_path).is_file() else None
+
+                if _img_gen is None:
+                    # Buscar imagen del escenario correspondiente a esta escena
+                    _esc_lista = proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or []
+                    _esc_match = next((e for e in _esc_lista if e.get("escena_id") == pid or e.get("id") == f"E{pid}"), None)
+                    if _esc_match:
+                        _esc_id_str = str(_esc_match.get("id") or "")
+                        _img_esc_path = proyecto.get("imagenes_escenario", {}).get(_esc_id_str)
+                        if _img_esc_path and Path(_img_esc_path).is_file():
+                            _img_gen = Path(_img_esc_path)
+
                 if _img_gen is not None:
                     st.image(str(_img_gen), caption=f"Imagen · plano {pid}", use_column_width=True)
                 else:
