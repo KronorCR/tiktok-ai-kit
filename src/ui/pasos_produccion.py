@@ -1209,7 +1209,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
         st.header("Paso 5 · Escenarios")
 
         _n_esc = len(proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or [])
-        st.caption(f"Escenarios únicos extraídos del desglose · {len(scenes)} escenas → {_n_esc} escenarios únicos (varias escenas pueden compartir el mismo lugar)")
+        st.caption(f"{_n_esc} escenas · cada una con su prompt visual individual")
 
     with col_reg:
 
@@ -1378,6 +1378,16 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
             with col_der:
 
                 st.subheader(f"{esc.get('id', f'E{idx + 1}')} → {nombre_esc}")
+
+                lugar = str(esc.get("lugar_base") or "")
+                dur_esc = esc.get("duracion_s")
+                meta = []
+                if lugar and lugar.lower() not in nombre_esc.lower():
+                    meta.append(f"📍 {lugar}")
+                if dur_esc:
+                    meta.append(f"⏱ {dur_esc}s")
+                if meta:
+                    st.caption("  ·  ".join(meta))
 
                 planos_tags = [f"Escena {pid}" for pid in (esc.get("planos_que_lo_usan") or [])]
 

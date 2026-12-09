@@ -1581,42 +1581,35 @@ def extraer_escenarios_unicos(
 
 ) -> list[dict[str, Any]]:
 
-    """Extrae escenarios únicos de `scenes` agrupando por `escenario` (sin LLM)."""
+    """Genera una entrada de escenario por ESCENA (no por lugar único).
 
-    vistos: dict[str, dict[str, Any]] = {}
+    Cada escena tiene su propia descripción visual (acción + lugar).
+    El campo `lugar_base` guarda el nombre del lugar para agrupar visualmente si se quiere.
+    """
 
-    for escena in scenes:
+    resultado: list[dict[str, Any]] = []
+
+    for idx, escena in enumerate(scenes, start=1):
 
         nombre_esc = str(escena.get("escenario") or "Escenario principal").strip()
+        accion = str(escena.get("action") or "").strip()
+        titulo = str(escena.get("titulo") or f"Escena {idx}").strip()
+        dur = escena.get("duration_sec", 8)
 
-        key = nombre_esc.lower()
+        # Descripción visual = acción específica de esta escena + lugar
+        desc = accion if accion else nombre_esc
 
-        if key not in vistos:
+        resultado.append({
+            "id": f"E{idx}",
+            "escena_id": escena.get("id", idx),
+            "nombre": f"Escena {idx}: {titulo}",
+            "lugar_base": nombre_esc,
+            "duracion_s": dur,
+            "descripcion_visual": desc,
+            "prompt_visual_final": ensamblar_prompt_escenario(desc, estilo_data)
+            if estilo_data is not None
+            else "",
+            "planos_que_lo_usan": [escena.get("id", idx)],
+        })
 
-            desc = str(escena.get("action") or "").strip()
-
-            vistos[key] = {
-
-                "id": f"E{len(vistos) + 1}",
-
-                "nombre": nombre_esc,
-
-                "descripcion_visual": desc,
-
-                "prompt_visual_final": ensamblar_prompt_escenario(desc, estilo_data)
-
-                if estilo_data is not None
-
-                else "",
-
-                "planos_que_lo_usan": [],
-
-            }
-
-        escena_id = escena.get("id")
-
-        if escena_id is not None and escena_id not in vistos[key]["planos_que_lo_usan"]:
-
-            vistos[key]["planos_que_lo_usan"].append(escena_id)
-
-    return list(vistos.values())
+    return resultado
