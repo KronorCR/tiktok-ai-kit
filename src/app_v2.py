@@ -259,26 +259,48 @@ def _render_barra_progreso(proyecto: dict[str, Any]) -> None:
 
         etiqueta = str(paso["corto"]).split(". ", 1)[-1] if ". " in str(paso["corto"]) else paso["nombre"]
 
+        # Colores inline (CSS global no cruza shadow DOM de st.markdown)
+        if "done" in cls:
+            dot_bg = "rgba(34,197,94,0.18)"; dot_color = "#22C55E"
+            card_bg = "rgba(34,197,94,0.07)"; card_border = "rgba(34,197,94,0.35)"
+            lbl_color = "#E2E8F0"; sub_color = "#22C55E"
+        elif "active" in cls:
+            dot_bg = "linear-gradient(135deg,#3B82F6,#8B5CF6)"; dot_color = "#FFFFFF"
+            card_bg = "rgba(99,102,241,0.12)"; card_border = "rgba(99,102,241,0.55)"
+            lbl_color = "#E2E8F0"; sub_color = "#6366F1"
+        elif "pend" in cls:
+            dot_bg = "rgba(148,163,184,0.10)"; dot_color = "#64748B"
+            card_bg = "rgba(17,24,39,0.40)"; card_border = "rgba(148,163,184,0.10)"
+            lbl_color = "#64748B"; sub_color = "#64748B"
+        else:  # disponible
+            dot_bg = "rgba(99,102,241,0.15)"; dot_color = "#94A3B8"
+            card_bg = "rgba(17,24,39,0.50)"; card_border = "rgba(148,163,184,0.20)"
+            lbl_color = "#CBD5E1"; sub_color = "#94A3B8"
+
+        dot_style = (
+            f"width:26px;height:26px;border-radius:8px;display:flex;"
+            f"align-items:center;justify-content:center;"
+            f"font-family:'Archivo',sans-serif;font-weight:700;font-size:13px;"
+            f"background:{dot_bg};color:{dot_color};margin:0 auto 4px;"
+        )
+        card_style = (
+            f"border:1px solid {card_border};background:{card_bg};"
+            f"border-radius:10px;padding:7px 4px 6px;text-align:center;"
+        )
+
         with col:
 
             st.markdown(
-
-                md_html(f"""
-
-                <div class="{cls}">
-
-                    <div class="k-nav__num">{num_txt}</div>
-
-                    <div class="k-nav__label">{html.escape(etiqueta)}</div>
-
-                    <div class="k-nav__estado">{estado_txt}</div>
-
-                </div>
-
-                """),
-
+                f'<div style="{card_style}">'
+                f'<div style="{dot_style}">{num_txt}</div>'
+                f'<div style="font-size:11px;font-weight:700;color:{lbl_color};'
+                f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'
+                f'{html.escape(etiqueta)}</div>'
+                f'<div style="font-size:9.5px;text-transform:uppercase;'
+                f'letter-spacing:0.3px;color:{sub_color};margin-top:2px;">'
+                f'{estado_txt}</div>'
+                f'</div>',
                 unsafe_allow_html=True,
-
             )
 
             if st.button(
