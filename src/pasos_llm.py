@@ -986,7 +986,7 @@ def ensamblar_prompt_personaje(
     encabezado = (
         "Full-body character reference sheet of a single character, centered, "
         "standing on a seamless pure white background with a soft contact shadow "
-        "under the feet. Vertical 9:16 composition."
+        "under the feet. Vertical 9:16 composition, 1080×1920 px."
     )
 
     # Bloque WHO THEY ARE: datos del personaje si están disponibles
@@ -1092,9 +1092,10 @@ def ensamblar_prompt_escena(
 
     # Bloque de formato fijo TikTok (alineado con la plantilla ganadora)
     formato = (
+        "Vertical 9:16 format, 1080×1920 px. "
         "Premium 3D animated feature-film look: rich micro-texture, subtle subsurface "
-        "scattering, realistic fabric detail. Shallow depth of field, vertical 9:16 "
-        "format, generous headroom, nothing cropped."
+        "scattering, realistic fabric detail. Shallow depth of field, "
+        "generous headroom, nothing cropped."
     )
 
     # Iluminación del estilo o genérica

@@ -595,14 +595,22 @@ def ensamblar_prompt_escenario(
 
 ) -> str:
 
-    """Combina `descripcion_visual` + `estilo.style_prompt`."""
+    """Combina `descripcion_visual` + `estilo.style_prompt` + formato 9:16 1080px."""
 
     desc = str(descripcion_visual or "").strip()
 
     style_prompt = str((estilo_data or {}).get("style_prompt") or "").strip()
 
-    if desc and style_prompt:
+    negative = str((estilo_data or {}).get("negative_rules") or "").strip()
 
-        return f"{desc}\n\n{style_prompt}"
+    formato = (
+        "Vertical 9:16 format, 1080×1920 px. "
+        "Premium 3D animated feature-film look: rich micro-texture, subtle subsurface scattering, "
+        "realistic fabric detail. No characters visible, background and props only."
+    )
 
-    return desc or style_prompt
+    avoid = f"\n\nAVOID\n{negative}" if negative else ""
+
+    partes = [p for p in [desc, style_prompt, formato] if p]
+
+    return "\n\n".join(partes) + avoid
