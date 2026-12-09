@@ -1403,7 +1403,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
                     )
 
-                # Personajes que aparecen en este escenario
+                # Personajes que aparecen en este escenario: mostrar imágenes cargadas
                 _esc_id_key = str(esc.get("escena_id") or esc.get("id") or "")
                 _fichas_esc = _personajes_por_escenario(proyecto).get(_esc_id_key, [])
                 if _fichas_esc:
@@ -1414,16 +1414,23 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                         ),
                         unsafe_allow_html=True,
                     )
-                    _bloque_pj = _bloque_personajes_escena(_fichas_esc)
-                    if _bloque_pj and st.button(
-                        "👥 Copiar personajes de este escenario",
-                        key=f"p5_btn_pj_{sid}_{idx}",
-                        use_container_width=True,
-                    ):
-                        copiar_al_portapapeles(_bloque_pj)
-                        st.success("Personajes copiados (pega junto al prompt).")
+                    # Mostrar imágenes ya cargadas de cada personaje presente
+                    _imgs_pers = proyecto.get("imagenes_personaje") or {}
+                    _imgs_cols = [f for f in _fichas_esc if _imgs_pers.get(str(f.get("nombre") or ""))]
+                    if _imgs_cols:
+                        _ncols = min(len(_imgs_cols), 3)
+                        _cols_img = st.columns(_ncols)
+                        for _ci, _f in enumerate(_imgs_cols):
+                            _ruta_p = _imgs_pers.get(str(_f.get("nombre") or ""))
+                            if _ruta_p and Path(_ruta_p).is_file():
+                                with _cols_img[_ci % _ncols]:
+                                    st.image(
+                                        str(_ruta_p),
+                                        caption=str(_f.get("nombre") or ""),
+                                        use_column_width=True,
+                                    )
                     with st.expander("👥 Quién es quién en este escenario", expanded=False):
-                        st.code(_bloque_pj, language=None)
+                        st.code(_bloque_personajes_escena(_fichas_esc), language=None)
 
                 desc_prev = str(esc.get("descripcion_visual") or "")
 

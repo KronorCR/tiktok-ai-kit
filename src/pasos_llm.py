@@ -986,7 +986,7 @@ def ensamblar_prompt_personaje(
     encabezado = (
         "Full-body character reference sheet of a single character, centered, "
         "standing on a seamless pure white background with a soft contact shadow "
-        "under the feet. Vertical 9:16 composition, 1080×1920 px."
+        "under the feet. Vertical 9:16 composition, 1080x1920 px."
     )
 
     # Bloque WHO THEY ARE: datos del personaje si están disponibles
@@ -1090,16 +1090,8 @@ def ensamblar_prompt_escena(
             "consistent with the established character design."
         )
 
-    # Bloque de formato fijo TikTok (alineado con la plantilla ganadora)
-    formato = (
-        "Vertical 9:16 format, 1080×1920 px. "
-        "Premium 3D animated feature-film look: rich micro-texture, subtle subsurface "
-        "scattering, realistic fabric detail. Shallow depth of field, "
-        "generous headroom, nothing cropped."
-    )
-
-    # Iluminación del estilo o genérica
-    luz = iluminacion if iluminacion else "Warm motivated lighting with a gentle rim light and soft shadows."
+    # Bloque de formato fijo TikTok — solo dimensiones, el STYLE del catálogo ya tiene la calidad
+    formato = "Vertical 9:16 format, 1080x1920 px."
 
     # AVOID del estilo (si existe)
     negative = str(ed.get("negative_rules") or "").strip()
@@ -1108,7 +1100,7 @@ def ensamblar_prompt_escena(
     style_prompt = str(ed.get("style_prompt") or "").strip()
     style_block = f"STYLE\n{style_prompt}\n\n" if style_prompt else ""
 
-    return f"{style_block}{ref_line}\n\n{prompt}\n\n{luz} {formato}{avoid}"
+    return f"{style_block}{ref_line}\n\n{prompt}\n\n{formato}{avoid}"
 
 
 def _normalizar_personajes_resultado(
