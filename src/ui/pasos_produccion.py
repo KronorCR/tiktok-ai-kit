@@ -1208,7 +1208,8 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
         st.header("Paso 5 · Escenarios")
 
-        st.caption("Escenarios únicos extraídos automáticamente del desglose.")
+        _n_esc = len(proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or [])
+        st.caption(f"Escenarios únicos extraídos del desglose · {len(scenes)} escenas → {_n_esc} escenarios únicos (varias escenas pueden compartir el mismo lugar)")
 
     with col_reg:
 
@@ -1910,20 +1911,6 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
                     guardar_sesion_proyecto(proyecto)
                     st.image(str(ruta_nueva), use_column_width=True)
                     st.success("Imagen guardada.")
-
-                if archivo_plano is not None:
-
-                    ruta_nueva = _guardar_imagen_subida(archivo_plano, sid, f"plano_{pid}")
-
-                    if ruta_nueva:
-
-                        proyecto.setdefault("imagenes_plano", {})[str(pid)] = str(ruta_nueva)
-
-                        guardar_sesion_proyecto(proyecto)
-
-                        st.image(str(ruta_nueva), use_column_width=True)
-
-                        st.success("Imagen guardada.")
 
                 st.caption("🤖 Gemini")
 
