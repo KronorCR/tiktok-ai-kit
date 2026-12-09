@@ -139,6 +139,8 @@ SCHEMA_DESGLOSE: dict[str, Any] = {
 
                                 "text": {"type": "string"},
 
+                                "emocion": {"type": "string"},
+
                             },
 
                             "required": ["character_id", "text"],
@@ -175,11 +177,13 @@ SCHEMA_DESGLOSE: dict[str, Any] = {
 
         "has_cta": {"type": "boolean"},
 
+        "selected_hook_id": {"type": "string"},
+
         "total_seconds": {"type": "integer"},
 
     },
 
-    "required": ["characters", "hooks", "scenes", "has_cta", "total_seconds"],
+    "required": ["characters", "hooks", "scenes", "selected_hook_id", "has_cta", "total_seconds"],
 
 }
 

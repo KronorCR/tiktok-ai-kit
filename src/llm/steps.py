@@ -9,6 +9,11 @@ from __future__ import annotations
 from typing import Any
 
 from llm.types import LLMRequest
+from pasos_llm import (  # schemas canónicos -- fuente única de verdad
+    SCHEMA_DESGLOSE,
+    SCHEMA_PERSONAJES,
+    SCHEMA_ESCENARIOS_ENRIQUECIDOS,
+)
 
 # ---------------------------------------------------------------------------
 # PASO 2 -- Historia: 3 versiones
@@ -126,59 +131,8 @@ def build_historia_request(
 # ---------------------------------------------------------------------------
 # PASO 3 -- Desglose
 # ---------------------------------------------------------------------------
-
-SCHEMA_DESGLOSE: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "characters": {"type": "array", "items": {
-            "type": "object",
-            "properties": {
-                "id":            {"type": "string"},
-                "nombre":        {"type": "string"},
-                "rasgo":         {"type": "string"},
-                "rol":           {"type": "string"},
-                "edad_aparente": {"type": "string"},
-            },
-            "required": ["id","nombre","rasgo","rol","edad_aparente"],
-        }},
-        "hooks": {"type": "array", "items": {
-            "type": "object",
-            "properties": {
-                "id":            {"type": "string"},
-                "categoria":     {"type": "string"},
-                "texto_preview": {"type": "string"},
-                "dialogues": {"type": "array", "items": {"type": "object", "properties": {"character_id": {"type": "string"}, "text": {"type": "string"}}, "required": ["character_id", "text"]}},
-            },
-            "required": ["id","categoria","texto_preview","dialogues"],
-        }},
-        "scenes": {"type": "array", "items": {
-            "type": "object",
-            "properties": {
-                "id":                 {"type": "integer"},
-                "titulo":             {"type": "string"},
-                "duration_sec":       {"type": "integer"},
-                "characters_present": {"type": "array","items":{"type":"string"}},
-                "action":             {"type": "string"},
-                "encuadre":           {"type": "string"},
-                "escenario":          {"type": "string"},
-                "dialogues":          {"type": "array","items":{
-                    "type":"object",
-                    "properties":{
-                        "character_id":{"type":"string"},
-                        "text":{"type":"string"},
-                        "emocion":{"type":"string"},
-                    },
-                    "required":["character_id","text"],
-                }},
-            },
-            "required": ["id","titulo","duration_sec","characters_present","action","dialogues"],
-        }},
-        "selected_hook_id": {"type": "string"},
-        "total_seconds":    {"type": "integer"},
-        "has_cta":          {"type": "boolean"},
-    },
-    "required": ["characters","hooks","scenes","selected_hook_id","total_seconds","has_cta"],
-}
+# PASO 3 -- Desglose: SCHEMA_DESGLOSE importado de pasos_llm (fuente canónica)
+# ---------------------------------------------------------------------------
 
 
 def build_desglose_request(
@@ -239,33 +193,7 @@ def build_desglose_request(
 
 # ---------------------------------------------------------------------------
 # PASO 4 -- Personajes
-# ---------------------------------------------------------------------------
-
-SCHEMA_PERSONAJES: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "personajes": {"type": "array", "items": {
-            "type": "object",
-            "properties": {
-                "id":                  {"type": "string"},
-                "nombre":              {"type": "string"},
-                "rol":                 {"type": "string"},
-                "edad_aparente":       {"type": "string"},
-                "resumen_narrativo":   {"type": "string"},
-                "apariencia":          {"type": "string"},
-                "vestuario":           {"type": "string"},
-                "expresiones":         {"type": "string"},
-                "ancla_consistencia":  {"type": "string"},
-                "prompt_visual_final": {"type": "string"},
-                "paleta_colores":      {"type": "string"},
-                "reglas_continuidad":  {"type": "array", "items": {"type": "string"}},
-            },
-            "required": ["id", "nombre", "rol", "ancla_consistencia", "prompt_visual_final"],
-        }},
-        "nota_coherencia_grupal": {"type": "string"},
-    },
-    "required": ["personajes", "nota_coherencia_grupal"],
-}
+# SCHEMA_PERSONAJES importado de pasos_llm (fuente canónica)
 
 
 def build_personajes_request(
@@ -404,30 +332,7 @@ def build_revisar_desglose_request(
 
 # ---------------------------------------------------------------------------
 # PASO 5 -- Enriquecer escenarios
-# ---------------------------------------------------------------------------
-
-SCHEMA_ESCENARIOS_ENRIQUECIDOS: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "escenarios": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "id":                  {"type": "string"},
-                    "nombre":              {"type": "string"},
-                    "descripcion_visual":  {"type": "string"},
-                    "iluminacion":         {"type": "string"},
-                    "elementos_clave":     {"type": "string"},
-                    "prompt_visual_final": {"type": "string"},
-                },
-                "required": ["id", "nombre", "descripcion_visual", "iluminacion",
-                             "elementos_clave", "prompt_visual_final"],
-            },
-        }
-    },
-    "required": ["escenarios"],
-}
+# SCHEMA_ESCENARIOS_ENRIQUECIDOS importado de pasos_llm (fuente canónica)
 
 
 def build_escenarios_request(
