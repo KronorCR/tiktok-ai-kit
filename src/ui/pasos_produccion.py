@@ -132,32 +132,20 @@ def _render_uploader_con_paste(
     session_id: str,
     prefijo: str,
 ) -> Optional[Path]:
-    """Muestra file_uploader + botón Pegar. Devuelve la ruta guardada o None."""
-    col_up, col_paste = st.columns([3, 1])
-    ruta: Optional[Path] = None
-    with col_up:
-        archivo = st.file_uploader(
-            label,
-            type=["png", "jpg", "jpeg", "webp"],
-            key=upload_key,
-            label_visibility="collapsed",
-        )
-        if archivo is not None:
-            ruta = _guardar_imagen_subida(archivo, session_id, prefijo)
-    with col_paste:
-        if _PASTE_DISPONIBLE:
-            resultado = _paste_btn(
-                label="📋 Pegar",
-                key=paste_key,
-                background_color="#1e293b",
-                hover_background_color="#6366F1",
-                errors="raise",
-            )
-            if resultado is not None and resultado.image_data is not None:
-                ruta = _guardar_imagen_pegada(resultado.image_data, session_id, prefijo)
-        else:
-            st.caption("paste N/A")
-    return ruta
+    """Botón 📋 Pegar imagen desde portapapeles. Devuelve la ruta guardada o None."""
+    if not _PASTE_DISPONIBLE:
+        st.caption("paste N/A")
+        return None
+    resultado = _paste_btn(
+        label="📋 Pegar imagen",
+        key=paste_key,
+        background_color="#1e293b",
+        hover_background_color="#6366F1",
+        errors="raise",
+    )
+    if resultado is not None and resultado.image_data is not None:
+        return _guardar_imagen_pegada(resultado.image_data, session_id, prefijo)
+    return None
 
 
 def _refs_personajes(proyecto: dict[str, Any], sid: str) -> list[Path]:
@@ -796,6 +784,30 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                     copiar_al_portapapeles(prompt_ref)
                     st.success("Prompt copiado.")
 
+                # Regenerar solo este personaje
+                if st.button(
+                    f"🔄 Regenerar {nombre}",
+                    key=f"p4_btn_regen_{sid}_{idx}",
+                    use_container_width=True,
+                ):
+                    _proyecto_mini = dict(proyecto)
+                    _proyecto_mini["personajes_borrador"] = [p]
+                    _proyecto_mini["personajes_completos"] = None
+                    with st.spinner(f"Regenerando {nombre}..."):
+                        try:
+                            _fichas, _ = generar_personajes_ollama(_proyecto_mini)
+                            if _fichas:
+                                _lista = list(proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or [])
+                                _lista[idx] = _fichas[0]
+                                if proyecto.get("personajes_completos"):
+                                    proyecto["personajes_completos"] = _lista
+                                else:
+                                    proyecto["personajes_borrador"] = _lista
+                                guardar_sesion_proyecto(proyecto)
+                                st.rerun()
+                        except Exception as _exc:
+                            st.error(f"Error: {_exc}")
+
                 ruta_nueva = _render_uploader_con_paste(
                     "⬆️ Subir / 📋 Pegar imagen",
                     upload_key=f"p4_upload_{sid}_{idx}",
@@ -1172,6 +1184,30 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                 if prompt_esc_ref and st.button("📋 Copiar prompt", key=f"p5_btn_copy_{sid}_{idx}", use_container_width=True):
                     copiar_al_portapapeles(prompt_esc_ref)
                     st.success("Prompt copiado.")
+
+                # Regenerar solo este escenario
+                if st.button(
+                    f"🔄 Regenerar {nombre_esc}",
+                    key=f"p5_btn_regen_{sid}_{idx}",
+                    use_container_width=True,
+                ):
+                    with st.spinner(f"Regenerando {nombre_esc}..."):
+                        try:
+                            _esc_lista = enriquecer_escenarios_ollama(
+                                [esc_dict], estilo_data=estilo_data,
+                                idioma=str(proyecto.get("idioma") or "es-419"),
+                            )
+                            if _esc_lista:
+                                _escenarios = list(proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or [])
+                                _escenarios[idx] = _esc_lista[0]
+                                if proyecto.get("escenarios"):
+                                    proyecto["escenarios"] = _escenarios
+                                else:
+                                    proyecto["escenarios_borrador"] = _escenarios
+                                guardar_sesion_proyecto(proyecto)
+                                st.rerun()
+                        except Exception as _exc:
+                            st.error(f"Error: {_exc}")
 
                 ruta_nueva = _render_uploader_con_paste(
                     "⬆️ Subir / 📋 Pegar imagen",
@@ -1696,6 +1732,30 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
                     copiar_al_portapapeles(prompt_img_ensamblado or prompt_img)
 
                     st.success("Prompt copiado.")
+
+                # Regenerar solo este plano
+                if st.button(
+                    f"🔄 Regenerar plano {pid}",
+                    key=f"p6_btn_regen_{sid}_{pid}",
+                    use_container_width=True,
+                ):
+                    with st.spinner(f"Regenerando plano {pid}..."):
+                        try:
+                            _planos_mini = enriquecer_prompts_animacion_ollama(
+                                [plano], estilo_data=estilo_data,
+                                idioma=str(proyecto.get("idioma") or "es-419"),
+                            )
+                            if _planos_mini:
+                                _todos = list(proyecto.get("planos_con_prompts") or [])
+                                for _i, _pl in enumerate(_todos):
+                                    if str(_pl.get("id")) == str(pid):
+                                        _todos[_i] = _planos_mini[0]
+                                        break
+                                proyecto["planos_con_prompts"] = _todos
+                                guardar_sesion_proyecto(proyecto)
+                                st.rerun()
+                        except Exception as _exc:
+                            st.error(f"Error: {_exc}")
 
                 ruta_nueva = _render_uploader_con_paste(
                     "⬆️ Subir / 📋 Pegar imagen",
