@@ -1,4 +1,4 @@
-"""Pasos 3-8 del Estudio V2: desglose a publicación (solo presentación).
+﻿"""Pasos 3-8 del Estudio V2: desglose a publicación (solo presentación).
 
 Render de los pasos productivos y sus helpers de navegación/estado.
 No importa ``app_v2``; la lógica de negocio vive en el backend.
@@ -728,7 +728,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                 if img_ref_previa is None and prompt_ref:
                     img_ref_previa = imagen_existente(prompt_ref, sid, f"personaje_{nombre_key}")
                 if img_ref_previa is not None:
-                    st.image(str(img_ref_previa), caption=f"Ref · {nombre}", use_container_width=True)
+                    st.image(str(img_ref_previa), caption=f"Ref · {nombre}", use_column_width=True)
 
                 if prompt_ref and st.button("📋 Copiar prompt", key=f"p4_btn_copy_{sid}_{idx}", use_container_width=True):
                     copiar_al_portapapeles(prompt_ref)
@@ -745,7 +745,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                     if ruta_nueva:
                         proyecto.setdefault("imagenes_personaje", {})[nombre] = str(ruta_nueva)
                         guardar_sesion_proyecto(proyecto)
-                        st.image(str(ruta_nueva), caption=f"Ref · {nombre}", use_container_width=True)
+                        st.image(str(ruta_nueva), caption=f"Ref · {nombre}", use_column_width=True)
                         st.success("Imagen guardada.")
 
                 st.caption("🤖 Gemini")
@@ -770,7 +770,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
                         guardar_sesion_proyecto(proyecto)
 
-                        st.image(str(res_ref.ruta), caption=f"Ref · {nombre}", use_container_width=True)
+                        st.image(str(res_ref.ruta), caption=f"Ref · {nombre}", use_column_width=True)
 
                         st.success("Imagen de referencia guardada.")
 
@@ -1106,7 +1106,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                 if img_esc_previa is None and prompt_esc_ref:
                     img_esc_previa = imagen_existente(prompt_esc_ref, sid, f"escenario_{esc_key}")
                 if img_esc_previa is not None:
-                    st.image(str(img_esc_previa), caption=f"Ref · {nombre_esc}", use_container_width=True)
+                    st.image(str(img_esc_previa), caption=f"Ref · {nombre_esc}", use_column_width=True)
 
                 if prompt_esc_ref and st.button("📋 Copiar prompt", key=f"p5_btn_copy_{sid}_{idx}", use_container_width=True):
                     copiar_al_portapapeles(prompt_esc_ref)
@@ -1123,7 +1123,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     if ruta_nueva:
                         proyecto.setdefault("imagenes_escenario", {})[esc_id_str] = str(ruta_nueva)
                         guardar_sesion_proyecto(proyecto)
-                        st.image(str(ruta_nueva), caption=f"Ref · {nombre_esc}", use_container_width=True)
+                        st.image(str(ruta_nueva), caption=f"Ref · {nombre_esc}", use_column_width=True)
                         st.success("Imagen guardada.")
 
                 st.caption("🤖 Gemini")
@@ -1148,7 +1148,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
                         guardar_sesion_proyecto(proyecto)
 
-                        st.image(str(res_esc.ruta), caption=f"Ref · {nombre_esc}", use_container_width=True)
+                        st.image(str(res_esc.ruta), caption=f"Ref · {nombre_esc}", use_column_width=True)
 
                         st.success("Imagen de escenario guardada.")
 
@@ -1629,7 +1629,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                 if img_previa is not None:
 
-                    st.image(str(img_previa), caption=f"Imagen · plano {pid}", use_container_width=True)
+                    st.image(str(img_previa), caption=f"Imagen · plano {pid}", use_column_width=True)
 
                 if prompt_img and st.button("📋 Copiar prompt", key=f"p6_btn_copy_{sid}_{pid}", use_container_width=True):
 
@@ -1659,7 +1659,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                         guardar_sesion_proyecto(proyecto)
 
-                        st.image(str(ruta_nueva), use_container_width=True)
+                        st.image(str(ruta_nueva), use_column_width=True)
 
                         st.success("Imagen guardada.")
 
@@ -1690,7 +1690,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                         guardar_sesion_proyecto(proyecto)
 
-                        st.image(str(res_img.ruta), use_container_width=True)
+                        st.image(str(res_img.ruta), use_column_width=True)
 
                         label_ref = f" · {len(refs_personaje)} ref(s)" if refs_personaje else ""
                         st.success("Imagen generada." + label_ref + (" (desde caché)" if res_img.cacheado else ""))
@@ -2079,7 +2079,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
         if portada_previa is not None:
 
-            st.image(str(portada_previa), caption="Portada generada", use_container_width=True)
+            st.image(str(portada_previa), caption="Portada generada", use_column_width=True)
 
         if st.button("📋 Copiar prompt de portada", key=f"p7_btn_copy_portada_{sid}", use_container_width=True):
 
@@ -2109,7 +2109,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
                 guardar_sesion_proyecto(proyecto)
 
-                st.image(str(ruta_nueva), use_container_width=True)
+                st.image(str(ruta_nueva), use_column_width=True)
 
                 st.success("Portada guardada.")
 
@@ -2141,7 +2141,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
                 guardar_sesion_proyecto(proyecto)
 
-                st.image(str(res_portada.ruta), use_container_width=True)
+                st.image(str(res_portada.ruta), use_column_width=True)
 
                 st.success("Portada generada.")
 
