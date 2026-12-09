@@ -489,16 +489,38 @@ def _normalizar_desglose(
     total_sec = sum(s["duration_sec"] for s in scenes)
 
     # Guard de duración: si el LLM devolvió menos del 85% del objetivo,
-    # re-escala proporcionalmente las duraciones de escena (5-15s por escena).
+    # re-escala proporcionalmente (máx 8s por escena, mínimo 4s).
     if duracion_objetivo_s and scenes:
         objetivo = int(duracion_objetivo_s)
         if 0 < total_sec < objetivo * 0.85:
             factor = objetivo / total_sec
             for s in scenes:
-                s["duration_sec"] = min(15, max(5, int(round(s["duration_sec"] * factor))))
+                s["duration_sec"] = min(8, max(4, int(round(s["duration_sec"] * factor))))
             total_sec = sum(s["duration_sec"] for s in scenes)
+    # Forzar tope duro de 8s por escena (aunque el LLM haya devuelto más)
+    for s in scenes:
+        s["duration_sec"] = min(8, max(4, int(s.get("duration_sec") or 6)))
+    total_sec = sum(s["duration_sec"] for s in scenes)
 
     seq_summary = " → ".join(f"Escena {s['id']}" for s in scenes)
+
+    # Advertencia de multipart: si la historia supera el objetivo del video
+    # con escenas de 6s (recomendado), calcular cuántas partes haría falta.
+    partes_sugeridas: int = 1
+    aviso_multipart: Optional[str] = None
+    if duracion_objetivo_s:
+        _objetivo = int(duracion_objetivo_s)
+        _n_escenas = len(scenes)
+        _dur_con_6s = _n_escenas * 6
+        if _dur_con_6s > _objetivo * 1.1:
+            partes_sugeridas = max(2, -(-_dur_con_6s // _objetivo))  # ceil
+            aviso_multipart = (
+                f"Esta historia tiene {_n_escenas} escenas "
+                f"({_dur_con_6s}s a 6s/escena, recomendado). "
+                f"Tu objetivo es {_objetivo}s. "
+                f"Se recomienda dividirla en {partes_sugeridas} partes con continuidad "
+                f"para mantener escenas de 6-8s."
+            )
 
     return {
 
@@ -515,6 +537,10 @@ def _normalizar_desglose(
         "total_seconds": total_sec,
 
         "sequence_summary": seq_summary,
+
+        "partes_sugeridas": partes_sugeridas,
+
+        "aviso_multipart": aviso_multipart,
 
     }
 

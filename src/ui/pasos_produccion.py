@@ -528,6 +528,17 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     st.info(f"🎬 **{secuencia_txt}** · **{total_seconds}s total**")
 
+    # Aviso multipart: si la historia es demasiado larga para un solo video
+    _aviso_mp = breakdown.get("aviso_multipart")
+    _partes_mp = int(breakdown.get("partes_sugeridas") or 1)
+    if _aviso_mp:
+        st.warning(
+            f"⚠️ **Historia larga — se recomienda {_partes_mp} partes**\n\n"
+            f"{_aviso_mp}\n\n"
+            f"Puedes continuar con este desglose (parte 1) y crear un nuevo proyecto "
+            f"para cada parte siguiente, usando 'Continuar historia' en el modo de inicio."
+        )
+
     correcciones = st.text_area(
 
         "¿Algo que corregir?",
