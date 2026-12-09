@@ -801,7 +801,15 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                             _fichas, _ = generar_personajes_ollama(_proyecto_mini)
                             if _fichas:
                                 _lista = list(proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or [])
-                                _lista[idx] = _fichas[0]
+                                # Buscar por nombre, no por idx
+                                _sustituido = False
+                                for _i, _pl in enumerate(_lista):
+                                    if str(_pl.get("nombre", "")).lower() == nombre.lower():
+                                        _lista[_i] = _fichas[0]
+                                        _sustituido = True
+                                        break
+                                if not _sustituido:
+                                    _lista[idx] = _fichas[0]
                                 if proyecto.get("personajes_completos"):
                                     proyecto["personajes_completos"] = _lista
                                 else:

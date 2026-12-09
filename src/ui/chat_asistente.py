@@ -261,7 +261,7 @@ def _llamar_llm_chat(sistema: str, historial: list[dict], mensaje: str) -> dict[
         max_output_tokens=800,
     )
     resp = orch.call("chat_asistente", req)
-    raw = (resp.raw_text or "").strip()
+    raw = (resp.text or "").strip()
 
     # Intentar parsear JSON
     try:
