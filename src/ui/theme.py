@@ -272,6 +272,45 @@ div[data-testid="stExpander"]:hover {{
     border-radius: 999px !important;
 }}
 
+/* ---------- Barra horizontal de pasos AB ---------- */
+.k-nav {{
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 9px 4px 7px; border-radius: 12px; text-align: center;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(17, 24, 39, 0.55);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}}
+.k-nav:hover {{
+    border-color: rgba(99, 102, 241, 0.35);
+    box-shadow: 0 0 18px rgba(99, 102, 241, 0.10);
+}}
+.k-nav__num {{
+    width: 26px; height: 26px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px;
+    background: rgba(148, 163, 184, 0.10); color: {TEXTO_SUAVE};
+}}
+.k-nav--active {{
+    border-color: rgba(99, 102, 241, 0.55);
+    background: rgba(99, 102, 241, 0.10);
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.12);
+}}
+.k-nav--active .k-nav__num {{
+    background: linear-gradient(135deg, #3B82F6, #8B5CF6); color: #FFFFFF;
+}}
+.k-nav--done .k-nav__num {{ background: rgba(34, 197, 94, 0.16); color: {EXITO}; }}
+.k-nav__label {{
+    font-size: 11px; font-weight: 700; color: {TEXTO};
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}}
+.k-nav--pend .k-nav__label {{ color: rgba(148, 163, 184, 0.55); }}
+.k-nav__estado {{
+    font-size: 9.5px; letter-spacing: 0.3px; text-transform: uppercase;
+    color: rgba(148, 163, 184, 0.55);
+}}
+.k-nav--active .k-nav__estado {{ color: {ACENTO}; }}
+.k-nav--done .k-nav__estado {{ color: {EXITO}; }}
+
 /* ---------- Tabs ---------- */
 .stTabs [data-baseweb="tab-list"] {{
     border-bottom: 1px solid {BORDE} !important;

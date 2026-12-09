@@ -191,13 +191,13 @@ def _render_barra_progreso(proyecto: dict[str, Any]) -> None:
 
     """
 
-    Barra superior con los pasos del flujo:
+    Barra superior con los pasos del flujo (diseño A+B):
 
-    - Paso actual en azul
+    - Paso actual con dot degradado azul-violeta
 
-    - Completados en verde (✅)
+    - Completados con ✓ verde
 
-    - Bloqueados en gris
+    - Bloqueados atenuados
 
     """
 
@@ -217,67 +217,69 @@ def _render_barra_progreso(proyecto: dict[str, Any]) -> None:
 
         desbloqueado = paso_desbloqueado(proyecto, pid)
 
-        if es_actual:
+        if es_actual and es_completo:
 
-            borde = "#2563EB"
+            cls = "k-nav k-nav--done"
 
-            fondo = "rgba(37, 99, 235, 0.14)"
+            num_txt = "✓"
 
-            color_txt = "#2563EB"
+            estado_txt = "Listo"
 
-            estado_txt = "🔵 En curso" if not es_completo else "✅ Listo"
+        elif es_actual:
+
+            cls = "k-nav k-nav--active"
+
+            num_txt = str(paso["numero"])
+
+            estado_txt = "En curso"
 
         elif es_completo:
 
-            borde = "#16A34A"
+            cls = "k-nav k-nav--done"
 
-            fondo = "rgba(22, 163, 74, 0.13)"
+            num_txt = "✓"
 
-            color_txt = "#16A34A"
-
-            estado_txt = "✅ Listo"
+            estado_txt = "Listo"
 
         elif desbloqueado:
 
-            borde = "#60A5FA"
+            cls = "k-nav"
 
-            fondo = "rgba(96, 165, 250, 0.08)"
-
-            color_txt = "#3B82F6"
+            num_txt = str(paso["numero"])
 
             estado_txt = "Disponible"
 
         else:
 
-            borde = "rgba(156, 163, 175, 0.45)"
+            cls = "k-nav k-nav--pend"
 
-            fondo = "rgba(156, 163, 175, 0.08)"
+            num_txt = str(paso["numero"])
 
-            color_txt = "#6B7280"
+            estado_txt = "🔒"
 
-            estado_txt = "🔒 Bloqueado"
+        etiqueta = str(paso["corto"]).split(". ", 1)[-1] if ". " in str(paso["corto"]) else paso["nombre"]
 
         with col:
 
-            st.markdown(md_html(f"""
+            st.markdown(
 
-                <div style="border:2px solid {borde}; background:{fondo}; border-radius:10px; padding:6px 4px; text-align:center; margin-bottom:4px;">
+                md_html(f"""
 
-                    <div style="font-size:12px;font-weight:700;color:{color_txt};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                <div class="{cls}">
 
-                        {html.escape(paso['corto'])}
+                    <div class="k-nav__num">{num_txt}</div>
 
-                    </div>
+                    <div class="k-nav__label">{html.escape(etiqueta)}</div>
 
-                    <div style="font-size:11px;color:{color_txt};margin-top:2px;">
-
-                        {estado_txt}
-
-                    </div>
+                    <div class="k-nav__estado">{estado_txt}</div>
 
                 </div>
 
-                """), unsafe_allow_html=True)
+                """),
+
+                unsafe_allow_html=True,
+
+            )
 
             if st.button(
 
