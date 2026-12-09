@@ -528,15 +528,31 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     st.info(f"🎬 **{secuencia_txt}** · **{total_seconds}s total**")
 
-    # Aviso multipart: si la historia es demasiado larga para un solo video
+    # Aviso multipart: si la historia es demasiado larga para un solo video.
+    # Se recalcula en tiempo de render para funcionar también con proyectos guardados.
     _aviso_mp = breakdown.get("aviso_multipart")
     _partes_mp = int(breakdown.get("partes_sugeridas") or 1)
+    if not _aviso_mp:
+        # Recalcular: igual que _normalizar_desglose
+        _dur_obj = int(proyecto.get("duracion_s") or 0)
+        _n_sc = len(scenes)
+        if _dur_obj > 0 and _n_sc > 0:
+            _dur_6s = _n_sc * 6
+            if _dur_6s > _dur_obj * 1.1:
+                _partes_mp = max(2, -(-_dur_6s // _dur_obj))
+                _aviso_mp = (
+                    f"Esta historia tiene {_n_sc} escenas "
+                    f"({_dur_6s}s a 6s/escena, recomendado). "
+                    f"Tu objetivo es {_dur_obj}s. "
+                    f"Se recomienda dividirla en {_partes_mp} partes con continuidad "
+                    f"para mantener escenas de 6-8s."
+                )
     if _aviso_mp:
         st.warning(
             f"⚠️ **Historia larga — se recomienda {_partes_mp} partes**\n\n"
             f"{_aviso_mp}\n\n"
-            f"Puedes continuar con este desglose (parte 1) y crear un nuevo proyecto "
-            f"para cada parte siguiente, usando 'Continuar historia' en el modo de inicio."
+            "Puedes continuar con este desglose (parte 1) y crear un nuevo proyecto "
+            "para cada parte siguiente, usando 'Continuar historia' en el modo de inicio."
         )
 
     correcciones = st.text_area(
