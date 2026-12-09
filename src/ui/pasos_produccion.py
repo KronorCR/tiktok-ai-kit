@@ -1183,13 +1183,17 @@ def _bloque_personajes_escena(fichas: list[dict[str, Any]]) -> str:
         nombre = str(f.get("nombre") or "")
         pid = str(f.get("id") or "")
         rol = str(f.get("rol") or "")
-        ap = str(f.get("apariencia") or "")[:160]
-        ancla = str(f.get("ancla_consistencia") or "")[:200]
+        # Usar ancla_consistencia (siempre en inglés, encoding limpio)
+        # Fallback a apariencia solo si no hay ancla
+        ancla = str(f.get("ancla_consistencia") or "").strip()
+        ap_es = str(f.get("apariencia") or "").strip()
         linea = f"- {nombre} ({pid}), {rol}"
-        if ap:
-            linea += f": {ap}"
         if ancla:
-            linea += f" | Ancla visual: {ancla}"
+            linea += f": {ancla}"
+        elif ap_es:
+            # Encode/decode defensivo para limpiar caracteres corruptos
+            ap_clean = ap_es.encode("utf-8", errors="replace").decode("utf-8")[:200]
+            linea += f": {ap_clean}"
         lineas.append(linea)
     return "\n".join(lineas) if len(lineas) > 1 else ""
 
@@ -1445,13 +1449,19 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
                 else:
 
-                    prompt_calc = str(
-
-                        esc.get("prompt_visual_final")
-
-                        or ensamblar_prompt_escenario(desc_nueva, estilo_data)
-
+                    _pvf = str(esc.get("prompt_visual_final") or "")
+                    # Si el prompt guardado tiene anclas de personaje (sesión vieja), recalcular limpio
+                    _contaminado = any(
+                        kw in _pvf
+                        for kw in ("CHARACTER CONCEPT", "character reference", "character sheet",
+                                   "WHO THEY ARE", "POSE\n", "reference sheet")
                     )
+                    if _pvf and not _contaminado:
+                        prompt_calc = _pvf
+                    else:
+                        prompt_calc = ensamblar_prompt_escenario(desc_nueva, estilo_data)
+                        # Actualizar en el objeto para que se guarde correctamente
+                        esc["prompt_visual_final"] = prompt_calc
 
                 col_pr, col_cp = st.columns([5, 1])
 
