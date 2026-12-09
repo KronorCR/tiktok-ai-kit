@@ -1342,31 +1342,31 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     key=f"p5_desc_{sid}_{idx}",
                 )
                 if _fichas_esc:
+                    _imgs_pers = proyecto.get("imagenes_personaje") or {}
+                    # Chips inline estilo L: texto + "📋 img" si tiene imagen
+                    _chips_l: list[str] = []
+                    for _f in _fichas_esc:
+                        _pn = str(_f.get("nombre") or "?")
+                        _pid2 = str(_f.get("id") or "")
+                        _tiene = bool(_imgs_pers.get(_pn) and Path(str(_imgs_pers[_pn])).is_file())
+                        _label = f"🐙 {_pn} ({_pid2})" + (" · 📋" if _tiene else " · ⬜")
+                        _chips_l.append(_label)
                     st.markdown(
-                        _render_chips_html(
-                            [f"{f.get('nombre', '?')} ({f.get('id', '')})" for f in _fichas_esc],
-                            acento="#7C3AED",
-                        ),
+                        _render_chips_html(_chips_l, acento="#7C3AED"),
                         unsafe_allow_html=True,
                     )
-                    _imgs_pers = proyecto.get("imagenes_personaje") or {}
-                    # Mostrar cada personaje con su imagen y botón de copiar — sin st.columns anidado
+                    # Botones de copiar solo para los que tienen imagen
                     for _ci, _f in enumerate(_fichas_esc):
-                        _pnombre = str(_f.get("nombre") or "")
-                        _ruta_p = _imgs_pers.get(_pnombre)
-                        if _ruta_p and Path(_ruta_p).is_file():
-                            st.image(str(_ruta_p), caption=_pnombre, use_column_width=True)
+                        _pn = str(_f.get("nombre") or "")
+                        _ruta_p = _imgs_pers.get(_pn)
+                        if _ruta_p and Path(str(_ruta_p)).is_file():
                             if st.button(
-                                f"📋 Copiar imagen de {_pnombre}",
+                                f"📋 Copiar imagen · {_pn}",
                                 key=f"p5_copy_pers_{sid}_{idx}_{_ci}",
                                 use_container_width=True,
                             ):
                                 copiar_al_portapapeles(str(_ruta_p))
-                                st.success(f"Ruta de imagen de {_pnombre} copiada.")
-                        else:
-                            st.caption(f"⬜ {_pnombre} — sin imagen cargada")
-                    with st.expander("👥 Quién es quién en este escenario", expanded=False):
-                        st.code(_bloque_personajes_escena(_fichas_esc), language=None)
+                                st.success(f"Imagen de {_pn} copiada.")
             with col_b:
                 prompt_key = f"p5_prompt_{sid}_{idx}"
                 _lugar_base = str(esc.get("lugar_base") or "")
