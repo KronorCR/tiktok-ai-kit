@@ -1,4 +1,4 @@
-﻿"""Pasos 0-2 del Estudio V2: inicio, estilo e historia (solo presentación).
+"""Pasos 0-2 del Estudio V2: inicio, estilo e historia (solo presentación).
 
 Contiene las funciones de render y sus helpers visuales. No importa ``app_v2``.
 La lógica de negocio vive en el backend; aquí solo se invoca.

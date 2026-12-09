@@ -788,14 +788,13 @@ def test_schemas_y_logica_pasos_3_4_5() -> None:
     assert app_v2.validar_paso_completo(proy, "personajes") is True
     assert app_v2.paso_desbloqueado(proy, "escenarios") is True
 
-    # Paso 5: extracción sin LLM (agrupa escena 1 y 3 en mismo escenario)
+    # Paso 5: extracción sin LLM (un escenario por escena, sin dedup)
     escenarios = app_v2.extraer_escenarios_unicos(
         bd_rev["scenes"], estilo_data=proy["estilo_data"]
     )
-    assert len(escenarios) == 2
+    assert len(escenarios) == 3
     assert escenarios[0]["id"] == "E1"
-    assert escenarios[0]["planos_que_lo_usan"] == [1, 3]
-    assert escenarios[1]["planos_que_lo_usan"] == [2]
+    assert [e["planos_que_lo_usan"] for e in escenarios] == [[1], [2], [3]]
     assert "3D Pixar fruit style" in escenarios[0]["prompt_visual_final"]
 
 
@@ -904,7 +903,7 @@ def test_apptest_pasos_3_4_5_completos(
     at.button(key="p4_btn_continuar_ses_p345_ui").click().run()
     assert len(at.exception) == 0
     assert at.session_state["proyecto"]["paso_actual"] == "escenarios"
-    assert len(at.session_state["proyecto"]["escenarios_borrador"]) == 2
+    assert len(at.session_state["proyecto"]["escenarios_borrador"]) == 3
 
     # Editar descripción visual -> actualiza prompt_visual_final y guardar escenarios
     at.text_area(key="p5_desc_ses_p345_ui_0").input("Cocina amplia con ventanas doradas.").run()
@@ -912,7 +911,7 @@ def test_apptest_pasos_3_4_5_completos(
 
     at.button(key="p5_btn_guardar_ses_p345_ui").click().run()
     assert len(at.exception) == 0
-    assert len(at.session_state["proyecto"]["escenarios"]) == 2
+    assert len(at.session_state["proyecto"]["escenarios"]) == 3
     assert "escenarios" in at.session_state["proyecto"]["pasos_completos"]
     assert app_v2.paso_desbloqueado(at.session_state["proyecto"], "animacion") is True
 
@@ -973,9 +972,9 @@ def test_ensamblar_prompt_plano() -> None:
     prompt = app_v2.ensamblar_prompt_plano(escena, personajes, escenarios, estilo_data)
     assert "Zanahoria 3D naranja con hojas verdes" in prompt
     assert "Fresa roja brillante" not in prompt
-    assert "Cocina colonial amplia con ventanales dorados." in prompt
-    assert "Zanahorio señala la mesa con expresión decidida." in prompt
-    assert "primer plano" in prompt
+    assert "PLACE\nCocina luminosa al atardecer" in prompt
+    assert "ACTION\nZanahorio" in prompt
+    assert "SHOT\nprimer plano" in prompt
     assert "3D Pixar fruit style, warm lighting." in prompt
 
 

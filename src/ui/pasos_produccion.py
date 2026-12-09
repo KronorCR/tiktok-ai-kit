@@ -62,6 +62,14 @@ from llm.types import QuotaExhaustedError  # noqa: E402
 from llm.types import AllProvidersFailedError  # noqa: E402
 from ui.chat_asistente import render_chat_asistente  # noqa: E402
 
+from ui.estilo_g import (  # noqa: E402
+    franja_ok_g,
+    grid_g,
+    inyectar_css_g as _inyectar_css_g,
+    render_galeria_g,
+    render_strip_g,
+)
+
 
 def _mostrar_error_llm(exc: Exception, mensaje: str) -> None:
     """Muestra un error LLM legible. Si es AllProvidersFailedError, ofrece el detalle técnico en un expander."""
@@ -757,50 +765,68 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
     icono_estilo = _ESTILO_ICONOS.get(str(estilo_data.get("id") or ""), "🎨")
 
-    personajes_editados: list[dict[str, Any]] = []
+    def _img_p4(q: dict[str, Any], q_idx: int) -> Optional[Path]:
+        _nombre = str(q.get("nombre") or f"Personaje {q_idx + 1}")
+        _nombre_key = _nombre.lower().replace(" ", "_")
+        _ruta = (proyecto.get("imagenes_personaje") or {}).get(_nombre)
+        if _ruta and Path(_ruta).is_file():
+            return Path(_ruta)
+        _pref = str(q.get("prompt_visual_final") or q.get("ancla_consistencia") or "").strip()
+        if _pref:
+            return imagen_existente(_pref, sid, f"personaje_{_nombre_key}")
+        return None
 
-    for idx, p in enumerate(lista):
+    def _limpiar_keys_p4(q_idx: int) -> None:
+        for _k in ("resumen", "apariencia", "vestuario", "expresiones", "ancla", "reglas"):
+            st.session_state.pop(f"p4_{_k}_{sid}_{q_idx}", None)
+        st.session_state.pop(f"p4_prompt_{sid}_{q_idx}", None)
 
+    _inyectar_css_g()
+    sel_key = f"p4sel_{sid}"
+    galeria_items = []
+    for _gi, _g in enumerate(lista):
+        _gimg = _img_p4(_g, _gi)
+        galeria_items.append({
+            "nombre": str(_g.get("nombre") or f"Personaje {_gi + 1}"),
+            "rol": str(_g.get("rol") or "protagonista"),
+            "img": str(_gimg) if _gimg else None,
+        })
+    col_gal, col_ed = st.columns([1, 5], gap="small")
+    with col_gal:
+        idx = render_galeria_g(galeria_items, sel_key, f"p4_{sid}", emoji=icono_estilo)
+    with col_ed:
+        p = lista[idx]
         nombre = str(p.get("nombre") or f"Personaje {idx + 1}")
-
         rol = str(p.get("rol") or "protagonista")
+        nombre_key = nombre.lower().replace(" ", "_")
+        img_ref_previa = _img_p4(p, idx)
+        prompt_ref = str(p.get("prompt_visual_final") or p.get("ancla_consistencia") or "").strip()
 
-        with st.expander(f"{nombre} · {rol}", expanded=True):
-
-            col_izq, col_der = st.columns([1, 2])
-
-            with col_izq:
-
-                _render_placeholder_visual(nombre, estilo_data, icono=icono_estilo, altura_px=210)
-
-                # Mostrar imagen de referencia si ya existe
-                nombre_key = nombre.lower().replace(" ", "_")
-                ruta_pers_guardada = proyecto.get("imagenes_personaje", {}).get(nombre)
-                img_ref_previa = Path(ruta_pers_guardada) if ruta_pers_guardada and Path(ruta_pers_guardada).is_file() else None
-                prompt_ref = str(p.get("prompt_visual_final") or p.get("ancla_consistencia") or "").strip()
-                if img_ref_previa is None and prompt_ref:
-                    img_ref_previa = imagen_existente(prompt_ref, sid, f"personaje_{nombre_key}")
+        with st.container(border=True):
+            render_strip_g(
+                nombre, rol,
+                spec=f"{idx + 1}/{len(lista)} · {icono_estilo}",
+                resumen=str(p.get("resumen_narrativo") or "")[:140],
+                completado=img_ref_previa is not None,
+            )
+            col_img, col_a, col_b = grid_g()
+            with col_img:
                 if img_ref_previa is not None:
-                    st.image(str(img_ref_previa), caption=f"Ref · {nombre}", use_column_width=True)
-
+                    st.image(str(img_ref_previa), use_column_width=True)
+                else:
+                    _render_placeholder_visual(nombre, estilo_data, icono=icono_estilo, altura_px=210)
+                st.caption(franja_ok_g(img_ref_previa is not None))
                 if prompt_ref and st.button("📋 Copiar prompt", key=f"p4_btn_copy_{sid}_{idx}", use_container_width=True):
                     copiar_al_portapapeles(prompt_ref)
                     st.success("Prompt copiado.")
-
-                # Regenerar solo este personaje
                 st.text_input(
                     "✏️ Qué cambiar (opcional)",
                     key=f"p4_instr_{sid}_{idx}",
                     placeholder="Ej: que sea delfín, no pulpo",
                 )
-                if st.button(
-                    f"🔄 Regenerar {nombre}",
-                    key=f"p4_btn_regen_{sid}_{idx}",
-                    use_container_width=True,
-                ):
+                if st.button(f"🔄 Regenerar {nombre}", key=f"p4_btn_regen_{sid}_{idx}", use_container_width=True):
                     _pid = str(p.get("id") or "")
                     import copy as _copy
-
                     _instr = str(st.session_state.get(f"p4_instr_{sid}_{idx}") or "").strip()
                     _proyecto_mini = _copy.deepcopy(proyecto)
                     if _instr:
@@ -813,7 +839,6 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                         _m = [q for q in lst if str(q.get("id") or "") == _pid]
                         return _m or lst
 
-                    # Aislar al personaje en TODAS las fuentes que lee el generador
                     if _proyecto_mini.get("breakdown"):
                         _proyecto_mini["breakdown"]["characters"] = _solo_p(_proyecto_mini["breakdown"].get("characters"))
                     if _proyecto_mini.get("version_elegida"):
@@ -853,19 +878,15 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                                     proyecto["personajes_completos"] = _lista
                                 else:
                                     proyecto["personajes_borrador"] = _lista
+                                _limpiar_keys_p4(idx)
+                                st.session_state[sel_key] = min(idx, len(_lista) - 1)
                                 guardar_sesion_proyecto(proyecto)
                                 st.rerun()
                             else:
                                 st.error("El LLM no devolvió ficha para este personaje.")
                         except Exception as _exc:
                             st.error(f"Error: {_exc}")
-
-                # Eliminar este personaje (para limpiar duplicados)
-                if st.button(
-                    f"🗑️ Eliminar {nombre}",
-                    key=f"p4_btn_del_{sid}_{idx}",
-                    use_container_width=True,
-                ):
+                if st.button(f"🗑️ Eliminar {nombre}", key=f"p4_btn_del_{sid}_{idx}", use_container_width=True):
                     _lista = list(proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or [])
                     _pid = str(p.get("id") or "")
                     _lista = [
@@ -881,9 +902,10 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                     else:
                         proyecto["personajes_borrador"] = _lista
                     proyecto.setdefault("imagenes_personaje", {}).pop(nombre, None)
+                    _limpiar_claves_widgets_prefijo(f"p4_")
+                    st.session_state[sel_key] = 0
                     guardar_sesion_proyecto(proyecto)
                     st.rerun()
-
                 ruta_nueva = _render_uploader_con_paste(
                     "⬆️ Subir / 📋 Pegar imagen",
                     upload_key=f"p4_upload_{sid}_{idx}",
@@ -896,190 +918,110 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                     guardar_sesion_proyecto(proyecto)
                     st.image(str(ruta_nueva), caption=f"Ref · {nombre}", use_column_width=True)
                     st.success("Imagen guardada.")
-
                 st.caption("🤖 Gemini")
-
                 if st.button(
-
                     "🖼️ Generar imagen de referencia",
-
                     key=f"p4_btn_img_{sid}_{idx}",
-
                     disabled=(not prompt_ref),
-
                     use_container_width=True,
-
                 ):
-
                     try:
-
                         res_ref = generar_imagen(prompt_ref, sid, f"personaje_{nombre_key}")
-
                         proyecto.setdefault("imagenes_personaje", {})[nombre] = str(res_ref.ruta)
-
                         guardar_sesion_proyecto(proyecto)
-
                         st.image(str(res_ref.ruta), caption=f"Ref · {nombre}", use_column_width=True)
-
                         st.success("Imagen de referencia guardada.")
-
                     except QuotaExhaustedError:
-
                         st.error("Sin cuota de imágenes (429). Habilita facturación en Google AI Studio.")
-
                     except Exception as exc:  # noqa: BLE001
-
                         st.error(f"No se pudo generar la imagen de {nombre}: {exc}")
-
-            with col_der:
-
+            with col_a:
                 resumen = st.text_area(
-
                     "Resumen narrativo",
-
                     value=str(p.get("resumen_narrativo") or ""),
-
                     height=75,
-
                     key=f"p4_resumen_{sid}_{idx}",
-
                 )
-
                 apariencia = st.text_area(
-
                     "Apariencia física",
-
                     value=str(p.get("apariencia") or ""),
-
                     height=90,
-
                     key=f"p4_apariencia_{sid}_{idx}",
-
                 )
-
                 vestuario = st.text_area(
-
                     "Vestuario y accesorios",
-
                     value=str(p.get("vestuario") or ""),
-
                     height=80,
-
                     key=f"p4_vestuario_{sid}_{idx}",
-
                 )
-
+            with col_b:
                 expresiones = st.text_area(
-
                     "Expresiones y gestos",
-
                     value=str(p.get("expresiones") or ""),
-
                     height=80,
-
                     key=f"p4_expresiones_{sid}_{idx}",
-
                 )
-
                 ancla_prev = str(p.get("ancla_consistencia") or "")
-
                 ancla = st.text_area(
-
                     "Ancla de consistencia (35-60 palabras)",
-
                     value=ancla_prev,
-
                     height=95,
-
                     key=f"p4_ancla_{sid}_{idx}",
-
                 )
-
                 reglas_txt = st.text_area(
-
                     "Reglas de continuidad",
-
                     value="\n".join(str(r) for r in (p.get("reglas_continuidad") or [])),
-
                     height=85,
-
                     key=f"p4_reglas_{sid}_{idx}",
-
                 )
+            prompt_key = f"p4_prompt_{sid}_{idx}"
+            if ancla != ancla_prev:
+                prompt_calculado = ensamblar_prompt_personaje(ancla, estilo_data)
+                st.session_state[prompt_key] = prompt_calculado
+            else:
+                prompt_calculado = str(
+                    p.get("prompt_visual_final")
+                    or ensamblar_prompt_personaje(ancla, estilo_data)
+                )
+            col_pr, col_cp = st.columns([5, 1])
+            with col_pr:
+                prompt_final = st.text_area(
+                    "🎨 Prompt visual final (listo para copiar)",
+                    value=prompt_calculado,
+                    height=120,
+                    key=prompt_key,
+                )
+            with col_cp:
+                st.write("")
+                st.write("")
+                if st.button("📋 Copiar", key=f"p4_copy_{sid}_{idx}", use_container_width=True):
+                    copiar_al_portapapeles(prompt_final)
+                    st.session_state[f"p4_copied_{sid}_{idx}"] = True
+            if st.session_state.pop(f"p4_copied_{sid}_{idx}", False):
+                st.success("Prompt copiado al portapapeles.")
 
-                # Si cambió ancla_consistencia, recalcular prompt_visual_final automáticamente
+    # Reconstruir los edits de TODOS los personajes desde session_state
+    def _edit_p4(q_idx: int, q: dict[str, Any]) -> dict[str, Any]:
+        actualizado = dict(q)
+        _sk = st.session_state
+        actualizado["resumen_narrativo"] = str(_sk.get(f"p4_resumen_{sid}_{q_idx}", q.get("resumen_narrativo") or ""))
+        actualizado["apariencia"] = str(_sk.get(f"p4_apariencia_{sid}_{q_idx}", q.get("apariencia") or ""))
+        actualizado["vestuario"] = str(_sk.get(f"p4_vestuario_{sid}_{q_idx}", q.get("vestuario") or ""))
+        actualizado["expresiones"] = str(_sk.get(f"p4_expresiones_{sid}_{q_idx}", q.get("expresiones") or ""))
+        ancla_q = str(_sk.get(f"p4_ancla_{sid}_{q_idx}", q.get("ancla_consistencia") or ""))
+        actualizado["ancla_consistencia"] = ancla_q
+        reglas_q = str(_sk.get(
+            f"p4_reglas_{sid}_{q_idx}",
+            "\n".join(str(r) for r in (q.get("reglas_continuidad") or [])),
+        ))
+        actualizado["reglas_continuidad"] = [ln.strip() for ln in reglas_q.splitlines() if ln.strip()]
+        prompt_q = _sk.get(f"p4_prompt_{sid}_{q_idx}")
+        if prompt_q is None:
+            prompt_q = str(q.get("prompt_visual_final") or ensamblar_prompt_personaje(ancla_q, estilo_data))
+        actualizado["prompt_visual_final"] = str(prompt_q)
+        return actualizado
 
-                prompt_key = f"p4_prompt_{sid}_{idx}"
-
-                if ancla != ancla_prev:
-
-                    prompt_calculado = ensamblar_prompt_personaje(ancla, estilo_data)
-
-                    st.session_state[prompt_key] = prompt_calculado
-
-                else:
-
-                    prompt_calculado = str(
-
-                        p.get("prompt_visual_final")
-
-                        or ensamblar_prompt_personaje(ancla, estilo_data)
-
-                    )
-
-                col_pr, col_cp = st.columns([5, 1])
-
-                with col_pr:
-
-                    prompt_final = st.text_area(
-
-                        "🎨 Prompt visual final (listo para copiar)",
-
-                        value=prompt_calculado,
-
-                        height=120,
-
-                        key=prompt_key,
-
-                    )
-
-                with col_cp:
-
-                    st.write("")
-
-                    st.write("")
-
-                    if st.button("📋 Copiar", key=f"p4_copy_{sid}_{idx}", use_container_width=True):
-
-                        copiar_al_portapapeles(prompt_final)
-
-                        st.session_state[f"p4_copied_{sid}_{idx}"] = True
-
-                if st.session_state.pop(f"p4_copied_{sid}_{idx}", False):
-
-                    st.success("Prompt copiado al portapapeles.")
-
-                actualizado = dict(p)
-
-                actualizado["resumen_narrativo"] = resumen
-
-                actualizado["apariencia"] = apariencia
-
-                actualizado["vestuario"] = vestuario
-
-                actualizado["expresiones"] = expresiones
-
-                actualizado["ancla_consistencia"] = ancla
-
-                actualizado["reglas_continuidad"] = [
-
-                    ln.strip() for ln in reglas_txt.splitlines() if ln.strip()
-
-                ]
-
-                actualizado["prompt_visual_final"] = prompt_final
-
-                personajes_editados.append(actualizado)
+    personajes_editados = [_edit_p4(_i, _q) for _i, _q in enumerate(lista)]
 
     proyecto["personajes_borrador"] = personajes_editados
 
@@ -1279,39 +1221,60 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
     escenarios_editados: list[dict[str, Any]] = []
 
-    for idx, esc in enumerate(lista_esc):
+    def _img_p5(esc: dict[str, Any], q_idx: int) -> Optional[Path]:
+        esc_id_str = str(esc.get("id") or q_idx)
+        _ruta = (proyecto.get("imagenes_escenario") or {}).get(esc_id_str)
+        if _ruta and Path(_ruta).is_file():
+            return Path(_ruta)
+        esc_key = str(esc.get("id") or f"esc_{q_idx}").lower().replace(" ", "_")
+        _pref = str(esc.get("prompt_visual_final") or esc.get("descripcion_visual") or "").strip()
+        if _pref:
+            return imagen_existente(_pref, sid, f"escenario_{esc_key}")
+        return None
 
+    _inyectar_css_g()
+    sel_key = f"p5sel_{sid}"
+    galeria_items = []
+    for _gi, _g in enumerate(lista_esc):
+        _gimg = _img_p5(_g, _gi)
+        galeria_items.append({
+            "nombre": str(_g.get("nombre") or f"Escenario {_gi + 1}"),
+            "rol": str(_g.get("id") or f"E{_gi + 1}"),
+            "img": str(_gimg) if _gimg else None,
+        })
+    col_gal, col_ed = st.columns([1, 5], gap="small")
+    with col_gal:
+        idx = render_galeria_g(galeria_items, sel_key, f"p5_{sid}", emoji="🎬")
+    with col_ed:
+        esc = lista_esc[idx]
         nombre_esc = str(esc.get("nombre") or f"Escenario {idx + 1}")
+        esc_key = str(esc.get("id") or f"esc_{idx}").lower().replace(" ", "_")
+        esc_id_str = str(esc.get("id") or idx)
+        img_esc_previa = _img_p5(esc, idx)
+        prompt_esc_ref = str(esc.get("prompt_visual_final") or esc.get("descripcion_visual") or "").strip()
+        _fichas_esc = _personajes_por_escenario(proyecto).get(
+            str(esc.get("escena_id") or esc.get("id") or ""), []
+        )
 
         with st.container(border=True):
-
-            col_izq, col_der = st.columns([1, 2])
-
-            with col_izq:
-
-                _render_placeholder_visual(nombre_esc, estilo_data, icono="🎬", altura_px=195)
-
-                # Mostrar imagen de referencia si ya existe
-                esc_key = str(esc.get("id") or f"esc_{idx}").lower().replace(" ", "_")
-                esc_id_str = str(esc.get("id") or idx)
-                ruta_esc_guardada = proyecto.get("imagenes_escenario", {}).get(esc_id_str)
-                img_esc_previa = Path(ruta_esc_guardada) if ruta_esc_guardada and Path(ruta_esc_guardada).is_file() else None
-                prompt_esc_ref = str(esc.get("prompt_visual_final") or esc.get("descripcion_visual") or "").strip()
-                if img_esc_previa is None and prompt_esc_ref:
-                    img_esc_previa = imagen_existente(prompt_esc_ref, sid, f"escenario_{esc_key}")
+            render_strip_g(
+                f"{esc.get('id', f'E{idx + 1}')} · {nombre_esc}",
+                str(esc.get("lugar_base") or ""),
+                spec=f"{idx + 1}/{len(lista_esc)}",
+                resumen=str(esc.get("descripcion_visual") or "")[:140],
+                completado=img_esc_previa is not None,
+            )
+            col_img, col_a, col_b = grid_g()
+            with col_img:
                 if img_esc_previa is not None:
-                    st.image(str(img_esc_previa), caption=f"Ref · {nombre_esc}", use_column_width=True)
-
+                    st.image(str(img_esc_previa), use_column_width=True)
+                else:
+                    _render_placeholder_visual(nombre_esc, estilo_data, icono="🎬", altura_px=195)
+                st.caption(franja_ok_g(img_esc_previa is not None))
                 if prompt_esc_ref and st.button("📋 Copiar prompt", key=f"p5_btn_copy_{sid}_{idx}", use_container_width=True):
                     copiar_al_portapapeles(prompt_esc_ref)
                     st.success("Prompt copiado.")
-
-                # Regenerar solo este escenario
-                if st.button(
-                    f"🔄 Regenerar {nombre_esc}",
-                    key=f"p5_btn_regen_{sid}_{idx}",
-                    use_container_width=True,
-                ):
+                if st.button(f"🔄 Regenerar {nombre_esc}", key=f"p5_btn_regen_{sid}_{idx}", use_container_width=True):
                     with st.spinner(f"Regenerando {nombre_esc}..."):
                         try:
                             _esc_lista = enriquecer_escenarios_ollama(
@@ -1329,7 +1292,6 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                                 st.rerun()
                         except Exception as _exc:
                             st.error(f"Error: {_exc}")
-
                 ruta_nueva = _render_uploader_con_paste(
                     "⬆️ Subir / 📋 Pegar imagen",
                     upload_key=f"p5_upload_{sid}_{idx}",
@@ -1342,70 +1304,43 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     guardar_sesion_proyecto(proyecto)
                     st.image(str(ruta_nueva), caption=f"Ref · {nombre_esc}", use_column_width=True)
                     st.success("Imagen guardada.")
-
                 st.caption("🤖 Gemini")
-
                 if st.button(
-
                     "🏞️ Generar imagen de escenario",
-
                     key=f"p5_btn_img_{sid}_{idx}",
-
                     disabled=(not prompt_esc_ref),
-
                     use_container_width=True,
-
                 ):
-
                     try:
-
                         res_esc = generar_imagen(prompt_esc_ref, sid, f"escenario_{esc_key}")
-
                         proyecto.setdefault("imagenes_escenario", {})[str(esc.get("id") or idx)] = str(res_esc.ruta)
-
                         guardar_sesion_proyecto(proyecto)
-
                         st.image(str(res_esc.ruta), caption=f"Ref · {nombre_esc}", use_column_width=True)
-
                         st.success("Imagen de escenario guardada.")
-
                     except QuotaExhaustedError:
-
                         st.error("Sin cuota de imágenes (429). Habilita facturación en Google AI Studio.")
-
                     except Exception as exc:  # noqa: BLE001
-
                         st.error(f"No se pudo generar la imagen del escenario {nombre_esc}: {exc}")
-
-            with col_der:
-
-                st.subheader(f"{esc.get('id', f'E{idx + 1}')} → {nombre_esc}")
-
-                lugar = str(esc.get("lugar_base") or "")
+            with col_a:
                 dur_esc = esc.get("duracion_s")
                 meta = []
-                if lugar and lugar.lower() not in nombre_esc.lower():
-                    meta.append(f"📍 {lugar}")
                 if dur_esc:
                     meta.append(f"⏱ {dur_esc}s")
                 if meta:
                     st.caption("  ·  ".join(meta))
-
                 planos_tags = [f"Escena {pid}" for pid in (esc.get("planos_que_lo_usan") or [])]
-
                 if planos_tags:
-
                     st.markdown(
-
                         _render_chips_html(planos_tags, acento="#2563EB"),
-
                         unsafe_allow_html=True,
-
                     )
-
-                # Personajes que aparecen en este escenario: mostrar imágenes cargadas
-                _esc_id_key = str(esc.get("escena_id") or esc.get("id") or "")
-                _fichas_esc = _personajes_por_escenario(proyecto).get(_esc_id_key, [])
+                desc_prev = str(esc.get("descripcion_visual") or "")
+                desc_nueva = st.text_area(
+                    "Descripción visual",
+                    value=desc_prev,
+                    height=95,
+                    key=f"p5_desc_{sid}_{idx}",
+                )
                 if _fichas_esc:
                     st.markdown(
                         _render_chips_html(
@@ -1414,7 +1349,6 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                         ),
                         unsafe_allow_html=True,
                     )
-                    # Mostrar imágenes ya cargadas de cada personaje presente
                     _imgs_pers = proyecto.get("imagenes_personaje") or {}
                     _imgs_cols = [f for f in _fichas_esc if _imgs_pers.get(str(f.get("nombre") or ""))]
                     if _imgs_cols:
@@ -1431,34 +1365,14 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                                     )
                     with st.expander("👥 Quién es quién en este escenario", expanded=False):
                         st.code(_bloque_personajes_escena(_fichas_esc), language=None)
-
-                desc_prev = str(esc.get("descripcion_visual") or "")
-
-                desc_nueva = st.text_area(
-
-                    "Descripción visual",
-
-                    value=desc_prev,
-
-                    height=95,
-
-                    key=f"p5_desc_{sid}_{idx}",
-
-                )
-
+            with col_b:
                 prompt_key = f"p5_prompt_{sid}_{idx}"
                 _lugar_base = str(esc.get("lugar_base") or "")
-
                 if desc_nueva != desc_prev:
-
                     prompt_calc = ensamblar_prompt_escenario(desc_nueva, estilo_data, lugar=_lugar_base)
-
                     st.session_state[prompt_key] = prompt_calc
-
                 else:
-
                     _pvf = str(esc.get("prompt_visual_final") or "")
-                    # Si el prompt guardado tiene anclas de personaje (sesión vieja) o no tiene PLACE, recalcular
                     _contaminado = any(
                         kw in _pvf
                         for kw in ("CHARACTER CONCEPT", "character reference", "character sheet",
@@ -1470,56 +1384,44 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     else:
                         prompt_calc = ensamblar_prompt_escenario(desc_nueva, estilo_data, lugar=_lugar_base)
                         esc["prompt_visual_final"] = prompt_calc
-
-                col_pr, col_cp = st.columns([5, 1])
-
-                with col_pr:
-
-                    prompt_final = st.text_area(
-
-                        "🎨 Prompt visual final",
-
-                        value=prompt_calc,
-
-                        height=100,
-
-                        key=prompt_key,
-
+                prompt_final = st.text_area(
+                    "🎨 Prompt visual final",
+                    value=prompt_calc,
+                    height=140,
+                    key=prompt_key,
+                )
+                if st.button("📋 Copiar (con personajes)", key=f"p5_copy_{sid}_{idx}", use_container_width=True):
+                    _bloque_pj_copy = _bloque_personajes_escena(_fichas_esc)
+                    _prompt_completo = (
+                        (_bloque_pj_copy + "\n\n" + prompt_final)
+                        if _bloque_pj_copy
+                        else prompt_final
                     )
-
-                with col_cp:
-
-                    st.write("")
-
-                    st.write("")
-
-                    if st.button("📋 Copiar", key=f"p5_copy_{sid}_{idx}", use_container_width=True):
-                        # Incluir bloque de personajes al inicio del prompt copiado
-                        _bloque_pj_copy = _bloque_personajes_escena(
-                            _personajes_por_escenario(proyecto).get(
-                                str(esc.get("escena_id") or esc.get("id") or ""), []
-                            )
-                        )
-                        _prompt_completo = (
-                            (_bloque_pj_copy + "\n\n" + prompt_final)
-                            if _bloque_pj_copy
-                            else prompt_final
-                        )
-                        copiar_al_portapapeles(_prompt_completo)
-
-                        st.session_state[f"p5_copied_{sid}_{idx}"] = True
-
+                    copiar_al_portapapeles(_prompt_completo)
+                    st.session_state[f"p5_copied_{sid}_{idx}"] = True
                 if st.session_state.pop(f"p5_copied_{sid}_{idx}", False):
-
                     st.success("Prompt copiado al portapapeles.")
 
-                actualizado = dict(esc)
+    # Reconstruir los edits de TODOS los escenarios desde session_state
+    def _edit_p5(q_idx: int, q: dict[str, Any]) -> dict[str, Any]:
+        actualizado = dict(q)
+        _sk = st.session_state
+        actualizado["descripcion_visual"] = str(
+            _sk.get(f"p5_desc_{sid}_{q_idx}", q.get("descripcion_visual") or "")
+        )
+        _prompt_q = _sk.get(f"p5_prompt_{sid}_{q_idx}")
+        if _prompt_q is None:
+            _prompt_q = str(
+                q.get("prompt_visual_final")
+                or ensamblar_prompt_escenario(
+                    actualizado["descripcion_visual"], estilo_data,
+                    lugar=str(q.get("lugar_base") or ""),
+                )
+            )
+        actualizado["prompt_visual_final"] = str(_prompt_q)
+        return actualizado
 
-                actualizado["descripcion_visual"] = desc_nueva
-
-                actualizado["prompt_visual_final"] = prompt_final
-
-                escenarios_editados.append(actualizado)
+    escenarios_editados = [_edit_p5(_i, _q) for _i, _q in enumerate(lista_esc)]
 
     proyecto["escenarios_borrador"] = escenarios_editados
 
@@ -1767,138 +1669,114 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
     )
 
-    acum_s = 0.0
+    # Pre-cálculo de inicio de cada plano (para el frame de referencia)
+    total_s = 0.0
+    inicio_por_plano: dict[str, float] = {}
+    for _pl in planos:
+        _d = int(_pl.get("duracion_s") or 6)
+        inicio_por_plano[str(_pl["id"])] = total_s
+        total_s += _d
+    total_s_ref = total_s or sum(int(s.get("duration_sec") or 6) for s in scenes)
 
-    hubo_cambio = False
+    def _img_plano(pl: dict[str, Any]) -> Optional[Path]:
+        _pid = str(pl["id"])
+        _ruta = (proyecto.get("imagenes_plano") or {}).get(_pid)
+        if _ruta and Path(_ruta).is_file():
+            return Path(_ruta)
+        _esc_lista = proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or []
+        _esc_match = next(
+            (e for e in _esc_lista if e.get("escena_id") == _pid or e.get("id") == f"E{_pid}"),
+            None,
+        )
+        if _esc_match:
+            _esc_id_str = str(_esc_match.get("id") or "")
+            _img_esc_path = (proyecto.get("imagenes_escenario") or {}).get(_esc_id_str)
+            if _img_esc_path and Path(_img_esc_path).is_file():
+                return Path(_img_esc_path)
+        return None
 
-    for i, pl in enumerate(planos):
-
+    _inyectar_css_g()
+    sel_key = f"p6sel_{sid}"
+    galeria_items = []
+    for _g in planos:
+        _gimg = _img_plano(_g)
+        galeria_items.append({
+            "nombre": f"Escena {_g['id']}",
+            "rol": f"{int(_g.get('duracion_s') or 6)}s · {str(_g.get('estado') or 'pendiente')}",
+            "img": str(_gimg) if _gimg else None,
+        })
+    col_gal, col_ed = st.columns([1, 5], gap="small")
+    with col_gal:
+        idx = render_galeria_g(galeria_items, sel_key, f"p6_{sid}", emoji="🎞️")
+    with col_ed:
+        i = idx
+        pl = planos[idx]
         pid = pl["id"]
-
         dur_s = int(pl.get("duracion_s") or 6)
+        inicio_plano_s = inicio_por_plano.get(str(pid), 0.0)
 
-        inicio_plano_s = acum_s
-
-        acum_s += dur_s
-
-        with st.expander(f"ESCENA {pid} → {pl.get('titulo', '')} → {dur_s}s", expanded=False):
-
-            col_izq, col_der = st.columns([2, 3])
-
-            with col_izq:
-
-                # Imagen generada/guardada primero; luego imagen del escenario de esta escena; frame del video como último recurso
-                _img_gen_path = proyecto.get("imagenes_plano", {}).get(str(pid))
-                _img_gen = Path(_img_gen_path) if _img_gen_path and Path(_img_gen_path).is_file() else None
-
-                if _img_gen is None:
-                    # Buscar imagen del escenario correspondiente a esta escena
-                    _esc_lista = proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or []
-                    _esc_match = next((e for e in _esc_lista if e.get("escena_id") == pid or e.get("id") == f"E{pid}"), None)
-                    if _esc_match:
-                        _esc_id_str = str(_esc_match.get("id") or "")
-                        _img_esc_path = proyecto.get("imagenes_escenario", {}).get(_esc_id_str)
-                        if _img_esc_path and Path(_img_esc_path).is_file():
-                            _img_gen = Path(_img_esc_path)
-
+        with st.container(border=True):
+            render_strip_g(
+                f"ESCENA {pid}",
+                str(pl.get("titulo") or ""),
+                spec=f"{dur_s}s · {str(pl.get('estado') or 'pendiente')}",
+                resumen=str(pl.get("escenario") or "")[:140],
+                completado=_img_plano(pl) is not None,
+            )
+            col_img, col_a, col_b = grid_g()
+            with col_img:
+                _img_gen = _img_plano(pl)
                 if _img_gen is not None:
                     st.image(str(_img_gen), caption=f"Imagen · plano {pid}", use_column_width=True)
                 else:
                     frame_path = _buscar_frame_mas_cercano(proyecto, inicio_plano_s, float(total_s_ref))
-
                     if frame_path is not None and frame_path.is_file():
-
                         st.image(str(frame_path), caption=f"🎬 Ref video original · Escena {pid}", use_column_width=True)
-
                     else:
-
                         categoria = str(estilo_data.get("categoria") or "Realistas")
-
                         c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#3B82F6", "🎨"))
-
                         st.markdown(md_html(f"""
-
                             <div style="height:175px; border-radius:12px; background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
-
                                 <div style="font-size:46px;font-weight:800;line-height:1;">#{pid}</div>
-
                                 <div style="font-size:12px;opacity:0.85;margin-top:6px;">ESCENA {pid}</div>
-
                             </div>
-
                             """), unsafe_allow_html=True)
-
                 presentes = [
-
                     f"{cid} ({char_map[cid]['nombre']})" if cid in char_map else str(cid)
-
                     for cid in (pl.get("characters_present") or [])
-
                 ]
-
                 if presentes:
-
                     st.markdown(
-
                         _render_chips_html(presentes, acento="#10B981"),
-
                         unsafe_allow_html=True,
-
                     )
-
                 st.caption(f"Escenario: {pl.get('escenario', '—')}")
-
                 st.caption(f"Encuadre: {pl.get('encuadre', '—')}")
-
-            with col_der:
-
+            with col_a:
                 nuevo_prompt = st.text_area(
-
                     "🎬 Prompt completo",
-
                     value=str(pl.get("prompt_completo") or ""),
-
-                    height=160,
-
+                    height=220,
                     key=f"prompt_plano_{pid}",
-
                 )
-
                 if st.button("📋 Copiar", key=f"p6_copy_{sid}_{pid}"):
-
                     copiar_al_portapapeles(nuevo_prompt)
-
                     st.session_state[f"p6_copied_{sid}_{pid}"] = True
-
                 if st.session_state.pop(f"p6_copied_{sid}_{pid}", False):
-
-                    st.success("Prompt copiado al portapapeles.")
-
+                    st.success("Prompt copiado.")
                 if pl.get("director_notes"):
-
                     st.caption(f"🎥 Dirección: {pl['director_notes']}")
-
+            with col_b:
                 estados_opts = ["pendiente", "generado", "aprobado"]
-
                 estado_actual = str(pl.get("estado") or "pendiente")
-
                 idx_est = estados_opts.index(estado_actual) if estado_actual in estados_opts else 0
-
                 nuevo_estado = st.selectbox(
-
                     "Estado",
-
                     options=estados_opts,
-
                     index=idx_est,
-
                     key=f"estado_plano_{pid}",
-
                 )
-
                 prompt_img = str(pl.get("prompt_completo") or "").strip()
-
-                # Ensambla la estructura profesional de escena (con refs de personaje y estilo)
                 nombres_pers = [
                     str(p.get("nombre") or "")
                     for p in proyecto.get("personajes", [])
@@ -1910,35 +1788,20 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
                     personajes_refs=nombres_pers or None,
                     estilo_data=estilo_data,
                 ) if prompt_img else prompt_img
-
                 ruta_plano_guardada = proyecto.get("imagenes_plano", {}).get(str(pid))
-
                 img_previa = Path(ruta_plano_guardada) if ruta_plano_guardada and Path(ruta_plano_guardada).is_file() else None
-
                 if img_previa is None and prompt_img:
-
                     img_previa = imagen_existente(prompt_img, sid, f"plano_{pid}")
-
                 if img_previa is not None:
-
                     st.image(str(img_previa), caption=f"Imagen · plano {pid}", use_column_width=True)
-
                 if prompt_img and st.button("📋 Copiar prompt", key=f"p6_btn_copy_{sid}_{pid}", use_container_width=True):
-
                     copiar_al_portapapeles(prompt_img_ensamblado or prompt_img)
-
                     st.success("Prompt copiado.")
-
-                # Regenerar solo este plano
-                if st.button(
-                    f"🔄 Regenerar plano {pid}",
-                    key=f"p6_btn_regen_{sid}_{pid}",
-                    use_container_width=True,
-                ):
+                if st.button(f"🔄 Regenerar plano {pid}", key=f"p6_btn_regen_{sid}_{pid}", use_container_width=True):
                     with st.spinner(f"Regenerando plano {pid}..."):
                         try:
                             _planos_mini = enriquecer_prompts_animacion_ollama(
-                                [plano], estilo_data=estilo_data,
+                                [pl], estilo_data=estilo_data,
                                 idioma=str(proyecto.get("idioma") or "es-419"),
                             )
                             if _planos_mini:
@@ -1948,11 +1811,11 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
                                         _todos[_i] = _planos_mini[0]
                                         break
                                 proyecto["planos_con_prompts"] = _todos
+                                st.session_state.pop(f"prompt_plano_{pid}", None)
                                 guardar_sesion_proyecto(proyecto)
                                 st.rerun()
                         except Exception as _exc:
                             st.error(f"Error: {_exc}")
-
                 ruta_nueva = _render_uploader_con_paste(
                     "⬆️ Subir / 📋 Pegar imagen",
                     upload_key=f"p6_upload_{sid}_{pid}",
@@ -1965,57 +1828,42 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
                     guardar_sesion_proyecto(proyecto)
                     st.image(str(ruta_nueva), use_column_width=True)
                     st.success("Imagen guardada.")
-
                 st.caption("🤖 Gemini")
-
                 if st.button(
-
                     "🖼️ Generar imagen",
-
                     key=f"p6_btn_gen_{sid}_{pid}",
-
                     disabled=(not prompt_img),
-
                     use_container_width=True,
-
                 ):
-
                     try:
-
-                        # Recolectar referencias de personajes (imágenes ya generadas)
                         refs_personaje = _refs_personajes(proyecto, sid)
-
                         res_img = generar_imagen_consistente(
                             prompt_img, sid, f"plano_{pid}", ref_paths=refs_personaje
                         )
-
                         proyecto.setdefault("imagenes_plano", {})[str(pid)] = str(res_img.ruta)
-
                         guardar_sesion_proyecto(proyecto)
-
                         st.image(str(res_img.ruta), use_column_width=True)
-
                         label_ref = f" · {len(refs_personaje)} ref(s)" if refs_personaje else ""
                         st.success("Imagen generada." + label_ref + (" (desde caché)" if res_img.cacheado else ""))
-
                     except QuotaExhaustedError:
-
                         st.error("Sin cuota de imágenes (429). Habilita facturación en Google AI Studio.")
-
                     except Exception as exc:  # noqa: BLE001
-
                         st.error(f"No se pudo generar la imagen del plano {pid}: {exc}")
 
-                if nuevo_prompt != pl.get("prompt_completo") or nuevo_estado != pl.get("estado"):
-
-                    proyecto["planos_con_prompts"][i]["prompt_completo"] = nuevo_prompt
-
-                    proyecto["planos_con_prompts"][i]["estado"] = nuevo_estado
-
-                    hubo_cambio = True
-
+    # Sincronizar prompts/estados de TODOS los planos desde session_state
+    hubo_cambio = False
+    for pl in planos:
+        pid = pl["id"]
+        pkey = f"prompt_plano_{pid}"
+        ekey = f"estado_plano_{pid}"
+        if pkey in st.session_state and str(st.session_state[pkey]) != str(pl.get("prompt_completo") or ""):
+            pl["prompt_completo"] = str(st.session_state[pkey])
+            hubo_cambio = True
+        if ekey in st.session_state and str(st.session_state[ekey]) != str(pl.get("estado") or ""):
+            pl["estado"] = str(st.session_state[ekey])
+            hubo_cambio = True
+    proyecto["planos_con_prompts"] = planos
     if hubo_cambio:
-
         guardar_sesion_proyecto(proyecto)
 
     st.divider()
