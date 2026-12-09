@@ -284,8 +284,26 @@ def ensamblar_prompt_plano(
     if action:
         secciones.append(f"ACTION\n{action}")
 
+    # MOTION: acción animada + lip-sync del diálogo (formato Kling/Runway)
+    motion_parts: list[str] = []
+    if action:
+        motion_parts.append(action)
     if dialog_lines:
-        secciones.append("DIALOGUE\n" + "\n".join(dialog_lines))
+        # Convierte el diálogo en instrucción de lip-sync explícita para Kling
+        for line in dialog_lines:
+            # Formato: 'Character opens mouth and says: "..."'
+            # Separar nombre del texto
+            if ': "' in line:
+                speaker_part, text_part = line.split(': "', 1)
+                text_part = text_part.rstrip('"')
+                motion_parts.append(
+                    f'{speaker_part} opens mouth, moves lips naturally, '
+                    f'and says out loud: "{text_part}"'
+                )
+            else:
+                motion_parts.append(line)
+    if motion_parts:
+        secciones.append("MOTION\n" + "\n".join(motion_parts))
 
     if shot:
         secciones.append(f"SHOT\n{shot}")
