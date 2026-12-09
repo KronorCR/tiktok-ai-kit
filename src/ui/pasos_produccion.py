@@ -14,6 +14,11 @@ from pathlib import Path
 from typing import Any, Optional
 
 import streamlit as st
+try:
+    from streamlit_paste_button import paste_image_button as _paste_btn
+    _PASTE_DISPONIBLE = True
+except ImportError:
+    _PASTE_DISPONIBLE = False
 
 from session_store import (  # noqa: E402
     crear_proyecto_nuevo,
@@ -96,6 +101,63 @@ def _guardar_imagen_subida(
         return ruta
     except Exception:  # noqa: BLE001
         return None
+
+
+def _guardar_imagen_pegada(
+    pil_image: Any,
+    session_id: str,
+    prefijo: str,
+) -> Optional[Path]:
+    """Guarda una imagen PIL (del portapapeles) en data/imagenes/<sid>/."""
+    if pil_image is None:
+        return None
+    try:
+        import io
+        from llm import config as _cfg
+        directorio = _cfg.IMAGENES_DIR / session_id
+        directorio.mkdir(parents=True, exist_ok=True)
+        ruta = directorio / f"{prefijo}_paste.png"
+        buf = io.BytesIO()
+        pil_image.save(buf, format="PNG")
+        ruta.write_bytes(buf.getvalue())
+        return ruta
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _render_uploader_con_paste(
+    label: str,
+    upload_key: str,
+    paste_key: str,
+    session_id: str,
+    prefijo: str,
+) -> Optional[Path]:
+    """Muestra file_uploader + botón Pegar. Devuelve la ruta guardada o None."""
+    col_up, col_paste = st.columns([3, 1])
+    ruta: Optional[Path] = None
+    with col_up:
+        archivo = st.file_uploader(
+            label,
+            type=["png", "jpg", "jpeg", "webp"],
+            key=upload_key,
+            label_visibility="collapsed",
+        )
+        if archivo is not None:
+            ruta = _guardar_imagen_subida(archivo, session_id, prefijo)
+    with col_paste:
+        if _PASTE_DISPONIBLE:
+            resultado = _paste_btn(
+                label="📋 Pegar",
+                key=paste_key,
+                background_color="#1e293b",
+                hover_background_color="#6366F1",
+                errors="raise",
+            )
+            if resultado is not None and resultado.image_data is not None:
+                ruta = _guardar_imagen_pegada(resultado.image_data, session_id, prefijo)
+        else:
+            st.caption("paste N/A")
+    return ruta
 
 
 def _refs_personajes(proyecto: dict[str, Any], sid: str) -> list[Path]:
@@ -734,19 +796,18 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                     copiar_al_portapapeles(prompt_ref)
                     st.success("Prompt copiado.")
 
-                archivo_pers = st.file_uploader(
-                    "⬆️ Subir imagen",
-                    type=["png", "jpg", "jpeg", "webp"],
-                    key=f"p4_upload_{sid}_{idx}",
-                    label_visibility="collapsed",
+                ruta_nueva = _render_uploader_con_paste(
+                    "⬆️ Subir / 📋 Pegar imagen",
+                    upload_key=f"p4_upload_{sid}_{idx}",
+                    paste_key=f"p4_paste_{sid}_{idx}",
+                    session_id=sid,
+                    prefijo=f"personaje_{nombre_key}",
                 )
-                if archivo_pers is not None:
-                    ruta_nueva = _guardar_imagen_subida(archivo_pers, sid, f"personaje_{nombre_key}")
-                    if ruta_nueva:
-                        proyecto.setdefault("imagenes_personaje", {})[nombre] = str(ruta_nueva)
-                        guardar_sesion_proyecto(proyecto)
-                        st.image(str(ruta_nueva), caption=f"Ref · {nombre}", use_column_width=True)
-                        st.success("Imagen guardada.")
+                if ruta_nueva:
+                    proyecto.setdefault("imagenes_personaje", {})[nombre] = str(ruta_nueva)
+                    guardar_sesion_proyecto(proyecto)
+                    st.image(str(ruta_nueva), caption=f"Ref · {nombre}", use_column_width=True)
+                    st.success("Imagen guardada.")
 
                 st.caption("🤖 Gemini")
 
@@ -1112,19 +1173,18 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     copiar_al_portapapeles(prompt_esc_ref)
                     st.success("Prompt copiado.")
 
-                archivo_esc = st.file_uploader(
-                    "⬆️ Subir imagen",
-                    type=["png", "jpg", "jpeg", "webp"],
-                    key=f"p5_upload_{sid}_{idx}",
-                    label_visibility="collapsed",
+                ruta_nueva = _render_uploader_con_paste(
+                    "⬆️ Subir / 📋 Pegar imagen",
+                    upload_key=f"p5_upload_{sid}_{idx}",
+                    paste_key=f"p5_paste_{sid}_{idx}",
+                    session_id=sid,
+                    prefijo=f"escenario_{esc_key}",
                 )
-                if archivo_esc is not None:
-                    ruta_nueva = _guardar_imagen_subida(archivo_esc, sid, f"escenario_{esc_key}")
-                    if ruta_nueva:
-                        proyecto.setdefault("imagenes_escenario", {})[esc_id_str] = str(ruta_nueva)
-                        guardar_sesion_proyecto(proyecto)
-                        st.image(str(ruta_nueva), caption=f"Ref · {nombre_esc}", use_column_width=True)
-                        st.success("Imagen guardada.")
+                if ruta_nueva:
+                    proyecto.setdefault("imagenes_escenario", {})[esc_id_str] = str(ruta_nueva)
+                    guardar_sesion_proyecto(proyecto)
+                    st.image(str(ruta_nueva), caption=f"Ref · {nombre_esc}", use_column_width=True)
+                    st.success("Imagen guardada.")
 
                 st.caption("🤖 Gemini")
 
@@ -1637,17 +1697,18 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                     st.success("Prompt copiado.")
 
-                archivo_plano = st.file_uploader(
-
-                    "⬆️ Subir imagen",
-
-                    type=["png", "jpg", "jpeg", "webp"],
-
-                    key=f"p6_upload_{sid}_{pid}",
-
-                    label_visibility="collapsed",
-
+                ruta_nueva = _render_uploader_con_paste(
+                    "⬆️ Subir / 📋 Pegar imagen",
+                    upload_key=f"p6_upload_{sid}_{pid}",
+                    paste_key=f"p6_paste_{sid}_{pid}",
+                    session_id=sid,
+                    prefijo=f"plano_{pid}",
                 )
+                if ruta_nueva:
+                    proyecto.setdefault("imagenes_plano", {})[str(pid)] = str(ruta_nueva)
+                    guardar_sesion_proyecto(proyecto)
+                    st.image(str(ruta_nueva), use_column_width=True)
+                    st.success("Imagen guardada.")
 
                 if archivo_plano is not None:
 
@@ -2087,31 +2148,19 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
             st.success("Prompt copiado.")
 
-        archivo_portada = st.file_uploader(
 
-            "⬆️ Subir portada",
-
-            type=["png", "jpg", "jpeg", "webp"],
-
-            key=f"p7_upload_portada_{sid}",
-
-            label_visibility="collapsed",
-
+        ruta_nueva = _render_uploader_con_paste(
+            "⬆️ Subir / 📋 Pegar portada",
+            upload_key=f"p7_upload_portada_{sid}",
+            paste_key=f"p7_paste_portada_{sid}",
+            session_id=sid,
+            prefijo="portada",
         )
-
-        if archivo_portada is not None:
-
-            ruta_nueva = _guardar_imagen_subida(archivo_portada, sid, "portada")
-
-            if ruta_nueva:
-
-                proyecto["imagen_portada"] = str(ruta_nueva)
-
-                guardar_sesion_proyecto(proyecto)
-
-                st.image(str(ruta_nueva), use_column_width=True)
-
-                st.success("Portada guardada.")
+        if ruta_nueva:
+            proyecto["imagen_portada"] = str(ruta_nueva)
+            guardar_sesion_proyecto(proyecto)
+            st.image(str(ruta_nueva), use_column_width=True)
+            st.success("Portada guardada.")
 
         st.caption("🤖 Gemini")
 
