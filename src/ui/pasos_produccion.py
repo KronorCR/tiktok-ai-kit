@@ -66,6 +66,26 @@ def _limpiar_claves_widgets_prefijo(prefijo: str) -> None:
             st.session_state.pop(clave, None)
 
 
+def _guardar_imagen_subida(
+    uploaded_file: Any,
+    session_id: str,
+    prefijo: str,
+) -> Optional[Path]:
+    """Guarda un archivo subido por st.file_uploader en data/imagenes/<sid>/."""
+    if uploaded_file is None:
+        return None
+    try:
+        from llm import config as _cfg
+        directorio = _cfg.IMAGENES_DIR / session_id
+        directorio.mkdir(parents=True, exist_ok=True)
+        nombre_limpio = f"{prefijo}_{uploaded_file.name}"
+        ruta = directorio / nombre_limpio
+        ruta.write_bytes(uploaded_file.getvalue())
+        return ruta
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _refs_personajes(proyecto: dict[str, Any], sid: str) -> list[Path]:
     """Devuelve hasta MAX_CHAR_REFS rutas de imágenes de personajes ya generadas.
 
@@ -682,12 +702,33 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
                 # Mostrar imagen de referencia si ya existe
                 nombre_key = nombre.lower().replace(" ", "_")
-                img_ref_previa = None
+                ruta_pers_guardada = proyecto.get("imagenes_personaje", {}).get(nombre)
+                img_ref_previa = Path(ruta_pers_guardada) if ruta_pers_guardada and Path(ruta_pers_guardada).is_file() else None
                 prompt_ref = str(p.get("prompt_visual_final") or p.get("ancla_consistencia") or "").strip()
-                if prompt_ref:
+                if img_ref_previa is None and prompt_ref:
                     img_ref_previa = imagen_existente(prompt_ref, sid, f"personaje_{nombre_key}")
                 if img_ref_previa is not None:
                     st.image(str(img_ref_previa), caption=f"Ref · {nombre}", use_container_width=True)
+
+                if prompt_ref and st.button("📋 Copiar prompt", key=f"p4_btn_copy_{sid}_{idx}", use_container_width=True):
+                    copiar_al_portapapeles(prompt_ref)
+                    st.success("Prompt copiado.")
+
+                archivo_pers = st.file_uploader(
+                    "⬆️ Subir imagen",
+                    type=["png", "jpg", "jpeg", "webp"],
+                    key=f"p4_upload_{sid}_{idx}",
+                    label_visibility="collapsed",
+                )
+                if archivo_pers is not None:
+                    ruta_nueva = _guardar_imagen_subida(archivo_pers, sid, f"personaje_{nombre_key}")
+                    if ruta_nueva:
+                        proyecto.setdefault("imagenes_personaje", {})[nombre] = str(ruta_nueva)
+                        guardar_sesion_proyecto(proyecto)
+                        st.image(str(ruta_nueva), caption=f"Ref · {nombre}", use_container_width=True)
+                        st.success("Imagen guardada.")
+
+                st.caption("🤖 Gemini")
 
                 if st.button(
 
@@ -1038,10 +1079,34 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
                 # Mostrar imagen de referencia si ya existe
                 esc_key = str(esc.get("id") or f"esc_{idx}").lower().replace(" ", "_")
+                esc_id_str = str(esc.get("id") or idx)
+                ruta_esc_guardada = proyecto.get("imagenes_escenario", {}).get(esc_id_str)
+                img_esc_previa = Path(ruta_esc_guardada) if ruta_esc_guardada and Path(ruta_esc_guardada).is_file() else None
                 prompt_esc_ref = str(esc.get("prompt_visual_final") or esc.get("descripcion_visual") or "").strip()
-                img_esc_previa = imagen_existente(prompt_esc_ref, sid, f"escenario_{esc_key}") if prompt_esc_ref else None
+                if img_esc_previa is None and prompt_esc_ref:
+                    img_esc_previa = imagen_existente(prompt_esc_ref, sid, f"escenario_{esc_key}")
                 if img_esc_previa is not None:
                     st.image(str(img_esc_previa), caption=f"Ref · {nombre_esc}", use_container_width=True)
+
+                if prompt_esc_ref and st.button("📋 Copiar prompt", key=f"p5_btn_copy_{sid}_{idx}", use_container_width=True):
+                    copiar_al_portapapeles(prompt_esc_ref)
+                    st.success("Prompt copiado.")
+
+                archivo_esc = st.file_uploader(
+                    "⬆️ Subir imagen",
+                    type=["png", "jpg", "jpeg", "webp"],
+                    key=f"p5_upload_{sid}_{idx}",
+                    label_visibility="collapsed",
+                )
+                if archivo_esc is not None:
+                    ruta_nueva = _guardar_imagen_subida(archivo_esc, sid, f"escenario_{esc_key}")
+                    if ruta_nueva:
+                        proyecto.setdefault("imagenes_escenario", {})[esc_id_str] = str(ruta_nueva)
+                        guardar_sesion_proyecto(proyecto)
+                        st.image(str(ruta_nueva), caption=f"Ref · {nombre_esc}", use_container_width=True)
+                        st.success("Imagen guardada.")
+
+                st.caption("🤖 Gemini")
 
                 if st.button(
 
@@ -1527,15 +1592,51 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                 prompt_img = str(pl.get("prompt_completo") or "").strip()
 
-                img_previa = None
+                ruta_plano_guardada = proyecto.get("imagenes_plano", {}).get(str(pid))
 
-                if prompt_img:
+                img_previa = Path(ruta_plano_guardada) if ruta_plano_guardada and Path(ruta_plano_guardada).is_file() else None
+
+                if img_previa is None and prompt_img:
 
                     img_previa = imagen_existente(prompt_img, sid, f"plano_{pid}")
 
                 if img_previa is not None:
 
-                    st.image(str(img_previa), caption=f"Imagen generada · {img_previa.name}", use_container_width=True)
+                    st.image(str(img_previa), caption=f"Imagen · plano {pid}", use_container_width=True)
+
+                if prompt_img and st.button("📋 Copiar prompt", key=f"p6_btn_copy_{sid}_{pid}", use_container_width=True):
+
+                    copiar_al_portapapeles(prompt_img)
+
+                    st.success("Prompt copiado.")
+
+                archivo_plano = st.file_uploader(
+
+                    "⬆️ Subir imagen",
+
+                    type=["png", "jpg", "jpeg", "webp"],
+
+                    key=f"p6_upload_{sid}_{pid}",
+
+                    label_visibility="collapsed",
+
+                )
+
+                if archivo_plano is not None:
+
+                    ruta_nueva = _guardar_imagen_subida(archivo_plano, sid, f"plano_{pid}")
+
+                    if ruta_nueva:
+
+                        proyecto.setdefault("imagenes_plano", {})[str(pid)] = str(ruta_nueva)
+
+                        guardar_sesion_proyecto(proyecto)
+
+                        st.image(str(ruta_nueva), use_container_width=True)
+
+                        st.success("Imagen guardada.")
+
+                st.caption("🤖 Gemini")
 
                 if st.button(
 
@@ -1569,7 +1670,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
                     except QuotaExhaustedError:
 
-                        st.error("Tu clave de Gemini no tiene cuota de imágenes (429). Habilita facturación en Google AI Studio o usa una clave con acceso a Nano Banana.")
+                        st.error("Sin cuota de imágenes (429). Habilita facturación en Google AI Studio.")
 
                     except Exception as exc:  # noqa: BLE001
 
@@ -1946,6 +2047,40 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
         if portada_previa is not None:
 
             st.image(str(portada_previa), caption="Portada generada", use_container_width=True)
+
+        if st.button("📋 Copiar prompt de portada", key=f"p7_btn_copy_portada_{sid}", use_container_width=True):
+
+            copiar_al_portapapeles(prompt_portada)
+
+            st.success("Prompt copiado.")
+
+        archivo_portada = st.file_uploader(
+
+            "⬆️ Subir portada",
+
+            type=["png", "jpg", "jpeg", "webp"],
+
+            key=f"p7_upload_portada_{sid}",
+
+            label_visibility="collapsed",
+
+        )
+
+        if archivo_portada is not None:
+
+            ruta_nueva = _guardar_imagen_subida(archivo_portada, sid, "portada")
+
+            if ruta_nueva:
+
+                proyecto["imagen_portada"] = str(ruta_nueva)
+
+                guardar_sesion_proyecto(proyecto)
+
+                st.image(str(ruta_nueva), use_container_width=True)
+
+                st.success("Portada guardada.")
+
+        st.caption("🤖 Gemini")
 
         if st.button(
 
