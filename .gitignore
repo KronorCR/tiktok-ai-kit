@@ -13,4 +13,14 @@ work/
 .pytest_cache/
 
 _check_unused.py
+_probe_img.py
 data/sessions/*.json
+data/checkpoints/*.json
+data/prompts_animaciones.json
+data/prompts_escenarios.json
+data/prompts_imagenes.json
+data/imagenes/
+
+.agents/
+.kiro/
+AGENTS.md
