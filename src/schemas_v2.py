@@ -38,6 +38,22 @@ class FichaPersonajeGemini(BaseModel):
     rol: Literal["protagonista", "antagonista", "secundario", "narrador"]
     descripcion_visual: str = Field(..., min_length=1)
     vestuario: str = ""
+    arquetipo: str = ""
+    especie_o_tipo: str = ""
+    tipo_de_cuerpo: str = ""
+    altura_y_complexion: str = ""
+    cabeza: str = ""
+    piel_o_superficie: str = ""
+    ojos_y_cejas: str = ""
+    expresion_base: str = ""
+    manos_y_extremidades: str = ""
+    postura_y_gestos: str = ""
+    rasgo_memorable: str = ""
+    personalidad: str = ""
+    voz: str = ""
+    relacion_con_otros: str = ""
+    character_concept_en: str = ""
+    looks: list[dict] = Field(default_factory=list)
 
 
 class FichaAudioGemini(BaseModel):
@@ -45,6 +61,9 @@ class FichaAudioGemini(BaseModel):
     hablante: str = Field(..., min_length=1)
     emocion: str = ""
     dialogo: str = ""
+    inicio: str = ""
+    fin: str = ""
+    subtexto: str = ""
 
 
 class FichaPlanoGemini(BaseModel):
@@ -57,6 +76,28 @@ class FichaPlanoGemini(BaseModel):
     movimiento: str = ""
     escenario: str = ""
     iluminacion: str = ""
+    escenario_id: str = ""
+    personajes_en_plano: list[str] = Field(default_factory=list)
+    look_ids: list[str] = Field(default_factory=list)
+    lente_y_profundidad: str = ""
+    composicion: str = ""
+    dialogo_asociado: str = ""
+    utileria_en_foco: str = ""
+    transicion_al_siguiente: str = ""
+    proposito_narrativo: str = ""
+
+
+class FichaEscenarioGemini(BaseModel):
+    id: str = Field(..., min_length=1)
+    nombre: str = ""
+    tipo: str = ""
+    ubicacion: str = ""
+    arquitectura_y_decorado: str = ""
+    iluminacion: str = ""
+    paleta: str = ""
+    momento_del_dia: str = ""
+    atmosfera: str = ""
+    scene_prompt_en: str = ""
 
 
 class FichaMaestraGemini(BaseModel):
@@ -73,6 +114,10 @@ class FichaMaestraGemini(BaseModel):
         "demostracion",
     ]
     cta_texto: str = "ninguno"
+    formato: dict = Field(default_factory=dict)
+    estilo_visual: dict = Field(default_factory=dict)
+    estructura_narrativa: dict = Field(default_factory=dict)
+    escenarios: list[FichaEscenarioGemini] = Field(default_factory=list)
     personajes: list[FichaPersonajeGemini] = Field(default_factory=list)
     audio_timeline: list[FichaAudioGemini] = Field(default_factory=list)
     planos: list[FichaPlanoGemini] = Field(default_factory=list)

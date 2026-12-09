@@ -176,45 +176,112 @@ _ESTILO_ICONOS: dict[str, str] = {
 # ---------------------------------------------------------------------------
 # Prompt de extracción Gemini (usado en pipeline_utils y app_v2)
 # ---------------------------------------------------------------------------
-GEMINI_EXTRACTION_PROMPT = """Analiza este video como director de fotografía + script supervisor + sociólogo de redes.
-Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta (sin explicaciones):
+GEMINI_EXTRACTION_PROMPT = """Analiza este video como director de fotografía, director de arte, script supervisor y analista de contenido para redes.
+
+REGLAS
+- Devuelve ÚNICAMENTE un JSON válido: sin markdown, sin texto antes ni después, sin comentarios.
+- Valores en español; las claves, exactamente como aparecen abajo.
+- Describe solo lo que se ve y se oye. Si algo no se distingue, escribe "no visible" o "[inaudible]". No inventes.
+- Sé concreto: no uses adjetivos vagos ("elegante", "moderno", "bonito") sin decir qué los produce (colores, materiales, formas, texturas).
+- IDs consistentes: P1, P2... (personajes), E1, E2... (escenarios), L1, L2... (looks). Mismo personaje con otra ropa = mismo P, distinto look.
+- Tiempos en formato MM:SS.d (un decimal). "total_planos" debe ser igual al número de objetos en "planos".
+- Un plano nuevo = cambio real de encuadre, ángulo, escenario o sujeto principal.
+- Cada "dialogo" debe ser el texto exacto, con su hablante.
 
 {
-    "idioma": "código de idioma (ej: es-419)",
-    "duracion_s": número entero,
-    "total_planos": número entero,
-    "tesis_central": "la idea central en una oración",
-    "hook_texto": "primeras 1-2 oraciones exactas del audio",
-    "hook_categoria": "uno de: pregunta_retorica, dato_sorprendente, conflicto, promesa, demostracion",
-    "cta_texto": "llamado a la acción final o 'ninguno'",
-    "personajes": [
-        {
-            "id": "P1",
-            "nombre": "nombre o apodo del personaje",
-            "rol": "protagonista | antagonista | secundario | narrador",
-            "descripcion_visual": "descripción física detallada: tipo de personaje, cabeza, cuerpo, piel, cabello, ojos, rasgos faciales, expresión, postura",
-            "vestuario": "ropa, accesorios, colores"
-        }
+"idioma": "código de idioma (ej: es-419)",
+"duracion_s": 0,
+"total_planos": 0,
+"formato": { "relacion_aspecto": "ej: 9:16", "fps_aprox": 0 },
+"estilo_visual": {
+  "tipo_de_produccion": "animación 3D, live action, 2D, mixto...",
+  "acabado_de_render": "nivel de detalle, texturas, brillo de piel, profundidad de campo, tipo de cámara virtual",
+  "paleta_global": "colores dominantes y de acento",
+  "tono_y_humor": "tipo de humor y atmósfera",
+  "subtitulos": "fuente, color, contorno, posición en pantalla, palabra por palabra o por frase, cómo marcan el énfasis"
+},
+"tesis_central": "la idea central en una oración",
+"estructura_narrativa": { "planteamiento": "", "giro": "", "remate": "" },
+"hook_texto": "primeras 1-2 oraciones exactas del audio",
+"hook_categoria": "pregunta_retorica | dato_sorprendente | conflicto | promesa | demostracion",
+"cta_texto": "llamado a la acción final o 'ninguno'",
+"personajes": [
+  {
+    "id": "P1",
+    "nombre": "nombre o apodo descriptivo",
+    "rol": "protagonista | antagonista | secundario | narrador",
+    "arquetipo": "ej: el estafador carismático",
+    "especie_o_tipo": "",
+    "tipo_de_cuerpo": "animal completo antropomorfo | cuerpo humano con cabeza de animal | humano | otro",
+    "altura_y_complexion": "relativa a los otros personajes",
+    "cabeza": "forma, hocico/pico, aletas, crestas o espinas, tamaño relativo",
+    "piel_o_superficie": "color base, color secundario, textura, brillo, marcas o patrones",
+    "ojos_y_cejas": "forma, color, párpados, cejas, mirada habitual",
+    "expresion_base": "gesto de la cara en reposo y emoción dominante",
+    "manos_y_extremidades": "dedos, garras, aletas, cola, anatomía visible",
+    "postura_y_gestos": "cómo se para, se mueve y gesticula",
+    "rasgo_memorable": "el detalle que lo haría reconocible solo por la silueta",
+    "personalidad": "",
+    "voz": "género aparente, edad, timbre, ritmo, acento",
+    "relacion_con_otros": "",
+    "looks": [
+      {
+        "id": "L1",
+        "nombre": "ej: casual, formal",
+        "prenda_superior": "", "prenda_inferior": "", "calzado": "",
+        "accesorios": "", "colores_y_materiales": "",
+        "planos_en_que_aparece": [1, 2]
+      }
     ],
-    "audio_timeline": [
-        {
-            "timestamp": "MM:SS",
-            "hablante": "id del personaje o 'narrador' o 'sfx' o 'musica'",
-            "emocion": "emoción o tono",
-            "dialogo": "texto exacto dicho"
-        }
-    ],
-    "planos": [
-        {
-            "id": número,
-            "inicio": "MM:SS",
-            "fin": "MM:SS",
-            "accion": "qué ocurre en este plano",
-            "encuadre": "tipo de plano (ej: plano entero, plano medio, primer plano)",
-            "angulo": "ángulo de cámara (ej: frontal, picado, contrapicado)",
-            "movimiento": "movimiento de cámara (ej: fija, zoom in, travelling)",
-            "escenario": "lugar, ambiente, elementos de fondo",
-            "iluminacion": "tipo de luz, color, momento del día"
-        }
-    ]
+    "character_concept_en": "párrafo en inglés de 60-90 palabras describiendo anatomía, piel, ojos, expresión y silueta, listo para pegar en un prompt de imagen"
+  }
+],
+"escenarios": [
+  {
+    "id": "E1",
+    "nombre": "",
+    "tipo": "interior | exterior",
+    "ubicacion": "ciudad o lugar reconocible",
+    "arquitectura_y_decorado": "materiales, formas, colores, estilo",
+    "elementos_de_fondo": "referentes visibles (monumentos, vegetación, mobiliario)",
+    "utileria_clave": "objetos importantes y cómo se ven",
+    "paleta": "",
+    "momento_del_dia": "",
+    "iluminacion": "fuente, dirección, dureza o suavidad, temperatura de color, sombras, contraluces",
+    "atmosfera": "",
+    "planos_en_que_aparece": [1, 2],
+    "scene_prompt_en": "párrafo en inglés de 50-80 palabras del lugar y la luz, sin personajes, listo para un prompt de imagen"
+  }
+],
+"audio_timeline": [
+  {
+    "inicio": "MM:SS.d",
+    "fin": "MM:SS.d",
+    "hablante": "id del personaje | narrador | sfx | musica",
+    "emocion": "",
+    "dialogo": "texto exacto o [inaudible]",
+    "subtexto": "lo que realmente quiere o esconde el personaje"
+  }
+],
+"planos": [
+  {
+    "id": 1,
+    "inicio": "MM:SS.d",
+    "fin": "MM:SS.d",
+    "personajes_en_plano": ["P1"],
+    "look_ids": ["L1"],
+    "escenario_id": "E1",
+    "accion": "qué ocurre",
+    "encuadre": "plano entero, medio, primer plano, detalle...",
+    "angulo": "frontal, picado, contrapicado, hombro...",
+    "lente_y_profundidad": "gran angular/normal/tele; fondo nítido o desenfocado",
+    "composicion": "dónde está el sujeto, hacia dónde mira, qué se enfoca",
+    "movimiento": "fija, zoom in, travelling, paneo...",
+    "iluminacion": "particularidades de la luz en este plano",
+    "dialogo_asociado": "texto o 'ninguno'",
+    "utileria_en_foco": "objeto protagonista del plano o 'ninguno'",
+    "transicion_al_siguiente": "corte directo, fundido, whip pan...",
+    "proposito_narrativo": "para qué sirve este plano en la historia"
+  }
+]
 }"""

@@ -991,6 +991,70 @@ def copiar_al_portapapeles(texto: str) -> bool:
 
         return False
 
+def _adaptar_ficha_enriquecida(data: dict) -> None:
+    """Traduce el formato de extraccion enriquecido (v2) al contrato interno.
+
+    - personajes: compone `descripcion_visual` y `vestuario` desde los campos
+      detallados (tipo_de_cuerpo, piel_o_superficie, looks...) si faltan.
+    - audio_timeline: `inicio` -> `timestamp`.
+    - planos: resuelve `escenario_id` (E1...) al nombre del escenario.
+    """
+
+    # Escenarios: id -> nombre
+    escenarios = data.get("escenarios") or []
+    esc_por_id = {
+        str(e.get("id")): str(e.get("nombre") or e.get("ubicacion") or "").strip()
+        for e in escenarios
+        if isinstance(e, dict)
+    }
+
+    # Personajes
+    for p in data.get("personajes") or []:
+        if not isinstance(p, dict):
+            continue
+        if not str(p.get("descripcion_visual") or "").strip():
+            partes = [
+                str(p.get("tipo_de_cuerpo") or ""),
+                str(p.get("especie_o_tipo") or ""),
+                str(p.get("altura_y_complexion") or ""),
+                str(p.get("cabeza") or ""),
+                str(p.get("piel_o_superficie") or ""),
+                str(p.get("ojos_y_cejas") or ""),
+                str(p.get("expresion_base") or ""),
+                str(p.get("rasgo_memorable") or ""),
+            ]
+            p["descripcion_visual"] = ", ".join(x for x in partes if x.strip())
+        if not str(p.get("vestuario") or "").strip():
+            looks = p.get("looks") or []
+            if looks and isinstance(looks[0], dict):
+                lk = looks[0]
+                p["vestuario"] = ", ".join(
+                    x
+                    for x in (
+                        str(lk.get("prenda_superior") or ""),
+                        str(lk.get("prenda_inferior") or ""),
+                        str(lk.get("calzado") or ""),
+                        str(lk.get("accesorios") or ""),
+                        str(lk.get("colores_y_materiales") or ""),
+                    )
+                    if x.strip()
+                )
+
+    # Audio timeline: inicio -> timestamp
+    for a in data.get("audio_timeline") or []:
+        if isinstance(a, dict) and not str(a.get("timestamp") or "").strip():
+            a["timestamp"] = str(a.get("inicio") or "00:00.0")
+
+    # Planos: escenario_id -> escenario (nombre)
+    for pl in data.get("planos") or []:
+        if not isinstance(pl, dict):
+            continue
+        if not str(pl.get("escenario") or "").strip():
+            eid = str(pl.get("escenario_id") or "").strip()
+            if eid in esc_por_id:
+                pl["escenario"] = esc_por_id[eid]
+
+
 def limpiar_y_parsear_json_gemini(texto: str) -> FichaMaestraGemini:
 
     """
@@ -1042,6 +1106,8 @@ def limpiar_y_parsear_json_gemini(texto: str) -> FichaMaestraGemini:
             if rol in ROLES_VALIDOS:
 
                 p["rol"] = rol
+
+    _adaptar_ficha_enriquecida(data)
 
     try:
 

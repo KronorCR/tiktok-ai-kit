@@ -1143,10 +1143,9 @@ def _normalizar_personajes_resultado(
         )
 
         ancla = _valor_a_texto(p.get("ancla_consistencia")) or (
-
-            f"{p.get('nombre', ref.get('nombre', 'Personaje'))}, {ref.get('rasgo', '')}."
-
-        ).strip()
+            str(ref.get("character_concept_en") or "").strip()
+            or f"{p.get('nombre', ref.get('nombre', 'Personaje'))}, {ref.get('rasgo', '')}.".strip()
+        )
 
         reglas_raw = p.get("reglas_continuidad") or []
 
@@ -1223,6 +1222,7 @@ def generar_personajes_ollama(
                 characters_base = (
                     (proyecto.get("breakdown") or {}).get("characters")
                     or (proyecto.get("version_elegida") or {}).get("personajes")
+                    or (proyecto.get("ficha_maestra") or {}).get("personajes")
                     or []
                 )
                 fichas, nota = _normalizar_personajes_resultado(
