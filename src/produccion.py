@@ -219,69 +219,83 @@ def ensamblar_prompt_plano(
 
 ) -> str:
 
-    """Ensambla el prompt completo de un plano a partir de anclas, escenario, acción, encuadre y estilo."""
+    """Ensambla el prompt completo de un plano con estructura etiquetada."""
 
-    anclas = [
+    ed = estilo_data or {}
 
-        str(p.get("ancla_consistencia") or "").strip()
+    # --- CHARACTER REFS: anclas de los personajes presentes ---
+    presentes_ids = [str(x) for x in (escena.get("characters_present") or [])]
+    anclas: list[str] = []
+    nombres_presentes: list[str] = []
+    for p in personajes_completos:
+        if str(p.get("id") or "") in presentes_ids:
+            ancla = str(p.get("ancla_consistencia") or "").strip()
+            nombre = str(p.get("nombre") or p.get("id") or "").strip()
+            if ancla:
+                anclas.append(f"{nombre}: {ancla}")
+            nombres_presentes.append(nombre)
 
-        for p in personajes_completos
+    # --- PLACE: escenario de esta escena ---
+    esc_nombre = str(escena.get("escenario") or "").strip()
+    escenario_match = next(
+        (e for e in escenarios
+         if str(e.get("escena_id") or "") == str(escena.get("id") or "")
+         or esc_nombre.lower() in str(e.get("nombre") or "").lower()
+         or str(e.get("lugar_base") or "").lower() == esc_nombre.lower()),
+        None,
+    ) if esc_nombre else None
+    place = str(escenario_match.get("lugar_base") or escenario_match.get("nombre") or "") if escenario_match else esc_nombre
 
-        if p.get("id") in (escena.get("characters_present") or [])
+    # --- ACTION: qué ocurre ---
+    action = str(escena.get("action") or "").strip()
 
-    ]
+    # --- DIALOGUE: líneas de esta escena ---
+    dialogues = escena.get("dialogues") or []
+    dialog_lines: list[str] = []
+    char_map = {str(p.get("id") or ""): str(p.get("nombre") or p.get("id") or "") for p in personajes_completos}
+    for d in dialogues:
+        cid = str(d.get("character_id") or "")
+        txt = str(d.get("text") or "").strip()
+        if txt:
+            speaker = char_map.get(cid, cid)
+            dialog_lines.append(f'{speaker}: "{txt}"')
 
-    esc_nombre = str(escena.get("escenario") or "").strip().lower()
+    # --- SHOT: encuadre ---
+    shot = str(escena.get("encuadre") or "").strip()
 
-    escenario_match = (
+    # --- STYLE + FORMAT + AVOID ---
+    style_prompt = str(ed.get("style_prompt") or "").strip()
+    negative = str(ed.get("negative_rules") or "").strip()
+    formato = "Vertical 9:16 format, 1080x1920 px."
+    avoid = f"\n\nAVOID\n{negative}" if negative else ""
 
-        next(
+    secciones: list[str] = []
 
-            (
-
-                e
-
-                for e in escenarios
-
-                if esc_nombre in str(e.get("nombre") or "").lower()
-
-                or str(e.get("nombre") or "").lower() in esc_nombre
-
-            ),
-
-            None,
-
+    if anclas:
+        ref_intro = (
+            "Use the attached character sheet(s) as the exact visual reference — "
+            "same species, skin color, face, outfit, render style:\n"
         )
+        secciones.append("CHARACTER REFS\n" + ref_intro + "\n".join(anclas))
 
-        if esc_nombre
+    if place:
+        secciones.append(f"PLACE\n{place}")
 
-        else None
+    if action:
+        secciones.append(f"ACTION\n{action}")
 
-    )
+    if dialog_lines:
+        secciones.append("DIALOGUE\n" + "\n".join(dialog_lines))
 
-    desc_escenario = (
+    if shot:
+        secciones.append(f"SHOT\n{shot}")
 
-        str(escenario_match.get("descripcion_visual") or "").strip()
+    if style_prompt:
+        secciones.append(f"STYLE\n{style_prompt}")
 
-        if escenario_match is not None
+    secciones.append(formato)
 
-        else str(escena.get("escenario") or "").strip()
-
-    )
-
-    partes = anclas + [
-
-        desc_escenario,
-
-        str(escena.get("action") or "").strip(),
-
-        str(escena.get("encuadre") or "").strip(),
-
-        str((estilo_data or {}).get("style_prompt") or "").strip(),
-
-    ]
-
-    return "\n\n".join(p.strip() for p in partes if p and p.strip())
+    return "\n\n".join(secciones) + avoid
 
 
 def construir_planos_con_prompts(proyecto: dict[str, Any]) -> list[dict[str, Any]]:
