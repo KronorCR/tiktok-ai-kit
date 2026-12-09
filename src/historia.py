@@ -603,11 +603,7 @@ def ensamblar_prompt_escenario(
 
     negative = str((estilo_data or {}).get("negative_rules") or "").strip()
 
-    formato = (
-        "Vertical 9:16 format, 1080×1920 px. "
-        "Premium 3D animated feature-film look: rich micro-texture, subtle subsurface scattering, "
-        "realistic fabric detail. No characters visible, background and props only."
-    )
+    formato = "Vertical 9:16 format, 1080×1920 px."
 
     avoid = f"\n\nAVOID\n{negative}" if negative else ""
 

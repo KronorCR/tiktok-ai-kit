@@ -1153,22 +1153,22 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
 
 def _personajes_por_escenario(proyecto: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-    """Mapea nombre de escenario (lower) -> fichas de personajes que aparecen en él."""
+    """Mapea escena_id (str) -> fichas de personajes que aparecen en ella."""
     scenes = (proyecto.get("breakdown") or {}).get("scenes") or []
     fichas = list(proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or [])
     ficha_por_id = {str(f.get("id") or "").lower(): f for f in fichas}
     ficha_por_nombre = {str(f.get("nombre") or "").lower(): f for f in fichas}
     out: dict[str, list[dict[str, Any]]] = {}
     for sc in scenes:
-        nombre_esc = str(sc.get("escenario") or "Escenario principal").strip()
-        key = nombre_esc.lower()
+        sc_id = str(sc.get("id") or "").strip()
+        if not sc_id:
+            continue
         presentes = [str(x).strip() for x in (sc.get("characters_present") or []) if str(x).strip()]
-        # también hablantes de diálogos
         for d in (sc.get("dialogues") or []):
             _h = str(d.get("character_id") or "").strip()
             if _h and _h not in presentes:
                 presentes.append(_h)
-        bucket = out.setdefault(key, [])
+        bucket = out.setdefault(sc_id, [])
         for pid in presentes:
             f = ficha_por_id.get(pid.lower()) or ficha_por_nombre.get(pid.lower())
             if f and not any(str(x.get("id") or "") == str(f.get("id") or "") for x in bucket):
@@ -1400,7 +1400,8 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     )
 
                 # Personajes que aparecen en este escenario
-                _fichas_esc = _personajes_por_escenario(proyecto).get(nombre_esc.lower(), [])
+                _esc_id_key = str(esc.get("escena_id") or esc.get("id") or "")
+                _fichas_esc = _personajes_por_escenario(proyecto).get(_esc_id_key, [])
                 if _fichas_esc:
                     st.markdown(
                         _render_chips_html(
