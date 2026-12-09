@@ -180,53 +180,78 @@ def build_desglose_request(
     estilo_data = proyecto.get("estilo_data") or {}
     idioma = str(proyecto.get("idioma") or "es-419")
     duracion_s = int(proyecto.get("duracion_s") or 72)
-    num_escenas = max(4, min(12, duracion_s // 8))
+
+    # Escenas: si hay planos reales en la ficha, generar una escena por plano (máx 36).
+    # Si no, estimar por duración con escenas de 6s (recomendado).
+    planos_ficha = ficha.get("planos") or []
+    if planos_ficha:
+        num_escenas = min(36, len(planos_ficha))
+    else:
+        num_escenas = max(4, min(36, duracion_s // 6))
 
     tesis = str(version.get("tesis_central") or ficha.get("tesis_central") or "Historia viral")
     sinopsis = str(version.get("sinopsis") or "")
-    personajes_version = version.get("personajes") or ficha.get("personajes") or []
     estilo_nombre = estilo_data.get("nombre") or "Estilo elegido"
     estilo_prompt = estilo_data.get("style_prompt") or ""
-    hook_texto = str(ficha.get("hook_texto") or version.get("gancho_final") or "")
 
+    # Hook: usar el de la ficha si existe (es el diálogo real del video)
+    hook_texto = str(ficha.get("hook_texto") or version.get("gancho_final") or "")
+    hook_categoria = str(ficha.get("hook_categoria") or "conflicto")
+
+    # Personajes: preferir los de la ficha (tienen especie_o_tipo, character_concept_en)
+    personajes_ficha = ficha.get("personajes") or []
+    personajes_version = version.get("personajes") or []
+    personajes_base = personajes_ficha if personajes_ficha else personajes_version
     personajes_txt = "\n".join(
-        f"- {p.get('id','P?')}: {p.get('nombre','')} ({p.get('rol','personaje')}): "
-        f"{str(p.get('descripcion_completa', p.get('rasgo_visual', p.get('descripcion_visual',''))))[:200]}"
-        for p in personajes_version[:6]
+        f"- {p.get('id','P?')}: {p.get('nombre','')} ({p.get('rol','personaje')})"
+        f" — especie: {str(p.get('especie_o_tipo',''))[:80]}"
+        f" — descripción: {str(p.get('descripcion_visual', p.get('character_concept_en', p.get('rasgo_visual',''))))[:200]}"
+        for p in personajes_base[:8]
     )
+
+    # Planos: pasar todos para que el LLM cubra la historia completa
     planos_txt = "\n".join(
-        f"- Plano {pl.get('id','?')} ({pl.get('inicio','')}-{pl.get('fin','')}): "
-        f"{str(pl.get('accion',''))[:120]}"
-        for pl in (ficha.get("planos") or [])[:14]
+        f"- Plano {pl.get('id','?')} ({pl.get('inicio','')}-{pl.get('fin','')})"
+        f" [{','.join(str(x) for x in (pl.get('personajes_en_plano') or []))}]"
+        f" encuadre={pl.get('encuadre','')}: {str(pl.get('accion',''))[:120]}"
+        for pl in planos_ficha
     )
+
+    # Diálogos: pasar el audio_timeline completo
     dialogos_txt = "\n".join(
-        f"- [{a.get('timestamp','')}] {a.get('hablante','')}: {str(a.get('dialogo',''))[:100]}"
-        for a in (ficha.get("audio_timeline") or [])[:20]
+        f"- [{a.get('inicio','')}-{a.get('fin','')}] {a.get('hablante','')}: "
+        f"{str(a.get('dialogo',''))[:120]}"
+        for a in (ficha.get("audio_timeline") or [])
     )
 
     sistema = (
         f"Eres un showrunner experto. Genera el desglose escena por escena en {idioma}.\n"
         f"Estilo visual: {estilo_nombre}. Reglas: {estilo_prompt}\n"
         f"Duración total objetivo: {duracion_s}s. Número de escenas: {num_escenas}.\n"
-        f"DURACIÓN ESTRICTA: cada escena tiene 'duration_sec' entre 6 y 10, y la SUMA de "
-        f"todas las 'duration_sec' debe estar entre {duracion_s} y {duracion_s + 10} segundos. "
-        f"No entregues un desglose más corto que {duracion_s}s.\n"
+        f"DURACIÓN ESTRICTA: cada 'duration_sec' entre 4 y 8 segundos (ideal 6s). "
+        f"La SUMA debe estar entre {duracion_s} y {duracion_s + 10}s.\n"
+        f"PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. "
+        f"NO inventes edades ni cambies la especie (usa el campo especie_o_tipo).\n"
+        f"HOOK: usa el texto y categoría dados; no cambies la categoría ni inventes uno genérico.\n"
+        f"PLANOS: si hay planos de referencia, agrúpalos en escenas respetando el orden, "
+        f"personajes_present y encuadre originales.\n"
         "Devuelve ÚNICAMENTE JSON válido conforme al schema."
     )
     usuario = (
         f"Tesis central: {tesis}\n"
         f"Sinopsis de la versión elegida: {sinopsis}\n\n"
-        f"Personajes (usa exactamente estos IDs y nombres):\n{personajes_txt}\n\n"
-        f"Hook de apertura: {hook_texto}\n\n"
-        f"Planos del video original (guía de ritmo):\n{planos_txt}\n\n"
-        f"Diálogos originales (adapta al estilo, no copies literalmente):\n{dialogos_txt}\n\n"
-        f"Genera el desglose completo con {num_escenas} escenas, 3 opciones de hook y diálogos para cada escena."
+        f"Personajes (usa exactamente estos IDs, nombres y especie):\n{personajes_txt}\n\n"
+        f"Hook de apertura (usa este, categoría={hook_categoria}): {hook_texto}\n\n"
+        f"Planos del video original (cubre TODOS, agrúpalos en escenas de 4-8s):\n{planos_txt or '(sin planos previos, créalos desde la sinopsis)'}\n\n"
+        f"Diálogos originales (copia los textos exactos en los dialogues de cada escena):\n{dialogos_txt or '(sin audio_timeline)'}\n\n"
+        f"Genera el desglose con {num_escenas} escenas cubriendo toda la historia, "
+        f"3 opciones de hook y diálogos para cada escena."
     )
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="desglose", json_schema=SCHEMA_DESGLOSE,
         temperature=0.35,
-        max_output_tokens=950 if provider == "groq" else 2500,  # Groq free: 1000 output/min
+        max_output_tokens=4000 if provider == "gemini" else (950 if provider == "groq" else 2500),
     )
 
 

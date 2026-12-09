@@ -561,70 +561,63 @@ def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]
 
     dur_s = int(proyecto.get("duracion_s") or DURACION_DEFAULT_S)
 
-    rango_escenas = "4 a 6 escenas" if dur_modo == "corto" else "8 a 12 escenas"
+    planos_ficha = ficha.get("planos") or []
+    if planos_ficha:
+        num_escenas_fallback = min(36, len(planos_ficha))
+    else:
+        num_escenas_fallback = max(4, min(36, dur_s // 6))
+    rango_escenas = f"~{num_escenas_fallback} escenas (4-8s por escena)"
 
+    # Personajes: preferir ficha_maestra (tiene especie_o_tipo y character_concept_en)
+    personajes_ficha_base = ficha.get("personajes") or []
+    personajes_version_base = version.get("personajes") or []
+    personajes_base = personajes_ficha_base if personajes_ficha_base else personajes_version_base
     personajes_txt = "\n".join(
-
-        f"- {p.get('id', 'Pé')}: {p.get('nombre', '')} ({p.get('rol', '')}) … {p.get('rasgo_visual', '')}"
-
-        for p in (version.get("personajes") or [])
-
+        f"- {p.get('id', 'P?')}: {p.get('nombre', '')} ({p.get('rol', '')})"
+        f" — especie: {str(p.get('especie_o_tipo', ''))[:80]}"
+        f" — descripción: {str(p.get('descripcion_visual', p.get('rasgo_visual', '')))[:200]}"
+        for p in personajes_base[:8]
     )
 
+    hook_texto = str(ficha.get("hook_texto") or version.get("gancho_final") or "")
+    hook_categoria = str(ficha.get("hook_categoria") or "conflicto")
+
     planos_ref = "\n".join(
-
-        f"- Plano {pl.get('id', '?')} ({pl.get('encuadre', '')} → {pl.get('escenario', '')}): {pl.get('accion', '')[:120]}"
-
-        for pl in (ficha.get("planos") or [])[:10]
-
+        f"- Plano {pl.get('id', '?')} [{','.join(str(x) for x in (pl.get('personajes_en_plano') or []))}]"
+        f" encuadre={pl.get('encuadre', '')} escenario={pl.get('escenario', '')}: {pl.get('accion', '')[:120]}"
+        for pl in planos_ficha
+    )
+    dialogos_ref = "\n".join(
+        f"- [{a.get('inicio', '')}-{a.get('fin', '')}] {a.get('hablante', '')}: {str(a.get('dialogo', ''))[:120]}"
+        for a in (ficha.get("audio_timeline") or [])
     )
 
     sistema = (
-
         "Eres un director y guionista experto en videos virales cortos para TikTok.\n"
-
         "Genera el desglose completo escena por escena en un único JSON válido.\n"
-
         "Reglas estrictas:\n"
-
-        f"1. Idioma de todos los textos y diálogos: {idioma}.\n"
-
-        f"2. Duración objetivo: ~{dur_s}s ({rango_escenas}). Cada escena debe durar entre 4 y 15 segundos, "
-        "proporcional al largo del diálogo y la acción. La SUMA de las duraciones de todas las escenas "
-        f"debe estar entre {dur_s} y {dur_s + 10} segundos: nunca entregues un desglose más corto que {dur_s}s.\n"
-
-        "3. `action` debe ser concreto y observable: postura, gestos y qué mira cada personaje.\n"
-
-        "4. `hooks`: genera exactamente 3 hooks alternativos para la Escena 1 con ángulos distintos "
-
-        "(reproche/aviso, pregunta/amenaza, revelación/cuestión), con sus `dialogues`.\n"
-
-        "5. `scenes[0]` debe usar los diálogos del primer hook (`H1`).\n"
-
-        "6. Cada personaje en `characters` debe respetar el estilo visual elegido en `rasgo`."
-
+        f"1. Idioma: {idioma}.\n"
+        f"2. Duración objetivo: ~{dur_s}s ({rango_escenas}). Cada 'duration_sec' entre 4 y 8 (ideal 6s). "
+        f"SUMA entre {dur_s} y {dur_s + 10}s.\n"
+        "3. PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. NO cambies la especie ni inventes edades.\n"
+        f"4. HOOK: usa el hook dado (categoría={hook_categoria}). No inventes uno genérico.\n"
+        "5. PLANOS: si hay planos de referencia, cubre TODOS agrupándolos en escenas respetando el orden, "
+        "personajes_present y encuadre originales.\n"
+        "6. DIÁLOGOS: copia los textos originales del audio_timeline en los dialogues de cada escena.\n"
+        "7. `hooks`: genera 3 hooks para la Escena 1 con ángulos distintos y sus `dialogues`.\n"
     )
 
     usuario = (
-
         f"Estilo visual elegido: {estilo.get('nombre', 'Estilo')}\n"
-
         f"Reglas visuales: {estilo.get('style_prompt') or estilo.get('descripcion') or ''}\n\n"
-
         f"Historia elegida: {version.get('titulo', '')}\n"
-
         f"Tesis central: {proyecto.get('tesis_editada') or version.get('tesis_central', '')}\n"
-
-        f"Sinopsis: {version.get('sinopsis', '')}\n"
-
-        f"Gancho final: {version.get('gancho_final', '')}\n\n"
-
-        f"Personajes base:\n{personajes_txt or '(define los personajes necesarios)'}\n\n"
-
-        f"Referencia de planos previos:\n{planos_ref or '(sin planos previos, créalos desde la sinopsis)'}\n\n"
-
+        f"Sinopsis: {version.get('sinopsis', '')}\n\n"
+        f"Personajes (usa exactamente estos IDs, nombres y especie):\n{personajes_txt or '(define los personajes necesarios)'}\n\n"
+        f"Hook de apertura (usa este, categoría={hook_categoria}): {hook_texto}\n\n"
+        f"Planos del video original (cubre TODOS):\n{planos_ref or '(sin planos previos, créalos desde la sinopsis)'}\n\n"
+        f"Diálogos originales (copia exactos en dialogues):\n{dialogos_ref or '(sin audio_timeline)'}\n\n"
         "Devuelve el JSON con `characters`, `hooks`, `scenes`, `has_cta` y `total_seconds`."
-
     )
 
     return [
