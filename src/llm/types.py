@@ -1,4 +1,4 @@
-"""
+﻿"""
 llm/types.py -- Contratos comunes del módulo de orquestación LLM.
 Todos los proveedores y el orquestador hablan en estos tipos.
 """
@@ -85,6 +85,16 @@ class InvalidOutputError(LLMError):
 class AllProvidersFailedError(LLMError):
     """Toda la cadena falló. La UI decide qué mostrar."""
     def __init__(self, step: str, reasons: list[str]):
-        super().__init__(f"Todos los proveedores fallaron en el paso '{step}': {reasons}")
+        # Mensaje corto: solo la primera línea del último error
+        last_short = str(reasons[-1] if reasons else "sin detalle").splitlines()[0][:120]
+        super().__init__(
+            f"No se pudo completar '{step}'. "
+            f"Todos los proveedores fallaron. Último error: {last_short}"
+        )
         self.step = step
         self.reasons = reasons
+
+    @property
+    def detalle_tecnico(self) -> str:
+        """Lista completa de razones, para mostrar en un expander opcional."""
+        return "\n".join(f"  [{i+1}] {r}" for i, r in enumerate(self.reasons))

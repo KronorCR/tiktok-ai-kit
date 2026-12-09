@@ -53,6 +53,17 @@ from ui.theme import (  # noqa: E402
 from llm import config as _llm_config  # noqa: E402
 from llm.imagen import generar_imagen, generar_imagen_consistente, imagen_existente  # noqa: E402
 from llm.types import QuotaExhaustedError  # noqa: E402
+from llm.types import AllProvidersFailedError  # noqa: E402
+
+
+def _mostrar_error_llm(exc: Exception, mensaje: str) -> None:
+    """Muestra un error LLM legible. Si es AllProvidersFailedError, ofrece el detalle técnico en un expander."""
+    if isinstance(exc, AllProvidersFailedError):
+        st.error(mensaje)
+        with st.expander("Ver detalle técnico", expanded=False):
+            st.code(exc.detalle_tecnico, language=None)
+    else:
+        st.error(f"{mensaje}: {exc}")
 
 
 def _limpiar_claves_widgets_prefijo(prefijo: str) -> None:
@@ -211,11 +222,21 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                 st.session_state[err_key] = str(exc)
 
+                st.session_state[err_key + "_detalle"] = getattr(exc, "detalle_tecnico", None)
+
                 status.update(label="❌ Error al generar desglose", state="error", expanded=True)
 
     if st.session_state.get(err_key) and not proyecto.get("breakdown"):
 
         st.error(f"No se pudo generar el desglose: {st.session_state[err_key]}")
+
+        _detalle = st.session_state.get(err_key + "_detalle")
+
+        if _detalle:
+
+            with st.expander("Ver detalle técnico", expanded=False):
+
+                st.code(_detalle, language=None)
 
         if st.button("🔄 Reintentar generación", type="primary", key=f"p3_retry_{sid}"):
 
@@ -503,7 +524,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                 status.update(label="❌ Error al revisar desglose", state="error", expanded=True)
 
-                st.error(f"No se pudo revisar el desglose: {exc}")
+                _mostrar_error_llm(exc, "No se pudo revisar el desglose")
 
     st.divider()
 
@@ -656,11 +677,21 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
                 st.session_state[err_key] = str(exc)
 
+                st.session_state[err_key + "_detalle"] = getattr(exc, "detalle_tecnico", None)
+
                 status.update(label="❌ Error al generar personajes", state="error", expanded=True)
 
     if st.session_state.get(err_key) and not tiene_datos:
 
         st.error(f"No se pudieron generar los personajes: {st.session_state[err_key]}")
+
+        _detalle = st.session_state.get(err_key + "_detalle")
+
+        if _detalle:
+
+            with st.expander("Ver detalle técnico", expanded=False):
+
+                st.code(_detalle, language=None)
 
         if st.button("🔄 Reintentar generación", type="primary", key=f"p4_retry_{sid}"):
 
@@ -1867,11 +1898,23 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
                 st.session_state[err_key] = str(exc)
 
+                st.session_state[err_key + "_detalle"] = getattr(exc, "detalle_tecnico", None)
+
                 status.update(label="❌ Error al generar títulos", state="error", expanded=True)
 
     if st.session_state.get(err_key):
 
-        st.warning(f"No se pudieron generar sugerencias automáticas ({st.session_state.pop(err_key)}). Puedes escribir tu título manualmente.")
+        _msg_tit = st.session_state.pop(err_key)
+
+        _det_tit = st.session_state.pop(err_key + "_detalle", None)
+
+        st.warning(f"No se pudieron generar sugerencias automáticas ({_msg_tit}). Puedes escribir tu título manualmente.")
+
+        if _det_tit:
+
+            with st.expander("Ver detalle técnico", expanded=False):
+
+                st.code(_det_tit, language=None)
 
     if st.session_state.pop("p7_aviso_titulo_vacio", False):
 
