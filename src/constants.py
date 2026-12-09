@@ -137,11 +137,13 @@ MAIN_SCRIPT = ROOT_DIR / "src" / "main.py"
 # Paletas y iconos de estilos visuales
 # ---------------------------------------------------------------------------
 _CATEGORIA_PALETAS: dict[str, tuple[str, str, str]] = {
-    "Realistas":                              ("#1E293B", "#3B82F6", "🎬"),
-    "Humanos animados":                       ("#312E81", "#EC4899", "🎭"),
-    "Caricatura Pixar con cabeza de objeto":  ("#7C2D12", "#F59E0B", "🎪"),
-    "Fantástico":                             ("#064E3B", "#10B981", "✨"),
-    "Personalizado":                          ("#374151", "#8B5CF6", "🎨"),
+    "Realistas":                             ("#1E293B", "#3B82F6", "🎬"),
+    "Humanos animados":                      ("#312E81", "#EC4899", "🎭"),
+    "Caricatura 3D con cabeza de objeto":    ("#7C2D12", "#F59E0B", "🎪"),
+    "Caricatura Pixar con cabeza de objeto": ("#7C2D12", "#F59E0B", "🎪"),  # alias v1
+    "Fantástico":                            ("#064E3B", "#10B981", "✨"),
+    "2D y artesanales":                      ("#1E1B4B", "#A78BFA", "🖌️"),
+    "Personalizado":                         ("#374151", "#8B5CF6", "🎨"),
 }
 
 _ESTILO_ICONOS: dict[str, str] = {
@@ -162,8 +164,13 @@ _ESTILO_ICONOS: dict[str, str] = {
     "monstruos_tiernos": "👾",
     "bebes_dragon":      "🐉",
     "elementales":       "🌊",
-    "robots_vintage":    "🤖",
-    "estilo_propio":     "🎨",
+    "robots_vintage":          "🤖",
+    "humano_inspirado_fruta":  "🍋",
+    "anime_dramatico":         "⚡",
+    "cartoon_2d_moderno":      "🎯",
+    "comic_novela_grafica":    "💥",
+    "stop_motion_plastilina":  "🧸",
+    "estilo_propio":           "🎨",
 }
 
 # ---------------------------------------------------------------------------
