@@ -1,4 +1,4 @@
-"""Pasos 0-2 del Estudio V2: inicio, estilo e historia (solo presentación).
+﻿"""Pasos 0-2 del Estudio V2: inicio, estilo e historia (solo presentación).
 
 Contiene las funciones de render y sus helpers visuales. No importa ``app_v2``.
 La lógica de negocio vive en el backend; aquí solo se invoca.
@@ -68,6 +68,7 @@ from ui.theme import (  # noqa: E402
     limpiar_claves_ui_sesion as _limpiar_claves_ui_sesion,
     render_chips_html as _render_chips_html,
 )
+from ui.chat_asistente import render_chat_asistente  # noqa: E402
 
 
 def _render_preview_estilo(estilo: dict[str, Any], altura_px: int = 135) -> None:
@@ -2174,6 +2175,8 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
 
             st.rerun()
 
+
+    render_chat_asistente(proyecto, 'historia')
 # --- NUEVO PASO 3 ---
 
 # Paso 3 · Desglose escena por escena

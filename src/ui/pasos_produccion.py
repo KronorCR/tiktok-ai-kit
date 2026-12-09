@@ -60,6 +60,7 @@ from llm import config as _llm_config  # noqa: E402
 from llm.imagen import generar_imagen, generar_imagen_consistente, imagen_existente  # noqa: E402
 from llm.types import QuotaExhaustedError  # noqa: E402
 from llm.types import AllProvidersFailedError  # noqa: E402
+from ui.chat_asistente import render_chat_asistente  # noqa: E402
 
 
 def _mostrar_error_llm(exc: Exception, mensaje: str) -> None:
@@ -656,6 +657,8 @@ def _render_placeholder_visual(
 
         """), unsafe_allow_html=True)
 
+    render_chat_asistente(proyecto, 'desglose')
+
 def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
 
     sid = proyecto["session_id"]
@@ -1066,6 +1069,8 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
             use_container_width=True,
 
         )
+
+    render_chat_asistente(proyecto, 'personajes')
 
 # --- NUEVO PASO 5 ---
 
@@ -1502,6 +1507,8 @@ def _guardar_y_continuar_p6(proyecto: dict[str, Any]) -> None:
 
     guardar_sesion_proyecto(proyecto)
 
+    render_chat_asistente(proyecto, 'escenarios')
+
 def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
     sid = proyecto["session_id"]
@@ -1916,6 +1923,8 @@ def _guardar_y_continuar_p7(proyecto: dict[str, Any]) -> None:
 
     guardar_sesion_proyecto(proyecto)
 
+    render_chat_asistente(proyecto, 'animacion')
+
 def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
     sid = proyecto["session_id"]
@@ -2287,6 +2296,8 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 
+
+    render_chat_asistente(proyecto, 'titulo_portada')
 
 def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
 
