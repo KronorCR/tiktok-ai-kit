@@ -980,57 +980,78 @@ def asociar_encuadre_a_frame(timestamp_s: float, planos: list[dict[str, Any]]) -
     return "Por analizar"
 
 def copiar_al_portapapeles(texto: str) -> bool:
+    """Copia `texto` al portapapeles via navigator.clipboard (web) o PowerShell (Windows local).
 
-    """Copia `texto` al portapapeles de Windows usando PowerShell Set-Clipboard / clip."""
+    En Railway/cloud usa el API del navegador vía st.components.v1.html.
+    En Windows local intenta PowerShell como fallback.
+    Retorna True si se ejecutó el intento web (el navegador puede aceptarlo o no según permisos).
+    """
+    import streamlit as st
 
+    # Método principal: navigator.clipboard vía JS (funciona en web/cloud/local con HTTPS o localhost)
+    texto_escaped = texto.replace("\\", "\\\\").replace("`", "\\`").replace("$", "\\$")
+    js_code = f"""
+<script>
+(function() {{
+    var text = `{texto_escaped}`;
+    if (navigator.clipboard && window.isSecureContext) {{
+        navigator.clipboard.writeText(text).then(function() {{
+            var el = document.getElementById('kiro_copy_ok');
+            if (el) el.style.display = 'block';
+        }}).catch(function() {{
+            fallbackCopy(text);
+        }});
+    }} else {{
+        fallbackCopy(text);
+    }}
+    function fallbackCopy(t) {{
+        var ta = document.createElement('textarea');
+        ta.value = t;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {{ document.execCommand('copy'); }} catch(e) {{}}
+        document.body.removeChild(ta);
+    }}
+}})();
+</script>
+<span id="kiro_copy_ok" style="display:none;color:green;font-size:11px">✓ Copiado</span>
+"""
     try:
+        import streamlit.components.v1 as components
+        components.html(js_code, height=20)
+        return True
+    except Exception:
+        pass
 
+    # Fallback: Windows local
+    try:
         proc = subprocess.run(
-
             ["powershell", "-NoProfile", "-Command", "Set-Clipboard -Value ([Console]::In.ReadToEnd())"],
-
             input=texto,
-
             text=True,
-
             encoding="utf-8",
-
             capture_output=True,
-
             timeout=5,
-
             check=False,
-
         )
-
         if proc.returncode == 0:
-
             return True
-
     except (OSError, subprocess.TimeoutExpired):
-
         pass
 
     try:
-
         proc = subprocess.run(
-
             ["clip"],
-
             input=texto.encode("utf-16le"),
-
             capture_output=True,
-
             timeout=5,
-
             check=False,
-
         )
-
         return proc.returncode == 0
-
     except (OSError, subprocess.TimeoutExpired):
-
         return False
 
 def _adaptar_ficha_enriquecida(data: dict) -> None:
