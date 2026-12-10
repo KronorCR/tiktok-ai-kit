@@ -25,6 +25,7 @@ google-genai>=3.7.0
 boto3>=1.44
 
 # UI components
+pyarrow>=7.0
 streamlit-paste-button>=0.1.2
 
 # yt-dlp: solo si el usuario quiere descargar videos desde URL
