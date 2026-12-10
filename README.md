@@ -110,6 +110,49 @@ El script salta los archivos que ya están en R2, así que es seguro correrlo va
 
 ---
 
+## Despliegue en Streamlit Community Cloud
+
+Puedes subir la app a [share.streamlit.io](https://share.streamlit.io) para abrirla desde cualquier navegador sin instalar nada. **Ollama no estará disponible** en la nube, pero Gemini y Groq cubren todos los pasos del pipeline.
+
+### Pasos
+
+1. Sube el código a un repositorio de GitHub (el `.env` y `secrets.toml` quedan fuera por `.gitignore`).
+
+2. Ve a [share.streamlit.io](https://share.streamlit.io) → **New app** → elige tu repo.
+   - **Main file path:** `src/app_v2.py`
+   - **Python version:** 3.12
+   - Streamlit usará `requirements_cloud.txt` si lo renombras a `requirements.txt`, o puedes indicarlo en la configuración avanzada.
+
+3. En **Advanced settings → Secrets**, pega el contenido de `.streamlit/secrets.toml.example` con tus valores reales:
+
+```toml
+GROQ_API_KEY   = "gsk_..."
+GEMINI_API_KEY = "AIza..."
+
+TURSO_DATABASE_URL = "https://tiktokia-tiktokia.aws-us-east-1.turso.io"
+TURSO_AUTH_TOKEN   = "eyJhbGci..."
+
+R2_ENDPOINT   = "https://<account_id>.r2.cloudflarestorage.com"
+R2_ACCESS_KEY = "..."
+R2_SECRET_KEY = "..."
+R2_BUCKET     = "tiktok-files"
+```
+
+4. Clic en **Deploy**. Streamlit instala las dependencias de `requirements.txt` y el sistema `ffmpeg` (declarado en `packages.txt`).
+
+### Qué funciona en la nube
+
+| Componente | Cloud | Local |
+|---|---|---|
+| Gemini (guion, imágenes) | ✅ | ✅ |
+| Groq (títulos, desglose) | ✅ | ✅ |
+| Ollama (enriquecimiento) | ❌ se omite | ✅ |
+| Turso (BD) | ✅ | ✅ |
+| Cloudflare R2 (archivos) | ✅ | ✅ |
+| Subir video por URL (yt-dlp) | ⚠️ descomenta en requirements_cloud.txt | ✅ |
+
+---
+
 ## Tests
 
 ```bash
