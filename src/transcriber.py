@@ -23,7 +23,13 @@ WHISPER_COMPUTE_TYPE: str = getattr(cfg, "WHISPER_COMPUTE_TYPE", "int8")
 @lru_cache(maxsize=1)
 def _get_model():
     """Carga perezosa del modelo (una sola vez por proceso)."""
-    from faster_whisper import WhisperModel
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError as exc:
+        raise SupervisorError(
+            "ERR_WHISPER_NOT_INSTALLED",
+            "faster-whisper no está instalado. En este entorno usa la transcripción de Gemini.",
+        ) from exc
 
     return WhisperModel(
         cfg.WHISPER_MODEL_SIZE,

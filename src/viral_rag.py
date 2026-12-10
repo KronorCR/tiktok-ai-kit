@@ -82,6 +82,14 @@ def embed(texto: str) -> list[float]:
     if not isinstance(texto, str) or not texto.strip():
         raise ValueError("embed() requiere un texto no vacío")
 
+    # Si Ollama no está disponible (p.ej. en Streamlit Cloud), falla rápido
+    from ollama_client import is_available as _ollama_ok
+    if not _ollama_ok():
+        raise SupervisorError(
+            "ERR_OLLAMA_UNREACHABLE",
+            "Ollama no disponible en este entorno; RAG desactivado.",
+        )
+
     try:
         resp = ollama.embeddings(model=cfg.MODEL_EMBED, prompt=texto)
     except Exception as exc:  # ConnectionError, httpx.*, ResponseError, ...
@@ -169,7 +177,13 @@ def buscar(
     if not filas:
         return []
 
-    q = np.asarray(embed(query), dtype=np.float64)
+    try:
+        q = np.asarray(embed(query), dtype=np.float64)
+    except SupervisorError as _emb_err:
+        if _emb_err.code == "ERR_OLLAMA_UNREACHABLE":
+            log.info("buscar(): Ollama no disponible, RAG omitido.")
+            return []
+        raise
     nq = float(np.linalg.norm(q))
     if nq == 0.0:
         return []
@@ -239,7 +253,13 @@ def indexar(conn: sqlite3.Connection, run_id: Optional[str]) -> int:
         if texto is None or not str(texto).strip():
             log.warning("Guion id=%s sin texto; no se indexa", ident)
             continue
-        vec = embed(str(texto))
+        try:
+            vec = embed(str(texto))
+        except SupervisorError as _emb_err:
+            if _emb_err.code == "ERR_OLLAMA_UNREACHABLE":
+                log.info("indexar(): Ollama no disponible, indexado omitido.")
+                return actualizadas
+            raise
         with conn:
             conn.execute(
                 f"UPDATE {TABLA} SET {COL_EMB} = ? WHERE {COL_ID} = ?",

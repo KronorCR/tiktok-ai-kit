@@ -155,21 +155,26 @@ def test_ollama_caido_lanza_err_ollama_unreachable(monkeypatch, conn):
     def caido(*args, **kwargs):
         raise ConnectionError("Failed to connect to Ollama")
 
+    # Simulamos que Ollama responde al ping (is_available=True) pero falla en embeddings.
+    # Así probamos la ruta de error interna de embed(), no el guard de disponibilidad.
+    import ollama_client as _oc
+    monkeypatch.setattr(_oc, "_ollama_disponible", None)   # reset cache
+    monkeypatch.setattr(_oc, "is_available", lambda **kw: True)
     monkeypatch.setattr(ollama, "embeddings", caido)
 
     with pytest.raises(SupervisorError) as e_embed:
         rag.embed("hola")
     assert "ERR_OLLAMA_UNREACHABLE" in _codigo_de(e_embed.value)
 
+    # buscar() e indexar() ahora degradan silenciosamente cuando Ollama no está
+    # disponible (devuelven [] y 0 respectivamente) en lugar de propagar el error.
     _insertar(conn, run_id="r1", texto="con embedding", vec=[1.0, 0.0, 0.0])
-    with pytest.raises(SupervisorError) as e_buscar:
-        rag.buscar(conn, QUERY, umbral=0.0)
-    assert "ERR_OLLAMA_UNREACHABLE" in _codigo_de(e_buscar.value)
+    resultado = rag.buscar(conn, QUERY, umbral=0.0)
+    assert resultado == [], "buscar() debe devolver [] si Ollama no está disponible"
 
     _insertar(conn, run_id="r2", texto="sin embedding", vec=None)
-    with pytest.raises(SupervisorError) as e_indexar:
-        rag.indexar(conn, "r2")
-    assert "ERR_OLLAMA_UNREACHABLE" in _codigo_de(e_indexar.value)
+    n = rag.indexar(conn, "r2")
+    assert n == 0, "indexar() debe devolver 0 si Ollama no está disponible"
 
 
 # ---------------------------------------------------------------------------
