@@ -14,7 +14,7 @@ psutil==6.0.0
 typer==0.12.5
 rich==13.9.4
 python-dotenv==1.0.1
-pywin32==307
+pywin32==307; sys_platform == "win32"
 pytest==8.3.4
 # yt-dlp SIN PIN: pip install -U yt-dlp en Fase 0 y antes de cada sesion con URL
 yt-dlp
