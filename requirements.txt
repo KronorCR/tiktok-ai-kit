@@ -1,4 +1,4 @@
-# Dependencias para Streamlit Community Cloud (Linux)
+# Dependencias para Railway / Streamlit Community Cloud (Linux)
 # Sin: pywin32, faster-whisper, ollama (no disponibles en cloud)
 # faster-whisper y ollama se detectan en runtime y se omiten si no están.
 
@@ -17,12 +17,12 @@ typer==0.12.5
 rich==13.9.4
 python-dotenv==1.0.1
 
-# yt-dlp: solo si el usuario quiere descargar videos desde URL
-# Descomenta la línea siguiente si lo necesitas:
-# yt-dlp
+# LLM providers
+groq>=1.7.0
+google-genai>=3.7.0
 
 # Cloudflare R2
 boto3>=1.44
 
-# Google Gemini (imágenes y LLM)
-google-genai>=3.7.0
+# yt-dlp: solo si el usuario quiere descargar videos desde URL
+# yt-dlp
