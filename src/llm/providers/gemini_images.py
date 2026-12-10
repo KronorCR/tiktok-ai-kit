@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
-from google import genai
+import google.genai as genai
 from google.genai import types as genai_types
 
 from llm import config
