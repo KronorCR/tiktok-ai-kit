@@ -54,7 +54,12 @@ class OllamaProvider(BaseProvider):
     name = "ollama"
 
     def is_available(self) -> bool:
-        return True  # siempre disponible como último recurso local
+        """Devuelve True solo si Ollama responde al ping. Falla rápido (2s)."""
+        try:
+            import ollama_client as _oc
+            return _oc.is_available(timeout_s=2.0)
+        except Exception:
+            return False
 
     def generate(self, request: LLMRequest) -> LLMResponse:
         t0 = time.monotonic()

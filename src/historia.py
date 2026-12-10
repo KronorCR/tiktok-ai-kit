@@ -14,7 +14,10 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-import ollama
+try:
+    import ollama
+except ImportError:
+    ollama = None  # type: ignore[assignment]
 
 
 from constants import (
