@@ -759,8 +759,8 @@ def test_schemas_y_logica_pasos_3_4_5() -> None:
     assert len(bd["characters"]) == 2
     assert len(bd["hooks"]) == 3
     assert bd["selected_hook_id"] == "H1"
-    # 27s crudos re-escalados hacia el objetivo de 60s con tope de 15s/escena
-    assert bd["total_seconds"] == 45
+    # 27s crudos con tope duro de 8s/escena -> 3 escenas x 8s = 24s
+    assert bd["total_seconds"] == 24
     assert bd["sequence_summary"] == "Escena 1 → Escena 2 → Escena 3"
 
     bd_rev = app_v2.revisar_desglose_ollama(

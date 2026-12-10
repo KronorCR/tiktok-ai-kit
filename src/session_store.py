@@ -5,6 +5,9 @@ Extraído de db.py (que vuelve a ser solo infraestructura SQLite).
 
 Nota: `_guardar_upload_si_cambia` vive en app_v2.py porque usa
 st.session_state (frontend).
+
+Almacenamiento: usa storage.py que enruta a Cloudflare R2 (si las env vars
+R2_* están presentes) o al filesystem local de siempre.
 """
 from __future__ import annotations
 
@@ -16,6 +19,8 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
+
+import storage as _store
 
 from constants import (
     ESTILOS_CATALOGO_PATH,
@@ -133,7 +138,7 @@ def guardar_sesion_proyecto(
     sessions_dir: Optional[Path] = None,
     db_path: Any = _UNSET,
 ) -> Path:
-    """Serializa `proyecto` de forma atómica a `data/sessions/<session_id>.json`.
+    """Serializa `proyecto` a storage (R2 o local) de forma atómica.
 
     db_path:
       - omitido   → resuelve get_db_path() y guarda en SQLite
@@ -143,34 +148,69 @@ def guardar_sesion_proyecto(
     sessions_dir = sessions_dir or get_sessions_dir()
     if db_path is _UNSET:
         db_path = get_db_path()
-    sessions_dir.mkdir(parents=True, exist_ok=True)
     proyecto["updated_at"] = datetime.now().isoformat(timespec="seconds")
     sid = re.sub(r"[^A-Za-z0-9_-]", "_", str(proyecto.get("session_id") or "default"))
-    destino = sessions_dir / f"{sid}.json"
-    temporal = sessions_dir / f"{sid}.json.tmp"
-    temporal.write_text(
-        json.dumps(proyecto, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
-    os.replace(temporal, destino)
+    key = f"sessions/{sid}.json"
+    texto = json.dumps(proyecto, indent=2, ensure_ascii=False)
+
+    if _store.is_cloud_mode():
+        # Guardar en R2 con fallback a local si falla la red
+        try:
+            _store.write_text(key, texto)
+        except Exception as _exc:
+            import warnings
+            warnings.warn(
+                f"R2 no disponible ({_exc}). Guardando sesión localmente como respaldo.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            sessions_dir.mkdir(parents=True, exist_ok=True)
+            destino = sessions_dir / f"{sid}.json"
+            temporal = sessions_dir / f"{sid}.json.tmp"
+            temporal.write_text(texto, encoding="utf-8")
+            os.replace(temporal, destino)
+    else:
+        # Guardar local (escritura atómica)
+        sessions_dir.mkdir(parents=True, exist_ok=True)
+        destino = sessions_dir / f"{sid}.json"
+        temporal = sessions_dir / f"{sid}.json.tmp"
+        temporal.write_text(texto, encoding="utf-8")
+        os.replace(temporal, destino)
+
     if db_path is not None:
         _guardar_sesion_sqlite(proyecto, db_path)
-    return destino
+    # Devuelve el path local si existe, o un path virtual con la key
+    if not _store.is_cloud_mode():
+        return sessions_dir / f"{sid}.json"
+    return Path(key)
 
 
 def cargar_sesion_proyecto(
     session_id: str,
     sessions_dir: Optional[Path] = None,
 ) -> Optional[dict[str, Any]]:
-    """Carga `data/sessions/<session_id>.json` fusionado con valores por defecto."""
-    sessions_dir = sessions_dir or get_sessions_dir()
-    ruta = sessions_dir / f"{session_id}.json"
-    if not ruta.is_file():
-        return None
-    try:
-        datos = json.loads(ruta.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
+    """Carga la sesión desde R2 o local, fusionada con valores por defecto."""
+    sid = re.sub(r"[^A-Za-z0-9_-]", "_", str(session_id))
+    key = f"sessions/{sid}.json"
+
+    if _store.is_cloud_mode():
+        texto = _store.read_text(key)
+        if texto is None:
+            return None
+        try:
+            datos = json.loads(texto)
+        except (OSError, json.JSONDecodeError):
+            return None
+    else:
+        sessions_dir = sessions_dir or get_sessions_dir()
+        ruta = sessions_dir / f"{sid}.json"
+        if not ruta.is_file():
+            return None
+        try:
+            datos = json.loads(ruta.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+
     if not isinstance(datos, dict):
         return None
     base = crear_proyecto_nuevo(session_id=str(datos.get("session_id") or session_id))
@@ -179,26 +219,47 @@ def cargar_sesion_proyecto(
 
 
 def listar_sesiones_guardadas(sessions_dir: Optional[Path] = None) -> list[dict[str, Any]]:
-    """Lista `data/sessions/*.json` ordenadas por actualización."""
-    sessions_dir = sessions_dir or get_sessions_dir()
-    if not sessions_dir.is_dir():
-        return []
+    """Lista sesiones desde R2 o local, ordenadas por actualización."""
     sesiones: list[dict[str, Any]] = []
-    for archivo in sessions_dir.glob("*.json"):
-        try:
-            datos = json.loads(archivo.read_text(encoding="utf-8"))
-            if isinstance(datos, dict) and datos.get("session_id"):
-                sesiones.append(
-                    {
+
+    if _store.is_cloud_mode():
+        keys = _store.list_files("sessions/")
+        for key in keys:
+            if not key.endswith(".json") or key.endswith(".json.tmp"):
+                continue
+            texto = _store.read_text(key)
+            if not texto:
+                continue
+            try:
+                datos = json.loads(texto)
+                if isinstance(datos, dict) and datos.get("session_id"):
+                    sesiones.append({
                         "session_id": str(datos["session_id"]),
                         "modo": datos.get("modo") or "sin modo",
                         "estilo_id": datos.get("estilo_id") or "sin estilo",
                         "paso_actual": datos.get("paso_actual") or "inicio",
                         "updated_at": str(datos.get("updated_at") or ""),
-                    }
-                )
-        except (OSError, json.JSONDecodeError):
-            continue
+                    })
+            except (OSError, json.JSONDecodeError):
+                continue
+    else:
+        sessions_dir = sessions_dir or get_sessions_dir()
+        if not sessions_dir.is_dir():
+            return []
+        for archivo in sessions_dir.glob("*.json"):
+            try:
+                datos = json.loads(archivo.read_text(encoding="utf-8"))
+                if isinstance(datos, dict) and datos.get("session_id"):
+                    sesiones.append({
+                        "session_id": str(datos["session_id"]),
+                        "modo": datos.get("modo") or "sin modo",
+                        "estilo_id": datos.get("estilo_id") or "sin estilo",
+                        "paso_actual": datos.get("paso_actual") or "inicio",
+                        "updated_at": str(datos.get("updated_at") or ""),
+                    })
+            except (OSError, json.JSONDecodeError):
+                continue
+
     sesiones.sort(key=lambda item: item["updated_at"], reverse=True)
     return sesiones
 
@@ -233,23 +294,60 @@ def guardar_archivo_subido(
     contenido: bytes,
     destino_dir: Path,
 ) -> Path:
-    """Guarda los bytes en `destino_dir` conservando el nombre base."""
+    """Guarda los bytes en disco Y en R2 si está en modo nube.
+    Devuelve siempre el path local (para compatibilidad con FFmpeg y preprocessor).
+    """
     destino_dir.mkdir(parents=True, exist_ok=True)
     nombre_limpio = Path(nombre_archivo).name
     ruta_destino = destino_dir / nombre_limpio
     ruta_destino.write_bytes(contenido)
+
+    # Subir también a R2 si está en modo nube
+    if _store.is_cloud_mode():
+        try:
+            # Calcula el prefijo relativo a data/ para construir la key
+            root = ruta_destino.resolve()
+            try:
+                data_root = get_input_videos_dir().parent  # data/
+                key = "input_videos/" + nombre_limpio
+            except Exception:
+                key = "input_videos/" + nombre_limpio
+            import mimetypes as _mt
+            ct, _ = _mt.guess_type(nombre_limpio)
+            _store.write_file(key, contenido, ct or "application/octet-stream")
+        except Exception:
+            pass  # El archivo local ya está guardado; R2 es best-effort aquí
+
     return ruta_destino
 
 
 def listar_videos_disponibles(videos_dir: Optional[Path] = None) -> list[Path]:
-    """Devuelve los videos guardados en `data/input_videos`."""
+    """Devuelve los videos disponibles: combina disco local y R2."""
     videos_dir = videos_dir or get_input_videos_dir()
-    if not videos_dir.is_dir():
-        return []
-    videos = [
-        p
-        for p in videos_dir.iterdir()
-        if p.is_file() and p.suffix.lower().lstrip(".") in VIDEO_EXTENSIONS
-    ]
-    videos.sort(key=lambda p: p.name.lower())
-    return videos
+
+    # Siempre recoger los locales
+    locales: list[Path] = []
+    if videos_dir.is_dir():
+        locales = [
+            p for p in videos_dir.iterdir()
+            if p.is_file() and p.suffix.lower().lstrip(".") in VIDEO_EXTENSIONS
+        ]
+
+    if not _store.is_cloud_mode():
+        locales.sort(key=lambda p: p.name.lower())
+        return locales
+
+    # En modo nube: listar R2 y añadir los que no existen localmente
+    try:
+        keys = _store.list_files("input_videos/")
+        nombres_locales = {p.name for p in locales}
+        for key in keys:
+            nombre = Path(key).name
+            if nombre.lower().split(".")[-1] in VIDEO_EXTENSIONS and nombre not in nombres_locales:
+                # Path virtual -- local_path() lo descargará cuando sea necesario
+                locales.append(videos_dir / nombre)
+    except Exception:
+        pass
+
+    locales.sort(key=lambda p: p.name.lower())
+    return locales

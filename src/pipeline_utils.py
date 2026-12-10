@@ -767,6 +767,27 @@ def obtener_o_extraer_frames(
 
     existentes = sorted(carpeta_pre.glob("frame_*.jpg")) if carpeta_pre.is_dir() else []
 
+    # Si no están en disco, intentar descargar desde R2
+    if not existentes:
+        try:
+            import storage as _st
+            if _st.is_cloud_mode():
+                prefix = "preprocessed/" + video_path.stem + "/frames/"
+                keys = _st.list_files(prefix)
+                if keys:
+                    carpeta_pre.mkdir(parents=True, exist_ok=True)
+                    for key in sorted(keys):
+                        if not key.endswith(".jpg"):
+                            continue
+                        dst = carpeta_pre / Path(key).name
+                        if not dst.is_file():
+                            data = _st.read_file(key)
+                            if data:
+                                dst.write_bytes(data)
+                    existentes = sorted(carpeta_pre.glob("frame_*.jpg"))
+        except Exception:
+            pass
+
     if existentes:
 
         n = len(existentes)
@@ -918,6 +939,27 @@ def obtener_o_extraer_frames(
             encoding="utf-8",
 
         )
+
+        # Subir frames_gemini a R2 (best-effort)
+        try:
+            import storage as _st
+            if _st.is_cloud_mode():
+                try:
+                    data_root = get_preprocessed_dir().parent
+                    for f in extraidos:
+                        p = f["path"]
+                        if isinstance(p, Path) and p.is_file():
+                            rel = p.resolve().relative_to(data_root.resolve())
+                            key = str(rel).replace("\\", "/")
+                            _st.write_file(key, p.read_bytes(), "image/jpeg")
+                    # subir también el meta JSON
+                    rel_meta = meta_path.resolve().relative_to(data_root.resolve())
+                    _st.write_text(str(rel_meta).replace("\\", "/"),
+                                   meta_path.read_text(encoding="utf-8"))
+                except Exception:
+                    pass
+        except Exception:
+            pass
 
     return extraidos
 

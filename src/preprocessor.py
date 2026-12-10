@@ -267,6 +267,25 @@ def extract_frames(
         if not dst.is_file():
             raise SupervisorError("ERR_INPUT_INVALID", f"No se generó el frame {i} (t={t}s)")
         frames.append(dst)
+
+    # Subir frames a R2 si está en modo nube (best-effort, no bloquea)
+    try:
+        import storage as _st
+        if _st.is_cloud_mode():
+            root = out_p.resolve()
+            # La key usa la ruta relativa a data/ p.ej. preprocessed/video/frames/frame_0001.jpg
+            try:
+                from constants import get_preprocessed_dir
+                data_root = get_preprocessed_dir().parent
+                for f in frames:
+                    rel = f.resolve().relative_to(data_root.resolve())
+                    key = str(rel).replace("\\", "/")
+                    _st.write_file(key, f.read_bytes(), "image/jpeg")
+            except Exception:
+                pass
+    except Exception:
+        pass
+
     return frames, tiempos
 
 
@@ -278,6 +297,27 @@ def preprocess(
     """Valida, normaliza (CFR 30 fps, 9:16) y extrae frames. Devuelve PreprocessResult."""
     plan = _normalize_plan(plan)
     src = Path(video_path)
+
+    # Si el video no existe en disco, intentar descargarlo desde R2
+    if not src.is_file():
+        try:
+            import storage as _st
+            if _st.is_cloud_mode():
+                key = "input_videos/" + src.name
+                descargado = _st.local_path(key)
+                if descargado and descargado.is_file():
+                    src = descargado
+                else:
+                    raise SupervisorError(
+                        "ERR_INPUT_INVALID",
+                        f"Video no encontrado en disco ni en R2: {src.name}",
+                    )
+            else:
+                raise SupervisorError("ERR_INPUT_INVALID", f"Vídeo no encontrado: {src}")
+        except SupervisorError:
+            raise
+        except Exception as _exc:
+            raise SupervisorError("ERR_INPUT_INVALID", f"No se pudo obtener el video: {_exc}") from _exc
 
     meta = validate_input(src)
 

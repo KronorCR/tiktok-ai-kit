@@ -65,6 +65,21 @@ from session_store import (  # noqa: E402
     guardar_archivo_subido,
     listar_videos_disponibles,
 )
+
+
+def _guardar_safe(proyecto: dict) -> None:
+    """Guarda la sesión y muestra un aviso en la UI si falla R2 o el disco."""
+    import warnings
+    with warnings.catch_warnings(record=True) as _warns:
+        warnings.simplefilter("always")
+        try:
+            guardar_sesion_proyecto(proyecto)
+        except Exception as _exc:
+            st.warning(f"⚠️ No se pudo guardar la sesión: {_exc}")
+            return
+    for w in _warns:
+        if issubclass(w.category, RuntimeWarning):
+            st.warning(f"⚠️ R2 no disponible. Sesión guardada localmente como respaldo.")
 from pipeline_utils import (  # noqa: E402
     validar_paso_completo,
     marcar_paso_completo,
@@ -321,7 +336,7 @@ def _render_barra_progreso(proyecto: dict[str, Any]) -> None:
 
                 proyecto["paso_actual"] = pid
 
-                guardar_sesion_proyecto(proyecto)
+                _guardar_safe(proyecto)
 
                 st.rerun()
 
@@ -341,7 +356,7 @@ def _render_sidebar(proyecto: dict[str, Any]) -> None:
 
         nuevo = crear_proyecto_nuevo()
 
-        guardar_sesion_proyecto(nuevo)
+        _guardar_safe(nuevo)
 
         return nuevo
 
@@ -372,7 +387,7 @@ def _render_paso_pendiente(proyecto: dict[str, Any]) -> None:
 
         proyecto["paso_actual"] = "inicio"
 
-        guardar_sesion_proyecto(proyecto)
+        _guardar_safe(proyecto)
 
         st.rerun()
 
@@ -398,7 +413,7 @@ def main() -> None:
 
         st.session_state["proyecto"] = proyecto
 
-        guardar_sesion_proyecto(proyecto)
+        _guardar_safe(proyecto)
 
     else:
 

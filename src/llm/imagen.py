@@ -27,6 +27,43 @@ class ImagenGenerada:
     cacheado: bool
 
 
+def _r2_key_imagen(session_id: str, nombre: str) -> str:
+    return f"imagenes/{session_id}/{nombre}"
+
+
+def _imagen_en_r2(session_id: str, nombre: str) -> bool:
+    try:
+        import storage as _st
+        return _st.is_cloud_mode() and _st.file_exists(_r2_key_imagen(session_id, nombre))
+    except Exception:
+        return False
+
+
+def _subir_imagen_r2(session_id: str, nombre: str, png_bytes: bytes) -> None:
+    try:
+        import storage as _st
+        if _st.is_cloud_mode():
+            _st.write_file(_r2_key_imagen(session_id, nombre), png_bytes, "image/png")
+    except Exception:
+        pass
+
+
+def _descargar_imagen_r2(session_id: str, nombre: str, ruta_local: Path) -> bool:
+    """Descarga la imagen de R2 al disco local. Devuelve True si tuvo éxito."""
+    try:
+        import storage as _st
+        if not _st.is_cloud_mode():
+            return False
+        data = _st.read_file(_r2_key_imagen(session_id, nombre))
+        if data:
+            ruta_local.parent.mkdir(parents=True, exist_ok=True)
+            ruta_local.write_bytes(data)
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def _directorio_sesion(session_id: str) -> Path:
     d = config.IMAGENES_DIR / session_id
     d.mkdir(parents=True, exist_ok=True)
@@ -53,13 +90,14 @@ def generar_imagen(
     """
 
     directorio = _directorio_sesion(session_id)
+    nombre_archivo = _nombre_cache(prompt, prefijo)
 
     if not forzar:
-        previa = directorio / _nombre_cache(prompt, prefijo)
+        previa = directorio / nombre_archivo
         if previa.is_file() and previa.stat().st_size > 0:
-            return ImagenGenerada(
-                ruta=previa, model="(cache)", latency_ms=0, cacheado=True
-            )
+            return ImagenGenerada(ruta=previa, model="(cache)", latency_ms=0, cacheado=True)
+        if _descargar_imagen_r2(session_id, nombre_archivo, previa):
+            return ImagenGenerada(ruta=previa, model="(cache-r2)", latency_ms=0, cacheado=True)
 
     provider = GeminiImagesProvider()
 
@@ -96,6 +134,7 @@ def generar_imagen(
 
     ruta = directorio / _nombre_cache(prompt, prefijo)
     ruta.write_bytes(resultado.png_bytes)
+    _subir_imagen_r2(session_id, ruta.name, resultado.png_bytes)
 
     telemetry.record_imagen(
         step_name="imagen",
@@ -137,13 +176,16 @@ def generar_imagen_consistente(
     Las refs se cargan del disco; los archivos inexistentes se omiten silenciosamente.
     """
     directorio = _directorio_sesion(session_id)
+    nombre_archivo = _nombre_cache(prompt, prefijo)
 
     if not forzar:
-        previa = directorio / _nombre_cache(prompt, prefijo)
+        previa = directorio / nombre_archivo
+        # 1) caché local
         if previa.is_file() and previa.stat().st_size > 0:
-            return ImagenGenerada(
-                ruta=previa, model="(cache)", latency_ms=0, cacheado=True
-            )
+            return ImagenGenerada(ruta=previa, model="(cache)", latency_ms=0, cacheado=True)
+        # 2) caché en R2: descargar al disco para poder devolver un Path válido
+        if _descargar_imagen_r2(session_id, nombre_archivo, previa):
+            return ImagenGenerada(ruta=previa, model="(cache-r2)", latency_ms=0, cacheado=True)
 
     provider = GeminiImagesProvider()
 
@@ -189,6 +231,7 @@ def generar_imagen_consistente(
 
     ruta = directorio / _nombre_cache(prompt, prefijo)
     ruta.write_bytes(resultado.png_bytes)
+    _subir_imagen_r2(session_id, ruta.name, resultado.png_bytes)
 
     telemetry.record_imagen(
         step_name="imagen_consistente",

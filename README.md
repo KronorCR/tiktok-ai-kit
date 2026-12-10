@@ -1,0 +1,155 @@
+# TikTok AI Kit
+
+Genera guiones virales para TikTok con IA (Gemini + Groq + Ollama). Flujo completo de 8 pasos: idea → guion → desglose → personajes → escenarios → animación → título → publicación.
+
+---
+
+## Requisitos
+
+- Python 3.12
+- [Ollama](https://ollama.com) con el modelo `qwen3:4b` instalado localmente
+- FFmpeg en el PATH
+- Cuentas en Gemini y Groq (gratuitas)
+- *(Opcional)* Cuenta en [Turso](https://turso.tech) y [Cloudflare R2](https://cloudflare.com) para guardar todo en la nube
+
+---
+
+## Instalación
+
+```bash
+git clone <repo>
+cd ProyectoTikTok
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+pip install -r requirements.txt
+```
+
+---
+
+## Variables de entorno
+
+Crea un archivo `.env` en la raíz del proyecto:
+
+```env
+# --- LLM (obligatorias) ---
+GROQ_API_KEY=gsk_...
+GEMINI_API_KEY=AIza...
+
+# --- Ollama (opcional, por defecto localhost) ---
+OLLAMA_HOST=http://localhost:11434
+OLLAMA_MODEL=qwen3:4b
+
+# --- Turso: BD en la nube (opcional) ---
+# Sin estas variables la app usa SQLite local (data/db/viral.db)
+TURSO_DATABASE_URL=libsql://tu-bd.turso.io
+TURSO_AUTH_TOKEN=eyJhbGci...
+
+# --- Cloudflare R2: archivos en la nube (opcional) ---
+# Sin estas variables los archivos se guardan en data/ local
+R2_ENDPOINT=https://TU_ACCOUNT_ID.r2.cloudflarestorage.com
+R2_ACCESS_KEY=...
+R2_SECRET_KEY=...
+R2_BUCKET=tiktok-files
+```
+
+**Sin las variables de Turso y R2** la app funciona 100% en modo local.  
+**Con ellas** los proyectos, sesiones e imágenes se guardan en la nube y puedes abrirlos desde cualquier PC.
+
+---
+
+## Arrancar la app
+
+```bash
+.venv\Scripts\streamlit run src\app_v2.py --server.port 8502
+```
+
+Abre `http://localhost:8502` en el navegador.
+
+---
+
+## Configurar Turso (BD en la nube)
+
+1. Crea cuenta en [turso.tech](https://turso.tech)
+2. **Databases → Create database** → nombre: `tiktok-viral`
+3. Abre la BD → pestaña **Connect** → copia la URL (`libsql://...`)
+4. **Generate token** → copia el token
+5. Pega ambos en `.env` como `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN`
+
+---
+
+## Configurar Cloudflare R2 (archivos en la nube)
+
+1. Crea cuenta en [cloudflare.com](https://cloudflare.com)
+2. **R2 Object Storage → Create bucket** → nombre: `tiktok-files`
+3. **Manage R2 API Tokens → Create API token**
+   - Permissions: **Object Read & Write**
+   - Bucket: `tiktok-files`
+4. Copia **Access Key ID**, **Secret Access Key** y el endpoint (`https://<account_id>.r2.cloudflarestorage.com`)
+5. Pega los cuatro valores en `.env`
+
+---
+
+## Migrar archivos locales a R2
+
+Si ya tienes sesiones e imágenes guardadas localmente y quieres subirlas a R2:
+
+```bash
+# Ver qué subiría (sin subir nada)
+python scripts\migrar_a_r2.py --dry-run
+
+# Migrar todo
+python scripts\migrar_a_r2.py
+
+# Migrar solo una carpeta
+python scripts\migrar_a_r2.py --solo sessions
+python scripts\migrar_a_r2.py --solo preprocessed
+python scripts\migrar_a_r2.py --solo input_videos
+```
+
+El script salta los archivos que ya están en R2, así que es seguro correrlo varias veces.
+
+---
+
+## Tests
+
+```bash
+pytest tests/ -q
+```
+
+Los tests corren en modo local (SQLite + disco). No necesitan credenciales de Turso ni R2.
+
+---
+
+## Estructura del proyecto
+
+```
+src/
+  app_v2.py          # Router principal (Streamlit)
+  ui/                # Pasos de la UI (uno por paso)
+  db.py              # Acceso a SQLite local
+  db_cloud.py        # Capa Turso (HTTP) con fallback a SQLite
+  storage.py         # Capa R2 (boto3) con fallback a disco local
+  session_store.py   # Guardar/cargar proyectos
+  pipeline_utils.py  # Orquestador del pipeline LLM
+  historia.py        # Generación de guiones
+  pasos_llm.py       # Pasos individuales del LLM
+  constants.py       # Rutas y constantes compartidas
+scripts/
+  migrar_a_r2.py     # Migración de archivos locales a R2
+data/
+  sessions/          # Proyectos guardados (local)
+  preprocessed/      # Frames e imágenes procesadas (local)
+  input_videos/      # Videos de referencia (local)
+  db/viral.db        # Base de datos SQLite (local)
+```
+
+---
+
+## Modos de operación
+
+| Variable | Ausente | Presente |
+|---|---|---|
+| `TURSO_*` | SQLite local (`data/db/viral.db`) | Turso en la nube |
+| `R2_*` | Archivos en `data/` local | Cloudflare R2 |
+
+Puedes combinar: por ejemplo Turso en la nube con archivos locales, o viceversa.

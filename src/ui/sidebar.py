@@ -152,6 +152,32 @@ def render_sidebar(
         )
         st.caption(f"Proyecto: **{proyecto.get('modo') or 'nuevo'}**")
 
+        # --- Indicador modo nube / local ---
+        try:
+            import storage as _st
+            import db_cloud as _dbc
+            _turso = bool(_dbc._USE_TURSO)
+            _r2    = bool(_st._USE_R2)
+        except Exception:
+            _turso = _r2 = False
+
+        if _turso and _r2:
+            st.markdown(
+                '<span style="font-size:11px;color:#4ADE80">☁️ Nube activa (Turso + R2)</span>',
+                unsafe_allow_html=True,
+            )
+        elif _turso or _r2:
+            partes = ("Turso" if _turso else "") + (" R2" if _r2 else "")
+            st.markdown(
+                f'<span style="font-size:11px;color:#FCD34D">⚡ Nube parcial ({partes.strip()})</span>',
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(
+                '<span style="font-size:11px;color:#94A3B8">💾 Modo local</span>',
+                unsafe_allow_html=True,
+            )
+
         st.divider()
 
         # --- Stepper vertical AB ---

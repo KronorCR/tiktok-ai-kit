@@ -1,26 +1,49 @@
+# --- Credenciales y entorno (NUNCA subir) ---
 .env
+.env.*
+!.env.example
+
+# --- Entorno Python ---
 .venv/
 __pycache__/
 *.pyc
-input_videos/*
-!input_videos/.gitkeep
-logs/
-data/db/backups/
-data/db/chroma/
-data/db/*.db
-outputs/
-work/
+*.pyo
+*.pyd
 .pytest_cache/
 
-_check_unused.py
-_probe_img.py
+# --- Datos locales (archivos grandes o generados) ---
+data/db/*.db
+data/db/backups/
+data/db/chroma/
 data/sessions/*.json
 data/checkpoints/*.json
+data/preprocessed/
+data/imagenes/
 data/prompts_animaciones.json
 data/prompts_escenarios.json
 data/prompts_imagenes.json
-data/imagenes/
 
+# --- Videos de entrada (archivos grandes) ---
+input_videos/*
+!input_videos/.gitkeep
+data/input_videos/*
+!data/input_videos/.gitkeep
+
+# --- Outputs y trabajo temporal ---
+outputs/
+work/
+logs/
+logs/migrar_*.log
+
+# --- Scripts de debug/prueba temporales ---
+_check_unused.py
+_probe_img.py
+test_turso.py
+test_r2.py
+test_r2_debug.py
+test_fase4.py
+
+# --- Kiro / agentes ---
 .agents/
 .kiro/
 AGENTS.md

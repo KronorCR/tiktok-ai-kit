@@ -1,0 +1,24 @@
+# Ignorar todo el contenido generado de data/
+# Solo se suben los archivos de configuración estáticos (estilos, catálogo)
+
+# Bases de datos
+db/*.db
+db/backups/
+db/chroma/
+
+# Sesiones y checkpoints de proyectos
+sessions/
+checkpoints/
+
+# Frames e imágenes procesadas (pueden ser cientos de MB)
+preprocessed/
+imagenes/
+
+# Videos de referencia (archivos grandes)
+input_videos/*
+!input_videos/.gitkeep
+
+# Archivos de prompts generados
+prompts_animaciones.json
+prompts_escenarios.json
+prompts_imagenes.json

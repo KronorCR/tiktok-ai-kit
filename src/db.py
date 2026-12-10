@@ -35,7 +35,15 @@ def get_conn(db_path: Optional[PathLike] = None) -> sqlite3.Connection:
     Abre la conexión con WAL, foreign_keys=ON, cache_size=-32000 (≈32 MB) y
     synchronous=NORMAL. Si la BD no existe (o existe vacía, sin tablas) aplica
     src/db_schema.sql. Por defecto usa config.DB_PATH.
+
+    Si TURSO_DATABASE_URL y TURSO_AUTH_TOKEN están en el entorno, delega a
+    db_cloud.get_conn() y devuelve una conexión Turso en su lugar.
     """
+    import os
+    if db_path is None and os.getenv("TURSO_DATABASE_URL") and os.getenv("TURSO_AUTH_TOKEN"):
+        from db_cloud import get_conn as _turso_get_conn
+        return _turso_get_conn(db_path)
+
     destino: PathLike = cfg.DB_PATH if db_path is None else db_path
     if str(destino) != ":memory:":
         destino = Path(destino)

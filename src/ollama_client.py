@@ -31,6 +31,52 @@ log = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 _LOCK = threading.Lock()   # solo una llamada a la vez (evita swap en hardware limitado)
 
+# ---------------------------------------------------------------------------
+# Detección de disponibilidad de Ollama
+# ---------------------------------------------------------------------------
+_ollama_disponible: Optional[bool] = None   # None = no comprobado aún
+_ollama_ultima_comprobacion: float = 0.0
+_OLLAMA_CHECK_TTL_S: float = 30.0           # re-comprobar cada 30s
+
+
+def is_available(timeout_s: float = 2.0) -> bool:
+    """
+    Devuelve True si Ollama está corriendo y responde en `timeout_s` segundos.
+    El resultado se cachea 30s para no hacer ping en cada llamada.
+    """
+    global _ollama_disponible, _ollama_ultima_comprobacion
+    ahora = time.monotonic()
+    if (_ollama_disponible is not None
+            and ahora - _ollama_ultima_comprobacion < _OLLAMA_CHECK_TTL_S):
+        return _ollama_disponible
+
+    resultado: list[bool] = [False]
+
+    def _ping():
+        try:
+            # list() es el endpoint más ligero de la API de Ollama
+            ollama.list()
+            resultado[0] = True
+        except Exception:
+            resultado[0] = False
+
+    t = threading.Thread(target=_ping, daemon=True)
+    t.start()
+    t.join(timeout=timeout_s)
+    # Si el hilo sigue corriendo tras el timeout, Ollama no respondió
+    disponible = resultado[0] if not t.is_alive() else False
+    _ollama_disponible = disponible
+    _ollama_ultima_comprobacion = ahora
+    if not disponible:
+        log.info("Ollama no disponible (timeout=%.1fs) -- pasos Ollama se omitirán", timeout_s)
+    return disponible
+
+
+def reset_disponibilidad() -> None:
+    """Fuerza re-comprobación en la próxima llamada a is_available(). Útil en tests."""
+    global _ollama_disponible
+    _ollama_disponible = None
+
 
 # ---------------------------------------------------------------------------
 # Detección de truncamiento
@@ -149,6 +195,13 @@ def llamar(
     msgs = [dict(m) for m in mensajes]
     nivel_compact = 0
     ultimo_error: Exception | None = None
+
+    # Verificar disponibilidad antes de intentar -- falla rápido si Ollama está caído
+    if not is_available():
+        raise SupervisorError(
+            "ERR_OLLAMA_UNREACHABLE",
+            f"{etiqueta}: Ollama no está disponible en este entorno.",
+        )
 
     for intento in range(1, n_retries + 1):
         kwargs: dict[str, Any] = {
