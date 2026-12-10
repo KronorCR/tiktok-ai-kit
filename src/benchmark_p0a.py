@@ -20,7 +20,10 @@ from statistics import mean
 from typing import Any
 
 import httpx
-import ollama
+try:
+    import ollama
+except ImportError:
+    ollama = None  # type: ignore[assignment]
 import psutil
 
 import config as cfg

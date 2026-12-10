@@ -18,7 +18,10 @@ import threading
 import time
 from typing import Any, Optional, Type
 
-import ollama
+try:
+    import ollama
+except ImportError:
+    ollama = None  # type: ignore[assignment]
 from pydantic import BaseModel, ValidationError
 
 import config as cfg

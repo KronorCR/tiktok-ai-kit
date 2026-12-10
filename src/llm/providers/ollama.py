@@ -8,7 +8,10 @@ import threading
 import time
 from typing import Any
 
-import ollama as ollama_sdk
+try:
+    import ollama as ollama_sdk
+except ImportError:
+    ollama_sdk = None  # type: ignore[assignment]
 
 from llm import config
 from llm.providers.base import BaseProvider

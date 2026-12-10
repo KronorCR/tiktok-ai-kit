@@ -14,7 +14,10 @@ import sys
 from pathlib import Path
 
 import httpx
-import ollama
+try:
+    import ollama
+except ImportError:
+    ollama = None  # type: ignore[assignment]
 import typer
 
 import config as cfg

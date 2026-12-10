@@ -28,7 +28,10 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 import numpy as np
-import ollama
+try:
+    import ollama
+except ImportError:
+    ollama = None  # type: ignore[assignment]
 
 import config as cfg
 from supervisor import SupervisorError
