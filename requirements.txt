@@ -23,3 +23,6 @@ python-dotenv==1.0.1
 
 # Cloudflare R2
 boto3>=1.44
+
+# Google Gemini (imágenes y LLM)
+google-genai>=3.7.0
