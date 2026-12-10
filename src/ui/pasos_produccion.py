@@ -533,16 +533,17 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
     _aviso_mp = breakdown.get("aviso_multipart")
     _partes_mp = int(breakdown.get("partes_sugeridas") or 1)
     if not _aviso_mp:
-        # Recalcular: igual que _normalizar_desglose
+        # Recalcular usando total_seconds real (no estimado con 6s/escena)
         _dur_obj = int(proyecto.get("duracion_s") or 0)
         _n_sc = len(scenes)
         if _dur_obj > 0 and _n_sc > 0:
-            _dur_6s = _n_sc * 6
-            if _dur_6s > _dur_obj * 1.1:
-                _partes_mp = max(2, -(-_dur_6s // _dur_obj))
+            # Usar duración real si está disponible, si no estimar con 6s/escena
+            _dur_real = int(total_seconds) if total_seconds else _n_sc * 6
+            if _dur_real > _dur_obj * 1.3:  # umbral 30% — antes era 10% (1.1), demasiado estricto
+                _partes_mp = max(2, -(-_dur_real // _dur_obj))
                 _aviso_mp = (
                     f"Esta historia tiene {_n_sc} escenas "
-                    f"({_dur_6s}s a 6s/escena, recomendado). "
+                    f"({_dur_real}s duración estimada). "
                     f"Tu objetivo es {_dur_obj}s. "
                     f"Se recomienda dividirla en {_partes_mp} partes con continuidad "
                     f"para mantener escenas de 6-8s."

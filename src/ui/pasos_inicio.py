@@ -22,6 +22,7 @@ from session_store import (  # noqa: E402
     guardar_sesion_proyecto,
     listar_videos_disponibles,
 )
+import storage as _storage  # noqa: E402
 from pipeline_utils import (  # noqa: E402
     asociar_encuadre_a_frame,
     aplanar_estilos_regulares,
@@ -1476,7 +1477,11 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
 
         with st.spinner(f"Cargando micro-fotogramas de `{ruta_video.name}`…"):
 
-            frames = obtener_o_extraer_frames(ruta_video)
+            # Si el path no existe en disco (ej: key de R2 en cloud), descargarlo primero
+            _ruta_local = ruta_video
+            if not ruta_video.exists():
+                _ruta_local = _storage.local_path(str(ruta_video)) or ruta_video
+            frames = obtener_o_extraer_frames(_ruta_local)
 
         if not frames:
 
