@@ -1,15 +1,21 @@
 # Dependencias para Railway / Streamlit Community Cloud (Linux)
 # Sin: pywin32, faster-whisper, ollama (no disponibles en cloud)
 # faster-whisper y ollama se detectan en runtime y se omiten si no están.
+#
+# Versiones fijadas (lockfile manual). Para actualizar una librería:
+#   1. Cambia la versión aquí
+#   2. Corre: .venv\Scripts\pip install -r requirements.txt
+#   3. Verifica con: .venv\Scripts\python -m pytest -q
+#   4. Commit + push
 
 scenedetect[opencv-headless]==0.6.5
 opencv-python-headless==4.10.0.84
 pillow==10.4.0
 httpx==0.27.2
-pydantic>=2.12.5
+pydantic==2.14.4
 pyyaml==6.0.2
 jinja2==3.1.6
-numpy>=2.0.0
+numpy==2.5.5
 pandas==2.2.3
 streamlit==1.39.0
 psutil==6.0.0
@@ -18,15 +24,15 @@ rich==13.9.4
 python-dotenv==1.0.1
 
 # LLM providers
-groq>=1.7.0
-google-genai>=3.7.0
+groq==1.7.0
+google-genai==3.7.0
 
 # Cloudflare R2
-boto3>=1.44
+boto3==1.44.22
 
 # UI components
-pyarrow>=7.0
-streamlit-paste-button>=0.1.2
+pyarrow==26.0.1
+streamlit-paste-button==0.1.2
 
 # yt-dlp: solo si el usuario quiere descargar videos desde URL
 # yt-dlp
