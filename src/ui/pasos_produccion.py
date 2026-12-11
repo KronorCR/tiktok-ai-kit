@@ -25,6 +25,7 @@ from session_store import (  # noqa: E402
     guardar_sesion_proyecto,
 )
 from pipeline_utils import (  # noqa: E402
+    asegurar_imagen_local,
     boton_copiar,
     boton_copiar_imagen,
     imagen_uri,
@@ -814,10 +815,9 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
         _nombre_key = _nombre.lower().replace(" ", "_")
         _ruta = (proyecto.get("imagenes_personaje") or {}).get(_nombre)
         if _ruta:
-            _p = Path(_ruta)
-            _mtime = int(_p.stat().st_mtime_ns) if _p.is_file() else 0
-            if imagen_uri(sid, str(_ruta), _mtime):
-                return _p if _p.is_file() else Path(_ruta)
+            p = asegurar_imagen_local(sid, str(_ruta))
+            if p:
+                return p
         _pref = str(q.get("prompt_visual_final") or q.get("ancla_consistencia") or "").strip()
         if _pref:
             return imagen_existente(_pref, sid, f"personaje_{_nombre_key}")
@@ -1267,10 +1267,9 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
         esc_id_str = str(esc.get("id") or q_idx)
         _ruta = (proyecto.get("imagenes_escenario") or {}).get(esc_id_str)
         if _ruta:
-            _p = Path(_ruta)
-            _mtime = int(_p.stat().st_mtime_ns) if _p.is_file() else 0
-            if imagen_uri(sid, str(_ruta), _mtime):
-                return _p if _p.is_file() else Path(_ruta)
+            p = asegurar_imagen_local(sid, str(_ruta))
+            if p:
+                return p
         esc_key = str(esc.get("id") or f"esc_{q_idx}").lower().replace(" ", "_")
         _pref = str(esc.get("prompt_visual_final") or esc.get("descripcion_visual") or "").strip()
         if _pref:
@@ -1393,12 +1392,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                         _pn = str(_f.get("nombre") or "?")
                         _pid2 = str(_f.get("id") or "")
                         _ruta_chip = _imgs_pers.get(_pn)
-                        if _ruta_chip:
-                            _p_chip = Path(str(_ruta_chip))
-                            _mtime_chip = int(_p_chip.stat().st_mtime_ns) if _p_chip.is_file() else 0
-                            _tiene = bool(imagen_uri(sid, str(_ruta_chip), _mtime_chip))
-                        else:
-                            _tiene = False
+                        _tiene = bool(_ruta_chip and asegurar_imagen_local(sid, str(_ruta_chip)))
                         _label = f"🐙 {_pn} ({_pid2})" + (" · 📋" if _tiene else " · ⬜")
                         _chips_l.append(_label)
                     st.markdown(
@@ -1411,8 +1405,10 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                         _ruta_p = _imgs_pers.get(_pn)
                         if not _ruta_p:
                             continue
-                        _p = Path(str(_ruta_p))
-                        _mtime = int(_p.stat().st_mtime_ns) if _p.is_file() else 0
+                        _p = asegurar_imagen_local(sid, str(_ruta_p))
+                        if not _p:
+                            continue
+                        _mtime = int(_p.stat().st_mtime_ns)
                         _uri = imagen_uri(sid, str(_ruta_p), _mtime)
                         if _uri:
                             boton_copiar_imagen(_uri, etiqueta=f"📋 {_pn}", key=f"p5_img_{sid}_{idx}_{_ci}")

@@ -1013,28 +1013,43 @@ def boton_copiar(texto: str, etiqueta: str = "📋 Copiar prompt", key: str = ""
     }})();
     </script>""", height=44)
 
+def asegurar_imagen_local(sid: str, ruta: str) -> "Optional[Path]":
+    """Devuelve un Path real en disco. Si no está, lo descarga de R2 (1 GET).
+
+    Usar para existencia y galería: cuesta microsegundos si ya está en disco,
+    1 GET la primera vez tras un reinicio de Railway.
+    """
+    from pathlib import Path as _Path
+    p = _Path(ruta)
+    if p.is_file():
+        return p
+    try:
+        from llm.imagen import _descargar_imagen_r2  # type: ignore
+        if _descargar_imagen_r2(sid, p.name, p):
+            return p
+    except Exception:
+        pass
+    return None
+
+
+import streamlit as _st_cache  # noqa: E402  (import diferido para evitar circular en tests)
+
+@_st_cache.cache_data(show_spinner=False, max_entries=64)
 def imagen_uri(sid: str, ruta: str, mtime: int = 0) -> "Optional[str]":
-    """Lee una imagen del disco o, si no está, de R2. Devuelve data-URI JPEG o None.
+    """Devuelve data-URI JPEG para el botón de copiar. Cacheado por (sid, ruta, mtime).
 
     La imagen se reduce a máx. 1280 px y se recodifica a JPEG liviano (~0.6 MB worst case).
-    mtime diferencia versiones de imágenes con el mismo nombre (ej: *_paste.png).
+    mtime diferencia versiones del mismo nombre (*_paste.png); pasar 0 si no importa.
+    Llama a asegurar_imagen_local internamente: si está en R2 la descarga primero.
     """
     try:
-        from pathlib import Path as _Path
         import io as _io
         from PIL import Image as _Image  # type: ignore
 
-        p = _Path(ruta)
-        if p.is_file():
-            data = p.read_bytes()
-        else:
-            try:
-                import storage as _st
-                data = _st.read_file(f"imagenes/{sid}/{p.name}") if _st.is_cloud_mode() else None
-            except Exception:
-                data = None
-        if not data:
+        p = asegurar_imagen_local(sid, ruta)
+        if p is None:
             return None
+        data = p.read_bytes()
 
         img = _Image.open(_io.BytesIO(data)).convert("RGB")
         max_px = 1280
