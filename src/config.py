@@ -3,12 +3,16 @@ config.py -- Fuente única de constantes del proyecto.
 Todos los módulos importan desde aquí; NUNCA escriben números mágicos.
 """
 
+import os
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Rutas base
+# ROOT se resuelve dinámicamente para funcionar en Linux (Railway) y Windows local.
+# En Railway: directorio padre de src/ (es decir /app).
+# En Windows local: sigue apuntando a C:\ProyectoTikTok si TIKTOK_ROOT no está definida.
 # ---------------------------------------------------------------------------
-ROOT = Path(r"C:\ProyectoTikTok")
+ROOT = Path(os.getenv("TIKTOK_ROOT", str(Path(__file__).resolve().parent.parent)))
 DATA_DIR        = ROOT / "data"
 DB_PATH         = DATA_DIR / "db" / "viral.db"
 DB_BACKUP_DIR   = DATA_DIR / "db" / "backups"
