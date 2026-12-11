@@ -16,19 +16,14 @@ __pycache__/
 data/db/*.db
 data/db/backups/
 data/db/chroma/
-data/sessions/*.json
-data/checkpoints/*.json
+data/sessions/
+data/checkpoints/
 data/preprocessed/
+data/input_videos/
 data/imagenes/
 data/prompts_animaciones.json
 data/prompts_escenarios.json
 data/prompts_imagenes.json
-
-# --- Videos de entrada (archivos grandes) ---
-input_videos/*
-!input_videos/.gitkeep
-data/input_videos/*
-!data/input_videos/.gitkeep
 
 # --- Outputs y trabajo temporal ---
 outputs/
