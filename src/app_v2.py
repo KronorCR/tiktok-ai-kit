@@ -67,8 +67,18 @@ from session_store import (  # noqa: E402
 )
 
 
+@st.cache_data(ttl=120, show_spinner=False)
+def _listar_sesiones_cacheado() -> list:
+    """Lista de sesiones con caché de 2 min -- evita N+1 llamadas a R2 en cada rerun."""
+    return listar_sesiones_guardadas()
+
+
 def _guardar_safe(proyecto: dict) -> None:
     """Guarda la sesión y muestra un aviso en la UI si falla R2 o el disco."""
+    try:
+        _listar_sesiones_cacheado.clear()  # invalida la lista al guardar
+    except Exception:
+        pass  # en tests (AppTest sin ScriptRunContext) el clear puede fallar
     import warnings
     with warnings.catch_warnings(record=True) as _warns:
         warnings.simplefilter("always")
@@ -356,7 +366,7 @@ def _render_sidebar(proyecto: dict[str, Any]) -> None:
 
         nuevo = crear_proyecto_nuevo()
 
-        _guardar_safe(nuevo)
+        _guardar_safe(nuevo)  # _guardar_safe ya invalida _listar_sesiones_cacheado
 
         return nuevo
 
@@ -368,7 +378,7 @@ def _render_sidebar(proyecto: dict[str, Any]) -> None:
 
         on_cargar=cargar_sesion_proyecto,
 
-        listar_sesiones=listar_sesiones_guardadas,
+        listar_sesiones=_listar_sesiones_cacheado,
 
         sincronizar=_sincronizar_pasos_completos,
 

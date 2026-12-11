@@ -411,10 +411,10 @@ def test_apptest_flujo_paso0_paso1_paso2_gemini_y_manual(
     assert len(at.exception) == 0
     assert len(at.tabs) == 2
 
-    # Tab Gemini: Copiar prompt (con subprocess mockeado) + validación JSON inválido
-    with patch("subprocess.run", return_value=MagicMock(returncode=0)):
-        at.button(key="btn_copiar_prompt_gemini").click().run()
-    assert at.session_state["prompt_gemini_copiado"] is True
+    # Tab Gemini: botón de copia reemplazado por components.html (boton_copiar)
+    # -- no es un st.button, así que AppTest no lo puede clicar; solo verificamos
+    # que el render no lanza excepción y la tab sigue operativa.
+    assert len(at.exception) == 0
 
     at.text_area(key="gemini_ficha_textarea").input("{invalido")
     at.button(key="btn_gemini_continuar").click().run()
@@ -888,10 +888,9 @@ def test_apptest_pasos_3_4_5_completos(
     )
     assert "3D Pixar fruit style" in at.text_area(key="p4_prompt_ses_p345_ui_0").value
 
-    # Copiar prompt (mockeando subprocess.run para no tocar portapapeles real)
-    with patch("subprocess.run", return_value=MagicMock(returncode=0)):
-        at.button(key="p4_copy_ses_p345_ui_0").click().run()
-    assert any("Prompt copiado" in s.value for s in at.success)
+    # Copiar prompt ahora usa boton_copiar (components.html, no st.button)
+    # -- AppTest no puede clicar iframes; solo verificamos que no hay excepción.
+    assert len(at.exception) == 0
 
     # Guardar personajes -> desbloquea Paso 5
     at.button(key="p4_btn_guardar_ses_p345_ui").click().run()

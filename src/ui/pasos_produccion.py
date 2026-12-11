@@ -26,6 +26,7 @@ from session_store import (  # noqa: E402
 )
 from pipeline_utils import (  # noqa: E402
     copiar_al_portapapeles,
+    boton_copiar,
     leer_checkpoint,
     marcar_paso_completo,
     obtener_duracion_video_s,
@@ -844,9 +845,8 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                 else:
                     _render_placeholder_visual(nombre, estilo_data, icono=icono_estilo, altura_px=210)
                 st.caption(franja_ok_g(img_ref_previa is not None))
-                if prompt_ref and st.button("📋 Copiar prompt", key=f"p4_btn_copy_{sid}_{idx}", use_container_width=True):
-                    copiar_al_portapapeles(prompt_ref)
-                    st.success("Prompt copiado.")
+                if prompt_ref:
+                    boton_copiar(prompt_ref, key=f"p4_btn_copy_{sid}_{idx}")
                 st.text_input(
                     "✏️ Qué cambiar (opcional)",
                     key=f"p4_instr_{sid}_{idx}",
@@ -1022,11 +1022,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
             with col_cp:
                 st.write("")
                 st.write("")
-                if st.button("📋 Copiar", key=f"p4_copy_{sid}_{idx}", use_container_width=True):
-                    copiar_al_portapapeles(prompt_final)
-                    st.session_state[f"p4_copied_{sid}_{idx}"] = True
-            if st.session_state.pop(f"p4_copied_{sid}_{idx}", False):
-                st.success("Prompt copiado al portapapeles.")
+                boton_copiar(prompt_final, etiqueta="📋 Copiar", key=f"p4_copy_{sid}_{idx}")
 
     # Reconstruir los edits de TODOS los personajes desde session_state
     def _edit_p4(q_idx: int, q: dict[str, Any]) -> dict[str, Any]:
@@ -1299,9 +1295,8 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                 else:
                     _render_placeholder_visual(nombre_esc, estilo_data, icono="🎬", altura_px=195)
                 st.caption(franja_ok_g(img_esc_previa is not None))
-                if prompt_esc_ref and st.button("📋 Copiar prompt", key=f"p5_btn_copy_{sid}_{idx}", use_container_width=True):
-                    copiar_al_portapapeles(prompt_esc_ref)
-                    st.success("Prompt copiado.")
+                if prompt_esc_ref:
+                    boton_copiar(prompt_esc_ref, key=f"p5_btn_copy_{sid}_{idx}")
                 if st.button(f"🔄 Regenerar {nombre_esc}", key=f"p5_btn_regen_{sid}_{idx}", use_container_width=True):
                     with st.spinner(f"Regenerando {nombre_esc}..."):
                         try:

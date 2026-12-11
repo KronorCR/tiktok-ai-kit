@@ -30,6 +30,7 @@ from pipeline_utils import (  # noqa: E402
     construir_comando_run,
     construir_ficha_desde_pipeline,
     copiar_al_portapapeles,
+    boton_copiar,
     leer_checkpoint,
     limpiar_y_parsear_json_gemini,
     marcar_paso_completo,
@@ -1521,21 +1522,11 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
 
     with col_copy:
 
-        if st.button("📋 Copiar prompt", key="btn_copiar_prompt_gemini", use_container_width=True):
-
-            copiar_al_portapapeles(GEMINI_EXTRACTION_PROMPT)
-
-            st.session_state["prompt_gemini_copiado"] = True
+        boton_copiar(GEMINI_EXTRACTION_PROMPT, key="btn_copiar_prompt_gemini")
 
     with col_hint:
 
-        if st.session_state.get("prompt_gemini_copiado"):
-
-            st.success("Prompt copiado al portapapeles. Pégalo en Gemini junto con tu video.")
-
-        else:
-
-            st.caption("Copia el prompt, adjunta el video en Gemini Pro/Thinking y pega el JSON abajo.")
+        st.caption("Copia el prompt, adjunta el video en Gemini Pro/Thinking y pega el JSON abajo.")
 
     with st.expander("Ver prompt completo de extracción (SPEC)", expanded=False):
 

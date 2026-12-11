@@ -979,80 +979,49 @@ def asociar_encuadre_a_frame(timestamp_s: float, planos: list[dict[str, Any]]) -
 
     return "Por analizar"
 
-def copiar_al_portapapeles(texto: str) -> bool:
-    """Copia `texto` al portapapeles via navigator.clipboard (web) o PowerShell (Windows local).
+def boton_copiar(texto: str, etiqueta: str = "📋 Copiar prompt", key: str = "") -> None:
+    """Botón de copia dentro del iframe -- el clic es gesto válido para el navegador.
 
-    En Railway/cloud usa el API del navegador vía st.components.v1.html.
-    En Windows local intenta PowerShell como fallback.
-    Retorna True si se ejecutó el intento web (el navegador puede aceptarlo o no según permisos).
+    navigator.clipboard.writeText funciona en Safari, Firefox y Chrome sin rerun.
+    Muestra el resultado real: '✓ Copiado' o '[ ] No se pudo'.
     """
-    import streamlit as st
+    import json
+    import streamlit.components.v1 as components
 
-    # Método principal: navigator.clipboard vía JS (funciona en web/cloud/local con HTTPS o localhost)
-    texto_escaped = texto.replace("\\", "\\\\").replace("`", "\\`").replace("$", "\\$")
-    js_code = f"""
-<script>
-(function() {{
-    var text = `{texto_escaped}`;
-    if (navigator.clipboard && window.isSecureContext) {{
-        navigator.clipboard.writeText(text).then(function() {{
-            var el = document.getElementById('kiro_copy_ok');
-            if (el) el.style.display = 'block';
-        }}).catch(function() {{
-            fallbackCopy(text);
-        }});
-    }} else {{
-        fallbackCopy(text);
-    }}
-    function fallbackCopy(t) {{
-        var ta = document.createElement('textarea');
-        ta.value = t;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        try {{ document.execCommand('copy'); }} catch(e) {{}}
+    payload = json.dumps(texto)
+    btn_id = f"b_{abs(hash(key or texto[:40]))}"
+    components.html(f"""
+    <button id="{btn_id}" style="width:100%;padding:8px 12px;border-radius:8px;
+      border:1px solid #6366F1;background:transparent;color:#E2E8F0;
+      cursor:pointer;font-size:13px">{etiqueta}</button>
+    <script>
+    (function() {{
+      const t = {payload};
+      const b = document.getElementById('{btn_id}');
+      const lbl = b.textContent;
+      const show = m => {{ b.textContent = m; setTimeout(() => b.textContent = lbl, 2200); }};
+      b.onclick = async () => {{
+        try {{ await navigator.clipboard.writeText(t); return show('\u2713 Copiado'); }} catch (e) {{}}
+        const ta = document.createElement('textarea');
+        ta.value = t; ta.style.position='fixed'; ta.style.opacity='0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        let done = false;
+        try {{ done = document.execCommand('copy'); }} catch (e) {{}}
         document.body.removeChild(ta);
-    }}
-}})();
-</script>
-<span id="kiro_copy_ok" style="display:none;color:green;font-size:11px">✓ Copiado</span>
-"""
-    try:
-        import streamlit.components.v1 as components
-        components.html(js_code, height=20)
-        return True
-    except Exception:
-        pass
+        show(done ? '\u2713 Copiado' : '[ ] No se pudo \u2014 usa el \u00edcono del bloque de c\u00f3digo');
+      }};
+    }})();
+    </script>""", height=44)
 
-    # Fallback: Windows local
-    try:
-        proc = subprocess.run(
-            ["powershell", "-NoProfile", "-Command", "Set-Clipboard -Value ([Console]::In.ReadToEnd())"],
-            input=texto,
-            text=True,
-            encoding="utf-8",
-            capture_output=True,
-            timeout=5,
-            check=False,
-        )
-        if proc.returncode == 0:
-            return True
-    except (OSError, subprocess.TimeoutExpired):
-        pass
 
-    try:
-        proc = subprocess.run(
-            ["clip"],
-            input=texto.encode("utf-16le"),
-            capture_output=True,
-            timeout=5,
-            check=False,
-        )
-        return proc.returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
-        return False
+def copiar_al_portapapeles(texto: str) -> bool:
+    """DEPRECADO -- llama boton_copiar() directamente.
+
+    Mantenido para compatibilidad con los 14 sitios que lo llaman.
+    El botón muestra el resultado real; esta función siempre retorna True.
+    """
+    boton_copiar(texto)
+    return True
 
 def _adaptar_ficha_enriquecida(data: dict) -> None:
     """Traduce el formato de extraccion enriquecido (v2) al contrato interno.
