@@ -26,6 +26,8 @@ from session_store import (  # noqa: E402
 )
 from pipeline_utils import (  # noqa: E402
     boton_copiar,
+    boton_copiar_imagen,
+    imagen_uri,
     leer_checkpoint,
     marcar_paso_completo,
     obtener_duracion_video_s,
@@ -97,7 +99,7 @@ def _guardar_imagen_subida(
     session_id: str,
     prefijo: str,
 ) -> Optional[Path]:
-    """Guarda un archivo subido por st.file_uploader en data/imagenes/<sid>/."""
+    """Guarda un archivo subido por st.file_uploader en data/imagenes/<sid>/ y sube a R2."""
     if uploaded_file is None:
         return None
     try:
@@ -106,7 +108,14 @@ def _guardar_imagen_subida(
         directorio.mkdir(parents=True, exist_ok=True)
         nombre_limpio = f"{prefijo}_{uploaded_file.name}"
         ruta = directorio / nombre_limpio
-        ruta.write_bytes(uploaded_file.getvalue())
+        data = uploaded_file.getvalue()
+        ruta.write_bytes(data)
+        # Subir también a R2 para sobrevivir reinicios de Railway
+        try:
+            from llm.imagen import _subir_imagen_r2
+            _subir_imagen_r2(session_id, ruta.name, data)
+        except Exception:
+            pass
         return ruta
     except Exception:  # noqa: BLE001
         return None
@@ -117,7 +126,7 @@ def _guardar_imagen_pegada(
     session_id: str,
     prefijo: str,
 ) -> Optional[Path]:
-    """Guarda una imagen PIL (del portapapeles) en data/imagenes/<sid>/."""
+    """Guarda una imagen PIL (del portapapeles) en data/imagenes/<sid>/ y sube a R2."""
     if pil_image is None:
         return None
     try:
@@ -128,7 +137,14 @@ def _guardar_imagen_pegada(
         ruta = directorio / f"{prefijo}_paste.png"
         buf = io.BytesIO()
         pil_image.save(buf, format="PNG")
-        ruta.write_bytes(buf.getvalue())
+        data = buf.getvalue()
+        ruta.write_bytes(data)
+        # Subir también a R2 para sobrevivir reinicios de Railway
+        try:
+            from llm.imagen import _subir_imagen_r2
+            _subir_imagen_r2(session_id, ruta.name, data)
+        except Exception:
+            pass
         return ruta
     except Exception:  # noqa: BLE001
         return None
@@ -797,8 +813,11 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
         _nombre = str(q.get("nombre") or f"Personaje {q_idx + 1}")
         _nombre_key = _nombre.lower().replace(" ", "_")
         _ruta = (proyecto.get("imagenes_personaje") or {}).get(_nombre)
-        if _ruta and Path(_ruta).is_file():
-            return Path(_ruta)
+        if _ruta:
+            _p = Path(_ruta)
+            _mtime = int(_p.stat().st_mtime_ns) if _p.is_file() else 0
+            if imagen_uri(sid, str(_ruta), _mtime):
+                return _p if _p.is_file() else Path(_ruta)
         _pref = str(q.get("prompt_visual_final") or q.get("ancla_consistencia") or "").strip()
         if _pref:
             return imagen_existente(_pref, sid, f"personaje_{_nombre_key}")
@@ -1247,8 +1266,11 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
     def _img_p5(esc: dict[str, Any], q_idx: int) -> Optional[Path]:
         esc_id_str = str(esc.get("id") or q_idx)
         _ruta = (proyecto.get("imagenes_escenario") or {}).get(esc_id_str)
-        if _ruta and Path(_ruta).is_file():
-            return Path(_ruta)
+        if _ruta:
+            _p = Path(_ruta)
+            _mtime = int(_p.stat().st_mtime_ns) if _p.is_file() else 0
+            if imagen_uri(sid, str(_ruta), _mtime):
+                return _p if _p.is_file() else Path(_ruta)
         esc_key = str(esc.get("id") or f"esc_{q_idx}").lower().replace(" ", "_")
         _pref = str(esc.get("prompt_visual_final") or esc.get("descripcion_visual") or "").strip()
         if _pref:
@@ -1365,32 +1387,35 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                 )
                 if _fichas_esc:
                     _imgs_pers = proyecto.get("imagenes_personaje") or {}
-                    # Chips inline estilo L: texto + "📋 img" si tiene imagen
+                    # Chips inline estilo L: texto + "📋 img" si tiene imagen (disco O R2)
                     _chips_l: list[str] = []
                     for _f in _fichas_esc:
                         _pn = str(_f.get("nombre") or "?")
                         _pid2 = str(_f.get("id") or "")
-                        _tiene = bool(_imgs_pers.get(_pn) and Path(str(_imgs_pers[_pn])).is_file())
+                        _ruta_chip = _imgs_pers.get(_pn)
+                        if _ruta_chip:
+                            _p_chip = Path(str(_ruta_chip))
+                            _mtime_chip = int(_p_chip.stat().st_mtime_ns) if _p_chip.is_file() else 0
+                            _tiene = bool(imagen_uri(sid, str(_ruta_chip), _mtime_chip))
+                        else:
+                            _tiene = False
                         _label = f"🐙 {_pn} ({_pid2})" + (" · 📋" if _tiene else " · ⬜")
                         _chips_l.append(_label)
                     st.markdown(
                         _render_chips_html(_chips_l, acento="#7C3AED"),
                         unsafe_allow_html=True,
                     )
-                    # Botones de copiar solo para los que tienen imagen
+                    # Chips y botones de copiar imagen
                     for _ci, _f in enumerate(_fichas_esc):
                         _pn = str(_f.get("nombre") or "")
                         _ruta_p = _imgs_pers.get(_pn)
-                        if _ruta_p and Path(str(_ruta_p)).is_file():
-                            with open(str(_ruta_p), "rb") as _fh:
-                                st.download_button(
-                                    f"⬇️ {_pn}",
-                                    data=_fh.read(),
-                                    file_name=Path(str(_ruta_p)).name,
-                                    mime="image/png",
-                                    key=f"p5_dl_pers_{sid}_{idx}_{_ci}",
-                                    use_container_width=True,
-                                )
+                        if not _ruta_p:
+                            continue
+                        _p = Path(str(_ruta_p))
+                        _mtime = int(_p.stat().st_mtime_ns) if _p.is_file() else 0
+                        _uri = imagen_uri(sid, str(_ruta_p), _mtime)
+                        if _uri:
+                            boton_copiar_imagen(_uri, etiqueta=f"📋 {_pn}", key=f"p5_img_{sid}_{idx}_{_ci}")
             with col_b:
                 prompt_key = f"p5_prompt_{sid}_{idx}"
                 _lugar_base = str(esc.get("lugar_base") or "")

@@ -1013,6 +1013,92 @@ def boton_copiar(texto: str, etiqueta: str = "📋 Copiar prompt", key: str = ""
     }})();
     </script>""", height=44)
 
+def imagen_uri(sid: str, ruta: str, mtime: int = 0) -> "Optional[str]":
+    """Lee una imagen del disco o, si no está, de R2. Devuelve data-URI JPEG o None.
+
+    La imagen se reduce a máx. 1280 px y se recodifica a JPEG liviano (~0.6 MB worst case).
+    mtime diferencia versiones de imágenes con el mismo nombre (ej: *_paste.png).
+    """
+    try:
+        from pathlib import Path as _Path
+        import io as _io
+        from PIL import Image as _Image  # type: ignore
+
+        p = _Path(ruta)
+        if p.is_file():
+            data = p.read_bytes()
+        else:
+            try:
+                import storage as _st
+                data = _st.read_file(f"imagenes/{sid}/{p.name}") if _st.is_cloud_mode() else None
+            except Exception:
+                data = None
+        if not data:
+            return None
+
+        img = _Image.open(_io.BytesIO(data)).convert("RGB")
+        max_px = 1280
+        w, h = img.size
+        if max(w, h) > max_px:
+            scale = max_px / max(w, h)
+            img = img.resize((int(w * scale), int(h * scale)), _Image.LANCZOS)
+
+        buf = _io.BytesIO()
+        img.save(buf, format="JPEG", quality=82, optimize=True)
+        import base64 as _b64
+        return "data:image/jpeg;base64," + _b64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        return None
+
+
+def boton_copiar_imagen(uri: str, etiqueta: str = "📋 Copiar imagen", key: str = "") -> None:
+    """Botón que copia una imagen (data-URI JPEG) al portapapeles del navegador.
+
+    El clic ocurre dentro del iframe -- gesto válido para clipboard.write().
+    Chrome y Edge: OK. Safari 17.4+: OK. Firefox 127+: OK.
+    Muestra '✓ Imagen copiada' o '[ ] No se pudo: <error>' según resultado real.
+    Necesita HTTPS (Railway lo da) o localhost.
+    """
+    import json
+    import streamlit.components.v1 as components
+
+    uri_js = json.dumps(uri)
+    btn_id = f"bi_{abs(hash(key or uri[:40]))}"
+    components.html(f"""
+    <button id="{btn_id}" style="width:100%;padding:8px 12px;border-radius:8px;
+      border:1px solid #6366F1;background:transparent;color:#E2E8F0;
+      cursor:pointer;font-size:13px">{etiqueta}</button>
+    <script>
+    (function() {{
+      const uri = {uri_js};
+      const b = document.getElementById('{btn_id}');
+      const lbl = b.textContent;
+      const show = m => {{ b.textContent = m; setTimeout(() => b.textContent = lbl, 2500); }};
+      b.onclick = async () => {{
+        try {{
+          const res = await fetch(uri);
+          const blob = await res.blob();
+          const pngBlob = await new Promise((ok, fail) => {{
+            const cv = document.createElement('canvas');
+            const im = new Image();
+            im.onload = () => {{
+              cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+              cv.getContext('2d').drawImage(im, 0, 0);
+              cv.toBlob(b => b ? ok(b) : fail('canvas'), 'image/png');
+            }};
+            im.onerror = fail;
+            im.src = uri;
+          }});
+          await navigator.clipboard.write([new ClipboardItem({{'image/png': pngBlob}})]);
+          show('\u2713 Imagen copiada');
+        }} catch (e) {{
+          show('[ ] No se pudo: ' + (e && e.message ? e.message : String(e)));
+        }}
+      }};
+    }})();
+    </script>""", height=44)
+
+
 def _adaptar_ficha_enriquecida(data: dict) -> None:
     """Traduce el formato de extraccion enriquecido (v2) al contrato interno.
 
