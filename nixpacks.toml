@@ -3,4 +3,4 @@
 # libgl1 y libglib2 son requeridas por opencv-python-headless en Ubuntu
 
 [phases.setup]
-aptPkgs = ["ffmpeg", "libgl1-mesa-glx", "libglib2.0-0"]
+aptPkgs = ["ffmpeg", "libglib2.0-0"]
