@@ -109,7 +109,6 @@ from pipeline_utils import (  # noqa: E402
     obtener_duracion_video_s,
     obtener_o_extraer_frames,
     asociar_encuadre_a_frame,
-    copiar_al_portapapeles,
     limpiar_y_parsear_json_gemini,
     construir_ficha_desde_pipeline,
     _normalizar_version_dict,

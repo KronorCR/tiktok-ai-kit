@@ -25,7 +25,6 @@ from session_store import (  # noqa: E402
     guardar_sesion_proyecto,
 )
 from pipeline_utils import (  # noqa: E402
-    copiar_al_portapapeles,
     boton_copiar,
     leer_checkpoint,
     marcar_paso_completo,
@@ -1383,13 +1382,15 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                         _pn = str(_f.get("nombre") or "")
                         _ruta_p = _imgs_pers.get(_pn)
                         if _ruta_p and Path(str(_ruta_p)).is_file():
-                            if st.button(
-                                f"📋 Copiar imagen · {_pn}",
-                                key=f"p5_copy_pers_{sid}_{idx}_{_ci}",
-                                use_container_width=True,
-                            ):
-                                copiar_al_portapapeles(str(_ruta_p))
-                                st.success(f"Imagen de {_pn} copiada.")
+                            with open(str(_ruta_p), "rb") as _fh:
+                                st.download_button(
+                                    f"⬇️ {_pn}",
+                                    data=_fh.read(),
+                                    file_name=Path(str(_ruta_p)).name,
+                                    mime="image/png",
+                                    key=f"p5_dl_pers_{sid}_{idx}_{_ci}",
+                                    use_container_width=True,
+                                )
             with col_b:
                 prompt_key = f"p5_prompt_{sid}_{idx}"
                 _lugar_base = str(esc.get("lugar_base") or "")
@@ -1415,17 +1416,13 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     height=140,
                     key=prompt_key,
                 )
-                if st.button("📋 Copiar (con personajes)", key=f"p5_copy_{sid}_{idx}", use_container_width=True):
-                    _bloque_pj_copy = _bloque_personajes_escena(_fichas_esc)
-                    _prompt_completo = (
-                        (_bloque_pj_copy + "\n\n" + prompt_final)
-                        if _bloque_pj_copy
-                        else prompt_final
-                    )
-                    copiar_al_portapapeles(_prompt_completo)
-                    st.session_state[f"p5_copied_{sid}_{idx}"] = True
-                if st.session_state.pop(f"p5_copied_{sid}_{idx}", False):
-                    st.success("Prompt copiado al portapapeles.")
+                _bloque_pj_copy = _bloque_personajes_escena(_fichas_esc)
+                _prompt_completo = (
+                    (_bloque_pj_copy + "\n\n" + prompt_final)
+                    if _bloque_pj_copy
+                    else prompt_final
+                )
+                boton_copiar(_prompt_completo, etiqueta="📋 Copiar (con personajes)", key=f"p5_copy_{sid}_{idx}")
 
     # Reconstruir los edits de TODOS los escenarios desde session_state
     def _edit_p5(q_idx: int, q: dict[str, Any]) -> dict[str, Any]:
@@ -1784,11 +1781,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
                     height=220,
                     key=f"prompt_plano_{pid}",
                 )
-                if st.button("📋 Copiar", key=f"p6_copy_{sid}_{pid}"):
-                    copiar_al_portapapeles(nuevo_prompt)
-                    st.session_state[f"p6_copied_{sid}_{pid}"] = True
-                if st.session_state.pop(f"p6_copied_{sid}_{pid}", False):
-                    st.success("Prompt copiado.")
+                boton_copiar(nuevo_prompt, etiqueta="📋 Copiar", key=f"p6_copy_{sid}_{pid}")
                 if pl.get("director_notes"):
                     st.caption(f"🎥 Dirección: {pl['director_notes']}")
             with col_b:
@@ -1819,9 +1812,8 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
                     img_previa = imagen_existente(prompt_img, sid, f"plano_{pid}")
                 if img_previa is not None:
                     st.image(str(img_previa), caption=f"Imagen · plano {pid}", use_column_width=True)
-                if prompt_img and st.button("📋 Copiar prompt", key=f"p6_btn_copy_{sid}_{pid}", use_container_width=True):
-                    copiar_al_portapapeles(prompt_img_ensamblado or prompt_img)
-                    st.success("Prompt copiado.")
+                if prompt_img:
+                    boton_copiar(prompt_img_ensamblado or prompt_img, key=f"p6_btn_copy_{sid}_{pid}")
                 if st.button(f"🔄 Regenerar plano {pid}", key=f"p6_btn_regen_{sid}_{pid}", use_container_width=True):
                     with st.spinner(f"Regenerando plano {pid}..."):
                         try:
@@ -2259,12 +2251,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
             st.image(str(portada_previa), caption="Portada generada", use_column_width=True)
 
-        if st.button("📋 Copiar prompt de portada", key=f"p7_btn_copy_portada_{sid}", use_container_width=True):
-
-            copiar_al_portapapeles(prompt_portada)
-
-            st.success("Prompt copiado.")
-
+        boton_copiar(prompt_portada, etiqueta="📋 Copiar prompt de portada", key=f"p7_btn_copy_portada_{sid}")
 
         ruta_nueva = _render_uploader_con_paste(
             "⬆️ Subir / 📋 Pegar portada",
@@ -2440,11 +2427,7 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
 
         with tab:
 
-            if st.button("📋 Copiar", key=f"p8_copy_{sid}_{clave_tab}"):
-
-                copiar_al_portapapeles(contenido)
-
-                st.success("Contenido copiado al portapapeles.")
+            boton_copiar(contenido, etiqueta="📋 Copiar", key=f"p8_copy_{sid}_{clave_tab}")
 
             st.code(contenido, language=lenguaje)
 

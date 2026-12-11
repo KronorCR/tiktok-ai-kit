@@ -988,7 +988,7 @@ def boton_copiar(texto: str, etiqueta: str = "📋 Copiar prompt", key: str = ""
     import json
     import streamlit.components.v1 as components
 
-    payload = json.dumps(texto)
+    payload = json.dumps(texto).replace("</", "<\\/")
     btn_id = f"b_{abs(hash(key or texto[:40]))}"
     components.html(f"""
     <button id="{btn_id}" style="width:100%;padding:8px 12px;border-radius:8px;
@@ -1012,16 +1012,6 @@ def boton_copiar(texto: str, etiqueta: str = "📋 Copiar prompt", key: str = ""
       }};
     }})();
     </script>""", height=44)
-
-
-def copiar_al_portapapeles(texto: str) -> bool:
-    """DEPRECADO -- llama boton_copiar() directamente.
-
-    Mantenido para compatibilidad con los 14 sitios que lo llaman.
-    El botón muestra el resultado real; esta función siempre retorna True.
-    """
-    boton_copiar(texto)
-    return True
 
 def _adaptar_ficha_enriquecida(data: dict) -> None:
     """Traduce el formato de extraccion enriquecido (v2) al contrato interno.
