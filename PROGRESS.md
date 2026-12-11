@@ -198,7 +198,7 @@ run_id=614a470ebe5d  plan=B1  dur=72s  estilo=TUTORIAL
 
 ## Pendientes para v1.1
 
-Ver `C:\Users\danie\Desktop\PENDIENTES.md` para la lista completa. Los más importantes:
+Ver `<ruta-local>/PENDIENTES.md` para la lista completa. Los más importantes:
 
 | # | Pendiente | Cuándo |
 |:--|:--|:--|

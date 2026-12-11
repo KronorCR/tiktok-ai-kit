@@ -1,6 +1,6 @@
 from pathlib import Path
 
-fn = Path(r"C:\Users\danie\.kiro\crew\scratch\3b9157f7\fn.txt").read_text(encoding="utf-8-sig")
+fn = Path(r"<ruta-scratch>/fn.txt").read_text(encoding="utf-8-sig")
 
 p = Path("app_v2.py")
 t = p.read_text(encoding="utf-8")

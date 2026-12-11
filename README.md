@@ -129,7 +129,7 @@ Puedes subir la app a [share.streamlit.io](https://share.streamlit.io) para abri
 GROQ_API_KEY   = "gsk_..."
 GEMINI_API_KEY = "AIza..."
 
-TURSO_DATABASE_URL = "https://tiktokia-tiktokia.aws-us-east-1.turso.io"
+TURSO_DATABASE_URL = "https://<tu-bd>.turso.io"
 TURSO_AUTH_TOKEN   = "eyJhbGci..."
 
 R2_ENDPOINT   = "https://<account_id>.r2.cloudflarestorage.com"
