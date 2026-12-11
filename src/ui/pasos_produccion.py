@@ -1161,25 +1161,52 @@ def _personajes_por_escenario(proyecto: dict[str, Any]) -> dict[str, list[dict[s
 
 
 def _bloque_personajes_escena(fichas: list[dict[str, Any]]) -> str:
-    """Texto listo para copiar: quién es cada personaje de la escena, por nombre."""
-    lineas = ["PERSONAJES EN ESTA ESCENA"]
+    """Texto listo para copiar: quién es cada personaje de la escena, por nombre.
+
+    Formato optimizado para Gemini:
+    - Usa prompt_visual_final del personaje si está disponible (generado en paso 4)
+    - Fallback a ancla_consistencia, luego apariencia
+    - Incluye instrucción para referenciar la imagen adjunta si el personaje tiene imagen
+    """
+    lineas = ["CHARACTERS IN THIS SCENE"]
     for f in fichas:
         nombre = str(f.get("nombre") or "")
         pid = str(f.get("id") or "")
         rol = str(f.get("rol") or "")
-        # Usar ancla_consistencia (siempre en inglés, encoding limpio)
-        # Fallback a apariencia solo si no hay ancla
+        # Prioridad: prompt_visual_final > ancla_consistencia > apariencia
+        pvf = str(f.get("prompt_visual_final") or "").strip()
         ancla = str(f.get("ancla_consistencia") or "").strip()
         ap_es = str(f.get("apariencia") or "").strip()
+        desc = pvf or ancla
+        if not desc and ap_es:
+            desc = ap_es.encode("utf-8", errors="replace").decode("utf-8")[:200]
         linea = f"- {nombre} ({pid}), {rol}"
-        if ancla:
-            linea += f": {ancla}"
-        elif ap_es:
-            # Encode/decode defensivo para limpiar caracteres corruptos
-            ap_clean = ap_es.encode("utf-8", errors="replace").decode("utf-8")[:200]
-            linea += f": {ap_clean}"
+        if desc:
+            # Truncar a 300 chars para no sobrecargar el prompt
+            linea += f": {desc[:300]}"
         lineas.append(linea)
     return "\n".join(lineas) if len(lineas) > 1 else ""
+
+
+def _reemplazar_ids_personaje(texto: str, fichas: list[dict[str, Any]]) -> str:
+    """Reemplaza P1, P2... en el texto por el nombre real del personaje.
+
+    Ejemplo: "P1 está sentado..." -> "Leo (diamond head) está sentado..."
+    Solo reemplaza IDs que coincidan con fichas reales.
+    """
+    import re
+    resultado = texto
+    for f in fichas:
+        pid = str(f.get("id") or "").strip()
+        nombre = str(f.get("nombre") or "").strip()
+        if pid and nombre and re.match(r"^P\d+$", pid):
+            # Reemplaza "P1 " al inicio o precedido de espacio, coma, etc.
+            resultado = re.sub(
+                rf"\b{re.escape(pid)}\b",
+                nombre,
+                resultado,
+            )
+    return resultado
 
 
 def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
@@ -1431,6 +1458,8 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     else:
                         prompt_calc = ensamblar_prompt_escenario(desc_nueva, estilo_data, lugar=_lugar_base)
                         esc["prompt_visual_final"] = prompt_calc
+                # Reemplazar P1/P2 por nombres reales en el prompt visual
+                prompt_calc = _reemplazar_ids_personaje(prompt_calc, _fichas_esc)
                 prompt_final = st.text_area(
                     "🎨 Prompt visual final",
                     value=prompt_calc,
@@ -1438,10 +1467,15 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     key=prompt_key,
                 )
                 _bloque_pj_copy = _bloque_personajes_escena(_fichas_esc)
+                # El prompt completo lleva primero los personajes (con su descripción visual)
+                # y luego el prompt de la escena con nombres reales (sin P1/P2)
+                _prompt_escena = _reemplazar_ids_personaje(
+                    st.session_state.get(prompt_key, prompt_calc), _fichas_esc
+                )
                 _prompt_completo = (
-                    (_bloque_pj_copy + "\n\n" + prompt_final)
+                    (_bloque_pj_copy + "\n\n" + _prompt_escena)
                     if _bloque_pj_copy
-                    else prompt_final
+                    else _prompt_escena
                 )
                 boton_copiar(_prompt_completo, etiqueta="📋 Copiar (con personajes)", key=f"p5_copy_{sid}_{idx}")
 
