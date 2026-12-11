@@ -619,3 +619,329 @@ def ensamblar_prompt_escenario(
     partes = [p for p in [desc, place_block, style_prompt, formato] if p]
 
     return "\n\n".join(partes) + avoid
+
+
+# ---------------------------------------------------------------------------
+# Veo / Google Flow: división en clips y ensamblado de prompts
+# ---------------------------------------------------------------------------
+
+def _contar_palabras(texto: str) -> int:
+    """Cuenta palabras en un texto (split simple, robusto para español)."""
+    return len(str(texto or "").split())
+
+
+def dividir_dialogo_en_clips(
+    lineas: list[dict[str, Any]],
+    timing_seconds: float = 8.0,
+    words_per_second: float = 2.75,
+    max_words: int = 23,
+) -> list[list[dict[str, Any]]]:
+    """Divide líneas de diálogo en grupos que caben en un clip de Veo.
+
+    Cada grupo cumple:
+    - Total de palabras ≤ max_words
+    - Duración estimada ≤ timing_seconds (a words_per_second + pausa 0.4s entre líneas)
+    - Se corta en límite natural de línea (nunca parte una línea)
+
+    Args:
+        lineas: lista de dicts con al menos {"dialogo": str, "hablante": str}.
+                Puede incluir {"dialogo_flow": str} para usar el texto recortado.
+        timing_seconds: duración máxima de un clip en segundos.
+        words_per_second: velocidad de habla objetivo.
+        max_words: tope duro de palabras por clip.
+
+    Returns:
+        Lista de grupos; cada grupo es una lista de líneas que forman un clip.
+        Un clip vacío (escena sin diálogo) devuelve [[]] con un elemento vacío.
+    """
+    PAUSA_ENTRE_LINEAS = 0.4  # segundos
+
+    clips: list[list[dict[str, Any]]] = []
+    grupo_actual: list[dict[str, Any]] = []
+    palabras_acum = 0
+    tiempo_acum = 0.0
+
+    for linea in lineas:
+        texto = str(
+            linea.get("dialogo_flow") or linea.get("dialogo") or ""
+        ).strip()
+        if not texto:
+            continue
+
+        n_palabras = _contar_palabras(texto)
+        t_linea = n_palabras / words_per_second
+        pausa = PAUSA_ENTRE_LINEAS if grupo_actual else 0.0
+        t_total = tiempo_acum + pausa + t_linea
+
+        cabe = (
+            palabras_acum + n_palabras <= max_words
+            and t_total <= timing_seconds
+        )
+
+        if not cabe and grupo_actual:
+            # Cierra el clip actual y empieza uno nuevo
+            clips.append(grupo_actual)
+            grupo_actual = []
+            palabras_acum = 0
+            tiempo_acum = 0.0
+            pausa = 0.0
+            t_total = t_linea
+
+        grupo_actual.append(linea)
+        palabras_acum += n_palabras
+        tiempo_acum = t_total
+
+    if grupo_actual:
+        clips.append(grupo_actual)
+
+    return clips if clips else [[]]
+
+
+def _construir_identity_lock(
+    personajes: list[dict[str, Any]],
+    estilo_data: Optional[dict[str, Any]],
+) -> str:
+    """Construye el bloque IDENTITY LOCK desde identity_parts de cada personaje.
+
+    Si un personaje no tiene identity_parts, usa el default del estilo (veo.identity_lock_default).
+    Si ninguno tiene datos específicos, devuelve el default del estilo.
+    """
+    veo = (estilo_data or {}).get("veo") or {}
+    default_lock = str(
+        veo.get("identity_lock_default")
+        or "Every surface that is not clothing is faceted gemstone. "
+           "Eyes are large glossy orbs etched into the gem facet — "
+           "no separate eyebrows, no eyelashes outside the crystal surface."
+    )
+
+    lineas: list[str] = []
+    tiene_parts = False
+
+    for p in personajes:
+        nombre = str(p.get("nombre") or p.get("nombre_en") or "")
+        parts: dict[str, str] = p.get("identity_parts") or {}
+        if not parts:
+            continue
+        tiene_parts = True
+        partes_txt = "; ".join(
+            f"{parte}={material}" for parte, material in parts.items()
+        )
+        lineas.append(f"{nombre}: {partes_txt}.")
+
+    if not tiene_parts:
+        return default_lock
+
+    # Párrafo de apertura
+    bloque = "Every surface that is not clothing is faceted gemstone crystal.\n"
+    bloque += "\n".join(lineas)
+
+    # Cierre con forbidden_features (unión de todos los personajes, sin duplicar)
+    forbidden_set: set[str] = set()
+    for p in personajes:
+        ff = str(p.get("forbidden_features") or "").strip()
+        if ff:
+            for f in ff.split(","):
+                f = f.strip()
+                if f:
+                    forbidden_set.add(f)
+
+    defaults_forbidden = {
+        "never human skin",
+        "never flesh-colored skin",
+        "never hair",
+        "never human eyebrows",
+        "never tattoos on skin",
+    }
+    todos_forbidden = forbidden_set | defaults_forbidden
+    bloque += "\n" + "; ".join(sorted(todos_forbidden)) + "."
+
+    # Nota de refuerzo en segunda mitad
+    bloque += (
+        "\nReinforce gem material on arms and hands in the second half of the clip."
+    )
+
+    return bloque
+
+
+def ensamblar_prompt_veo(
+    clip: dict[str, Any],
+    personajes: list[dict[str, Any]],
+    escenario: dict[str, Any],
+    estilo_data: Optional[dict[str, Any]],
+) -> str:
+    """Ensambla el prompt completo para Google Flow / Veo siguiendo la estructura
+    de 11 bloques: CHARACTER REFS / IDENTITY LOCK / PLACE / FRAMING /
+    ACTION AND TIMING / PERFORMANCE / CAMERA / DIALOGUE / AUDIO / STYLE / KEEP.
+
+    Args:
+        clip: dict con campos opcionales:
+            - "framing": str (plano, encuadre)
+            - "action_and_timing": str (beats por segundos)
+            - "beats": list[{"t": float, "accion": str}]
+            - "gag_visual": str
+            - "reaccion_del_afectado": str
+            - "audio_en": str
+            - "nota_imagen_inicial": str
+            - "lineas": list[{"hablante": str, "dialogo_flow": str, "voz": str}]
+        personajes: fichas completas de los personajes en este clip.
+        escenario: ficha del escenario.
+        estilo_data: dict del estilo con campos style_prompt, negative_rules, veo{}.
+
+    Returns:
+        Texto del prompt listo para pegar en Google Flow / Veo.
+    """
+    veo = (estilo_data or {}).get("veo") or {}
+    style_prompt = str((estilo_data or {}).get("style_prompt") or "").strip()
+    keep_base = str(
+        veo.get("keep_base")
+        or "Smooth glossy gem surfaces on every head, neck, shoulder, arm and hand. "
+           "Intact unbroken gems. Well-formed hands with five fingers each. "
+           "No flesh-colored skin anywhere. No text or watermark."
+    )
+    camera_lock = str(
+        veo.get("camera_lock")
+        or "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. "
+           "End framing identical to start framing."
+    )
+    performance_note = str(
+        veo.get("performance_note")
+        or "Broad cartoon-style expressions. No subtle looks — "
+           "everything readable from two meters. "
+           "All characters act continuously until last frame."
+    )
+
+    bloques: list[str] = []
+
+    # --- CHARACTER REFS ---
+    refs: list[str] = []
+    for p in personajes:
+        nombre = str(p.get("nombre") or p.get("nombre_en") or "")
+        ancla = str(
+            p.get("ancla_consistencia")
+            or p.get("descripcion_en")
+            or ""
+        ).strip()
+        look_id = str((clip.get("look_ids") or ["L1"])[0]) if clip.get("look_ids") else "L1"
+        look_txt = ""
+        for lk in (p.get("looks") or []):
+            if str(lk.get("id") or "") == look_id:
+                partes_look = [
+                    lk.get("prenda_superior"), lk.get("prenda_inferior"),
+                    lk.get("calzado"), lk.get("accesorios"),
+                ]
+                look_txt = ", ".join(str(x) for x in partes_look if x)
+                break
+        linea_ref = f"{nombre}: {ancla}"
+        if look_txt:
+            linea_ref += f" Outfit: {look_txt}."
+        refs.append(linea_ref)
+    if refs:
+        bloques.append("CHARACTER REFS\n" + "\n".join(refs))
+
+    # --- IDENTITY LOCK ---
+    identity = _construir_identity_lock(personajes, estilo_data)
+    bloques.append("IDENTITY LOCK\n" + identity)
+
+    # --- PLACE ---
+    lugar = str(escenario.get("nombre") or "").strip()
+    scene_desc = str(escenario.get("atmosfera") or escenario.get("iluminacion") or "").strip()
+    objeto_clave = str(escenario.get("objeto_clave_visible") or escenario.get("utileria_clave") or "").strip()
+    place_parts = [p for p in [lugar, scene_desc] if p]
+    if objeto_clave:
+        place_parts.append(f"{objeto_clave} visible in frame.")
+    if place_parts:
+        bloques.append("PLACE\n" + ". ".join(p.rstrip(".") for p in place_parts) + ".")
+
+    # --- FRAMING ---
+    framing = str(clip.get("framing") or clip.get("encuadre") or "").strip()
+    if not framing:
+        n = len(personajes)
+        if n == 1:
+            framing = "Medium shot. Character face fully readable at all times."
+        elif n == 2:
+            framing = "Medium two-shot. Both faces readable at all times."
+        else:
+            framing = "Wide medium shot. All characters from knees up. All faces readable."
+    bloques.append("FRAMING\n" + framing)
+
+    # --- ACTION AND TIMING ---
+    action = str(clip.get("action_and_timing") or "").strip()
+    if not action:
+        # Construir desde beats[] si existen
+        beats = clip.get("beats") or []
+        if beats:
+            beat_lines = [
+                f"{b.get('t', '?')}s: {b.get('accion', '')}" for b in beats
+            ]
+            action = "\n".join(beat_lines)
+    gag = str(clip.get("gag_visual") or "").strip()
+    reaccion = str(clip.get("reaccion_del_afectado") or "").strip()
+    if gag:
+        action += f"\nGag visual: {gag}"
+    if reaccion:
+        action += f"\nReaction (last second): {reaccion}"
+    if action:
+        bloques.append("ACTION AND TIMING\n" + action)
+
+    # --- PERFORMANCE ---
+    bloques.append("PERFORMANCE\n" + performance_note)
+
+    # --- CAMERA ---
+    bloques.append("CAMERA\n" + camera_lock)
+
+    # --- DIALOGUE ---
+    lineas_dialogo = clip.get("lineas") or []
+    if lineas_dialogo:
+        dial_parts: list[str] = []
+        for ln in lineas_dialogo:
+            hablante = str(ln.get("hablante") or "").strip()
+            texto = str(
+                ln.get("dialogo_flow") or ln.get("dialogo") or ""
+            ).strip()
+            voz = str(ln.get("voz") or "").strip()
+            if texto:
+                linea_d = f'{hablante} opens mouth, moves lips naturally, says out loud: "{texto}"'
+                if voz:
+                    linea_d += f"  [{voz}]"
+                dial_parts.append(linea_d)
+        if dial_parts:
+            bloques.append("DIALOGUE\n" + "\n".join(dial_parts))
+
+    # --- AUDIO ---
+    audio = str(clip.get("audio_en") or "").strip()
+    if not audio:
+        # Usar solo campos de audio específicos, no la descripción visual del escenario
+        sfx = str(escenario.get("sonido_ambiente") or escenario.get("audio") or "").strip()
+        audio = sfx if sfx else "Ambient audio matching the scene."
+    bloques.append("AUDIO\n" + audio)
+
+    # --- STYLE ---
+    if style_prompt:
+        bloques.append("STYLE\n" + style_prompt + "\n\nVertical 9:16 format, 1080×1920 px.")
+    else:
+        bloques.append(
+            "STYLE\n"
+            "Luxury 3D animated look. Adult character bodies in elegant clothing with heads "
+            "shaped like cut gemstones that replace the human head entirely. Faces softly etched "
+            "into front facet with large glossy expressive eyes. Faceted crystalline surfaces "
+            "catching and refracting light, sparkling highlights, rich jewel tones, polished "
+            "luxury aesthetic. Vertical 9:16, 1080×1920 px."
+        )
+
+    # --- KEEP ---
+    keep_extra: list[str] = []
+    for p in personajes:
+        nombre = str(p.get("nombre") or p.get("nombre_en") or "")
+        parts: dict[str, str] = p.get("identity_parts") or {}
+        if parts:
+            head_mat = parts.get("head", "gem")
+            keep_extra.append(f"{nombre}'s {head_mat} surface catching light at all times.")
+    nota_img = str(clip.get("nota_imagen_inicial") or "").strip()
+    keep_full = keep_base
+    if keep_extra:
+        keep_full += " " + " ".join(keep_extra)
+    if nota_img:
+        keep_full += f"\nFirst frame note: {nota_img}"
+    bloques.append("KEEP\n" + keep_full)
+
+    return "\n\n".join(bloques)
