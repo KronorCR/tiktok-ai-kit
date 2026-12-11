@@ -1756,3 +1756,319 @@ def extraer_escenarios_unicos(
         })
 
     return resultado
+
+
+# ---------------------------------------------------------------------------
+# Paso Veo: generación de beats y clips para Google Flow / Veo
+# ---------------------------------------------------------------------------
+
+SCHEMA_CLIPS_VEO: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "clips": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "clip_id":              {"type": "string"},
+                    "framing":              {"type": "string"},
+                    "beats": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "t":       {"type": "number"},
+                                "accion":  {"type": "string"},
+                            },
+                            "required": ["t", "accion"],
+                        },
+                    },
+                    "gag_visual":           {"type": "string"},
+                    "reaccion_del_afectado":{"type": "string"},
+                    "audio_en":             {"type": "string"},
+                    "nota_imagen_inicial":  {"type": "string"},
+                },
+                "required": [
+                    "clip_id", "framing", "beats",
+                    "gag_visual", "reaccion_del_afectado",
+                    "audio_en", "nota_imagen_inicial",
+                ],
+            },
+        },
+    },
+    "required": ["clips"],
+}
+
+
+def _prompt_sistema_veo() -> str:
+    return (
+        "Eres director de animación y prompt engineer para Google Flow (Veo). "
+        "Recibes la descripción de una escena de video TikTok en formato 9:16 con "
+        "personajes que tienen cabeza de gema y cuerpo humano vestido (estilo 3D de lujo). "
+        "Tu tarea es generar, para cada clip indicado, los beats de acción con tiempos en "
+        "segundos, el gag visual, la reacción del afectado, el audio y la nota de imagen inicial. "
+        "REGLAS OBLIGATORIAS:\n"
+        "- Cada clip dura máx. 8 s. Distribuye los beats en ese rango (0 s a 8 s).\n"
+        "- 3 o 4 beats por clip. Todos los personajes hacen algo en cada beat (quien escucha "
+        "parpadea, respira, reacciona).\n"
+        "- Una acción simple por mano. El objeto clave queda en la misma mano todo el clip.\n"
+        "- El último beat (segundo 7-8) es SIEMPRE la reacción grande del afectado por el chiste.\n"
+        "- framing: 'Medium shot' para 1 personaje, 'Medium two-shot' para 2, "
+        "'Wide medium shot' para 3+. Siempre especifica quién se ve desde dónde.\n"
+        "- gag_visual: el objeto o situación visible en cuadro que sostiene el chiste.\n"
+        "- audio_en: ambiente + efectos de sonido específicos (no música).\n"
+        "- nota_imagen_inicial: el frame de arranque ya en acción, objeto clave visible, "
+        "personajes mirándose entre sí o al objeto, no a cámara.\n"
+        "- Nunca uses 'igual que el clip anterior'. Cada clip es independiente.\n"
+        "- Responde SOLO con JSON válido según el schema indicado."
+    )
+
+
+def _construir_prompt_usuario_veo(
+    escenario: dict[str, Any],
+    personajes_en_escena: list[dict[str, Any]],
+    clips_input: list[dict[str, Any]],
+    veo_config: dict[str, Any],
+) -> str:
+    """Construye el mensaje de usuario para el LLM de Veo."""
+    timing_s = veo_config.get("timing_seconds", 8)
+    max_words = veo_config.get("max_words_per_clip", 23)
+
+    pers_txt = "\n".join(
+        f"- {p.get('nombre') or p.get('nombre_en', '')}: "
+        f"{p.get('ancla_consistencia') or p.get('descripcion_en', '')}"
+        for p in personajes_en_escena
+    )
+    esc_txt = (
+        f"Escenario: {escenario.get('nombre', '')}. "
+        f"{escenario.get('atmosfera') or escenario.get('descripcion_visual', '')} "
+        f"Objeto clave visible: {escenario.get('objeto_clave_visible') or 'ninguno especificado'}."
+    )
+
+    clips_desc = []
+    for i, c in enumerate(clips_input, 1):
+        lineas = c.get("lineas") or []
+        dialogo = " / ".join(
+            f"{ln.get('hablante', '')}: \"{ln.get('dialogo_flow') or ln.get('dialogo', '')}\""
+            for ln in lineas
+        )
+        clips_desc.append(
+            f"Clip {i} (ID: {c.get('clip_id', f'C{i}')}, "
+            f"máx {timing_s}s, máx {max_words} palabras):\n"
+            f"  Diálogo: {dialogo or '(sin diálogo, solo acción)'}"
+        )
+
+    return (
+        f"ESCENARIO\n{esc_txt}\n\n"
+        f"PERSONAJES EN ESCENA\n{pers_txt}\n\n"
+        f"CLIPS A GENERAR\n" + "\n".join(clips_desc) + "\n\n"
+        f"Genera el JSON con la clave 'clips' conteniendo un objeto por cada clip listado, "
+        f"en el mismo orden. Cada objeto debe tener: clip_id, framing, beats (3-4 items con "
+        f"t en segundos y accion en inglés), gag_visual, reaccion_del_afectado, audio_en, "
+        f"nota_imagen_inicial."
+    )
+
+
+def generar_clips_veo(
+    escenario: dict[str, Any],
+    personajes_en_escena: list[dict[str, Any]],
+    clips_input: list[dict[str, Any]],
+    estilo_data: Optional[dict[str, Any]] = None,
+    progreso: Optional[Callable[[str], None]] = None,
+) -> list[dict[str, Any]]:
+    """Genera los beats, gag visual, audio y nota de imagen inicial para cada clip.
+
+    Luego ensambla el prompt_veo completo usando historia.ensamblar_prompt_veo().
+
+    Args:
+        escenario: ficha del escenario (nombre, atmosfera, objeto_clave_visible).
+        personajes_en_escena: fichas de los personajes que aparecen en estos clips.
+        clips_input: lista de clips con al menos {"clip_id", "lineas": [...]}.
+                     Generados previamente por historia.dividir_dialogo_en_clips().
+        estilo_data: dict del estilo con veo{} config y style_prompt.
+        progreso: callback opcional para mostrar estado en la UI.
+
+    Returns:
+        Lista de clips enriquecidos, cada uno con beats[], gag_visual,
+        reaccion_del_afectado, audio_en, nota_imagen_inicial y prompt_veo (texto completo).
+    """
+    from historia import ensamblar_prompt_veo  # import local para evitar circular
+
+    veo_config: dict[str, Any] = (estilo_data or {}).get("veo") or {}
+
+    if progreso:
+        progreso(f"Generando beats para {len(clips_input)} clips…")
+
+    sys_msg = _prompt_sistema_veo()
+    usr_msg = _construir_prompt_usuario_veo(
+        escenario, personajes_en_escena, clips_input, veo_config
+    )
+    mensajes = [
+        {"role": "system", "content": sys_msg},
+        {"role": "user",   "content": usr_msg},
+    ]
+
+    # Intentar Gemini primero (soporta JSON estructurado y es el provider principal)
+    respuesta_txt = ""
+    ultimo_error: Exception = RuntimeError("Sin provider disponible")
+
+    # 1) Gemini
+    try:
+        from llm.providers.gemini import GeminiProvider
+        from llm.types import LLMRequest
+        prov = GeminiProvider()
+        req = LLMRequest(
+            system=sys_msg,
+            user=usr_msg,
+            response_format="json",
+            temperature=0.4,
+            max_tokens=4096,
+        )
+        resp = prov.call(req)
+        respuesta_txt = resp.content
+    except Exception as exc:
+        ultimo_error = exc
+        # 2) Groq como fallback
+        try:
+            respuesta_txt = _llamar_groq(mensajes, timeout_s=60)
+        except Exception as exc2:
+            ultimo_error = exc2
+            # 3) Ollama como último recurso
+            if _ollama_disponible():
+                try:
+                    respuesta_txt = _ollama_chat_con_timeout(
+                        OLLAMA_MODEL_MAIN,
+                        mensajes,
+                        timeout=90,
+                        keepalive=OLLAMA_KEEPALIVE_S,
+                        format="json",
+                    )
+                except Exception as exc3:
+                    ultimo_error = exc3
+
+    if not respuesta_txt:
+        raise RuntimeError(f"generar_clips_veo: todos los providers fallaron. Último error: {ultimo_error}")
+
+    # Parsear JSON
+    try:
+        crudo = json.loads(respuesta_txt)
+    except json.JSONDecodeError:
+        import re
+        m = re.search(r"\{.*\}", respuesta_txt, re.DOTALL)
+        if not m:
+            raise RuntimeError("generar_clips_veo: la respuesta no contiene JSON válido")
+        crudo = json.loads(m.group())
+
+    clips_llm: list[dict[str, Any]] = crudo.get("clips") or []
+
+    # Fusionar los datos del LLM con los clips_input (que ya tienen lineas, clip_id, etc.)
+    id_map_input = {str(c.get("clip_id", f"C{i+1}")): c for i, c in enumerate(clips_input)}
+    resultado: list[dict[str, Any]] = []
+
+    for i, clip_enriq in enumerate(clips_llm):
+        cid = str(clip_enriq.get("clip_id") or f"C{i+1}")
+        base = id_map_input.get(cid) or (clips_input[i] if i < len(clips_input) else {})
+        merged: dict[str, Any] = {**base, **{k: v for k, v in clip_enriq.items() if v}}
+
+        # Ensamblar el prompt completo en inglés
+        try:
+            merged["prompt_veo"] = ensamblar_prompt_veo(
+                merged, personajes_en_escena, escenario, estilo_data
+            )
+        except Exception as exc:
+            merged["prompt_veo"] = f"[Error al ensamblar: {exc}]"
+
+        resultado.append(merged)
+
+    # Si el LLM devolvió menos clips que los de entrada, completar sin beats
+    for i, c_input in enumerate(clips_input):
+        cid = str(c_input.get("clip_id", f"C{i+1}"))
+        if not any(str(r.get("clip_id", "")) == cid for r in resultado):
+            fallback = dict(c_input)
+            try:
+                fallback["prompt_veo"] = ensamblar_prompt_veo(
+                    fallback, personajes_en_escena, escenario, estilo_data
+                )
+            except Exception:
+                fallback["prompt_veo"] = ""
+            resultado.append(fallback)
+
+    if progreso:
+        progreso(f"✅ {len(resultado)} clips generados")
+
+    return resultado
+
+
+def preparar_clips_input(
+    escena: dict[str, Any],
+    personajes_en_escena: list[dict[str, Any]],
+    estilo_data: Optional[dict[str, Any]] = None,
+) -> list[dict[str, Any]]:
+    """Convierte una escena del breakdown en clips_input listos para generar_clips_veo.
+
+    Extrae los diálogos de la escena, aplica la voz de cada personaje,
+    y divide en clips según las reglas cuantitativas del estilo (veo config).
+
+    Returns:
+        Lista de dicts {clip_id, escena_id, lineas: [{hablante, dialogo_flow, voz}]}.
+    """
+    from historia import dividir_dialogo_en_clips
+
+    veo = (estilo_data or {}).get("veo") or {}
+    timing_s   = float(veo.get("timing_seconds",   8))
+    words_per_s = float(veo.get("words_per_second", 2.75))
+    max_words   = int(veo.get("max_words_per_clip", 23))
+
+    escena_id = str(escena.get("id") or "E?")
+
+    # Construir mapa nombre/id → voz del personaje
+    voz_map: dict[str, str] = {}
+    for p in personajes_en_escena:
+        nombre = str(p.get("nombre") or p.get("nombre_en") or "")
+        pid    = str(p.get("id") or "")
+        voz    = str(p.get("voz") or "").strip()
+        if nombre:
+            voz_map[nombre.lower()] = voz
+        if pid:
+            voz_map[pid.lower()] = voz
+
+    # Extraer líneas de diálogo de la escena
+    lineas_raw: list[dict[str, Any]] = []
+    for dialogo in (escena.get("dialogues") or []):
+        hablante_id = str(dialogo.get("character_id") or "").strip()
+        texto = str(dialogo.get("text") or dialogo.get("dialogo") or "").strip()
+        if not texto:
+            continue
+        # Resolver nombre del hablante
+        nombre_hablante = hablante_id
+        for p in personajes_en_escena:
+            if str(p.get("id") or "").lower() == hablante_id.lower():
+                nombre_hablante = str(p.get("nombre") or p.get("nombre_en") or hablante_id)
+                break
+        voz = voz_map.get(hablante_id.lower()) or voz_map.get(nombre_hablante.lower()) or ""
+        lineas_raw.append({
+            "hablante": nombre_hablante,
+            "dialogo": texto,
+            "dialogo_flow": texto,  # el LLM o el usuario puede sobrescribir esto
+            "voz": voz,
+        })
+
+    # Si no hay diálogos, crear un clip vacío (solo acción)
+    if not lineas_raw:
+        return [{
+            "clip_id": f"{escena_id}_C1",
+            "escena_id": escena_id,
+            "lineas": [],
+        }]
+
+    # Dividir en clips
+    grupos = dividir_dialogo_en_clips(lineas_raw, timing_s, words_per_s, max_words)
+
+    return [
+        {
+            "clip_id": f"{escena_id}_C{i + 1}",
+            "escena_id": escena_id,
+            "lineas": grupo,
+        }
+        for i, grupo in enumerate(grupos)
+    ]
