@@ -200,8 +200,24 @@ REGLAS
   "tono_y_humor": "tipo de humor y atmósfera",
   "subtitulos": "fuente, color, contorno, posición en pantalla, palabra por palabra o por frase, cómo marcan el énfasis"
 },
+"veo": {
+  "timing_seconds": 8,
+  "words_per_second": 2.75,
+  "max_words_per_clip": 23,
+  "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
+  "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
+  "identity_lock_default": "Every surface that is not clothing is faceted gemstone. Eyes are large glossy orbs etched directly into the gem facet — no separate eyebrows, no eyelashes outside the crystal surface, no human facial features outside the gem.",
+  "keep_base": "Smooth glossy gem surfaces on every head, neck, shoulder, arm and hand. Intact unbroken gems. Well-formed hands with five fingers each. Clear sharp faces. No flesh-colored skin anywhere. No text or watermark.",
+  "fps_generacion": 24
+},
 "tesis_central": "la idea central en una oración",
-"estructura_narrativa": { "planteamiento": "", "giro": "", "remate": "" },
+"estructura_narrativa": {
+  "planteamiento": "",
+  "giro": "",
+  "remate": "",
+  "hook_visual": "qué se ve en los primeros 1-2s antes de hablar",
+  "remate_visual": "golpe visual final"
+},
 "hook_texto": "primeras 1-2 oraciones exactas del audio",
 "hook_categoria": "pregunta_retorica | dato_sorprendente | conflicto | promesa | demostracion",
 "cta_texto": "llamado a la acción final o 'ninguno'",
@@ -224,6 +240,15 @@ REGLAS
     "personalidad": "",
     "voz": "género aparente, edad, timbre, ritmo, acento",
     "relacion_con_otros": "",
+    "identity_parts": {
+      "head": "material exacto de la cabeza, ej: transparent diamond gemstone",
+      "neck": "material del cuello o 'clothing' si lo cubre",
+      "shoulders": "material o 'clothing'",
+      "arms": "material o 'clothing'",
+      "hands": "material exacto de las manos",
+      "legs": "material o 'clothing' (solo si hay piel visible)"
+    },
+    "forbidden_features": "rasgos prohibidos en inglés para el IDENTITY LOCK, ej: no human eyebrows, no eyelashes outside gem surface, no flesh-colored skin",
     "looks": [
       {
         "id": "L1",
@@ -249,6 +274,7 @@ REGLAS
     "momento_del_dia": "",
     "iluminacion": "fuente, dirección, dureza o suavidad, temperatura de color, sombras, contraluces",
     "atmosfera": "",
+    "objeto_clave_visible": "objeto del gag que debe verse en cuadro, ej: control remoto, tijeras, espejo",
     "planos_en_que_aparece": [1, 2],
     "scene_prompt_en": "párrafo en inglés de 50-80 palabras del lugar y la luz, sin personajes, listo para un prompt de imagen"
   }
@@ -281,7 +307,9 @@ REGLAS
     "dialogo_asociado": "texto o 'ninguno'",
     "utileria_en_foco": "objeto protagonista del plano o 'ninguno'",
     "transicion_al_siguiente": "corte directo, fundido, whip pan...",
-    "proposito_narrativo": "para qué sirve este plano en la historia"
+    "proposito_narrativo": "para qué sirve este plano en la historia",
+    "gag_visual": "objeto o acción visible en cuadro que sostiene el chiste, ej: pantalla negra de la TV",
+    "clips_ids": ["C1", "C2"]
   }
 ]
 }"""

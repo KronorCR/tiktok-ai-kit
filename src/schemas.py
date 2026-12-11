@@ -56,6 +56,23 @@ class PersonajeEsqueleto(BaseModel):
     rasgos_vestuario_es: Optional[str] = Field(None, max_length=200)
     rasgos_vestuario_en: Optional[str] = Field(None, max_length=200)
     prompt_negativo_en: Optional[str] = Field(None, max_length=250)
+    # Veo / video: partes del cuerpo visibles → material exacto.
+    # Usado para construir el bloque IDENTITY LOCK en prompts de Google Flow/Veo.
+    # Ejemplo: {"head": "transparent diamond gemstone, tall elongated crown",
+    #            "neck": "faceted diamond crystal", "hands": "faceted diamond crystal"}
+    # Solo las partes que NO son ropa. Dejar None si no aplica (estilo sin gemas).
+    identity_parts: Optional[dict[str, str]] = Field(
+        None,
+        description="Partes del cuerpo visibles → material. Solo lo que no es ropa.",
+    )
+    # Rasgos prohibidos específicos de este personaje para IDENTITY LOCK.
+    # Se añaden al cierre del bloque: "never human eyebrows, never flesh-colored skin..."
+    # Dejar None para usar el default del estilo.
+    forbidden_features: Optional[str] = Field(
+        None,
+        max_length=300,
+        description="Rasgos prohibidos en inglés para el IDENTITY LOCK.",
+    )
 
 
 class UtensilioObjeto(BaseModel):
