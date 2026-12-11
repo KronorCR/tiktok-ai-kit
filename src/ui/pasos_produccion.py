@@ -45,6 +45,8 @@ from pasos_llm import (  # noqa: E402
     ensamblar_prompt_personaje,
     extraer_escenarios_unicos,
     generar_desglose_ollama,
+    generar_clips_veo,
+    preparar_clips_input,
     generar_personajes_ollama,
     revisar_desglose_ollama,
 )
@@ -1712,6 +1714,25 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
         )
 
+    # Pestañas: planos clásicos + prompts Veo/Flow
+    _tab_anim, _tab_veo = st.tabs(["🎬 Planos", "⚡ Veo / Flow"])
+
+    with _tab_veo:
+        _render_paso_6b_veo(proyecto)
+
+    with _tab_anim:
+        _render_planos_animacion(proyecto, sid, estilo_data, scenes, reensamblar)
+
+
+def _render_planos_animacion(
+    proyecto: dict[str, Any],
+    sid: str,
+    estilo_data: dict[str, Any],
+    scenes: list[dict[str, Any]],
+    reensamblar: bool,
+) -> None:
+    """Renderiza el contenido clásico de planos del Paso 6 (tab Planos)."""
+    char_map = {str(p.get("id") or ""): p for p in (proyecto.get("personajes_completos") or [])}
     if reensamblar or not proyecto.get("planos_con_prompts"):
 
         planos_base = construir_planos_con_prompts(proyecto)
@@ -1985,6 +2006,190 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
     )
 
     render_chat_asistente(proyecto, 'animacion')
+
+# ---------------------------------------------------------------------------
+# Paso 6b · Prompts Veo (Google Flow)
+# ---------------------------------------------------------------------------
+
+def _render_paso_6b_veo(proyecto: dict[str, Any]) -> None:
+    """Renderiza la sección de prompts Veo dentro del Paso 6.
+
+    Muestra las escenas del breakdown divididas en clips, con:
+    - Botón para generar beats + prompt completo vía LLM
+    - Prompt expandible con botón de copiar por clip
+    - Nota de imagen inicial visible como instrucción
+    - Botones de copiar imagen de cada personaje implicado
+    """
+    sid = proyecto["session_id"]
+    estilo_data = proyecto.get("estilo_data") or {}
+    veo_cfg = estilo_data.get("veo") or {}
+    personajes = proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or []
+    escenarios = proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or []
+    scenes = (proyecto.get("breakdown") or {}).get("scenes") or []
+
+    if not scenes:
+        st.info("Completa el desglose (Paso 3) antes de generar prompts Veo.")
+        return
+
+    st.caption(
+        f"Clips de {veo_cfg.get('timing_seconds', 8)}s · "
+        f"máx {veo_cfg.get('max_words_per_clip', 23)} palabras · "
+        f"{veo_cfg.get('words_per_second', 2.75)} pal/s · "
+        f"9:16 · {veo_cfg.get('fps_generacion', 24)} fps"
+    )
+
+    # Mapa id→personaje y id→escenario
+    pers_por_id = {str(p.get("id") or ""): p for p in personajes}
+    pers_por_nombre = {str(p.get("nombre") or "").lower(): p for p in personajes}
+    esc_por_escena = {str(e.get("escena_id") or e.get("id") or ""): e for e in escenarios}
+
+    clips_guardados: dict[str, list[dict]] = proyecto.get("clips_veo") or {}
+
+    for sc_idx, scene in enumerate(scenes):
+        sc_id = str(scene.get("id") or sc_idx + 1)
+        titulo_sc = str(scene.get("titulo") or f"Escena {sc_idx + 1}")
+        escenario = esc_por_escena.get(sc_id) or {
+            "nombre": str(scene.get("escenario") or ""),
+            "objeto_clave_visible": "",
+        }
+
+        # Personajes en esta escena
+        presentes_ids = [str(x) for x in (scene.get("characters_present") or [])]
+        for d in (scene.get("dialogues") or []):
+            cid = str(d.get("character_id") or "")
+            if cid and cid not in presentes_ids:
+                presentes_ids.append(cid)
+        pjs_escena = [
+            pers_por_id.get(pid) or pers_por_nombre.get(pid.lower())
+            for pid in presentes_ids
+        ]
+        pjs_escena = [p for p in pjs_escena if p]
+
+        with st.expander(f"🎬 {titulo_sc}", expanded=(sc_idx == 0)):
+            # Mostrar personajes implicados con sus imágenes
+            if pjs_escena:
+                cols_pj = st.columns(min(len(pjs_escena), 4))
+                for ci, pj in enumerate(pjs_escena):
+                    with cols_pj[ci % len(cols_pj)]:
+                        pnom = str(pj.get("nombre") or "")
+                        ruta_img = (proyecto.get("imagenes_personaje") or {}).get(pnom)
+                        img_p = asegurar_imagen_local(sid, str(ruta_img)) if ruta_img else None
+                        if img_p:
+                            st.image(str(img_p), caption=pnom, use_column_width=True)
+                            mtime = int(img_p.stat().st_mtime_ns)
+                            uri = imagen_uri(sid, str(img_p), mtime)
+                            if uri:
+                                boton_copiar_imagen(
+                                    uri,
+                                    etiqueta=f"📋 {pnom}",
+                                    key=f"p6b_img_{sid}_{sc_idx}_{ci}",
+                                )
+                        else:
+                            st.caption(f"⬜ {pnom}\n(sin imagen)")
+
+            # Botón para generar / regenerar clips
+            clips_key = f"veo_clips_{sc_id}"
+            clips_sc: list[dict] = clips_guardados.get(sc_id) or []
+            gen_key = f"p6b_gen_{sid}_{sc_idx}"
+
+            col_btn, col_info = st.columns([2, 3])
+            with col_btn:
+                generar = st.button(
+                    "⚡ Generar prompts Veo" if not clips_sc else "🔄 Regenerar",
+                    key=gen_key,
+                    use_container_width=True,
+                )
+            with col_info:
+                if clips_sc:
+                    st.caption(f"✅ {len(clips_sc)} clip(s) generados")
+                else:
+                    st.caption("Genera los beats y el prompt completo para Flow.")
+
+            if generar:
+                clips_input = preparar_clips_input(scene, pjs_escena, estilo_data)
+                with st.status(
+                    f"⚡ Generando {len(clips_input)} clips para '{titulo_sc}'…",
+                    expanded=True,
+                ) as status_veo:
+                    try:
+                        clips_sc = generar_clips_veo(
+                            escenario,
+                            pjs_escena,
+                            clips_input,
+                            estilo_data,
+                            progreso=lambda m: status_veo.write(m),
+                        )
+                        proyecto.setdefault("clips_veo", {})[sc_id] = clips_sc
+                        guardar_sesion_proyecto(proyecto)
+                        status_veo.update(
+                            label=f"✅ {len(clips_sc)} clips listos",
+                            state="complete",
+                            expanded=False,
+                        )
+                        st.rerun()
+                    except Exception as exc_veo:  # noqa: BLE001
+                        status_veo.update(
+                            label=f"⚠️ Error: {exc_veo}",
+                            state="error",
+                            expanded=True,
+                        )
+
+            # Mostrar clips generados
+            if clips_sc:
+                for ci, clip in enumerate(clips_sc):
+                    cid_label = str(clip.get("clip_id") or f"Clip {ci + 1}")
+                    lineas = clip.get("lineas") or []
+                    n_palabras = sum(
+                        len(str(ln.get("dialogo_flow") or ln.get("dialogo") or "").split())
+                        for ln in lineas
+                    )
+                    duracion_est = round(n_palabras / max(float(veo_cfg.get("words_per_second", 2.75)), 0.1), 1)
+
+                    with st.expander(
+                        f"🎞 {cid_label} · ~{duracion_est}s · {n_palabras} palabras",
+                        expanded=(ci == 0),
+                    ):
+                        # Nota de imagen inicial
+                        nota = str(clip.get("nota_imagen_inicial") or "")
+                        if nota:
+                            st.info(f"📸 **Frame inicial:** {nota}")
+
+                        # Beats
+                        beats = clip.get("beats") or []
+                        if beats:
+                            st.caption("**Beats de acción:**")
+                            for b in beats:
+                                st.caption(f"  `{b.get('t', '?')}s` {b.get('accion', '')}")
+
+                        # Gag y reacción
+                        gag = str(clip.get("gag_visual") or "")
+                        reaccion = str(clip.get("reaccion_del_afectado") or "")
+                        if gag:
+                            st.caption(f"🎭 **Gag:** {gag}")
+                        if reaccion:
+                            st.caption(f"😮 **Reacción:** {reaccion}")
+
+                        st.divider()
+
+                        # Prompt completo
+                        prompt_veo = str(clip.get("prompt_veo") or "")
+                        if prompt_veo:
+                            st.text_area(
+                                "📋 Prompt completo para Flow / Veo",
+                                value=prompt_veo,
+                                height=300,
+                                key=f"p6b_prompt_{sid}_{sc_idx}_{ci}",
+                            )
+                            boton_copiar(
+                                st.session_state.get(
+                                    f"p6b_prompt_{sid}_{sc_idx}_{ci}", prompt_veo
+                                ),
+                                etiqueta="📋 Copiar prompt Veo",
+                                key=f"p6b_copy_{sid}_{sc_idx}_{ci}",
+                            )
+                        else:
+                            st.warning("Prompt no generado — regenera esta escena.")
+
 
 # --- NUEVO PASO 7 ---
 
