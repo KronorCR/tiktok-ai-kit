@@ -1413,30 +1413,48 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                 )
                 if _fichas_esc:
                     _imgs_pers = proyecto.get("imagenes_personaje") or {}
+
+                    def _ruta_imagen_personaje(ficha: dict[str, Any]) -> "Optional[Path]":
+                        """Busca la imagen del personaje: primero en imagenes_personaje,
+                        luego via _img_p4 (imagen_existente por prompt). Devuelve Path real."""
+                        _pn_f = str(ficha.get("nombre") or "")
+                        _ruta_reg = _imgs_pers.get(_pn_f)
+                        if _ruta_reg:
+                            _p = asegurar_imagen_local(sid, str(_ruta_reg))
+                            if _p:
+                                return _p
+                        # Fallback: buscar por prompt en disco/R2 (igual que paso 4)
+                        _idx_f = next(
+                            (i for i, f in enumerate(
+                                proyecto.get("personajes_completos") or
+                                proyecto.get("personajes_borrador") or []
+                            ) if str(f.get("nombre") or "") == _pn_f),
+                            None,
+                        )
+                        if _idx_f is not None:
+                            return _img_p4(_idx_f, ficha)
+                        return None
+
                     # Chips inline estilo L: texto + "📋 img" si tiene imagen (disco O R2)
                     _chips_l: list[str] = []
                     for _f in _fichas_esc:
                         _pn = str(_f.get("nombre") or "?")
                         _pid2 = str(_f.get("id") or "")
-                        _ruta_chip = _imgs_pers.get(_pn)
-                        _tiene = bool(_ruta_chip and asegurar_imagen_local(sid, str(_ruta_chip)))
+                        _tiene = bool(_ruta_imagen_personaje(_f))
                         _label = f"🐙 {_pn} ({_pid2})" + (" · 📋" if _tiene else " · ⬜")
                         _chips_l.append(_label)
                     st.markdown(
                         _render_chips_html(_chips_l, acento="#7C3AED"),
                         unsafe_allow_html=True,
                     )
-                    # Chips y botones de copiar imagen
+                    # Botones de copiar imagen por personaje
                     for _ci, _f in enumerate(_fichas_esc):
                         _pn = str(_f.get("nombre") or "")
-                        _ruta_p = _imgs_pers.get(_pn)
-                        if not _ruta_p:
-                            continue
-                        _p = asegurar_imagen_local(sid, str(_ruta_p))
+                        _p = _ruta_imagen_personaje(_f)
                         if not _p:
                             continue
                         _mtime = int(_p.stat().st_mtime_ns)
-                        _uri = imagen_uri(sid, str(_ruta_p), _mtime)
+                        _uri = imagen_uri(sid, str(_p), _mtime)
                         if _uri:
                             boton_copiar_imagen(_uri, etiqueta=f"📋 {_pn}", key=f"p5_img_{sid}_{idx}_{_ci}")
             with col_b:
