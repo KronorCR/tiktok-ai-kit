@@ -43,10 +43,10 @@ _CAMPOS_PASO: dict[str, dict[str, str]] = {
         "ambientacion": "Ambientación visual",
     },
     "desglose": {
-        "accion": "Acción principal de la escena",
-        "descripcion_visual": "Descripción visual de la escena",
-        "dialogo_principal": "Diálogo principal",
-        "emocion_protagonista": "Emoción del protagonista",
+        # Campos reales del schema de breakdown (ver constants.GEMINI_EXTRACTION_PROMPT)
+        "titulo": "Título de la escena",
+        "action": "Acción principal de la escena",
+        "escenario": "Escenario donde ocurre",
     },
     "personajes": {
         "descripcion_visual": "Descripción visual del personaje",
@@ -117,8 +117,17 @@ def _contexto_paso(proyecto: dict[str, Any], paso_id: str) -> dict[str, Any]:
         v = proyecto.get("version_elegida") or {}
         return {k: v.get(k, "") for k in _CAMPOS_PASO["historia"]}
     if paso_id == "desglose":
-        escenas = (proyecto.get("desglose") or {}).get("scenes") or []
-        return {"escenas": [{k: e.get(k, "") for k in _CAMPOS_PASO["desglose"]} for e in escenas[:6]]}
+        # Campo real: proyecto["breakdown"]["scenes"] (no "desglose")
+        escenas = (proyecto.get("breakdown") or {}).get("scenes") or []
+        return {"escenas": [
+            {
+                "id": e.get("id", i),
+                "titulo": e.get("titulo", ""),
+                "action": e.get("action", ""),
+                "escenario": e.get("escenario", ""),
+            }
+            for i, e in enumerate(escenas[:6])
+        ]}
     if paso_id == "personajes":
         lista = proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or []
         return {"personajes": [{
@@ -161,21 +170,37 @@ def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, 
         proyecto["version_elegida"] = v
 
     elif paso_id == "desglose":
-        # cambios = {"escenas": [{campos...}]} o campo directo con índice
-        escenas = (proyecto.get("desglose") or {}).get("scenes") or []
-        # Soporte: cambios planos como {"accion_0": "...", "dialogo_1": "..."}
+        # Campo real: proyecto["breakdown"]["scenes"] (no "desglose")
+        bd = proyecto.get("breakdown") or {}
+        escenas = bd.get("scenes") or []
+        campos_validos = set(_CAMPOS_PASO["desglose"])
+        # Formato esperado del LLM: {"titulo_0": "...", "action_1": "..."}
+        # o {"titulo": "...", "escena_id": "E1"}
+        escena_id_target = cambios.pop("escena_id", None)
         for key, valor in cambios.items():
-            for campo_base in _CAMPOS_PASO["desglose"]:
-                if key.startswith(campo_base + "_"):
-                    idx = int(key.split("_")[-1])
-                    if idx < len(escenas):
-                        escenas[idx][campo_base] = valor
-                        aplicados.append(f"{campo_base}[{idx}]")
-                elif key == campo_base and isinstance(escenas, list) and len(escenas) > 0:
-                    escenas[0][campo_base] = valor
-                    aplicados.append(campo_base)
-        if proyecto.get("desglose"):
-            proyecto["desglose"]["scenes"] = escenas
+            # Detectar campo con sufijo de índice: "titulo_0", "action_2"
+            partes = key.rsplit("_", 1)
+            if len(partes) == 2 and partes[0] in campos_validos and partes[1].isdigit():
+                campo, idx_str = partes[0], partes[1]
+                idx = int(idx_str)
+                if 0 <= idx < len(escenas):
+                    escenas[idx][campo] = valor
+                    aplicados.append(f"{campo}[{idx}]")
+                else:
+                    aplicados.append(f"{campo}[{idx}] — índice fuera de rango (ignorado)")
+            elif key in campos_validos:
+                # Aplicar por escena_id si se dio, si no a la primera
+                if escena_id_target:
+                    for esc in escenas:
+                        if str(esc.get("id", "")) == str(escena_id_target):
+                            esc[key] = valor
+                            aplicados.append(f"{key}[id={escena_id_target}]")
+                            break
+                elif escenas:
+                    escenas[0][key] = valor
+                    aplicados.append(f"{key}[0]")
+        bd["scenes"] = escenas
+        proyecto["breakdown"] = bd
 
     elif paso_id == "personajes":
         lista = proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or []
@@ -260,7 +285,14 @@ def _llamar_llm_chat(sistema: str, historial: list[dict], mensaje: str) -> dict[
         temperature=0.4,
         max_output_tokens=800,
     )
-    resp = orch.call("chat_asistente", req)
+    try:
+        resp = orch.call("chat_asistente", req)
+    except Exception as exc:
+        return {
+            "accion": "responder",
+            "cambios": {},
+            "mensaje": f"⚠️ No pude procesar tu mensaje ahora ({exc}). Intenta de nuevo.",
+        }
     raw = (resp.text or "").strip()
 
     # Intentar parsear JSON

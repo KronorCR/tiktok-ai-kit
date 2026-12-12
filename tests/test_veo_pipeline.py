@@ -547,3 +547,93 @@ def test_veo_clips_validator_rechaza_clips_vacios():
     ok, errs = validar("veo_clips", {"clips": []})
     assert not ok
     assert errs
+
+
+# ---------------------------------------------------------------------------
+# 11. Regresión bug 2.4 — chat de desglose
+# ---------------------------------------------------------------------------
+
+def _proyecto_con_breakdown() -> dict:
+    return {
+        "session_id": "TEST",
+        "breakdown": {
+            "scenes": [
+                {"id": "E1", "titulo": "Barbería", "action": "P1 entra", "escenario": "Barbería de lujo"},
+                {"id": "E2", "titulo": "Calle", "action": "P1 coquetea", "escenario": "Calle nocturna"},
+            ]
+        },
+    }
+
+
+def test_chat_contexto_desglose_lee_breakdown():
+    """_contexto_paso('desglose') debe leer proyecto['breakdown'], no proyecto['desglose']."""
+    sys.path.insert(0, str(SRC / "ui"))
+    from chat_asistente import _contexto_paso
+
+    proyecto = _proyecto_con_breakdown()
+    ctx = _contexto_paso(proyecto, "desglose")
+    assert "escenas" in ctx
+    assert len(ctx["escenas"]) == 2
+    assert ctx["escenas"][0]["titulo"] == "Barbería"
+    assert ctx["escenas"][0]["action"] == "P1 entra"
+
+
+def test_chat_contexto_desglose_vacio_si_no_hay_breakdown():
+    """Sin breakdown el contexto devuelve escenas vacías, no explota."""
+    from chat_asistente import _contexto_paso
+
+    proyecto = {"session_id": "X"}
+    ctx = _contexto_paso(proyecto, "desglose")
+    assert ctx == {"escenas": []}
+
+
+def test_chat_aplicar_cambios_desglose_escribe_en_breakdown():
+    """_aplicar_cambios('desglose') debe escribir en proyecto['breakdown']['scenes']."""
+    from chat_asistente import _aplicar_cambios
+
+    proyecto = _proyecto_con_breakdown()
+    _aplicar_cambios(proyecto, "desglose", {"action_0": "P1 se sienta confiado"})
+
+    escena = proyecto["breakdown"]["scenes"][0]
+    assert escena["action"] == "P1 se sienta confiado"
+
+
+def test_chat_aplicar_cambios_desglose_indice_fuera_de_rango_no_explota():
+    """Un índice fuera de rango en los cambios no debe lanzar IndexError."""
+    from chat_asistente import _aplicar_cambios
+
+    proyecto = _proyecto_con_breakdown()
+    # Solo hay 2 escenas; índice 9 no existe
+    resultado = _aplicar_cambios(proyecto, "desglose", {"titulo_9": "valor"})
+    # Debe mencionar que fue ignorado, no explotar
+    assert "ignorado" in resultado
+
+
+def test_chat_aplicar_cambios_desglose_por_escena_id():
+    """_aplicar_cambios debe encontrar la escena por id si se pasa escena_id."""
+    from chat_asistente import _aplicar_cambios
+
+    proyecto = _proyecto_con_breakdown()
+    _aplicar_cambios(proyecto, "desglose", {"escena_id": "E2", "titulo": "Calle noche"})
+
+    escenas = proyecto["breakdown"]["scenes"]
+    assert escenas[1]["titulo"] == "Calle noche"
+    assert escenas[0]["titulo"] == "Barbería"  # E1 no tocada
+
+
+def test_chat_campos_desglose_usan_schema_real():
+    """Los campos de desglose en _CAMPOS_PASO deben coincidir con el schema real del breakdown."""
+    from chat_asistente import _CAMPOS_PASO
+
+    campos = set(_CAMPOS_PASO["desglose"].keys())
+    campos_schema_real = {"titulo", "action", "escenario"}
+    assert campos == campos_schema_real, (
+        f"_CAMPOS_PASO['desglose'] tiene {campos} pero el schema real tiene {campos_schema_real}"
+    )
+
+
+def test_chat_asistente_en_chains():
+    """chat_asistente debe estar registrado en CHAINS."""
+    from llm.config import CHAINS
+    assert "chat_asistente" in CHAINS
+    assert CHAINS["chat_asistente"][0] == "gemini"  # Gemini primero para chat

@@ -63,6 +63,7 @@ CHAINS: dict[str, list[str]] = {
     "enriquecer_escenarios": ["gemini", "ollama"],   # Groq excluido: output supera 950 tok
     "enriquecer_animacion":  ["gemini", "ollama"],   # Groq excluido: output supera 950 tok
     "veo_clips":             ["gemini", "groq", "ollama"],  # clips cortos: Groq cabe bien aquí
+    "chat_asistente":        ["gemini", "groq", "ollama"],  # respuestas cortas: todos caben
 }
 
 # ---------------------------------------------------------------------------
