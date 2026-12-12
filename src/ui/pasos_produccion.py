@@ -1434,7 +1434,14 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                             None,
                         )
                         if _idx_f is not None:
-                            return _img_p4(_idx_f, ficha)
+                            _pref_f = str(
+                                ficha.get("prompt_visual_final")
+                                or ficha.get("ancla_consistencia")
+                                or ""
+                            ).strip()
+                            _nkey_f = str(ficha.get("nombre") or f"personaje_{_idx_f}").lower().replace(" ", "_")
+                            if _pref_f:
+                                return imagen_existente(_pref_f, sid, f"personaje_{_nkey_f}")
                         return None
 
                     # Chips inline estilo L: texto + "📋 img" si tiene imagen (disco O R2)

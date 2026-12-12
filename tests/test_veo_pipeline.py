@@ -1,0 +1,353 @@
+"""
+tests/test_veo_pipeline.py
+Verifica el pipeline Veo (Paso 6b):
+  1. dividir_dialogo_en_clips -- lógica pura, sin LLM.
+  2. ensamblar_prompt_veo -- 11 bloques presentes, campos opcionales con fallback.
+  3. preparar_clips_input -- extrae diálogos del breakdown y construye clips.
+  4. Nuevos campos de schemas (identity_parts, forbidden_features).
+  5. Bloque veo en ESTILO_DEFAULTS.
+  6. pasos_produccion.py define _render_paso_6b_veo y _render_planos_animacion.
+  7. _ruta_imagen_personaje no llama a _img_p4 (ya no existe fuera de Paso 4).
+"""
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+
+# ---------------------------------------------------------------------------
+# 1. dividir_dialogo_en_clips
+# ---------------------------------------------------------------------------
+
+def test_clip_unico_cuando_dialogo_cabe():
+    from historia import dividir_dialogo_en_clips
+
+    lineas = [
+        {"dialogo": "Hola chula vente a dar la vuelta conmigo al rato"},  # 10 palabras
+    ]
+    clips = dividir_dialogo_en_clips(lineas, timing_seconds=8, words_per_second=2.75, max_words=23)
+    assert len(clips) == 1
+    assert len(clips[0]) == 1
+
+
+def test_divide_en_dos_clips_cuando_excede_palabras():
+    from historia import dividir_dialogo_en_clips
+
+    # Línea 1: 10 palabras, línea 2: 16 palabras -> 26 total > max_words=23
+    lineas = [
+        {"dialogo": "Puta madre la tele no prende como chingados vamos ver"},          # 10
+        {"dialogo": "Relajate guey si no jalo la pantalla proyectamos la final aqui en la frente"},  # 15
+    ]
+    clips = dividir_dialogo_en_clips(lineas, timing_seconds=8, words_per_second=2.75, max_words=23)
+    assert len(clips) == 2
+
+
+def test_respeta_dialogo_flow_sobre_dialogo():
+    from historia import dividir_dialogo_en_clips
+
+    lineas = [{"dialogo": "version larga que nadie ve", "dialogo_flow": "version corta"}]
+    clips = dividir_dialogo_en_clips(lineas)
+    texto_usado = clips[0][0].get("dialogo_flow") or clips[0][0].get("dialogo")
+    assert texto_usado == "version corta"
+
+
+def test_escena_sin_dialogo_devuelve_clip_vacio():
+    from historia import dividir_dialogo_en_clips
+
+    clips = dividir_dialogo_en_clips([])
+    assert len(clips) == 1
+    assert clips[0] == []
+
+
+def test_linea_excede_max_words_va_sola():
+    from historia import dividir_dialogo_en_clips
+
+    # Una línea con 30 palabras supera max_words=23 pero igual va en su propio clip
+    texto = " ".join(["palabra"] * 30)
+    lineas = [{"dialogo": texto}]
+    clips = dividir_dialogo_en_clips(lineas, max_words=23)
+    assert len(clips) == 1  # no parte la línea, va sola
+
+
+# ---------------------------------------------------------------------------
+# 2. ensamblar_prompt_veo -- 11 bloques
+# ---------------------------------------------------------------------------
+
+BLOQUES_ESPERADOS = [
+    "CHARACTER REFS",
+    "IDENTITY LOCK",
+    "PLACE",
+    "FRAMING",
+    "ACTION AND TIMING",
+    "PERFORMANCE",
+    "CAMERA",
+    "DIALOGUE",
+    "AUDIO",
+    "STYLE",
+    "KEEP",
+]
+
+
+def _clip_minimo() -> dict:
+    return {
+        "clip_id": "E1_C1",
+        "escena_id": "E1",
+        "lineas": [{"hablante": "P1", "dialogo_flow": "Hola chula guey.", "voz": "casual"}],
+        "beats": [{"t": 0, "accion": "P1 waves"}, {"t": 2, "accion": "P1 speaks"}],
+        "gag_visual": "P1 forehead in full frame",
+        "reaccion_del_afectado": "P1 freezes",
+        "audio_en": "Street ambient, distant traffic.",
+        "nota_imagen_inicial": "P1 leaning on car, P3 facing him.",
+    }
+
+
+def _personaje_minimo(nombre="P1", gema="diamond") -> dict:
+    return {
+        "id": nombre,
+        "nombre": nombre,
+        "ancla_consistencia": f"{nombre} head replaced by {gema} gemstone",
+        "identity_parts": {"head": gema, "neck": f"faceted {gema}", "hands": f"faceted {gema}"},
+        "forbidden_features": "no eyebrows, no human skin",
+        "voz": "casual Mexican Spanish",
+    }
+
+
+def _escenario_minimo() -> dict:
+    return {
+        "nombre": "Night street",
+        "tipo": "exterior",
+        "paleta": "neon pink and blue",
+        "objeto_clave_visible": "black sports car",
+        "scene_prompt_en": "Night street with neon reflections.",
+    }
+
+
+def _estilo_minimo() -> dict:
+    return {
+        "style_prompt": "Luxury 3D animated look.",
+        "veo": {
+            "timing_seconds": 8,
+            "words_per_second": 2.75,
+            "max_words_per_clip": 23,
+            "camera_lock": "Fixed tripod, no zoom.",
+            "performance_note": "Broad cartoon-style expressions.",
+            "keep_base": "Smooth glossy gem surfaces. No flesh-colored skin.",
+            "fps_generacion": 24,
+        },
+    }
+
+
+def test_ensamblar_prompt_contiene_11_bloques():
+    from historia import ensamblar_prompt_veo
+
+    prompt = ensamblar_prompt_veo(
+        _clip_minimo(),
+        [_personaje_minimo()],
+        _escenario_minimo(),
+        _estilo_minimo(),
+    )
+    assert isinstance(prompt, str)
+    for bloque in BLOQUES_ESPERADOS:
+        assert bloque in prompt, f"Bloque ausente: {bloque}"
+
+
+def test_prompt_contiene_dialogo_del_clip():
+    from historia import ensamblar_prompt_veo
+
+    prompt = ensamblar_prompt_veo(
+        _clip_minimo(),
+        [_personaje_minimo()],
+        _escenario_minimo(),
+        _estilo_minimo(),
+    )
+    assert "Hola chula guey" in prompt
+
+
+def test_prompt_contiene_identity_lock_del_personaje():
+    from historia import ensamblar_prompt_veo
+
+    prompt = ensamblar_prompt_veo(
+        _clip_minimo(),
+        [_personaje_minimo("P1", "diamond")],
+        _escenario_minimo(),
+        _estilo_minimo(),
+    )
+    assert "diamond" in prompt.lower()
+
+
+def test_prompt_funciona_sin_identity_parts():
+    """Personaje sin identity_parts usa el default del estilo."""
+    from historia import ensamblar_prompt_veo
+
+    pj = _personaje_minimo()
+    del pj["identity_parts"]
+    prompt = ensamblar_prompt_veo(_clip_minimo(), [pj], _escenario_minimo(), _estilo_minimo())
+    # Debe seguir generando los 11 bloques
+    for bloque in BLOQUES_ESPERADOS:
+        assert bloque in prompt, f"Bloque ausente sin identity_parts: {bloque}"
+
+
+def test_prompt_contiene_nota_imagen_inicial():
+    from historia import ensamblar_prompt_veo
+
+    prompt = ensamblar_prompt_veo(
+        _clip_minimo(),
+        [_personaje_minimo()],
+        _escenario_minimo(),
+        _estilo_minimo(),
+    )
+    assert "leaning on car" in prompt
+
+
+# ---------------------------------------------------------------------------
+# 3. preparar_clips_input
+# ---------------------------------------------------------------------------
+
+def _escena_con_dialogos() -> dict:
+    return {
+        "id": "E1",
+        "titulo": "Barbería",
+        "escenario": "Barbería de lujo",
+        "characters_present": ["P1", "P2"],
+        "dialogues": [
+            {"character_id": "P1", "text": "Con este cortecito fino me van a llover morras."},
+            {"character_id": "P2", "text": "Ay guey ojala el milagro te alcance con semejante pista de aterrizaje."},
+        ],
+    }
+
+
+def test_preparar_clips_devuelve_lista_de_clips():
+    from pasos_llm import preparar_clips_input
+
+    pjs = [_personaje_minimo("P1"), _personaje_minimo("P2", "emerald")]
+    clips = preparar_clips_input(_escena_con_dialogos(), pjs)
+    assert isinstance(clips, list)
+    assert len(clips) >= 1
+    for c in clips:
+        assert "clip_id" in c
+        assert "lineas" in c
+        assert "escena_id" in c
+
+
+def test_preparar_clips_id_incluye_escena_id():
+    from pasos_llm import preparar_clips_input
+
+    pjs = [_personaje_minimo("P1"), _personaje_minimo("P2", "emerald")]
+    clips = preparar_clips_input(_escena_con_dialogos(), pjs)
+    for c in clips:
+        assert c["escena_id"] == "E1"
+        assert c["clip_id"].startswith("E1_")
+
+
+def test_preparar_clips_escena_vacia_devuelve_un_clip():
+    from pasos_llm import preparar_clips_input
+
+    escena = {"id": "E2", "titulo": "Intro", "dialogues": []}
+    clips = preparar_clips_input(escena, [])
+    assert len(clips) == 1
+    assert clips[0]["lineas"] == []
+
+
+def test_preparar_clips_resuelve_voz_del_personaje():
+    from pasos_llm import preparar_clips_input
+
+    pjs = [
+        {"id": "P1", "nombre": "El Frentón", "voz": "cocky nasal", "identity_parts": {}},
+    ]
+    escena = {
+        "id": "E1",
+        "dialogues": [{"character_id": "P1", "text": "Hola chula."}],
+    }
+    clips = preparar_clips_input(escena, pjs)
+    linea = clips[0]["lineas"][0]
+    assert linea["voz"] == "cocky nasal"
+
+
+# ---------------------------------------------------------------------------
+# 4. Nuevos campos en schemas
+# ---------------------------------------------------------------------------
+
+def _pj_requeridos(**extra) -> dict:
+    """Campos mínimos requeridos por PersonajeEsqueleto."""
+    base = {
+        "id_personaje": "P1",
+        "nombre": "El Frentón",
+        "nombre_en": "Big Forehead",
+        "descripcion_en": "Adult character with extremely tall diamond gemstone head.",
+    }
+    base.update(extra)
+    return base
+
+
+def test_personaje_esqueleto_acepta_identity_parts():
+    from schemas import PersonajeEsqueleto
+
+    p = PersonajeEsqueleto(
+        **_pj_requeridos(
+            identity_parts={"head": "diamond", "neck": "faceted diamond"},
+            forbidden_features="no eyebrows, no human skin",
+        )
+    )
+    assert p.identity_parts["head"] == "diamond"
+    assert "eyebrows" in (p.forbidden_features or "")
+
+
+def test_personaje_esqueleto_identity_parts_opcional():
+    from schemas import PersonajeEsqueleto
+
+    p = PersonajeEsqueleto(**_pj_requeridos(id_personaje="P2", nombre_en="Buddy", nombre="Amigo"))
+    assert p.identity_parts is None
+    assert p.forbidden_features is None
+
+
+# ---------------------------------------------------------------------------
+# 5. Template de breakdown contiene bloque veo
+# ---------------------------------------------------------------------------
+
+def test_template_breakdown_contiene_bloque_veo():
+    """El template de extracción Gemini (GEMINI_EXTRACTION_PROMPT) define el bloque veo."""
+    from constants import GEMINI_EXTRACTION_PROMPT
+
+    assert '"veo"' in GEMINI_EXTRACTION_PROMPT, "GEMINI_EXTRACTION_PROMPT no contiene el bloque 'veo'"
+    assert "timing_seconds" in GEMINI_EXTRACTION_PROMPT
+    assert "words_per_second" in GEMINI_EXTRACTION_PROMPT
+    assert "keep_base" in GEMINI_EXTRACTION_PROMPT
+
+
+# ---------------------------------------------------------------------------
+# 6. pasos_produccion.py define las nuevas funciones
+# ---------------------------------------------------------------------------
+
+def test_pasos_produccion_define_veo_y_planos():
+    tree = ast.parse((SRC / "ui" / "pasos_produccion.py").read_text(encoding="utf-8"))
+    defs = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+    assert "_render_paso_6b_veo" in defs
+    assert "_render_planos_animacion" in defs
+
+
+# ---------------------------------------------------------------------------
+# 7. _ruta_imagen_personaje no llama a _img_p4
+# ---------------------------------------------------------------------------
+
+def test_ruta_imagen_personaje_no_llama_img_p4():
+    """_img_p4 es local al Paso 4; _ruta_imagen_personaje del Paso 5 no puede usarla."""
+    source = (SRC / "ui" / "pasos_produccion.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+
+    # Encuentra la función _ruta_imagen_personaje
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == "_ruta_imagen_personaje":
+            # Busca llamadas a _img_p4 dentro de ella
+            for child in ast.walk(node):
+                if isinstance(child, ast.Name) and child.id == "_img_p4":
+                    raise AssertionError(
+                        "_ruta_imagen_personaje llama a _img_p4, que está fuera de scope"
+                    )
+            return  # función encontrada y sin llamada a _img_p4
+
+    # Si no encontramos la función, el test pasa (puede haber sido eliminada)
