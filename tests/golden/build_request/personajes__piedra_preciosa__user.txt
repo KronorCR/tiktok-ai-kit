@@ -1,0 +1,11 @@
+Historia: La amistad vence al miedo
+
+Personajes a fichar (usa exactamente estos IDs):
+- P1: Mateo (protagonista) — naranja sonriente con sombrero
+- P2: Luna (secundario) — estrella de mar azul
+
+Escenas donde aparecen:
+- Escena 1 (Inicio): Mateo encuentra la carta
+- Escena 2 (Giro): Luna aparece sorprendida
+
+Genera la ficha completa de cada personaje con ancla_consistencia (35-60 palabras) y prompt_visual_final listo para generador de imágenes.
