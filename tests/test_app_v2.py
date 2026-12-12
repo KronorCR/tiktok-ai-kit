@@ -1264,71 +1264,47 @@ def _proyecto_en_animacion(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> d
     return proy
 
 
-def test_apptest_boton_imagen_plano(
+def test_apptest_paso6_sin_boton_generar_imagen(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """El botón 'Generar imagen' del Paso 6 llama a generar_imagen y muestra éxito."""
-    from llm.imagen import ImagenGenerada
-
-    proy = _proyecto_en_animacion(tmp_path, monkeypatch)
-
-    png_fake = tmp_path / "fake.png"
-    png_fake.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 64)
-
-    mock_resultado = ImagenGenerada(
-        ruta=png_fake,
-        model="gemini-nano-banana-2.1",
-        latency_ms=800,
-        cacheado=False,
-    )
-
-    at = AppTest.from_file(str(APP_V2_PATH), default_timeout=20)
-    at.session_state["proyecto"] = proy
-
-    with patch("ui.pasos_produccion.generar_imagen_consistente", return_value=mock_resultado) as mock_gen, \
-         patch("ui.pasos_produccion.imagen_existente", return_value=None):
-        at.run()
-        # Pulsa el botón de imagen del plano 1
-        at.button(key="p6_btn_gen_ses_img_test_1").click().run()
-
-    assert len(at.exception) == 0
-    # La ruta queda guardada en proyecto
-    imagenes = at.session_state["proyecto"].get("imagenes_plano", {})
-    assert "1" in imagenes
-    assert imagenes["1"] == str(png_fake)
-    mock_gen.assert_called_once()
-
-
-def test_apptest_boton_imagen_quota_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Cuando la API devuelve QuotaExhaustedError el botón muestra un error claro (sin excepción)."""
-    from llm.types import QuotaExhaustedError
-
+    """El Paso 6 ya no ofrece botón de generación: entrega el prompt para copiar."""
     proy = _proyecto_en_animacion(tmp_path, monkeypatch)
 
     at = AppTest.from_file(str(APP_V2_PATH), default_timeout=20)
     at.session_state["proyecto"] = proy
 
-    with patch(
-        "ui.pasos_produccion.generar_imagen_consistente",
-        side_effect=QuotaExhaustedError("cuota agotada"),
-    ), patch("ui.pasos_produccion.imagen_existente", return_value=None):
+    with patch("ui.pasos_produccion.imagen_existente", return_value=None):
         at.run()
-        at.button(key="p6_btn_gen_ses_img_test_1").click().run()
 
     assert len(at.exception) == 0
-    # Debe mostrar error en pantalla, no explotar
-    errores = [e.value for e in at.error]
-    assert any("429" in str(e) or "cuota" in str(e).lower() for e in errores)
+    # No existe el botón de generación por API...
+    assert not any(str(b.key).startswith("p6_btn_gen_") for b in at.button)
+    # ...y el proyecto no gana imágenes por arte de magia.
+    assert not at.session_state["proyecto"].get("imagenes_plano")
 
 
-def test_apptest_boton_portada(
+def test_apptest_paso6_prompt_imagen_disponible(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """El botón 'Generar imagen de portada' del Paso 7 llama a generar_imagen con modelo pro."""
-    from llm.imagen import ImagenGenerada
+    """El bloque copiable de prompt de imagen aparece cuando el plano tiene prompt."""
+    proy = _proyecto_en_animacion(tmp_path, monkeypatch)
 
+    at = AppTest.from_file(str(APP_V2_PATH), default_timeout=20)
+    at.session_state["proyecto"] = proy
+
+    with patch("ui.pasos_produccion.imagen_existente", return_value=None):
+        at.run()
+
+    assert len(at.exception) == 0
+    fuente = (APP_V2_PATH.parent / "ui" / "pasos_produccion.py").read_text(encoding="utf-8")
+    assert "_render_bloque_prompt_imagen(" in fuente
+    assert "p6_prompt_img_" in fuente
+
+
+def test_apptest_paso7_sin_boton_portada_api(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """El Paso 7 ya no genera portada por API: entrega prompt y deja subir/pegar."""
     sessions_dir = tmp_path / "sessions"
     monkeypatch.setenv("TIKTOK_SESSIONS_DIR", str(sessions_dir))
     monkeypatch.setenv("TIKTOK_DB_PATH", str(tmp_path / "portada.db"))
@@ -1358,24 +1334,15 @@ def test_apptest_boton_portada(
         app_v2.marcar_paso_completo(proy, pid)
     proy["paso_actual"] = "titulo_portada"
 
-    png_fake = tmp_path / "portada.png"
-    png_fake.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 64)
-
-    mock_resultado = ImagenGenerada(
-        ruta=png_fake, model="gemini-3-pro-image", latency_ms=2500, cacheado=False
-    )
-
     at = AppTest.from_file(str(APP_V2_PATH), default_timeout=20)
     at.session_state["proyecto"] = proy
 
-    with patch("ui.pasos_produccion.generar_imagen", return_value=mock_resultado) as mock_gen, \
-         patch("ui.pasos_produccion.imagen_existente", return_value=None):
+    with patch("ui.pasos_produccion.imagen_existente", return_value=None):
         at.run()
-        at.button(key="p7_btn_portada_ses_portada").click().run()
 
     assert len(at.exception) == 0
-    assert at.session_state["proyecto"].get("imagen_portada") == str(png_fake)
-    # Verifica que se usó el modelo pro
-    call_kwargs = mock_gen.call_args.kwargs if mock_gen.call_args.kwargs else {}
-    call_args = mock_gen.call_args.args if mock_gen.call_args else ()
-    assert mock_gen.called
+    # Sin botón de generación por API y sin portada automática.
+    assert not any(str(b.key).startswith("p7_btn_portada_") for b in at.button)
+    assert not at.session_state["proyecto"].get("imagen_portada")
+    fuente = (APP_V2_PATH.parent / "ui" / "pasos_produccion.py").read_text(encoding="utf-8")
+    assert "_render_bloque_prompt_imagen(" in fuente

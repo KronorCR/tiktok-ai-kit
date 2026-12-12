@@ -1,0 +1,41 @@
+CHARACTER REFS
+Mateo: Young man in a gray hoodie and blue cap, carrying a red backpack; round face, short dark hair, friendly eyes. Outfit: gray hoodie, blue jeans, white sneakers, red backpack.
+
+IDENTITY LOCK
+Every surface that is not clothing is faceted gemstone crystal.
+Mateo: head=transparent diamond; neck=diamond; hands=diamond.
+never flesh-colored skin; never hair; never human eyebrows; never human skin; never tattoos on skin; no eyebrows; no human skin on head or hands.
+Reinforce gem material on arms and hands in the second half of the clip.
+
+PLACE
+Barbería de lujo. warm amber light, green velvet chair center frame. silver scissors visible in frame.
+
+FRAMING
+Medium two-shot. Both faces readable at all times.
+
+ACTION AND TIMING
+0s: P2 lifts the bandage.
+2s: P1 sits up straight, chest out.
+7s: Hold: P1 smiling, P2 frozen.
+Gag visual: Scissors hover above the tall crown.
+Reaction (last second): slow head tilt and one deadpan blink
+
+PERFORMANCE
+Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.
+
+CAMERA
+Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.
+
+DIALOGUE
+P1 opens mouth, moves lips naturally, says out loud: "I told you, be very careful with my crown."  [warm young male]
+
+AUDIO
+Ambient audio matching the scene.
+
+STYLE
+Cinematic live-action look: realistic fictional adult actors, shallow depth of field, natural skin texture with visible pores, subtle film grain, professional color grading with controlled contrast, motivated dramatic lighting, high-resolution film look.
+
+Vertical 9:16 format, 1080×1920 px.
+
+KEEP
+Smooth glossy gem surfaces on every head, neck, shoulder, arm and hand. Intact unbroken gems. Well-formed hands with five fingers each. No flesh-colored skin anywhere. No text or watermark. Mateo's transparent diamond surface catching light at all times.
