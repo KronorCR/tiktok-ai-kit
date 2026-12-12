@@ -205,9 +205,9 @@ REGLAS
   "words_per_second": 2.75,
   "max_words_per_clip": 23,
   "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-  "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
-  "identity_lock_default": "Every surface that is not clothing is faceted gemstone. Eyes are large glossy orbs etched directly into the gem facet — no separate eyebrows, no eyelashes outside the crystal surface, no human facial features outside the gem.",
-  "keep_base": "Smooth glossy gem surfaces on every head, neck, shoulder, arm and hand. Intact unbroken gems. Well-formed hands with five fingers each. Clear sharp faces. No flesh-colored skin anywhere. No text or watermark.",
+  "performance_note": "describe cómo actúan los personajes: nivel de expresividad, si las emociones son legibles desde lejos, si hay movimiento continuo hasta el último frame",
+  "identity_lock_default": "describe en inglés qué material o textura cubre las superficies expuestas del cuerpo (piel, escamas, gemas, pelaje, madera, etc.) y qué rasgos faciales son visibles",
+  "keep_base": "describe en inglés qué rasgos visuales deben mantenerse intactos en todo momento: superficies, dedos, caras, ausencia de texto o marca de agua",
   "fps_generacion": 24
 },
 "tesis_central": "la idea central en una oración",
@@ -241,14 +241,14 @@ REGLAS
     "voz": "género aparente, edad, timbre, ritmo, acento",
     "relacion_con_otros": "",
     "identity_parts": {
-      "head": "material exacto de la cabeza, ej: transparent diamond gemstone",
+      "head": "material exacto de la cabeza, ej: orange citrus peel, transparent blue scales, polished oak wood",
       "neck": "material del cuello o 'clothing' si lo cubre",
       "shoulders": "material o 'clothing'",
       "arms": "material o 'clothing'",
       "hands": "material exacto de las manos",
       "legs": "material o 'clothing' (solo si hay piel visible)"
     },
-    "forbidden_features": "rasgos prohibidos en inglés para el IDENTITY LOCK, ej: no human eyebrows, no eyelashes outside gem surface, no flesh-colored skin",
+    "forbidden_features": "rasgos prohibidos en inglés para el IDENTITY LOCK, ej: no human skin texture, no fur on a smooth-scaled character, no floating limbs",
     "looks": [
       {
         "id": "L1",

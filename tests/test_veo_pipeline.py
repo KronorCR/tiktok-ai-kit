@@ -972,3 +972,38 @@ def test_aplicar_cambios_desglose_indice_fuera_de_rango():
     assert proyecto["breakdown"]["scenes"][0]["titulo"] == "antes"
 
 
+# ---------------------------------------------------------------------------
+# Regresión: constants.py no contiene texto de gemas en el prompt de extracción
+# ---------------------------------------------------------------------------
+
+
+def test_gemini_extraction_prompt_no_contiene_texto_de_gemas():
+    """GEMINI_EXTRACTION_PROMPT no debe tener valores de gemas como ejemplo.
+
+    El prompt se envia a Gemini para extraer el video. Texto de gemas en los
+    campos veo o en los ejemplos de identity_parts sesga la extraccion de
+    videos de otros estilos (animales marinos, frutas, etc.).
+    """
+    import sys
+    sys.path.insert(0, str(SRC))
+    from constants import GEMINI_EXTRACTION_PROMPT
+
+    terminos_gem = [
+        "faceted gemstone",
+        "faceted gem",
+        "glossy gem surfaces",
+        "smooth glossy gem",
+        "gem surface",
+        "gem facet",
+        "crystal surface",
+        "transparent diamond gemstone",
+        "eyelashes outside gem",
+        "flesh-colored skin",
+    ]
+    prompt_lc = GEMINI_EXTRACTION_PROMPT.lower()
+    encontrados = [t for t in terminos_gem if t.lower() in prompt_lc]
+    assert not encontrados, (
+        "GEMINI_EXTRACTION_PROMPT contiene texto de gemas que sesga la extraccion "
+        "de videos de otros estilos:\n"
+        + "\n".join(f"  - {t!r}" for t in encontrados)
+    )
