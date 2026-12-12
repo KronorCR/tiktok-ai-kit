@@ -163,12 +163,17 @@ def test_revisar_desglose_usa_orquestador(monkeypatch):
 
     _desglose_raw = {
         "characters": [{"id": "p1", "name": "Ana"}],
-        "scenes": [],
+        "scenes": [
+            {"id": 1, "titulo": "Inicio", "action": "p1 entra", "escenario": "S1", "duration_sec": 8},
+            {"id": 2, "titulo": "Final", "action": "p1 sale", "escenario": "S2", "duration_sec": 7},
+        ],
         "has_cta": False,
         "hooks": [],
-        "total_seconds": 30,
+        "selected_hook_id": None,
+        "total_seconds": 15,
     }
-    _resp = _make_orch_resp(_desglose_raw)
+    _parches = {"cambios": [{"scene_id": "1", "campo": "titulo", "valor": "Inicio nocturno"}]}
+    _resp = _make_orch_resp(_parches)
 
     calls = []
     def fake_call(step, req, **kw):
@@ -184,6 +189,11 @@ def test_revisar_desglose_usa_orquestador(monkeypatch):
     )
     assert calls == ["revisar_desglose"]
     assert isinstance(result, dict)
+    # El parche se aplicó solo en la escena pedida; la otra quedó intacta.
+    titulos = {str(s.get("id")): s.get("titulo") for s in result.get("scenes") or []}
+    assert titulos.get("1") == "Inicio nocturno"
+    assert titulos.get("2") == "Final"
+    assert _desglose_raw["scenes"][0]["titulo"] == "Inicio"  # no muta el original
 
 
 def test_enriquecer_escenarios_usa_orquestador(monkeypatch):

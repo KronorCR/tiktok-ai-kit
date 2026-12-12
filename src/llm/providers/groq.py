@@ -73,9 +73,21 @@ class GroqProvider(BaseProvider):
             "max_tokens":  request.max_output_tokens,
             "timeout":     config.TIMEOUT_GROQ_S,
         }
+        # gpt-oss razona: esfuerzo bajo para que el JSON no se coma el techo.
+        if config.GROQ_REASONING_EFFORT and config.GROQ_MODEL.startswith("openai/gpt-oss"):
+            kwargs["reasoning_effort"] = config.GROQ_REASONING_EFFORT
         if request.json_schema is not None:
-            # Groq usa json_object; el schema se describe en el system prompt
-            kwargs["response_format"] = {"type": "json_object"}
+            if config.GROQ_USAR_JSON_SCHEMA:
+                kwargs["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "salida",
+                        "schema": request.json_schema,
+                        "strict": False,
+                    },
+                }
+            else:
+                kwargs["response_format"] = {"type": "json_object"}
 
         try:
             resp = self._client_instance().chat.completions.create(**kwargs)

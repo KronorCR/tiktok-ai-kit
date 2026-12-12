@@ -6,6 +6,7 @@ Los schemas son los mismos que ya usa app_v2.py, centralizados aquí.
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from llm.types import LLMRequest
@@ -380,36 +381,72 @@ def build_titulos_request(
     )
 
 # ---------------------------------------------------------------------------
-# PASO 3b -- Revisar desglose: aplica correcciones editoriales
+# PASO 3b -- Revisar desglose por PARCHES (salida corta, sin JSON completo)
 # ---------------------------------------------------------------------------
 
-# Schema de salida: igual que SCHEMA_DESGLOSE (ya definido arriba) -- el orquestador
-# devuelve el desglose completo con los cambios aplicados.
-# Usamos SCHEMA_DESGLOSE directamente (importado como referencia).
+CAMPOS_REVISABLES: tuple[str, ...] = ("titulo", "action", "escenario", "duration_sec")
+
+SCHEMA_REVISAR_PATCHES: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "cambios": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "scene_id": {"type": "string"},
+                    "campo":    {"type": "string"},
+                    "valor":    {"type": "string"},
+                },
+                "required": ["scene_id", "campo", "valor"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["cambios"],
+    "additionalProperties": False,
+}
+
 
 def build_revisar_desglose_request(
     breakdown_actual: dict[str, Any],
     correcciones: str,
     proyecto: dict[str, Any],
 ) -> LLMRequest:
-    """Construye la petición para revisar/corregir un desglose ya generado."""
+    """Petición de revisión que devuelve SOLO parches, no el desglose completo.
+
+    El LLM responde {"cambios": [{scene_id, campo, valor}]} y el código aplica
+    los parches sobre el desglose actual. Así la salida mide decenas de tokens
+    en lugar de miles: no se corta por techo de tokens ni arrastra respaldo.
+    """
     estilo = proyecto.get("estilo_data") or {}
+    escenas = breakdown_actual.get("scenes") or []
+    indice = "\n".join(
+        f"- scene_id={str(s.get('id'))}: titulo={s.get('titulo')!r}"
+        for s in escenas
+    )
     sistema = (
-        "Eres un script supervisor aplicando correcciones puntuales sobre un desglose existente.\n"
-        "REGLA CRÍTICA: realiza ÚNICAMENTE los cambios pedidos por el usuario y conserva "
-        "INTACTOS todos los personajes, hooks, escenas, escenarios y diálogos no mencionados.\n"
-        "Devuelve el JSON completo actualizado con `characters`, `hooks`, `scenes`, `has_cta`, `total_seconds` y `selected_hook_id`."
+        "Eres un script supervisor que aplica correcciones puntuales.\n"
+        "RESPONDE ÚNICAMENTE con un objeto JSON de parches con esta forma exacta:\n"
+        '{"cambios": [{"scene_id": "<id de la escena>", "campo": "<nombre>", "valor": "<texto nuevo>"}]}\n'
+        f"CAMPOS PERMITIDOS en 'campo': {', '.join(CAMPOS_REVISABLES)}.\n"
+        "REGLA CRÍTICA: incluye un parche solo para lo pedido por el usuario; "
+        "lo que no se pide no se toca. 'scene_id' debe ser el id exacto de una "
+        "escena del desglose. 'valor' es siempre texto; para duration_sec usa dígitos.\n"
+        "Si la corrección no corresponde a ningún campo permitido, devuelve "
+        '{"cambios": []}.'
     )
     usuario = (
         f"Estilo visual: {estilo.get('nombre', '')} ({estilo.get('style_prompt') or ''})\n"
-        f"Desglose actual en JSON:\n{__import__('json').dumps(breakdown_actual, ensure_ascii=False)}\n\n"
+        f"Desglose actual en JSON:\n{json.dumps(breakdown_actual, ensure_ascii=False)}\n\n"
+        f"Índice de escenas (scene_id -> titulo):\n{indice}\n\n"
         f"Correcciones solicitadas:\n{correcciones.strip()}\n\n"
-        "Aplica únicamente esas correcciones y conserva intacto todo lo demás."
+        "Devuelve solo el objeto de parches."
     )
     return LLMRequest(
         system=sistema, prompt=usuario,
-        step_name="revisar_desglose", json_schema=SCHEMA_DESGLOSE,
-        temperature=0.2, max_output_tokens=4096,
+        step_name="revisar_desglose", json_schema=SCHEMA_REVISAR_PATCHES,
+        temperature=0.1, max_output_tokens=800,
     )
 
 # ---------------------------------------------------------------------------

@@ -72,10 +72,61 @@ def _adapt_schema_for_provider(req: LLMRequest, provider_name: str) -> LLMReques
 
 
 def _cap_tokens(req: LLMRequest, provider_name: str) -> LLMRequest:
-    """Devuelve una copia del request con max_output_tokens ajustado para Groq free tier."""
-    if provider_name == "groq" and req.max_output_tokens > 950:
-        return replace(req, max_output_tokens=950)
+    """Tope de salida configurable por proveedor (Groq free tier)."""
+    limite = {
+        "groq": config.GROQ_MAX_OUTPUT_TOKENS,
+    }.get(provider_name)
+    if limite is not None and req.max_output_tokens > limite:
+        return replace(req, max_output_tokens=limite)
     return req
+
+
+# ---------------------------------------------------------------------------
+# Token bucket por proveedor: gasto de tokens en la ventana de 60 s
+# ---------------------------------------------------------------------------
+_TOKEN_WINDOW_S = 60.0
+_TOKEN_BUCKET: dict[str, list[tuple[float, int]]] = {}
+
+
+def _estimar_tokens(req: LLMRequest) -> int:
+    entrada = len((req.system or "") + (req.prompt or "")) // 4
+    return entrada + max(req.max_output_tokens, 0)
+
+
+def _tokens_en_ventana(provider_name: str) -> int:
+    ahora = time.monotonic()
+    entradas = _TOKEN_BUCKET.setdefault(provider_name, [])
+    entradas[:] = [e for e in entradas if ahora - e[0] < _TOKEN_WINDOW_S]
+    return sum(e[1] for e in entradas)
+
+
+def _registrar_tokens(provider_name: str, tokens: int) -> None:
+    if tokens > 0:
+        _TOKEN_BUCKET.setdefault(provider_name, []).append((time.monotonic(), tokens))
+
+
+def _respetar_presupuesto(provider_name: str, req: LLMRequest) -> tuple[bool, str]:
+    """Deja pasar la llamada si cabe en el tope de tokens/min del proveedor.
+
+    Si no cabe pero la ventana avanza <=20 s, espera; si ni con eso alcanza,
+    devuelve False para saltar al siguiente proveedor en lugar de estrellarse
+    contra un 429 seguro.
+    """
+    limites = config.RATE_LIMITS.get(provider_name) or {}
+    tpm = int(limites.get("tokens_per_min", 0))
+    if tpm <= 0:
+        return True, ""
+    estimado = _estimar_tokens(req)
+    for _ in range(2):
+        if _tokens_en_ventana(provider_name) + estimado <= tpm:
+            return True, ""
+        time.sleep(10.0)
+    usado = _tokens_en_ventana(provider_name)
+    return (
+        False,
+        f"{provider_name}: presupuesto de tokens/min excedido "
+        f"(usado {usado} + estimado {estimado} > {tpm}).",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -115,13 +166,19 @@ def call(
     chain_names = (
         [force_provider]
         if force_provider
-        else config.CHAINS.get(step_name, ["groq", "gemini", "ollama"])
+        else config.CHAINS.get(step_name, ["gemini", "groq"])
     )
     # `request` es inmutable desde aquí: cada proveedor parte del mismo base.
     base_request = request
     all_reasons: list[str] = []
+    t_inicio = time.monotonic()
 
     for provider_name in chain_names:
+        if time.monotonic() - t_inicio > config.PASO_PRESUPUESTO_S:
+            all_reasons.append(
+                f"presupuesto de {config.PASO_PRESUPUESTO_S}s por paso agotado."
+            )
+            break
         provider = _PROVIDERS.get(provider_name)
         if provider is None:
             all_reasons.append(f"{provider_name}: proveedor desconocido.")
@@ -132,11 +189,16 @@ def call(
         if _breaker_is_open(provider_name):
             all_reasons.append(f"{provider_name}: circuit breaker abierto.")
             continue
-
         # Request ajustado para este proveedor (tokens, schema) -- no muta base_request
         provider_request = _adapt_schema_for_provider(
             _cap_tokens(base_request, provider_name), provider_name
         )
+        cabe, motivo = _respetar_presupuesto(provider_name, provider_request)
+        if not cabe:
+            all_reasons.append(motivo)
+            telemetry.record(_empty_resp(provider_name), step_name, fallback_reason=motivo)
+            continue
+        _registrar_tokens(provider_name, _estimar_tokens(provider_request))
 
         for attempt in range(1, config.MAX_RETRIES_PER_PROVIDER + 1):
             # active_request puede incluir hint de errores del intento anterior

@@ -43,15 +43,28 @@ def _parse_json(content: str) -> Any:
     return result
 
 
+def _truncado_por_max_tokens(resp: Any) -> bool:
+    """True si la respuesta terminó por MAX_TOKENS (salida cortada)."""
+    try:
+        for candidato in getattr(resp, "candidates", None) or []:
+            razon = getattr(candidato, "finish_reason", None)
+            if razon is None:
+                continue
+            return str(razon).upper().endswith("MAX_TOKENS")
+    except Exception:  # noqa: BLE001 - formas distintas del SDK
+        return False
+    return False
+
+
 class GeminiProvider(BaseProvider):
     name = "gemini"
-
     def __init__(self) -> None:
         self._client: genai.Client | None = None
 
     def is_available(self) -> bool:
-        key = config.GEMINI_API_KEY
-        return bool(key and (key.startswith("AIza") or key.startswith("AQ.")))
+        # No exigimos prefijos (AIza/AQ.): Google puede rotar formatos de clave.
+        # Solo que exista y tenga cuerpo suficiente para ser una clave real.
+        return bool(config.GEMINI_API_KEY and len(config.GEMINI_API_KEY.strip()) >= 10)
 
     def _client_instance(self) -> genai.Client:
         if self._client is None:
@@ -74,20 +87,32 @@ class GeminiProvider(BaseProvider):
             gen_config_kwargs["response_mime_type"] = "application/json"
             gen_config_kwargs["response_schema"]    = request.json_schema
 
-        gen_config = genai_types.GenerateContentConfig(
-            system_instruction=request.system,
-            **gen_config_kwargs,
-        )
-
-        try:
-            resp = self._client_instance().models.generate_content(
-                model=config.GEMINI_MODEL,
-                contents=request.prompt,
-                config=gen_config,
+        resp: Any = None
+        # Doble intento: si Gemini corta por MAX_TOKENS, reintentamos con el
+        # doble de techo una sola vez antes de dar la salida por inválida.
+        for factor in (1, 2):
+            gen_config = genai_types.GenerateContentConfig(
+                system_instruction=request.system,
+                **{**gen_config_kwargs, "max_output_tokens": request.max_output_tokens * factor},
             )
-        except Exception as exc:  # noqa: BLE001
-            msg = str(exc).lower()
-            self._raise_typed(exc, msg)
+            try:
+                resp = self._client_instance().models.generate_content(
+                    model=config.GEMINI_MODEL,
+                    contents=request.prompt,
+                    config=gen_config,
+                )
+            except Exception as exc:  # noqa: BLE001
+                msg = str(exc).lower()
+                self._raise_typed(exc, msg)
+            if not _truncado_por_max_tokens(resp):
+                break
+
+        if resp is not None and _truncado_por_max_tokens(resp):
+            raise InvalidOutputError(
+                "Gemini cortó la salida por MAX_TOKENS incluso con techo duplicado.",
+                errors=["Salida truncada por MAX_TOKENS: JSON incompleto."],
+                retryable=True,
+            )
 
         latency_ms = int((time.monotonic() - t0) * 1000)
         content = resp.text or ""
@@ -109,16 +134,26 @@ class GeminiProvider(BaseProvider):
 
     @staticmethod
     def _raise_typed(exc: Exception, msg: str) -> None:
-        if "api key" in msg or "401" in msg or "unauthenticated" in msg:
+        # Código de estado primero (campo code del SDK / respuesta), texto después.
+        status: int | None = None
+        for atributo in ("code", "status_code"):
+            crudo = getattr(exc, atributo, None)
+            if isinstance(crudo, int):
+                status = crudo
+                break
+            texto = str(crudo) if crudo is not None else ""
+            digitos = "".join(c for c in texto if c.isdigit())
+            if digitos[:3].isdigit() and digitos[:3] in ("400", "401", "403", "429", "500", "503"):
+                status = int(digitos[:3])
+                break
+        if status in (401, 403) or "api key" in msg or "unauthenticated" in msg:
             raise AuthError(str(exc)) from exc
-        if "quota" in msg or "429" in msg or "resource_exhausted" in msg:
+        if status == 429 or "quota" in msg or "resource_exhausted" in msg:
             if "daily" in msg or "per day" in msg or "tpd" in msg:
                 raise QuotaExhaustedError(str(exc)) from exc
             raise RateLimitError(str(exc)) from exc
         if "timeout" in msg or "deadline" in msg:
             raise TimeoutError(str(exc)) from exc
-        if "400" in msg or ("invalid_argument" in msg and "400" in msg):
+        if status == 400 or "invalid_argument" in msg:
             raise InvalidOutputError(str(exc), errors=[str(exc)], retryable=False) from exc
-        if "500" in msg or "503" in msg or "unavailable" in msg:
-            raise ServerError(str(exc)) from exc
         raise ServerError(str(exc)) from exc

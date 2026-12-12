@@ -197,18 +197,30 @@ class TestFaseBGroqFallback(unittest.TestCase):
         self.assertIn("scenes", resultado)
 
     # B2 - revisar_desglose_ollama: orquestador falla + Ollama no disponible -> _llamar_groq
-    def test_B2_revisar_desglose_usa_groq_sin_ollama(self):
+    def test_B2_revisar_desglose_aplica_parches_del_orquestador(self):
+        """Sin chat_fn, la revisión usa el orquestador y aplica los parches que devuelve."""
         import pasos_llm as pl
         proyecto = self._proyecto_minimo()
         breakdown = json.loads(self._desglose_minimo_json())
-        with patch.object(pl, "_ollama_disponible", return_value=False), \
-             patch("llm.orchestrator.call", side_effect=RuntimeError("orq falla")), \
-             patch.object(pl, "_llamar_groq", return_value=self._desglose_minimo_json()) as mock_groq, \
+        escena0 = (breakdown.get("scenes") or [{}])[0]
+        sid0 = str(escena0.get("id"))
+        parches = {"cambios": [{"scene_id": sid0, "campo": "titulo", "valor": "Nuevo título"}]}
+
+        class _Resp:
+            parsed_json = parches
+
+        with patch("llm.orchestrator.call", return_value=_Resp()) as mock_call, \
+             patch.object(pl, "_llamar_groq", side_effect=AssertionError("Groq directo no debe usarse")) as mock_groq, \
              patch.object(_ollama_mod, "chat") as mock_ollama_chat:
-            resultado = pl.revisar_desglose_ollama(breakdown, "Cambia el hook", proyecto, chat_fn=None)
-        mock_groq.assert_called_once()
+            resultado = pl.revisar_desglose_ollama(breakdown, "Cambia el título", proyecto, chat_fn=None)
+        mock_call.assert_called_once()
+        mock_groq.assert_not_called()
         mock_ollama_chat.assert_not_called()
         self.assertIn("scenes", resultado)
+        # El parche sobrevive a la normalización: primera escena con nuevo título.
+        primera = resultado["scenes"][0]
+        self.assertEqual(primera.get("titulo"), "Nuevo título")
+        self.assertEqual(str(primera.get("id")), "1")
 
     # B3 - generar_personajes_ollama: orquestador falla + Ollama no disponible -> _llamar_groq
     def test_B3_generar_personajes_usa_groq_sin_ollama(self):

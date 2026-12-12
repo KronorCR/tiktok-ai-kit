@@ -23,10 +23,27 @@ OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen3:4b")
 # ---------------------------------------------------------------------------
 # Modelos por proveedor
 # ---------------------------------------------------------------------------
-# Groq: qwen/qwen3.8-27b es el modelo disponible en esta cuenta.
+# Groq: openai/gpt-oss-120b es el modelo de producción (qwen3.8-27b es Preview).
 # Gemini: gemini-3.5-flash-lite está disponible en la API actual.
-GROQ_MODEL: str = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
+GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
+# gpt-oss razona: con esfuerzo alto gasta tokens de salida antes de escribir el
+# JSON. Esfuerzo bajo para todos los pasos estructurados.
+GROQ_REASONING_EFFORT: str = os.getenv("GROQ_REASONING_EFFORT", "low")
+# Tope de salida para Groq (antes 950 fijo). Sube/baja según tu plan real.
+GROQ_MAX_OUTPUT_TOKENS: int = int(os.getenv("GROQ_MAX_OUTPUT_TOKENS", "4096"))
+# json_schema estricto en Groq: apagado por defecto hasta verificar el soporte
+# del modelo en producción; con False se usa json_object + schema en el prompt.
+GROQ_USAR_JSON_SCHEMA: bool = os.getenv("GROQ_USAR_JSON_SCHEMA", "0").strip().lower() in (
+    "1", "true", "yes", "on",
+)
+# Presupuesto total de un paso LLM (segundos) para no congelar Streamlit.
+PASO_PRESUPUESTO_S: int = int(os.getenv("PASO_PRESUPUESTO_S", "90"))
+# Ollama fuera de la cadena en la nube; pon 1 para usarlo en local.
+OLLAMA_INCLUIR_EN_CADENA: bool = os.getenv("OLLAMA_INCLUIR_EN_CADENA", "0").strip().lower() in (
+    "1", "true", "yes", "on",
+)
 
 # ---------------------------------------------------------------------------
 # Timeouts (segundos)
@@ -61,28 +78,45 @@ CIRCUIT_BREAKER_TTL_S: int = 3600       # 1h: tiempo que el breaker permanece ab
 # ---------------------------------------------------------------------------
 # Cadenas de fallback por paso
 # ---------------------------------------------------------------------------
-# Orden: proveedor primario -> fallback 1 -> fallback final (Ollama siempre último)
-CHAINS: dict[str, list[str]] = {
-    "historia":        ["gemini", "ollama"],  # Groq excluido: output de 3 versiones supera 950 tok
-    "desglose":        ["gemini", "ollama"],   # Groq excluido: JSON completo supera 950 tok
-    "personajes":      ["gemini", "ollama"],   # Groq excluido: JSON con fichas supera 950 tok
-    "titulos":         ["groq",   "gemini", "ollama"],
-    "revisar_desglose":["gemini", "ollama"],         # Groq excluido: output puede superar 950 tokens
-    "enriquecer_escenarios": ["gemini", "ollama"],   # Groq excluido: output supera 950 tok
-    "enriquecer_animacion":  ["gemini", "ollama"],   # Groq excluido: output supera 950 tok
-    "veo_clips":             ["gemini", "groq", "ollama"],  # clips cortos: Groq cabe bien aquí
-    "chat_asistente":        ["gemini", "groq", "ollama"],  # respuestas cortas: todos caben
-}
+# Primario -> respaldo. Ollama sale por defecto (nube): se reengancha con
+# OLLAMA_INCLUIR_EN_CADENA=1 para correr en local sin claves.
+# Groq solo en pasos de salida corta: titulos, chat, revisión por parches y clips.
+def construir_cadenas(incluir_ollama: bool | None = None) -> dict[str, list[str]]:
+    base: dict[str, list[str]] = {
+        "historia":                ["gemini"],
+        "desglose":                ["gemini"],
+        "personajes":              ["gemini"],
+        "titulos":                 ["groq", "gemini"],
+        "revisar_desglose":        ["gemini", "groq"],  # salida por parches: corta
+        "enriquecer_escenarios":   ["gemini"],
+        "enriquecer_animacion":    ["gemini"],
+        "veo_clips":               ["gemini", "groq"],
+        "chat_asistente":          ["gemini", "groq"],
+        "revisor":                 ["groq", "gemini"],  # juez: familia distinta a Gemini
+    }
+    con_ollama = OLLAMA_INCLUIR_EN_CADENA if incluir_ollama is None else incluir_ollama
+    if con_ollama:
+        return {k: v + ["ollama"] for k, v in base.items()}
+    return {k: list(v) for k, v in base.items()}
+
+
+CHAINS: dict[str, list[str]] = construir_cadenas()
 
 # ---------------------------------------------------------------------------
 # Límites por minuto (token bucket) -- verificar en consola de cada proveedor
 # ---------------------------------------------------------------------------
-# Groq qwen/qwen3.8-27b: ~1,000 output tokens/min en tier gratuito (on_demand)
-# Gemini Flash 2.0: 1,000,000 tokens/min en tier gratuito (límite real: req/min)
+# Groq (plan gratuito): 8,000 tokens/min sumando entrada + salida, 30 req/min.
+# Gemini: Google no publica cifras fijas; llegan por variables de entorno.
 RATE_LIMITS: dict[str, dict[str, int]] = {
-    "groq":   {"tokens_per_min": 1_000,       "requests_per_min": 30},
-    "gemini": {"tokens_per_min": 1_000_000,   "requests_per_min": 15},
-    "ollama": {"tokens_per_min": 999_999,     "requests_per_min": 999},
+    "groq":   {
+        "tokens_per_min":   int(os.getenv("GROQ_TOKENS_PER_MIN", "8000")),
+        "requests_per_min": int(os.getenv("GROQ_REQUESTS_PER_MIN", "30")),
+    },
+    "gemini": {
+        "tokens_per_min":   int(os.getenv("GEMINI_TOKENS_PER_MIN", "1000000")),
+        "requests_per_min": int(os.getenv("GEMINI_REQUESTS_PER_MIN", "15")),
+    },
+    "ollama": {"tokens_per_min": 999_999, "requests_per_min": 999},
 }
 
 # ---------------------------------------------------------------------------

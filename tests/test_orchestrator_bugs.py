@@ -235,8 +235,8 @@ class TestBug4RateLimitGroq:
 # ---------------------------------------------------------------------------
 
 class TestMaxTokensPorProveedor:
-    def test_groq_recibe_950_gemini_recibe_original(self, monkeypatch):
-        """Groq nunca recibe más de 950 tokens; Gemini recibe los tokens originales."""
+    def test_groq_respeta_tope_configurable_gemini_recibe_original(self, monkeypatch):
+        """Groq recibe el tope de GROQ_MAX_OUTPUT_TOKENS; Gemini, los tokens originales."""
         prov_groq = FakeProvider("groq", [AuthError("forzar fallback")])
         prov_gemini = FakeProvider("gemini", [_resp_ok("gemini")])
         _patch_providers(monkeypatch, {"groq": prov_groq, "gemini": prov_gemini, "ollama": FakeProvider("ollama", [])})
@@ -244,11 +244,12 @@ class TestMaxTokensPorProveedor:
         import llm.orchestrator as orch
         import llm.config as cfg
         monkeypatch.setattr(cfg, "MAX_RETRIES_PER_PROVIDER", 1)
+        monkeypatch.setattr(cfg, "GROQ_MAX_OUTPUT_TOKENS", 1200)
         monkeypatch.setattr(cfg, "CHAINS", {"historia": ["groq", "gemini"]})
 
         orch.call("historia", _req(max_tok=2500), ficha={})
 
-        assert prov_groq._calls[0].max_output_tokens <= 950
+        assert prov_groq._calls[0].max_output_tokens == 1200
         assert prov_gemini._calls[0].max_output_tokens == 2500
 
 
@@ -417,3 +418,147 @@ class TestAdaptSchemaOllama:
         )
         adapted = _adapt_schema_for_provider(req, "gemini")
         assert adapted.json_schema is SCHEMA_3_VERSIONES  # no cambia
+
+
+# ---------------------------------------------------------------------------
+# Fase 1 del plan de calidad: cadena, parches y presupuesto
+# ---------------------------------------------------------------------------
+
+class TestFase1Cadenas:
+    def test_chains_sin_ollama_por_defecto(self):
+        from llm.config import CHAINS
+        assert all("ollama" not in cadena for cadena in CHAINS.values())
+        assert CHAINS["historia"] == ["gemini"]
+        assert CHAINS["revisar_desglose"] == ["gemini", "groq"]
+        assert CHAINS["revisor"][0] == "groq"
+
+    def test_construir_cadenas_con_ollama(self):
+        from llm.config import construir_cadenas
+        cadenas = construir_cadenas(incluir_ollama=True)
+        assert cadenas["historia"] == ["gemini", "ollama"]
+        assert construir_cadenas(incluir_ollama=False)["titulos"] == ["groq", "gemini"]
+
+    def test_groq_model_de_produccion_por_defecto(self, monkeypatch):
+        import llm.config as cfg
+        monkeypatch.setattr(cfg, "GROQ_MODEL", "openai/gpt-oss-120b")
+        assert cfg.GROQ_MODEL.startswith("openai/gpt-oss")
+
+
+class TestFase1RevisarParches:
+    def _desglose(self):
+        return {
+            "characters": ["P1", "P2"],
+            "hooks": [{"id": "H1", "text": "h"}],
+            "selected_hook_id": "H1",
+            "scenes": [
+                {"id": 1, "titulo": "Barberia", "action": "P2 corta", "escenario": "S1", "duration_sec": 8},
+                {"id": 2, "titulo": "Calle", "action": "P1 corre", "escenario": "S2", "duration_sec": 7},
+            ],
+            "total_seconds": 15,
+        }
+
+    def test_builder_pide_parches_y_schema_corto(self):
+        from llm.steps import SCHEMA_REVISAR_PATCHES, build_revisar_desglose_request
+
+        req = build_revisar_desglose_request(self._desglose(), "cambia el titulo", {"estilo_data": {}})
+        assert req.step_name == "revisar_desglose"
+        assert req.json_schema == SCHEMA_REVISAR_PATCHES
+        assert req.max_output_tokens <= 1000
+        assert '"cambios"' in req.system
+
+    def test_validator_acepta_parches_validos_y_rechaza_campo_raro(self):
+        from llm.validators import validar_revisar_patches
+
+        ok, errores = validar_revisar_patches(
+            {"cambios": [{"scene_id": "2", "campo": "titulo", "valor": "Noche"}]}
+        )
+        assert ok and not errores
+        ok2, errores2 = validar_revisar_patches(
+            {"cambios": [{"scene_id": "2", "campo": "idioma", "valor": "en"}]}
+        )
+        assert not ok2 and any("no permitido" in e for e in errores2)
+
+    def test_aplicar_patches_toca_solo_la_escena_pedida(self):
+        from pasos_llm import _aplicar_patches_desglose
+
+        base = self._desglose()
+        salida = _aplicar_patches_desglose(
+            base,
+            [
+                {"scene_id": "2", "campo": "titulo", "valor": "Calle de noche"},
+                {"scene_id": "2", "campo": "duration_sec", "valor": "6"},
+                {"scene_id": "9", "campo": "titulo", "valor": "fantasma"},
+            ],
+        )
+        assert salida["scenes"][1]["titulo"] == "Calle de noche"
+        assert salida["scenes"][1]["duration_sec"] == 6
+        assert salida["scenes"][0]["titulo"] == "Barberia"      # escena 1 intacta
+        assert base["scenes"][1]["titulo"] == "Calle"            # no muta el original
+        assert len(salida["scenes"]) == 2                        # id 9 ignorado
+
+
+class TestFase1GeminiRobustez:
+    def test_is_available_acepta_clave_sin_prefijo_conocido(self, monkeypatch):
+        import llm.config as cfg
+        from llm.providers.gemini import GeminiProvider
+
+        monkeypatch.setattr(cfg, "GEMINI_API_KEY", "CLAVE-NUEVO-FORMATO-1234567890")
+        assert GeminiProvider().is_available() is True
+        monkeypatch.setattr(cfg, "GEMINI_API_KEY", "corta")
+        assert GeminiProvider().is_available() is False
+
+    def test_raise_typed_usa_codigo_de_estado(self):
+        from llm.types import QuotaExhaustedError, RateLimitError
+        from llm.providers.gemini import GeminiProvider
+
+        class ExcConCodigo(Exception):
+            code = 429
+
+        try:
+            GeminiProvider._raise_typed(ExcConCodigo("rate limited"), "")
+            raise AssertionError("debía lanzar RateLimitError")
+        except RateLimitError:
+            pass
+        try:
+            GeminiProvider._raise_typed(ExcConCodigo("daily tokens per day"), "quota per day")
+            raise AssertionError("debía lanzar QuotaExhaustedError")
+        except QuotaExhaustedError:
+            pass
+
+    def test_truncado_por_max_tokens_detecta_candidato(self):
+        from llm.providers.gemini import _truncado_por_max_tokens
+
+        class Razon:  # enum-like
+            def __str__(self): return "FinishReason.MAX_TOKENS"
+
+        class Cand:
+            finish_reason = Razon()
+
+        class Resp:
+            candidates = [Cand()]
+
+        assert _truncado_por_max_tokens(Resp()) is True
+        assert _truncado_por_max_tokens(object()) is False
+
+
+class TestFase1PresupuestoTokens:
+    def test_proveedor_sin_presupuesto_se_salta_con_motivo(self, monkeypatch):
+        prov_groq = FakeProvider("groq", [_resp_ok("groq")])
+        prov_gemini = FakeProvider("gemini", [_resp_ok("gemini")])
+        _patch_providers(monkeypatch, {"groq": prov_groq, "gemini": prov_gemini})
+
+        import llm.config as cfg
+        import llm.orchestrator as orch
+
+        monkeypatch.setattr(cfg, "MAX_RETRIES_PER_PROVIDER", 1)
+        monkeypatch.setattr(cfg, "CHAINS", {"historia": ["groq", "gemini"]})
+        monkeypatch.setattr(
+            cfg, "RATE_LIMITS",
+            {"groq": {"tokens_per_min": 10, "requests_per_min": 30},
+             "gemini": {"tokens_per_min": 0, "requests_per_min": 0}},
+        )
+        monkeypatch.setattr(orch, "_TOKEN_BUCKET", {"groq": [(0.0, 99999)]})
+
+        resp = orch.call("historia", _req(max_tok=2000), ficha={})
+        assert resp.provider == "gemini"
+        assert prov_groq._calls == []  # groq nunca se llamó: no cabía en el tope

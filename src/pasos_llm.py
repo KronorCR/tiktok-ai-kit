@@ -768,91 +768,84 @@ def generar_desglose_ollama(
     raise RuntimeError(f"No se pudo generar el desglose con Ollama: {ultimo_error}")
 
 
-def revisar_desglose_ollama(
-
-    breakdown_actual: dict[str, Any],
-
-    correcciones: str,
-
-    proyecto: dict[str, Any],
-
-    chat_fn: Optional[Callable[..., Any]] = None,
-
+def _aplicar_patches_desglose(
+    breakdown: dict[str, Any],
+    cambios: list[dict[str, Any]],
 ) -> dict[str, Any]:
+    """Aplica parches {scene_id, campo, valor} sobre una copia del desglose.
 
-    """Aplica una revisión parcial al desglose conservando intacto lo no mencionado."""
+    Solo toca las escenas pedidas: el resto queda igual. Campos válidos:
+    titulo, action, escenario, duration_sec.
+    """
+    import copy as _copy
 
-    if chat_fn is None:
+    nuevo_bd = _copy.deepcopy(breakdown)
+    escenas = nuevo_bd.get("scenes") or []
+    for cambio in cambios or []:
+        sid = str(cambio.get("scene_id") or "")
+        campo = str(cambio.get("campo") or "")
+        valor = str(cambio.get("valor") or "").strip()
+        if not sid or not valor:
+            continue
+        for escena in escenas:
+            if str(escena.get("id")) != sid:
+                continue
+            if campo == "duration_sec" and valor.isdigit():
+                escena["duration_sec"] = int(valor)
+            elif campo in ("titulo", "action", "escenario"):
+                escena[campo] = valor
+            break
+    return nuevo_bd
 
-        try:
-            from llm import orchestrator as _orch
 
-            from llm.steps import build_revisar_desglose_request as _build
+def revisar_desglose_ollama(
+    breakdown_actual: dict[str, Any],
+    correcciones: str,
+    proyecto: dict[str, Any],
+    chat_fn: Optional[Callable[..., Any]] = None,
+) -> dict[str, Any]:
+    """Aplica una revisión parcial al desglose conservando intacto lo no mencionado.
 
-            _req = _build(breakdown_actual, correcciones, proyecto)
-
-            _resp = _orch.call(
-
-                "revisar_desglose", _req,
-
-                ficha=proyecto.get("ficha_maestra") or {},
-
-                version=proyecto.get("version_elegida") or {},
-
-            )
-
-            if not isinstance(_resp.parsed_json, dict):
-
-                raise RuntimeError(f"Orquestador no devolvió un desglose revisado válido: {_resp.parsed_json!r}")
-
-            return _normalizar_desglose(
-
-                _resp.parsed_json,
-
-                version_elegida=proyecto.get("version_elegida"),
-
-                selected_hook_id=breakdown_actual.get("selected_hook_id"),
-
-                duracion_objetivo_s=proyecto.get("duracion_s"),
-
-            )
-
-        except Exception as _orch_err:  # noqa: BLE001
-            import logging as _log
-            _log.getLogger(__name__).warning(
-                "revisar_desglose_ollama: orquestador falló (%s: %s), intentando Groq directo.",
-                type(_orch_err).__name__, _orch_err,
-            )
-
-    estilo = proyecto.get("estilo_data") or {}
-
-    sistema = (
-
-        "Eres un script supervisor aplicando correcciones puntuales sobre un desglose existente.\n"
-
-        "REGLA CR…TICA: realiza ÚNICAMENTE los cambios pedidos por el usuario y conserva "
-
-        "INTACTOS todos los personajes, hooks, escenas, escenarios y diálogos que no fueron mencionados.\n"
-
-        "Devuelve el JSON completo actualizado con `characters`, `hooks`, `scenes`, `has_cta` y `total_seconds`."
-
-    )
-
-    # Guard: si Ollama no está disponible, usar Groq directamente
-    if not _ollama_disponible():
-        usuario_groq = (
+    Ruta normal: orquestador con salida por PARCHES ({cambios: [...]}) y esta
+    función los aplica sobre el desglose actual. La salida del LLM mide decenas
+    de tokens: no se trunca por techo ni arrastra al respaldo.
+    Ruta chat_fn: compatibilidad con el flujo por línea de comandos y tests,
+    que devuelven el desglose completo.
+    """
+    if chat_fn is not None:
+        estilo = proyecto.get("estilo_data") or {}
+        sistema = (
+            "Eres un script supervisor aplicando correcciones puntuales sobre un desglose existente.\n"
+            "REGLA CRÍTICA: realiza ÚNICAMENTE los cambios pedidos por el usuario y conserva "
+            "INTACTOS todos los personajes, hooks, escenas, escenarios y diálogos que no fueron mencionados.\n"
+            "Devuelve el JSON completo actualizado con `characters`, `hooks`, `scenes`, `has_cta`, "
+            "`total_seconds` y `selected_hook_id`."
+        )
+        usuario = (
             f"Estilo visual: {estilo.get('nombre', '')} ({estilo.get('style_prompt') or ''})\n"
             f"Desglose actual en JSON:\n{json.dumps(breakdown_actual, ensure_ascii=False)}\n\n"
             f"Correcciones solicitadas por el usuario:\n{correcciones.strip()}\n\n"
             "Aplica únicamente esas correcciones y conserva intacto todo lo demás."
         )
-        contenido = _llamar_groq([
-            {"role": "system", "content": sistema},
-            {"role": "user",   "content": usuario_groq},
-        ])
+        kwargs = {
+            "model": OLLAMA_MODEL_MAIN,
+            "messages": [
+                {"role": "system", "content": sistema},
+                {"role": "user", "content": usuario},
+            ],
+            "format": SCHEMA_DESGLOSE,
+            "options": {"temperature": 0.2},
+            "keep_alive": OLLAMA_KEEPALIVE_S,
+        }
+        resp = chat_fn(**kwargs)
+        contenido = (
+            resp["message"]["content"]
+            if isinstance(resp, dict)
+            else resp.message.content
+        )
         crudo = json.loads(contenido)
         if not isinstance(crudo, dict):
-            raise ValueError("Groq: La revisión devuelta no es un objeto JSON.")
+            raise ValueError("La revisión devuelta no es un objeto JSON.")
         return _normalizar_desglose(
             crudo,
             version_elegida=proyecto.get("version_elegida"),
@@ -860,85 +853,27 @@ def revisar_desglose_ollama(
             duracion_objetivo_s=proyecto.get("duracion_s"),
         )
 
-    usuario = (
+    from llm import orchestrator as _orch
+    from llm.steps import build_revisar_desglose_request as _build
 
-        f"Estilo visual: {estilo.get('nombre', '')} ({estilo.get('style_prompt') or ''})\n"
-
-        f"Desglose actual en JSON:\n{json.dumps(breakdown_actual, ensure_ascii=False)}\n\n"
-
-        f"Correcciones solicitadas por el usuario:\n{correcciones.strip()}\n\n"
-
-        "Aplica únicamente esas correcciones y conserva intacto todo lo demás."
-
+    _req = _build(breakdown_actual, correcciones, proyecto)
+    _resp = _orch.call(
+        "revisar_desglose", _req,
+        ficha=proyecto.get("ficha_maestra") or {},
+        version=proyecto.get("version_elegida") or {},
     )
-
-    mensajes = [
-
-        {"role": "system", "content": sistema},
-
-        {"role": "user", "content": usuario},
-
-    ]
-
-    ultimo_error: Optional[Exception] = None
-
-    for intento in range(1, OLLAMA_MAX_RETRIES + 1):
-
-        kwargs = {
-
-            "model": OLLAMA_MODEL_MAIN,
-
-            "messages": mensajes,
-
-            "format": SCHEMA_DESGLOSE,
-
-            "options": {"temperature": 0.2},
-
-            "keep_alive": OLLAMA_KEEPALIVE_S,
-
-        }
-
-        try:
-
-            resp = chat_fn(**kwargs) if chat_fn is not None else _ollama_chat_con_timeout(kwargs)
-
-            contenido = (
-
-                resp["message"]["content"]
-
-                if isinstance(resp, dict)
-
-                else resp.message.content
-
-            )
-
-            crudo = json.loads(contenido)
-
-            if not isinstance(crudo, dict):
-
-                raise ValueError("La revisión devuelta no es un objeto JSON.")
-
-            return _normalizar_desglose(
-
-                crudo,
-
-                version_elegida=proyecto.get("version_elegida"),
-
-                selected_hook_id=breakdown_actual.get("selected_hook_id"),
-
-                duracion_objetivo_s=proyecto.get("duracion_s"),
-
-            )
-
-        except Exception as exc:  # noqa: BLE001
-
-            ultimo_error = exc
-
-            if intento < OLLAMA_MAX_RETRIES:
-
-                time.sleep(0.5)
-
-    raise RuntimeError(f"No se pudo revisar el desglose con Ollama: {ultimo_error}")
+    parsed = _resp.parsed_json
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("cambios"), list):
+        raise RuntimeError(
+            f"Orquestador no devolvió parches de revisión válidos: {parsed!r}"
+        )
+    revisado = _aplicar_patches_desglose(breakdown_actual, parsed["cambios"])
+    return _normalizar_desglose(
+        revisado,
+        version_elegida=proyecto.get("version_elegida"),
+        selected_hook_id=breakdown_actual.get("selected_hook_id"),
+        duracion_objetivo_s=proyecto.get("duracion_s"),
+    )
 
 
 SCHEMA_PERSONAJES: dict[str, Any] = {

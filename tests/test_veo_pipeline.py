@@ -495,23 +495,19 @@ def test_generar_clips_veo_usa_orchestrator():
 
 
 # BUG 2: revisar_desglose debe tener max_output_tokens >= 4000
-def test_revisar_desglose_max_output_tokens_suficiente():
-    """build_revisar_desglose_request debe pedir al menos 4000 tokens de salida."""
-    import ast
-    source = (SRC / "llm" / "steps.py").read_text(encoding="utf-8")
-    tree = ast.parse(source)
+def test_revisar_desglose_devuelve_parches_cortos():
+    """La revisión pide parches: schema de cambios y techo de tokens corto."""
+    from llm.steps import SCHEMA_REVISAR_PATCHES, build_revisar_desglose_request
 
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and node.name == "build_revisar_desglose_request":
-            for child in ast.walk(node):
-                if isinstance(child, ast.keyword) and child.arg == "max_output_tokens":
-                    val = child.value
-                    tokens = val.value if isinstance(val, ast.Constant) else None
-                    assert tokens is not None and tokens >= 4000, (
-                        f"max_output_tokens={tokens} es insuficiente para revisar_desglose (bug 2.2)"
-                    )
-                    return
-    raise AssertionError("max_output_tokens no encontrado en build_revisar_desglose_request")
+    req = build_revisar_desglose_request(
+        {"scenes": [{"id": 1, "titulo": "E1"}], "selected_hook_id": "H1"},
+        "cambia el titulo",
+        {"estilo_data": {}},
+    )
+    assert req.json_schema == SCHEMA_REVISAR_PATCHES
+    assert "cambios" in (req.json_schema.get("properties") or {})
+    assert req.max_output_tokens <= 1000  # salida corta: nunca se trunca
+    assert req.step_name == "revisar_desglose"
 
 
 # BUG 3: pasos grandes no deben incluir "groq" en CHAINS

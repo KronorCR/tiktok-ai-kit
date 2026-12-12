@@ -225,6 +225,34 @@ def validar_titulos(parsed: Any) -> tuple[bool, list[str]]:
 # Dispatch: llama al validador correcto por nombre de paso
 # ---------------------------------------------------------------------------
 
+def validar_revisar_patches(parsed: Any) -> tuple[bool, list[str]]:
+    """La revisión devuelve parches {cambios:[{scene_id, campo, valor}]}."""
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("cambios"), list):
+        return False, ["revisar_desglose: falta la lista 'cambios'"]
+    from llm.steps import CAMPOS_REVISABLES
+
+    errores: list[str] = []
+    for i, cambio in enumerate(parsed["cambios"]):
+        if not isinstance(cambio, dict):
+            errores.append(f"cambios[{i}]: no es un objeto")
+            continue
+        scene_id = cambio.get("scene_id")
+        campo = cambio.get("campo")
+        valor = cambio.get("valor")
+        if scene_id in (None, ""):
+            errores.append(f"cambios[{i}]: scene_id vacío")
+        if campo not in CAMPOS_REVISABLES:
+            errores.append(
+                f"cambios[{i}]: campo {campo!r} no permitido "
+                f"(válidos: {', '.join(CAMPOS_REVISABLES)})"
+            )
+        if not isinstance(valor, str) or not valor.strip():
+            errores.append(f"cambios[{i}]: valor vacío")
+        if campo == "duration_sec" and not str(valor or "").strip().isdigit():
+            errores.append(f"cambios[{i}]: duration_sec debe ser dígitos")
+    return (not errores), errores
+
+
 def validar(
     step_name: str,
     parsed: Any,
@@ -238,8 +266,7 @@ def validar(
     if step_name == "desglose":
         return validar_desglose(parsed, ficha, version)
     if step_name in ("revisar_desglose",):
-        # La revisión produce el mismo formato que el desglose
-        return validar_desglose(parsed, ficha, version)
+        return validar_revisar_patches(parsed)
     if step_name in ("enriquecer_escenarios",):
         ok = isinstance(parsed, dict) and bool((parsed.get("escenarios") or []))
         return ok, [] if ok else ["escenarios vacío o ausente"]

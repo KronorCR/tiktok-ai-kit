@@ -8,7 +8,15 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 import types
+
+import pytest
+
+# src/ al path antes que nada: pytest_configure importa módulos del proyecto.
+_SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
 
 # 1) Sin claves de API: los proveedores deben reportarse como no disponibles
 #    y el orquestador caer a sus rutas de error/templateadas.
@@ -17,6 +25,14 @@ for _clave in (
     "GROQ_API_KEY",
     "OPENAI_API_KEY",
     "ANTHROPIC_API_KEY",
+    "R2_ENDPOINT",
+    "R2_ACCESS_KEY",
+    "R2_SECRET_KEY",
+    "R2_BUCKET",
+    "TURSO_URL",
+    "TURSO_DATABASE_URL",
+    "TURSO_AUTH_TOKEN",
+    "TURSO_TOKEN",
 ):
     os.environ.pop(_clave, None)
 
@@ -62,3 +78,64 @@ def _asegurar_modulo(nombre: str, fabricar) -> None:
 
 _asegurar_modulo("ollama", _stub_ollama)
 _asegurar_modulo("faster_whisper", _stub_faster_whisper)
+
+
+# ---------------------------------------------------------------------------
+# Aislamiento del orquestador: sin esperas de cuota ni breakers heredados
+# ---------------------------------------------------------------------------
+def pytest_configure(config):  # noqa: A002 - nombre fijo de pytest
+    try:
+        import llm.config as _cfg
+        import llm.orchestrator as _orch
+
+        _cfg.RATE_LIMITS = {
+            nombre: {"tokens_per_min": 0, "requests_per_min": 0}
+            for nombre in ("groq", "gemini", "ollama")
+        }
+        _cfg.PASO_PRESUPUESTO_S = 600
+        # load_dotenv ya reintrodujo claves reales en os.environ: se neutralizan
+        # también en los valores capturados por el módulo, para que ningún
+        # proveedor ni _llamar_groq pueda salir a la red desde un test.
+        _cfg.GROQ_API_KEY = ""
+        _cfg.GEMINI_API_KEY = ""
+        for _clave in ("GROQ_API_KEY", "GEMINI_API_KEY"):
+            os.environ.pop(_clave, None)
+        _orch._TOKEN_BUCKET.clear()
+        _orch._BREAKER_OPEN_UNTIL.clear()
+    except Exception:  # noqa: BLE001 - src puede no estar importable aún
+        pass
+    # Ollama "disponible" sin red: los tests parchean ollama.chat/embeddings.
+    try:
+        import ollama_client as _oc
+
+        _oc._ollama_disponible = True
+        _oc._ollama_ultima_comprobacion = time.monotonic() + 3600.0
+    except Exception:  # noqa: BLE001
+        pass
+    # Sesiones siempre locales en tests: sin R2/Turso aunque haya .env real.
+    try:
+        import storage as _st
+
+        _st.is_cloud_mode = lambda: False  # type: ignore[assignment]
+    except Exception:  # noqa: BLE001
+        pass
+
+
+@pytest.fixture(autouse=True)
+def _ollama_cache_verde():
+    """Deja la disponibilidad de Ollama cacheada en True tras cada test.
+
+    Los tests de disponibilidad parchean ollama.list y llaman a
+    reset_disponibilidad(); eso deja el caché en None y el siguiente test
+    haría un ping real a la red. Este fixture restaura el caché verde para
+    que la suite siga hermética sin tocar la función real.
+    """
+    yield
+    try:
+        import ollama_client as _oc
+
+        _oc._ollama_disponible = True
+        _oc._ollama_ultima_comprobacion = time.monotonic() + 3600.0
+    except Exception:  # noqa: BLE001
+        pass
+
