@@ -296,7 +296,7 @@ def generar_3_versiones_ollama(
 
                 ]
 
-                return [
+                versiones = [
 
                     _normalizar_version_dict(
 
@@ -315,6 +315,67 @@ def generar_3_versiones_ollama(
                     if isinstance(item, dict)
 
                 ]
+
+                # Fase 5: revisor como juez (Groq evalúa lo que generó Gemini)
+                try:
+
+                    from llm.revisor import revisar, MAX_REGEN_REVISOR
+
+                    _ctx_rev = {
+                        "tesis_central": tesis_base,
+                        "estilo_nombre": str((estilo_data or {}).get("nombre") or ""),
+                    }
+
+                    _ok_rev, _inst_rev = revisar("historia", parsed, _ctx_rev)
+
+                    if not _ok_rev and _inst_rev:
+
+                        import logging as _log
+                        _log.getLogger(__name__).info(
+                            "revisor historia: score bajo, regenerando con hint."
+                        )
+
+                        from llm.orchestrator import _with_hint as _wh
+
+                        _req2 = _wh(_req, [_inst_rev])
+
+                        _resp2 = _orch.call("historia", _req2, ficha=ficha_maestra)
+
+                        _p2 = _resp2.parsed_json or {}
+
+                        _vraw2 = [_p2.get(f"version_{i}") for i in (1, 2, 3)]
+
+                        if all(isinstance(v, dict) for v in _vraw2):
+
+                            versiones = [
+
+                                _normalizar_version_dict(
+
+                                    item, idx=i,
+
+                                    tesis_base=tesis_base,
+
+                                    angulo_default=angulos_default[i - 1],
+
+                                    motor=_resp2.provider,
+
+                                )
+
+                                for i, item in enumerate(_vraw2, start=1)
+
+                                if isinstance(item, dict)
+
+                            ]
+
+                except Exception as _rev_err:  # noqa: BLE001
+
+                    import logging as _log
+                    _log.getLogger(__name__).warning(
+                        "revisor historia: fallo ignorado (%s: %s)",
+                        type(_rev_err).__name__, _rev_err,
+                    )
+
+                return versiones
 
         except Exception as _orch_err:  # noqa: BLE001
 

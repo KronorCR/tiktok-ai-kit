@@ -872,7 +872,8 @@ def test_apptest_pasos_3_4_5_completos(
         "llm.orchestrator.call", return_value=_orch_resp(_personajes_payload)
     ) as mock_p4:
         at.button(key="p3_btn_continuar_ses_p345_ui").click().run()
-        assert mock_p4.call_count == 1
+        # El orquestador recibe al menos 1 llamada (generación) + posibles del revisor
+        assert mock_p4.call_count >= 1
     assert len(at.exception) == 0
     assert at.session_state["proyecto"]["paso_actual"] == "personajes"
     assert len(at.session_state["proyecto"]["personajes_borrador"]) == 2

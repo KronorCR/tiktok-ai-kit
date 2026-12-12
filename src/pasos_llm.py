@@ -1252,6 +1252,41 @@ def generar_personajes_ollama(
                     proyecto.get("estilo_data"),
                 )
                 if fichas:
+                    # Fase 5: revisor como juez
+                    try:
+                        from llm.revisor import revisar
+                        _ctx_rev = {
+                            "tesis_central": str(
+                                (proyecto.get("version_elegida") or {}).get("tesis_central")
+                                or (proyecto.get("ficha_maestra") or {}).get("tesis_central") or ""
+                            ),
+                            "estilo_nombre": str((proyecto.get("estilo_data") or {}).get("nombre") or ""),
+                        }
+                        _ok_rev, _inst_rev = revisar("personajes", _resp.parsed_json, _ctx_rev)
+                        if not _ok_rev and _inst_rev:
+                            import logging as _log
+                            _log.getLogger(__name__).info(
+                                "revisor personajes: score bajo, regenerando con hint."
+                            )
+                            from llm.orchestrator import _with_hint as _wh
+                            _req2 = _wh(_req, [_inst_rev])
+                            _resp2 = _orch.call(
+                                "personajes", _req2,
+                                ficha=proyecto.get("ficha_maestra") or {},
+                                version=proyecto.get("version_elegida") or {},
+                            )
+                            if isinstance(_resp2.parsed_json, dict) and _resp2.parsed_json.get("personajes"):
+                                fichas2, nota2 = _normalizar_personajes_resultado(
+                                    _resp2.parsed_json, characters_base, proyecto.get("estilo_data"),
+                                )
+                                if fichas2:
+                                    fichas, nota = fichas2, nota2
+                    except Exception as _rev_err:  # noqa: BLE001
+                        import logging as _log
+                        _log.getLogger(__name__).warning(
+                            "revisor personajes: fallo ignorado (%s: %s)",
+                            type(_rev_err).__name__, _rev_err,
+                        )
                     return fichas, nota
 
         except Exception as _orch_err:  # noqa: BLE001
@@ -1908,6 +1943,45 @@ def generar_clips_veo(
 
     if progreso:
         progreso(f"✅ {len(resultado)} clips generados")
+
+    # Fase 5: revisor como juez (evalúa los prompts Veo generados)
+    try:
+        from llm.revisor import revisar
+        _ok_rev, _inst_rev = revisar("veo_clips", crudo)
+        if not _ok_rev and _inst_rev:
+            import logging as _log
+            _log.getLogger(__name__).info(
+                "revisor veo_clips: score bajo, regenerando con hint."
+            )
+            from llm.orchestrator import _with_hint as _wh
+            req2 = _wh(req, [_inst_rev])
+            try:
+                llm_resp2 = orchestrator.call("veo_clips", req2)
+                crudo2 = json.loads(llm_resp2.text or "{}")
+                clips_llm2: list[dict[str, Any]] = crudo2.get("clips") or []
+                if clips_llm2:
+                    resultado2: list[dict[str, Any]] = []
+                    for i, clip_enriq in enumerate(clips_llm2):
+                        cid = str(clip_enriq.get("clip_id") or f"C{i+1}")
+                        base = id_map_input.get(cid) or (clips_input[i] if i < len(clips_input) else {})
+                        merged2: dict[str, Any] = {**base, **{k: v for k, v in clip_enriq.items() if v}}
+                        try:
+                            merged2["prompt_veo"] = ensamblar_prompt_veo(
+                                merged2, personajes_en_escena, escenario, estilo_data
+                            )
+                        except Exception:
+                            merged2["prompt_veo"] = merged2.get("prompt_veo", "")
+                        resultado2.append(merged2)
+                    if resultado2:
+                        resultado = resultado2
+            except Exception:
+                pass  # regeneración opcional: mantener el resultado original si falla
+    except Exception as _rev_err:  # noqa: BLE001
+        import logging as _log
+        _log.getLogger(__name__).warning(
+            "revisor veo_clips: fallo ignorado (%s: %s)",
+            type(_rev_err).__name__, _rev_err,
+        )
 
     return resultado
 
