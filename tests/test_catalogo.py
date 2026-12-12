@@ -127,7 +127,46 @@ def test_los_nueve_tipos_sin_regla_ahora_la_tienen() -> None:
         assert tipo in tipos and tipos[tipo].get("avoid"), f"{tipo}: sin regla AVOID"
 
 
-def test_bubble_tea_y_cafe_gourmet_no_tienen_texto_de_gemas() -> None:
+def test_robots_vintage_no_prohíbe_chrome() -> None:
+    """robots_vintage usa chrome en su style_prompt: no debe estar en leak_terms."""
+    for estilo in _estilos():
+        if estilo["id"] != "robots_vintage":
+            continue
+        leak = estilo.get("leak_terms") or []
+        assert "chrome" not in leak, (
+            "robots_vintage: chrome no debe estar en leak_terms porque es parte del estilo"
+        )
+        # sí debe seguir siendo un robot con texto específico
+        veo = estilo.get("veo") or {}
+        assert "chrome" in veo.get("identity_lock_default", ""), (
+            "robots_vintage: identity_lock_default debe mencionar chrome"
+        )
+        assert "chrome" in veo.get("keep_base", ""), (
+            "robots_vintage: keep_base debe mencionar chrome"
+        )
+
+
+def test_estilos_especificos_no_son_genericos() -> None:
+    """Los estilos con override tienen texto propio, no el texto genérico del tipo."""
+    genericos = {
+        "glamour": "elongated",        # no el genérico "head shape, hair silhouette"
+        "encanto": "embroidered",       # no el genérico
+        "monstruos_tiernos": "monster", # no "small friendly creature" genérico
+        "bebes_dragon": "dragon",
+        "cuento_de_hadas": "fairy-tale",
+        "anime_dramatico": "anime",
+        "comic_novela_grafica": "graphic novel",
+    }
+    for estilo in _estilos():
+        palabra = genericos.get(estilo["id"])
+        if palabra is None:
+            continue
+        veo = estilo.get("veo") or {}
+        ident = veo.get("identity_lock_default", "").lower()
+        assert palabra.lower() in ident, (
+            f"{estilo['id']}: identity_lock_default no contiene '{palabra}' — puede ser texto genérico"
+        )
+
     """bubble_tea y cafe_gourmet son vasos/tazas, no gemas: sus campos veo no deben mencionar gemstone."""
     for estilo in _estilos():
         if estilo["id"] not in ("bubble_tea", "cafe_gourmet"):
