@@ -125,3 +125,23 @@ def test_los_nueve_tipos_sin_regla_ahora_la_tienen() -> None:
     ]
     for tipo in sin_regla_antes:
         assert tipo in tipos and tipos[tipo].get("avoid"), f"{tipo}: sin regla AVOID"
+
+
+def test_bubble_tea_y_cafe_gourmet_no_tienen_texto_de_gemas() -> None:
+    """bubble_tea y cafe_gourmet son vasos/tazas, no gemas: sus campos veo no deben mencionar gemstone."""
+    for estilo in _estilos():
+        if estilo["id"] not in ("bubble_tea", "cafe_gourmet"):
+            continue
+        veo = estilo.get("veo") or {}
+        for campo, valor in veo.items():
+            if isinstance(valor, str):
+                assert "faceted gemstone" not in valor, (
+                    f"{estilo['id']}.veo.{campo} contiene texto de gemas: {valor[:60]!r}"
+                )
+        # gemstone debe estar en leak_terms (es un término prohibido para ellos)
+        assert "gemstone" in (estilo.get("leak_terms") or []), (
+            f"{estilo['id']}: gemstone debe estar en leak_terms"
+        )
+        assert "faceted" in (estilo.get("leak_terms") or []), (
+            f"{estilo['id']}: faceted debe estar en leak_terms"
+        )

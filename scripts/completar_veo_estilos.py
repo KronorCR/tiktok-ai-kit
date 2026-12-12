@@ -58,6 +58,51 @@ VEO_REFERENCIA = {
 ESTILOS_REFERENCIA = ("piedra_preciosa",)
 
 
+# Overrides específicos por estilo que no se pueden inferir del tipo genérico.
+# Cada entrada sobreescribe SOLO los campos listados, sin tocar el resto del bloque veo.
+VEO_OVERRIDES: dict[str, dict] = {
+    "bubble_tea": {
+        "identity_lock_default": (
+            "The head is a transparent bubble tea cup with tapioca pearls visible inside "
+            "and a straw on top; face on the front of the cup, same cup shape and straw "
+            "color in every clip."
+        ),
+        "identity_template": (
+            "The head is a transparent bubble tea cup; same cup shape and pearl fill in every clip."
+        ),
+        "keep_base": (
+            "Consistent translucent cup material, same tapioca pearl fill, same straw color. "
+            "No text or logos on the cup. No human skin on head or neck. No text or watermark."
+        ),
+        "keep_extra_template": "{nombre}'s bubble tea cup stays transparent with visible pearls across all clips.",
+        "reinforce_note": "Reinforce the translucent cup shape and pearl fill in the second half of the clip.",
+        "casting_rule": (
+            "Adulto vestido cuya cabeza es un vaso de bubble tea transparente con tapioca y popote; "
+            "cara en la parte frontal del vaso, sin rasgos humanos fuera del vaso."
+        ),
+    },
+    "cafe_gourmet": {
+        "identity_lock_default": (
+            "The head is a ceramic coffee cup with latte art on top and an espresso-brown body; "
+            "face on the front of the cup, same cup shape and latte art style in every clip."
+        ),
+        "identity_template": (
+            "The head is a coffee cup; same cup shape, ceramic color and latte art in every clip."
+        ),
+        "keep_base": (
+            "Consistent ceramic cup material, same espresso-brown color and latte art on top. "
+            "No text or logos on the cup. No human skin on head or neck. No text or watermark."
+        ),
+        "keep_extra_template": "{nombre}'s coffee cup keeps the same ceramic finish and latte art across all clips.",
+        "reinforce_note": "Reinforce the ceramic cup shape and latte art in the second half of the clip.",
+        "casting_rule": (
+            "Adulto vestido cuya cabeza es una taza de café artesanal con latte art visible; "
+            "cara en la parte frontal de la taza, sin rasgos humanos fuera de la taza."
+        ),
+    },
+}
+
+
 def _leak_terms(tipo_actual: str, tipos: dict) -> list[str]:
     """Términos distintivos de los DEMÁS tipos: no deben aparecer en este estilo."""
     propios = set(tipos[tipo_actual].get("leak_terms", []))
@@ -98,8 +143,20 @@ def main() -> int:
                     "reinforce_note": base["reinforce_note"],
                     "fps_generacion": 24,
                 }
+            # Aplicar overrides específicos por estilo si existen (sobreescriben el tipo genérico)
+            override = VEO_OVERRIDES.get(str(estilo.get("id", "")))
+            if override:
+                for campo, valor in override.items():
+                    if campo in ("casting_rule", "leak_terms"):
+                        estilo[campo] = valor
+                    else:
+                        estilo["veo"][campo] = valor
+
+            # Defaults del tipo si aún no se llenaron por override
             estilo.setdefault("casting_rule", base["casting_rule"])
-            estilo.setdefault("leak_terms", _leak_terms(tipo, tipos))
+            # leak_terms siempre se recalcula para garantizar coherencia
+            if "leak_terms" not in (override or {}):
+                estilo["leak_terms"] = _leak_terms(tipo, tipos)
             estilo.setdefault("prompt_version", 1)
             estilo.setdefault("categoria", str(categoria.get("categoria") or "Estilos"))
             tocados += 1

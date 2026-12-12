@@ -44,15 +44,15 @@
     "reinforce_note": "Reinforce the same silhouette and outfit in the second half of the clip."
   },
   "cabeza_de_objeto": {
-    "casting_rule": "El personaje es un adulto vestido cuya cabeza es el objeto emblema del estilo (gema, bebida o grano) bien pulida; cara grabada en el frente, sin rasgos humanos fuera del objeto.",
+    "casting_rule": "El personaje es un adulto vestido cuya cabeza es el objeto emblema del estilo bien visible; cara grabada en el frente, sin rasgos humanos fuera del objeto.",
     "avoid": "No realistic human head, no duplicated eyes or mouths, no human skin on head or neck",
     "leak_terms": ["fruit head", "fin", "gill", "robot", "mechanical", "plasticine", "claymation", "fur"],
     "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
-    "identity_lock_default": "Every surface that is not clothing is faceted gemstone. Eyes are large glossy orbs etched into the gem facet — no separate eyebrows, no eyelashes outside the crystal surface.",
-    "identity_template": "Every surface that is not clothing is faceted gemstone crystal.",
-    "keep_base": "Smooth glossy gem surfaces on every head, neck, shoulder, arm and hand. Intact unbroken gems. Well-formed hands with five fingers each. No flesh-colored skin anywhere. No text or watermark.",
-    "keep_extra_template": "{nombre}'s {head_mat} surface catching light at all times.",
-    "reinforce_note": "Reinforce gem material on arms and hands in the second half of the clip."
+    "identity_lock_default": "Every surface that is not clothing is the object material of this character's head — same shape, texture and color in every clip.",
+    "identity_template": "The head is the character's signature object; same shape and material in every clip.",
+    "keep_base": "Consistent object-head shape, surface texture and face placement. Well-formed hands with five fingers each. No human skin on head or neck. No text or watermark.",
+    "keep_extra_template": "{nombre}'s {head_mat} surface stays consistent across all clips.",
+    "reinforce_note": "Reinforce the object material on head, neck and shoulders in the second half of the clip."
   },
   "cabeza_de_fruta": {
     "casting_rule": "El personaje es un adulto vestido cuya cabeza es una fruta entera del estilo, con cara simple tallada en la cáscara; nada de cabeza humana realista.",
