@@ -174,40 +174,70 @@ def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, 
         escenas = bd.get("scenes") or []
         campos_validos = set(_CAMPOS_PASO["desglose"])
         escena_id_target = cambios.pop("escena_id", None)
+
+        # Construir índice por id para búsqueda O(1)
+        idx_por_id: dict[str, int] = {
+            str(e.get("id", "")): i for i, e in enumerate(escenas)
+        }
+
         for key, valor in cambios.items():
             partes = key.rsplit("_", 1)
-            if len(partes) == 2 and partes[0] in campos_validos and partes[1].isdigit():
-                campo, idx = partes[0], int(partes[1])
-                if 0 <= idx < len(escenas):
-                    escenas[idx][campo] = valor
-                    aplicados.append(f"{campo}[{idx}]")
+            if len(partes) == 2 and partes[0] in campos_validos and partes[1]:
+                campo, escena_id = partes[0], partes[1]
+                # Buscar por id (no por índice de lista)
+                if escena_id in idx_por_id:
+                    escenas[idx_por_id[escena_id]][campo] = valor
+                    aplicados.append(f"{campo}[id={escena_id}]")
                 else:
-                    aplicados.append(f"{campo}[{idx}] — índice fuera de rango (ignorado)")
+                    aplicados.append(f"{campo}[id={escena_id}] — id no encontrado (ignorado)")
             elif key in campos_validos:
                 if escena_id_target:
-                    for esc in escenas:
-                        if str(esc.get("id", "")) == str(escena_id_target):
-                            esc[key] = valor
-                            aplicados.append(f"{key}[id={escena_id_target}]")
-                            break
-                elif escenas:
-                    escenas[0][key] = valor
-                    aplicados.append(f"{key}[0]")
+                    eid = str(escena_id_target)
+                    if eid in idx_por_id:
+                        escenas[idx_por_id[eid]][key] = valor
+                        aplicados.append(f"{key}[id={eid}]")
+                    else:
+                        aplicados.append(f"{key}[id={eid}] — id no encontrado (ignorado)")
+                else:
+                    # Sin id objetivo: rechazar para no editar la escena equivocada
+                    aplicados.append(f"{key} — sin escena_id, ignorado")
         bd["scenes"] = escenas
         proyecto["breakdown"] = bd
 
     elif paso_id == "personajes":
         lista = proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or []
+        campos_p = set(_CAMPOS_PASO["personajes"])
+        recalcular_prompt: list[str] = []  # nombres de personajes editados
         for key, valor in cambios.items():
             if "." in key:
-                nombre_p, campo = key.split(".", 1)
+                # Usar rfind para manejar nombres con punto (ej: "Dr. Mateo.campo")
+                dot_pos = key.rfind(".")
+                nombre_p = key[:dot_pos]
+                campo = key[dot_pos + 1:]
+                encontrado = False
                 for p in lista:
-                    if p.get("nombre", "").lower() == nombre_p.lower() and campo in _CAMPOS_PASO["personajes"]:
+                    if p.get("nombre", "").lower() == nombre_p.lower() and campo in campos_p:
                         p[campo] = valor
                         aplicados.append(f"{nombre_p}.{campo}")
-            elif key in _CAMPOS_PASO["personajes"] and lista:
+                        recalcular_prompt.append(p.get("nombre", ""))
+                        encontrado = True
+                if not encontrado:
+                    aplicados.append(f"{nombre_p}.{campo} — personaje no encontrado (ignorado)")
+            elif key in campos_p and lista:
                 lista[0][key] = valor
-                aplicados.append(key)
+                aplicados.append(f"{lista[0].get('nombre', key)}.{key}")
+                recalcular_prompt.append(lista[0].get("nombre", ""))
+        # Recalcular prompt_visual_final para los personajes editados
+        if recalcular_prompt:
+            try:
+                from historia import ensamblar_prompt_personaje
+                estilo_data = proyecto.get("estilo_data") or {}
+                for p in lista:
+                    if p.get("nombre", "") in recalcular_prompt:
+                        ancla = p.get("ancla_consistencia") or p.get("descripcion_completa") or ""
+                        p["prompt_visual_final"] = ensamblar_prompt_personaje(ancla, estilo_data, p)
+            except Exception:  # noqa: BLE001
+                pass  # Si falla el recálculo el personaje queda con el prompt anterior
         if proyecto.get("personajes_completos"):
             proyecto["personajes_completos"] = lista
         else:
@@ -215,17 +245,24 @@ def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, 
 
     elif paso_id == "escenarios":
         lista = proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or []
+        campos_e = set(_CAMPOS_PASO["escenarios"])
         for key, valor in cambios.items():
             if "." in key:
-                nombre_e, campo = key.split(".", 1)
+                dot_pos = key.rfind(".")
+                nombre_e = key[:dot_pos]
+                campo = key[dot_pos + 1:]
+                encontrado = False
                 for e in lista:
                     nombre_e_real = e.get("nombre", e.get("id", ""))
-                    if nombre_e_real.lower() == nombre_e.lower() and campo in _CAMPOS_PASO["escenarios"]:
+                    if nombre_e_real.lower() == nombre_e.lower() and campo in campos_e:
                         e[campo] = valor
                         aplicados.append(f"{nombre_e_real}.{campo}")
-            elif key in _CAMPOS_PASO["escenarios"] and lista:
+                        encontrado = True
+                if not encontrado:
+                    aplicados.append(f"{nombre_e}.{campo} — escenario no encontrado (ignorado)")
+            elif key in campos_e and lista:
                 lista[0][key] = valor
-                aplicados.append(key)
+                aplicados.append(f"{lista[0].get('nombre', key)}.{key}")
         if proyecto.get("escenarios"):
             proyecto["escenarios"] = lista
         else:
@@ -233,17 +270,24 @@ def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, 
 
     elif paso_id == "animacion":
         planos = proyecto.get("planos_con_prompts") or []
+        campos_a = set(_CAMPOS_PASO["animacion"])
         for key, valor in cambios.items():
             if "." in key:
-                pid_str, campo = key.split(".", 1)
-                pid = pid_str.replace("plano_", "")
+                dot_pos = key.rfind(".")
+                pid_str = key[:dot_pos]
+                campo = key[dot_pos + 1:]
+                pid = pid_str.replace("plano_", "").strip()
+                encontrado = False
                 for pl in planos:
-                    if str(pl.get("id", "")) == pid and campo in _CAMPOS_PASO["animacion"]:
+                    if str(pl.get("id", "")) == pid and campo in campos_a:
                         pl[campo] = valor
                         aplicados.append(f"plano_{pid}.{campo}")
-            elif key in _CAMPOS_PASO["animacion"] and planos:
+                        encontrado = True
+                if not encontrado:
+                    aplicados.append(f"plano_{pid}.{campo} — plano no encontrado (ignorado)")
+            elif key in campos_a and planos:
                 planos[0][key] = valor
-                aplicados.append(key)
+                aplicados.append(f"plano_{planos[0].get('id', '0')}.{key}")
         proyecto["planos_con_prompts"] = planos
 
     elif paso_id == "titulo_portada":

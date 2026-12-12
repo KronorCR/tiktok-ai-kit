@@ -584,14 +584,28 @@ def test_chat_contexto_desglose_vacio_si_no_hay_breakdown():
 
 
 def test_chat_aplicar_cambios_desglose_escribe_en_breakdown():
-    """_aplicar_cambios('desglose') debe escribir en proyecto['breakdown']['scenes']."""
+    """_aplicar_cambios('desglose') edita la escena por su id, no por índice de lista."""
     from ui.chat_asistente import _aplicar_cambios
 
     proyecto = _proyecto_con_breakdown()
-    _aplicar_cambios(proyecto, "desglose", {"action_0": "P1 se sienta confiado"})
+    # "action_E1" apunta a la escena con id="E1" (primera), no a escenas[1]
+    _aplicar_cambios(proyecto, "desglose", {"action_E1": "P1 se sienta confiado"})
 
-    escena = proyecto["breakdown"]["scenes"][0]
+    escena = proyecto["breakdown"]["scenes"][0]  # id=E1 -> índice 0
     assert escena["action"] == "P1 se sienta confiado"
+
+
+def test_chat_aplicar_cambios_desglose_no_confunde_id_con_indice():
+    """La clave action_E2 debe editar la escena con id=E2, no escenas[2]."""
+    from ui.chat_asistente import _aplicar_cambios
+
+    proyecto = _proyecto_con_breakdown()
+    _aplicar_cambios(proyecto, "desglose", {"action_E2": "P1 se va"})
+
+    # La escena con id=E2 es la segunda (índice 1), no la tercera
+    assert proyecto["breakdown"]["scenes"][1]["action"] == "P1 se va"
+    # La primera no se tocó
+    assert proyecto["breakdown"]["scenes"][0]["action"] == "P1 entra"
 
 
 def test_chat_aplicar_cambios_desglose_indice_fuera_de_rango_no_explota():
@@ -967,9 +981,53 @@ def test_aplicar_cambios_desglose_indice_fuera_de_rango():
     proyecto = {"breakdown": {"scenes": [{"id": "1", "titulo": "antes", "action": "a", "escenario": "e"}]}}
     # Índice 99 no existe
     resultado = _aplicar_cambios(proyecto, "desglose", {"titulo_99": "nuevo"})
-    assert "fuera de rango" in resultado
+    assert "id no encontrado" in resultado
     # La escena 0 no se modificó
     assert proyecto["breakdown"]["scenes"][0]["titulo"] == "antes"
+
+
+def test_chat_aplicar_cambios_personaje_nombre_con_punto():
+    """Un nombre de personaje con punto (ej: 'Dr. Mateo') se resuelve por rfind."""
+    import sys; sys.path.insert(0, str(SRC))
+    from ui.chat_asistente import _aplicar_cambios
+
+    proyecto = {
+        "personajes_completos": [
+            {"nombre": "Dr. Mateo", "descripcion_visual": "original", "ancla_consistencia": ""},
+        ]
+    }
+    _aplicar_cambios(proyecto, "personajes", {"Dr. Mateo.descripcion_visual": "bata blanca"})
+    assert proyecto["personajes_completos"][0]["descripcion_visual"] == "bata blanca"
+
+
+def test_chat_aplicar_cambios_personaje_no_encontrado_reporta():
+    """Un nombre de personaje que no existe produce un aviso en el resultado."""
+    import sys; sys.path.insert(0, str(SRC))
+    from ui.chat_asistente import _aplicar_cambios
+
+    proyecto = {
+        "personajes_completos": [
+            {"nombre": "Mateo", "descripcion_visual": "original"},
+        ]
+    }
+    resultado = _aplicar_cambios(proyecto, "personajes", {"Luna.descripcion_visual": "azul"})
+    assert "no encontrado" in resultado
+    # Mateo no se tocó
+    assert proyecto["personajes_completos"][0]["descripcion_visual"] == "original"
+
+
+def test_chat_aplicar_cambios_desglose_sin_id_rechaza():
+    """Un campo de desglose sin id de escena no debe editar escenas[0] silenciosamente."""
+    import sys; sys.path.insert(0, str(SRC))
+    from ui.chat_asistente import _aplicar_cambios
+
+    proyecto = {"breakdown": {"scenes": [
+        {"id": "E1", "titulo": "original", "action": "a", "escenario": "e"},
+    ]}}
+    # 'titulo' sin sufijo de id y sin escena_id: se ignora
+    resultado = _aplicar_cambios(proyecto, "desglose", {"titulo": "nuevo"})
+    assert "ignorado" in resultado
+    assert proyecto["breakdown"]["scenes"][0]["titulo"] == "original"
 
 
 # ---------------------------------------------------------------------------
