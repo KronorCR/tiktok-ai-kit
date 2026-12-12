@@ -2,10 +2,10 @@ CHARACTER REFS
 Mateo: Young man in a gray hoodie and blue cap, carrying a red backpack; round face, short dark hair, friendly eyes. Outfit: gray hoodie, blue jeans, white sneakers, red backpack.
 
 IDENTITY LOCK
-Every surface that is not clothing is faceted gemstone crystal.
+The character is an anthropomorphic marine animal with a consistent species silhouette and texture.
 Mateo: head=transparent diamond; neck=diamond; hands=diamond.
 never flesh-colored skin; never hair; never human eyebrows; never human skin; never tattoos on skin; no eyebrows; no human skin on head or hands.
-Reinforce gem material on arms and hands in the second half of the clip.
+Reinforce the same marine species anatomy and texture in the second half of the clip.
 
 PLACE
 Barbería de lujo. warm amber light, green velvet chair center frame. silver scissors visible in frame.
@@ -38,4 +38,4 @@ Premium 3D animated feature-film look. Fully anthropomorphic marine animal: an u
 Vertical 9:16 format, 1080×1920 px.
 
 KEEP
-Smooth glossy gem surfaces on every head, neck, shoulder, arm and hand. Intact unbroken gems. Well-formed hands with five fingers each. No flesh-colored skin anywhere. No text or watermark. Mateo's transparent diamond surface catching light at all times.
+Consistent marine animal anatomy: same species, scale or skin texture, fin shape and eye size. No human skin. No land animal anatomy. No text or watermark. Mateo keeps the same species silhouette and marine texture across all clips.

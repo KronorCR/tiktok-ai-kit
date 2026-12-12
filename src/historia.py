@@ -709,9 +709,7 @@ def _construir_identity_lock(
     veo = (estilo_data or {}).get("veo") or {}
     default_lock = str(
         veo.get("identity_lock_default")
-        or "Every surface that is not clothing is faceted gemstone. "
-           "Eyes are large glossy orbs etched into the gem facet — "
-           "no separate eyebrows, no eyelashes outside the crystal surface."
+        or "Same character in every clip: same materials, proportions and outfit."
     )
 
     lineas: list[str] = []
@@ -731,8 +729,9 @@ def _construir_identity_lock(
     if not tiene_parts:
         return default_lock
 
-    # Párrafo de apertura
-    bloque = "Every surface that is not clothing is faceted gemstone crystal.\n"
+    # Párrafo de apertura desde el template del estilo (no texto fijo de gemas)
+    identity_template = str(veo.get("identity_template") or default_lock)
+    bloque = identity_template.rstrip(".\n") + ".\n"
     bloque += "\n".join(lineas)
 
     # Cierre con forbidden_features (unión de todos los personajes, sin duplicar)
@@ -755,10 +754,12 @@ def _construir_identity_lock(
     todos_forbidden = forbidden_set | defaults_forbidden
     bloque += "\n" + "; ".join(sorted(todos_forbidden)) + "."
 
-    # Nota de refuerzo en segunda mitad
-    bloque += (
-        "\nReinforce gem material on arms and hands in the second half of the clip."
+    # Nota de refuerzo desde el catálogo (no texto fijo de gemas)
+    reinforce_note = str(
+        veo.get("reinforce_note")
+        or "Reinforce identical materials and outfit in the second half of the clip."
     )
+    bloque += "\n" + reinforce_note
 
     return bloque
 
@@ -794,9 +795,8 @@ def ensamblar_prompt_veo(
     style_prompt = str((estilo_data or {}).get("style_prompt") or "").strip()
     keep_base = str(
         veo.get("keep_base")
-        or "Smooth glossy gem surfaces on every head, neck, shoulder, arm and hand. "
-           "Intact unbroken gems. Well-formed hands with five fingers each. "
-           "No flesh-colored skin anywhere. No text or watermark."
+        or "Same character materials and outfit in every clip. "
+           "Well-formed hands with five fingers each. No text or watermark."
     )
     camera_lock = str(
         veo.get("camera_lock")
@@ -805,9 +805,7 @@ def ensamblar_prompt_veo(
     )
     performance_note = str(
         veo.get("performance_note")
-        or "Broad cartoon-style expressions. No subtle looks — "
-           "everything readable from two meters. "
-           "All characters act continuously until last frame."
+        or "Clear expressive acting. All characters act continuously until last frame."
     )
 
     bloques: list[str] = []
@@ -921,11 +919,8 @@ def ensamblar_prompt_veo(
     else:
         bloques.append(
             "STYLE\n"
-            "Luxury 3D animated look. Adult character bodies in elegant clothing with heads "
-            "shaped like cut gemstones that replace the human head entirely. Faces softly etched "
-            "into front facet with large glossy expressive eyes. Faceted crystalline surfaces "
-            "catching and refracting light, sparkling highlights, rich jewel tones, polished "
-            "luxury aesthetic. Vertical 9:16, 1080×1920 px."
+            "Animated characters in a stylized world. "
+            "Vertical 9:16, 1080×1920 px."
         )
 
     # --- KEEP ---
@@ -934,8 +929,17 @@ def ensamblar_prompt_veo(
         nombre = str(p.get("nombre") or p.get("nombre_en") or "")
         parts: dict[str, str] = p.get("identity_parts") or {}
         if parts:
-            head_mat = parts.get("head", "gem")
-            keep_extra.append(f"{nombre}'s {head_mat} surface catching light at all times.")
+            # Usa el template del estilo si existe; de lo contrario frase genérica
+            keep_extra_tmpl = str(
+                veo.get("keep_extra_template")
+                or "{nombre} keeps the same materials and outfit across all clips."
+            )
+            # Si el template referencia {head_mat}, intenta resolverlo
+            head_mat = parts.get("head", "").strip()
+            if "{head_mat}" in keep_extra_tmpl and head_mat:
+                keep_extra.append(keep_extra_tmpl.format(nombre=nombre, head_mat=head_mat))
+            else:
+                keep_extra.append(keep_extra_tmpl.replace("{head_mat}", "material").format(nombre=nombre))
     nota_img = str(clip.get("nota_imagen_inicial") or "").strip()
     keep_full = keep_base
     if keep_extra:

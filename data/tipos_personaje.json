@@ -1,0 +1,156 @@
+{
+  "antropomorfico": {
+    "casting_rule": "Convierte a cada personaje en un animal marino joven, coherente con su personalidad, y nómbralo; el cuerpo completo sigue siendo ese animal antropomórfico, nunca un humano con disfraz.",
+    "avoid": "No human head, no land animals, no realistic animal photography, no horror or scary look, no translucent or glowing skin",
+    "leak_terms": ["gemstone", "faceted", "fruit head", "robot", "mechanical", "plasticine", "claymation"],
+    "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
+    "identity_lock_default": "The character is an anthropomorphic marine animal: same species silhouette, fin shape, scale or skin texture and eye color in every clip.",
+    "identity_template": "The character is an anthropomorphic marine animal with a consistent species silhouette and texture.",
+    "keep_base": "Consistent marine animal anatomy: same species, scale or skin texture, fin shape and eye size. No human skin. No land animal anatomy. No text or watermark.",
+    "keep_extra_template": "{nombre} keeps the same species silhouette and marine texture across all clips.",
+    "reinforce_note": "Reinforce the same marine species anatomy and texture in the second half of the clip."
+  },
+  "humano_real": {
+    "casting_rule": "Casting con personas adultas ficticias de carne y hueso; mantiene edad, complexión y vestuario idénticos en todas las escenas.",
+    "avoid": "No fruit head, no fruit with a face or limbs, no cartoon or 3D-animation look",
+    "leak_terms": ["gemstone", "faceted", "fruit head", "fin", "gill", "robot", "plasticine", "claymation"],
+    "performance_note": "Understated naturalistic acting. Small readable gestures; no cartoon exaggeration.",
+    "identity_lock_default": "Same fictional adult actor in every clip: same face, age, hairstyle and outfit.",
+    "identity_template": "Same fictional adult actor in every clip: same face, age, hairstyle and outfit.",
+    "keep_base": "Natural skin texture with visible pores. Same wardrobe colors and props in every clip. No text or watermark.",
+    "keep_extra_template": "{nombre} keeps the same face and outfit across all clips.",
+    "reinforce_note": "Reinforce identical facial proportions and wardrobe in the second half of the clip."
+  },
+  "humano_realista": {
+    "casting_rule": "Actores ficticios hiperdetallados; pide textura de piel real con poros y luz motivada, y repite rostro y ropa en cada escena.",
+    "avoid": "No fruit head, no cartoon proportions, no waxy or airbrushed skin, no extra fingers",
+    "leak_terms": ["gemstone", "faceted", "fruit head", "fin", "gill", "robot", "plasticine", "claymation"],
+    "performance_note": "Restrained cinematic performance; readable micro-expressions only.",
+    "identity_lock_default": "Same fictional adult actor in every clip: face geometry, skin texture and outfit never change.",
+    "identity_template": "Same fictional adult actor in every clip: face geometry, skin texture and outfit never change.",
+    "keep_base": "Photoreal skin with visible pores, consistent wardrobe and props. No plastic-looking skin. No text or watermark.",
+    "keep_extra_template": "{nombre} keeps identical facial geometry and wardrobe across all clips.",
+    "reinforce_note": "Reinforce identical skin texture and wardrobe in the second half of the clip."
+  },
+  "humano_estilizado": {
+    "casting_rule": "Humanos estilizados tipo animación 3D moderna; exagera solo siluetas y expresiones dentro del look del estilo.",
+    "avoid": "No fruit head, no realistic human photography, no horror look",
+    "leak_terms": ["gemstone", "faceted", "fruit head", "fin", "gill", "robot joints", "plasticine", "claymation"],
+    "performance_note": "Expressive stylized acting readable from two meters.",
+    "identity_lock_default": "Same stylized character in every clip: same head shape, hair silhouette and outfit.",
+    "identity_template": "Same stylized character in every clip: same head shape, hair silhouette and outfit.",
+    "keep_base": "Consistent stylized proportions and outfit. No realistic skin pores. No text or watermark.",
+    "keep_extra_template": "{nombre} keeps the same silhouette and outfit across all clips.",
+    "reinforce_note": "Reinforce the same silhouette and outfit in the second half of the clip."
+  },
+  "cabeza_de_objeto": {
+    "casting_rule": "El personaje es un adulto vestido cuya cabeza es el objeto emblema del estilo (gema, bebida o grano) bien pulida; cara grabada en el frente, sin rasgos humanos fuera del objeto.",
+    "avoid": "No realistic human head, no duplicated eyes or mouths, no human skin on head or neck",
+    "leak_terms": ["fruit head", "fin", "gill", "robot", "mechanical", "plasticine", "claymation", "fur"],
+    "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
+    "identity_lock_default": "Every surface that is not clothing is faceted gemstone. Eyes are large glossy orbs etched into the gem facet — no separate eyebrows, no eyelashes outside the crystal surface.",
+    "identity_template": "Every surface that is not clothing is faceted gemstone crystal.",
+    "keep_base": "Smooth glossy gem surfaces on every head, neck, shoulder, arm and hand. Intact unbroken gems. Well-formed hands with five fingers each. No flesh-colored skin anywhere. No text or watermark.",
+    "keep_extra_template": "{nombre}'s {head_mat} surface catching light at all times.",
+    "reinforce_note": "Reinforce gem material on arms and hands in the second half of the clip."
+  },
+  "cabeza_de_fruta": {
+    "casting_rule": "El personaje es un adulto vestido cuya cabeza es una fruta entera del estilo, con cara simple tallada en la cáscara; nada de cabeza humana realista.",
+    "avoid": "No realistic human head, no duplicated eyes or mouths, no human skin on head or neck",
+    "leak_terms": ["gemstone", "faceted", "fin", "gill", "robot", "mechanical", "plasticine", "claymation"],
+    "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters.",
+    "identity_lock_default": "The head is a whole fruit of the chosen kind; eyes and mouth are carved into the peel, never a human face.",
+    "identity_template": "The head is a whole fruit of the chosen kind; eyes and mouth are carved into the peel.",
+    "keep_base": "Whole intact fruit head, consistent peel texture and leaf or stem. Well-formed hands with five fingers each. No human skin on head or neck. No text or watermark.",
+    "keep_extra_template": "{nombre}'s fruit surface stays whole and glossy at all times.",
+    "reinforce_note": "Reinforce the intact fruit surface on arms and hands in the second half of the clip."
+  },
+  "humano_caricatura": {
+    "casting_rule": "Humanos de caricatura con cabezas grandes y líneas gruesas; exagera gesto y proporción dentro del trazo 2D del estilo.",
+    "avoid": "No photorealistic skin or proportions, no fruit head, no 3D render look",
+    "leak_terms": ["gemstone", "faceted", "fruit head", "fin", "gill", "robot", "plasticine"],
+    "performance_note": "Exaggerated cartoon acting; one clear readable action per beat.",
+    "identity_lock_default": "Same cartoon character in every clip: same head-to-body ratio, line weight and outfit.",
+    "identity_template": "Same cartoon character in every clip: same head-to-body ratio, line weight and outfit.",
+    "keep_base": "Flat bold outlines, consistent palette, same outfit. No realistic textures. No text or watermark.",
+    "keep_extra_template": "{nombre} keeps the same outline weight and palette across all clips.",
+    "reinforce_note": "Reinforce the same line weight and palette in the second half of the clip."
+  },
+  "humano_ilustrado": {
+    "casting_rule": "Humanos ilustrados con acabado de ilustración editorial o anime; mantiene diseño de personaje único y paleta cerrada.",
+    "avoid": "No photorealistic rendering, no plastic 3D look, no fruit head",
+    "leak_terms": ["gemstone", "faceted", "fruit head", "fin", "gill", "robot", "plasticine", "claymation"],
+    "performance_note": "Clear illustrated acting with readable silhouette poses.",
+    "identity_lock_default": "Same illustrated character in every clip: same hairstyle, outfit and color palette.",
+    "identity_template": "Same illustrated character in every clip: same hairstyle, outfit and color palette.",
+    "keep_base": "Consistent illustrated rendering style and palette. No photoreal textures. No text or watermark.",
+    "keep_extra_template": "{nombre} keeps the same illustrated palette and outfit across all clips.",
+    "reinforce_note": "Reinforce the same rendering style and palette in the second half of the clip."
+  },
+  "humano_artesanal": {
+    "casting_rule": "Figuras hechas a mano del material artesanal del estilo; mantiene huellas de material y escala de maqueta en cada escena.",
+    "avoid": "No smooth digital CGI surfaces, no photorealistic skin, no fruit head",
+    "leak_terms": ["gemstone", "faceted", "fruit head", "fin", "gill", "robot joints", "chrome"],
+    "performance_note": "Deliberate stop-motion timing; small readable pose changes per beat.",
+    "identity_lock_default": "Same handmade puppet in every clip: same clay head shape, fingerprints and fabric outfit.",
+    "identity_template": "Same handmade puppet in every clip: same clay head shape, fingerprints and fabric outfit.",
+    "keep_base": "Visible clay fingerprints and fabric texture. Same puppet proportions and outfit. No glossy CGI skin. No text or watermark.",
+    "keep_extra_template": "{nombre} keeps the same clay texture and fabric outfit across all clips.",
+    "reinforce_note": "Reinforce the handmade texture and outfit in the second half of the clip."
+  },
+  "criatura": {
+    "casting_rule": "Criatura tierna original del estilo, con proporciones de mascota o bebé; nada de cuerpo humano adulto ni look de terror.",
+    "avoid": "No human skin, no horror look, no threatening teeth, no adult human body",
+    "leak_terms": ["gemstone", "faceted", "fruit head", "robot", "mechanical", "plasticine"],
+    "performance_note": "Cute creature acting: blinks, ear or tail motion, one clear emotion per beat.",
+    "identity_lock_default": "The character is a small friendly creature: same species silhouette, fur or scale texture and eye size in every clip.",
+    "identity_template": "The character is a small friendly creature with a consistent species silhouette.",
+    "keep_base": "Consistent creature anatomy: same fur or scale texture, eye size and paw count. No human hands. No horror anatomy. No text or watermark.",
+    "keep_extra_template": "{nombre} keeps the same species silhouette and eye size across all clips.",
+    "reinforce_note": "Reinforce the same creature anatomy and texture in the second half of the clip."
+  },
+  "robot": {
+    "casting_rule": "Robot del estilo con piezas mecánicas visibles; articulaciones y paneles fijos, sin piel orgánica ni cara humana.",
+    "avoid": "No organic skin, no human face, no fruit head; visible mechanical parts",
+    "leak_terms": ["gemstone", "faceted", "fruit head", "fin", "gill", "plasticine", "fur"],
+    "performance_note": "Mechanical acting: servo pauses, indicator blinks, one clean movement per beat.",
+    "identity_lock_default": "The character is a robot: same chassis shape, panel lines, antenna and light color in every clip.",
+    "identity_template": "The character is a robot with a consistent chassis and panel layout.",
+    "keep_base": "Visible mechanical joints, rivets and consistent metal finish. No organic skin or human face. No text or watermark.",
+    "keep_extra_template": "{nombre} keeps the same chassis finish and panel layout across all clips.",
+    "reinforce_note": "Reinforce the mechanical finish and joint visibility in the second half of the clip."
+  },
+  "elemento": {
+    "casting_rule": "El personaje encarna el elemento del estilo (fuego, agua, tierra o aire) con núcleo luminoso y silueta humanoide estable.",
+    "avoid": "No human skin, no fruit head, no mechanical parts",
+    "leak_terms": ["gemstone", "faceted", "fruit head", "robot", "mechanical", "plasticine"],
+    "performance_note": "Elemental motion: flowing or flickering material with one readable gesture per beat.",
+    "identity_lock_default": "The character embodies the same element in every clip: same core glow, material density and silhouette.",
+    "identity_template": "The character embodies one element with a stable luminous core.",
+    "keep_base": "Consistent elemental material density and glow color. No human skin, no mechanical parts. No text or watermark.",
+    "keep_extra_template": "{nombre} keeps the same elemental core and silhouette across all clips.",
+    "reinforce_note": "Reinforce the same elemental material in the second half of the clip."
+  },
+  "humano_inspirado_en_fruta": {
+    "casting_rule": "Humano cuya paleta, peinado y ropa evocan una fruta sin dejar de ser humano; nada de cabeza de fruta literal.",
+    "avoid": "No literal fruit head, no duplicated eyes or mouths",
+    "leak_terms": ["gemstone", "faceted", "fin", "gill", "robot", "plasticine", "claymation"],
+    "performance_note": "Bright cheerful acting with fruit-colored wardrobe accents.",
+    "identity_lock_default": "Same human character in every clip: same fruit-inspired hair silhouette, palette and outfit.",
+    "identity_template": "Same human character with a consistent fruit-inspired palette.",
+    "keep_base": "Consistent fruit-inspired palette and hairstyle silhouette. No literal fruit head. No text or watermark.",
+    "keep_extra_template": "{nombre} keeps the same fruit-inspired palette and outfit across all clips.",
+    "reinforce_note": "Reinforce the same palette and hairstyle in the second half of the clip."
+  },
+  "segun_referencia": {
+    "casting_rule": "Sigue al pie de la letra la imagen de referencia subida por el usuario: mismos materiales, colores y tipo de personaje en todas las escenas.",
+    "avoid": "No style drift away from the uploaded reference image",
+    "leak_terms": ["gemstone", "faceted", "fruit head", "fin", "gill", "robot", "plasticine", "claymation"],
+    "performance_note": "Acting coherent with the reference image's rendering style.",
+    "identity_lock_default": "Every character matches the uploaded reference image in every clip: same materials, colors and proportions.",
+    "identity_template": "Every character matches the uploaded reference image's materials and proportions.",
+    "keep_base": "Faithful to the reference image's materials, palette and proportions. No style drift. No text or watermark.",
+    "keep_extra_template": "{nombre} stays faithful to the reference image across all clips.",
+    "reinforce_note": "Reinforce reference-image fidelity in the second half of the clip."
+  }
+}
