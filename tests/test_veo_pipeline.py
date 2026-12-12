@@ -447,3 +447,103 @@ def test_listar_sesiones_nombre_vacio_si_no_existe(tmp_path):
 
     sesiones = listar_sesiones_guardadas(sessions_dir=tmp_path)
     assert sesiones[0]["nombre_proyecto"] == ""
+
+
+# ---------------------------------------------------------------------------
+# 10. Regresión bugs 1, 2 y 3
+# ---------------------------------------------------------------------------
+
+# BUG 1: generar_clips_veo debe usar orchestrator, no GeminiProvider.call()
+def test_generar_clips_veo_usa_orchestrator_no_call_directo():
+    """generar_clips_veo NO debe llamar a GeminiProvider directamente."""
+    import ast
+    source = (SRC / "pasos_llm.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+
+    # Busca la función generar_clips_veo
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == "generar_clips_veo":
+            for child in ast.walk(node):
+                # No debe llamar a prov.call(...) donde prov es GeminiProvider
+                if isinstance(child, ast.Attribute) and child.attr == "call":
+                    # Si el objeto receptor se llama "prov" o "GeminiProvider", es el bug
+                    if isinstance(child.value, ast.Name) and child.value.id in ("prov", "_prov"):
+                        raise AssertionError(
+                            "generar_clips_veo llama a GeminiProvider.call() directamente -- bug 2.1"
+                        )
+            return
+    # Si la función no existe, el test pasa (puede haberse renombrado)
+
+
+def test_generar_clips_veo_usa_orchestrator():
+    """generar_clips_veo debe llamar a orchestrator.call()."""
+    import ast
+    source = (SRC / "pasos_llm.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == "generar_clips_veo":
+            for child in ast.walk(node):
+                if (
+                    isinstance(child, ast.Attribute)
+                    and child.attr == "call"
+                    and isinstance(child.value, ast.Name)
+                    and child.value.id == "orchestrator"
+                ):
+                    return  # encontrado: OK
+            raise AssertionError("generar_clips_veo no llama a orchestrator.call() -- bug 2.1 no corregido")
+
+
+# BUG 2: revisar_desglose debe tener max_output_tokens >= 4000
+def test_revisar_desglose_max_output_tokens_suficiente():
+    """build_revisar_desglose_request debe pedir al menos 4000 tokens de salida."""
+    import ast
+    source = (SRC / "llm" / "steps.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == "build_revisar_desglose_request":
+            for child in ast.walk(node):
+                if isinstance(child, ast.keyword) and child.arg == "max_output_tokens":
+                    val = child.value
+                    tokens = val.value if isinstance(val, ast.Constant) else None
+                    assert tokens is not None and tokens >= 4000, (
+                        f"max_output_tokens={tokens} es insuficiente para revisar_desglose (bug 2.2)"
+                    )
+                    return
+    raise AssertionError("max_output_tokens no encontrado en build_revisar_desglose_request")
+
+
+# BUG 3: pasos grandes no deben incluir "groq" en CHAINS
+def test_chains_groq_excluido_de_pasos_largos():
+    """historia, desglose, personajes y enriquecer_* no deben tener groq en CHAINS."""
+    from llm.config import CHAINS
+
+    pasos_largos = ["historia", "desglose", "personajes", "enriquecer_escenarios", "enriquecer_animacion"]
+    for paso in pasos_largos:
+        chain = CHAINS.get(paso, [])
+        assert "groq" not in chain, (
+            f"CHAINS['{paso}'] incluye 'groq' -- Groq trunca a 950 tokens (bug 2.3)"
+        )
+
+
+def test_veo_clips_en_chains():
+    """veo_clips debe estar registrado en CHAINS para que el orquestador lo encuentre."""
+    from llm.config import CHAINS
+    assert "veo_clips" in CHAINS, "veo_clips no está en CHAINS -- el orquestador no lo conoce"
+
+
+def test_veo_clips_validator_acepta_clips_no_vacios():
+    """El validador de veo_clips debe aceptar un dict con clave 'clips' no vacía."""
+    from llm.validators import validar
+    ok, errs = validar("veo_clips", {"clips": [{"clip_id": "E1_C1"}]})
+    assert ok
+    assert errs == []
+
+
+def test_veo_clips_validator_rechaza_clips_vacios():
+    """El validador de veo_clips debe rechazar un dict sin clips."""
+    from llm.validators import validar
+    ok, errs = validar("veo_clips", {"clips": []})
+    assert not ok
+    assert errs

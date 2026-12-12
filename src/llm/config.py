@@ -55,13 +55,14 @@ CIRCUIT_BREAKER_TTL_S: int = 3600       # 1h: tiempo que el breaker permanece ab
 # ---------------------------------------------------------------------------
 # Orden: proveedor primario -> fallback 1 -> fallback final (Ollama siempre último)
 CHAINS: dict[str, list[str]] = {
-    "historia":        ["gemini", "groq",   "ollama"],  # JSON de 3 versiones puede superar el tope de Groq (950 tok)
-    "desglose":        ["gemini", "groq",   "ollama"],
-    "personajes":      ["gemini", "groq",   "ollama"],
+    "historia":        ["gemini", "ollama"],  # Groq excluido: output de 3 versiones supera 950 tok
+    "desglose":        ["gemini", "ollama"],   # Groq excluido: JSON completo supera 950 tok
+    "personajes":      ["gemini", "ollama"],   # Groq excluido: JSON con fichas supera 950 tok
     "titulos":         ["groq",   "gemini", "ollama"],
     "revisar_desglose":["gemini", "ollama"],         # Groq excluido: output puede superar 950 tokens
-    "enriquecer_escenarios": ["gemini", "groq", "ollama"],
-    "enriquecer_animacion":  ["gemini", "groq", "ollama"],
+    "enriquecer_escenarios": ["gemini", "ollama"],   # Groq excluido: output supera 950 tok
+    "enriquecer_animacion":  ["gemini", "ollama"],   # Groq excluido: output supera 950 tok
+    "veo_clips":             ["gemini", "groq", "ollama"],  # clips cortos: Groq cabe bien aquí
 }
 
 # ---------------------------------------------------------------------------

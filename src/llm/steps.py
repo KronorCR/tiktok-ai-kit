@@ -409,7 +409,7 @@ def build_revisar_desglose_request(
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="revisar_desglose", json_schema=SCHEMA_DESGLOSE,
-        temperature=0.2, max_output_tokens=2048,
+        temperature=0.2, max_output_tokens=4096,
     )
 
 # ---------------------------------------------------------------------------

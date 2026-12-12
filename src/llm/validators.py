@@ -250,5 +250,8 @@ def validar(
         return validar_personajes(parsed, ficha, version)
     if step_name == "titulos":
         return validar_titulos(parsed)
+    if step_name == "veo_clips":
+        ok = isinstance(parsed, dict) and bool(parsed.get("clips"))
+        return ok, ([] if ok else ["clips ausente o vacío en la respuesta veo_clips"])
     # Paso sin validador específico: pasa siempre
     return True, []

@@ -1903,51 +1903,27 @@ def generar_clips_veo(
     usr_msg = _construir_prompt_usuario_veo(
         escenario, personajes_en_escena, clips_input, veo_config
     )
-    mensajes = [
-        {"role": "system", "content": sys_msg},
-        {"role": "user",   "content": usr_msg},
-    ]
+    # Usar el orquestador (Gemini -> Groq -> Ollama según CHAINS["veo_clips"])
+    from llm import orchestrator
+    from llm.types import LLMRequest
 
-    # Intentar Gemini primero (soporta JSON estructurado y es el provider principal)
-    respuesta_txt = ""
-    ultimo_error: Exception = RuntimeError("Sin provider disponible")
-
-    # 1) Gemini
+    req = LLMRequest(
+        system=sys_msg,
+        prompt=usr_msg,
+        step_name="veo_clips",
+        json_schema=SCHEMA_CLIPS_VEO,
+        temperature=0.4,
+        max_output_tokens=4096,
+    )
     try:
-        from llm.providers.gemini import GeminiProvider
-        from llm.types import LLMRequest
-        prov = GeminiProvider()
-        req = LLMRequest(
-            system=sys_msg,
-            user=usr_msg,
-            response_format="json",
-            temperature=0.4,
-            max_tokens=4096,
-        )
-        resp = prov.call(req)
-        respuesta_txt = resp.content
+        llm_resp = orchestrator.call("veo_clips", req)
     except Exception as exc:
-        ultimo_error = exc
-        # 2) Groq como fallback
-        try:
-            respuesta_txt = _llamar_groq(mensajes, timeout_s=60)
-        except Exception as exc2:
-            ultimo_error = exc2
-            # 3) Ollama como último recurso
-            if _ollama_disponible():
-                try:
-                    respuesta_txt = _ollama_chat_con_timeout(
-                        OLLAMA_MODEL_MAIN,
-                        mensajes,
-                        timeout=90,
-                        keepalive=OLLAMA_KEEPALIVE_S,
-                        format="json",
-                    )
-                except Exception as exc3:
-                    ultimo_error = exc3
+        raise RuntimeError(f"generar_clips_veo: todos los providers fallaron. Último error: {exc}") from exc
+
+    respuesta_txt = llm_resp.text
 
     if not respuesta_txt:
-        raise RuntimeError(f"generar_clips_veo: todos los providers fallaron. Último error: {ultimo_error}")
+        raise RuntimeError("generar_clips_veo: respuesta vacía del orquestador")
 
     # Parsear JSON
     try:
