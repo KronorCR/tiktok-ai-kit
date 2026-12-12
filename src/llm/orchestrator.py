@@ -146,6 +146,7 @@ def call(
     ficha: dict[str, Any] | None = None,
     version: dict[str, Any] | None = None,
     force_provider: str | None = None,
+    duracion_objetivo_s: int | None = None,
 ) -> LLMResponse:
     """
     Recorre la cadena de fallback del paso hasta obtener una respuesta válida.
@@ -213,7 +214,8 @@ def call(
 
                 # Validación en código (sin LLM)
                 ok, validation_errors_prev = validar(
-                    step_name, resp.parsed_json, ficha=ficha, version=version
+                    step_name, resp.parsed_json, ficha=ficha, version=version,
+                    duracion_objetivo_s=duracion_objetivo_s,
                 )
                 if not ok:
                     if attempt < config.MAX_RETRIES_PER_PROVIDER:

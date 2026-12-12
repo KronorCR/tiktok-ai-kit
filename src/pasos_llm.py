@@ -688,6 +688,8 @@ def generar_desglose_ollama(
 
                 version=proyecto.get("version_elegida") or {},
 
+                duracion_objetivo_s=int(proyecto.get("duracion_s") or 0) or None,
+
             )
 
             if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("scenes"):

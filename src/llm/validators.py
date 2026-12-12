@@ -23,8 +23,18 @@ def _field(d: Any, *keys: str) -> Any:
 # ---------------------------------------------------------------------------
 
 HISTORIA_CAMPOS = ["titulo", "angulo", "personajes", "sinopsis", "gancho_final", "tesis_central"]
-HISTORIA_MIN_SINOPSIS = 30   # chars (60 palabras = ~300 chars; mínimo relajado)
+HISTORIA_MIN_PALABRAS = 70
+HISTORIA_MAX_PALABRAS = 90
+HISTORIA_MIN_SINOPSIS = 30   # chars -- conservado como floor de seguridad
 HISTORIA_MAX_SINOPSIS = 800
+
+HOOK_CATEGORIAS_VALIDAS = {
+    "conflicto", "pregunta_retorica", "dato_sorprendente", "promesa", "demostracion",
+}
+
+def _contar_palabras(texto: str) -> int:
+    """Cuenta palabras separadas por espacios, sin puntuación."""
+    return len(re.findall(r"\S+", texto))
 
 def validar_historia(parsed: Any, ficha: dict[str, Any]) -> tuple[bool, list[str]]:
     errors: list[str] = []
@@ -58,10 +68,24 @@ def validar_historia(parsed: Any, ficha: dict[str, Any]) -> tuple[bool, list[str
                 errors.append(f"version_{i}: falta el campo '{campo}'.")
 
         sinopsis = str(v.get("sinopsis") or "")
-        if len(sinopsis) < HISTORIA_MIN_SINOPSIS:
-            errors.append(f"version_{i}: sinopsis demasiado corta ({len(sinopsis)} chars, mínimo {HISTORIA_MIN_SINOPSIS}).")
-        if len(sinopsis) > HISTORIA_MAX_SINOPSIS:
-            errors.append(f"version_{i}: sinopsis demasiado larga ({len(sinopsis)} chars, máximo {HISTORIA_MAX_SINOPSIS}).")
+        num_palabras = _contar_palabras(sinopsis)
+        if num_palabras < HISTORIA_MIN_PALABRAS:
+            errors.append(
+                f"version_{i}: sinopsis demasiado corta ({num_palabras} palabras, "
+                f"mínimo {HISTORIA_MIN_PALABRAS}). Amplía planteamiento, giro y remate."
+            )
+        if num_palabras > HISTORIA_MAX_PALABRAS:
+            errors.append(
+                f"version_{i}: sinopsis demasiado larga ({num_palabras} palabras, "
+                f"máximo {HISTORIA_MAX_PALABRAS}). Recórtala sin perder los 3 momentos."
+            )
+
+        hook_cat = str(v.get("hook_categoria") or "").strip().lower()
+        if hook_cat and hook_cat not in HOOK_CATEGORIAS_VALIDAS:
+            errors.append(
+                f"version_{i}: hook_categoria '{hook_cat}' no válido "
+                f"(válidos: {', '.join(sorted(HOOK_CATEGORIAS_VALIDAS))})."
+            )
 
         # Al menos un nombre de personaje de la ficha debe aparecer en la sinopsis
         if nombres_ficha:
@@ -80,6 +104,17 @@ def validar_historia(parsed: Any, ficha: dict[str, Any]) -> tuple[bool, list[str
             if not encontrado:
                 errors.append(f"version_{i}: ningún personaje de la ficha aparece en la sinopsis.")
 
+    # Las 3 tesis deben ser idénticas
+    tesis_set = {
+        str(parsed.get(f"version_{i}", {}).get("tesis_central") or "").strip()
+        for i in (1, 2, 3)
+    }
+    tesis_set.discard("")
+    if len(tesis_set) > 1:
+        errors.append(
+            "Las 3 versiones tienen tesis_central distintas; deben ser copia exacta de la misma tesis."
+        )
+
     return len(errors) == 0, errors
 
 
@@ -88,8 +123,16 @@ def validar_historia(parsed: Any, ficha: dict[str, Any]) -> tuple[bool, list[str
 # ---------------------------------------------------------------------------
 
 DESGLOSE_CAMPOS_ESCENA = ["id", "titulo", "duration_sec", "action", "characters_present", "dialogues"]
+DESGLOSE_DURACION_MIN_POR_ESCENA = 4   # segundos
+DESGLOSE_DURACION_MAX_POR_ESCENA = 8   # segundos
+DESGLOSE_MARGEN_SUMA = 10              # tolerancia sobre el objetivo total
 
-def validar_desglose(parsed: Any, ficha: dict[str, Any], version: dict[str, Any]) -> tuple[bool, list[str]]:
+def validar_desglose(
+    parsed: Any,
+    ficha: dict[str, Any],
+    version: dict[str, Any],
+    duracion_objetivo_s: int | None = None,
+) -> tuple[bool, list[str]]:
     errors: list[str] = []
     if not isinstance(parsed, dict):
         return False, ["La respuesta no es un objeto JSON."]
@@ -139,6 +182,23 @@ def validar_desglose(parsed: Any, ficha: dict[str, Any], version: dict[str, Any]
         for campo in DESGLOSE_CAMPOS_ESCENA:
             if s.get(campo) is None:
                 errors.append(f"Escena {sid}: falta el campo '{campo}'.")
+        # Rango de duración por escena
+        dur = s.get("duration_sec")
+        if dur is not None:
+            try:
+                dur_int = int(dur)
+                if dur_int < DESGLOSE_DURACION_MIN_POR_ESCENA:
+                    errors.append(
+                        f"Escena {sid}: duration_sec={dur_int}s es menor al mínimo "
+                        f"de {DESGLOSE_DURACION_MIN_POR_ESCENA}s."
+                    )
+                elif dur_int > DESGLOSE_DURACION_MAX_POR_ESCENA:
+                    errors.append(
+                        f"Escena {sid}: duration_sec={dur_int}s supera el máximo "
+                        f"de {DESGLOSE_DURACION_MAX_POR_ESCENA}s."
+                    )
+            except (TypeError, ValueError):
+                errors.append(f"Escena {sid}: duration_sec no es un número entero.")
         # Personajes presentes deben ser IDs válidos
         for pid in (s.get("characters_present") or []):
             if ids_validos and str(pid).upper() not in ids_validos:
@@ -147,6 +207,25 @@ def validar_desglose(parsed: Any, ficha: dict[str, Any], version: dict[str, Any]
         for d in (s.get("dialogues") or []):
             if not d.get("character_id") or not str(d.get("text", "")).strip():
                 errors.append(f"Escena {sid}: diálogo incompleto (falta character_id o text).")
+
+    # Suma de duraciones vs objetivo total
+    if duracion_objetivo_s is not None:
+        suma = sum(
+            int(s.get("duration_sec") or 0)
+            for s in scenes
+            if str(s.get("duration_sec") or "").lstrip("-").isdigit()
+        )
+        limite_sup = duracion_objetivo_s + DESGLOSE_MARGEN_SUMA
+        if suma < duracion_objetivo_s:
+            errors.append(
+                f"Suma de duraciones {suma}s es menor al objetivo de {duracion_objetivo_s}s. "
+                f"Alarga las escenas para alcanzar al menos {duracion_objetivo_s}s."
+            )
+        elif suma > limite_sup:
+            errors.append(
+                f"Suma de duraciones {suma}s supera el objetivo de {duracion_objetivo_s}s "
+                f"+ margen ({limite_sup}s). Recorta algunas escenas."
+            )
 
     return len(errors) == 0, errors
 
@@ -258,13 +337,14 @@ def validar(
     parsed: Any,
     ficha: dict[str, Any] | None = None,
     version: dict[str, Any] | None = None,
+    **kwargs: Any,
 ) -> tuple[bool, list[str]]:
     ficha = ficha or {}
     version = version or {}
     if step_name == "historia":
         return validar_historia(parsed, ficha)
     if step_name == "desglose":
-        return validar_desglose(parsed, ficha, version)
+        return validar_desglose(parsed, ficha, version, duracion_objetivo_s=kwargs.get("duracion_objetivo_s"))
     if step_name in ("revisar_desglose",):
         return validar_revisar_patches(parsed)
     if step_name in ("enriquecer_escenarios",):
@@ -278,7 +358,43 @@ def validar(
     if step_name == "titulos":
         return validar_titulos(parsed)
     if step_name == "veo_clips":
-        ok = isinstance(parsed, dict) and bool(parsed.get("clips"))
-        return ok, ([] if ok else ["clips ausente o vacío en la respuesta veo_clips"])
+        return validar_veo_clips(parsed)
     # Paso sin validador específico: pasa siempre
     return True, []
+
+
+# ---------------------------------------------------------------------------
+# Veo clips (Paso 6b): presencia de clips y límite de palabras por clip
+# ---------------------------------------------------------------------------
+
+VEO_MAX_PALABRAS_CLIP = 23
+
+
+def validar_veo_clips(parsed: Any) -> tuple[bool, list[str]]:
+    """Verifica que cada clip tenga lineas y no supere el límite de palabras."""
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("clips"), list):
+        return False, ["clips ausente o vacío en la respuesta veo_clips"]
+    clips = parsed["clips"]
+    if not clips:
+        return False, ["clips ausente o vacío en la respuesta veo_clips"]
+
+    errors: list[str] = []
+    for i, clip in enumerate(clips):
+        if not isinstance(clip, dict):
+            errors.append(f"clip[{i}]: no es un objeto.")
+            continue
+        lineas = clip.get("lineas") or []
+        if not isinstance(lineas, list):
+            errors.append(f"clip[{i}]: el campo 'lineas' no es una lista.")
+            continue
+        total_palabras = sum(
+            _contar_palabras(str(ln.get("dialogo_flow") or ln.get("dialogo") or ""))
+            for ln in lineas
+        )
+        if total_palabras > VEO_MAX_PALABRAS_CLIP:
+            errors.append(
+                f"clip[{i}]: {total_palabras} palabras de diálogo superan el límite "
+                f"de {VEO_MAX_PALABRAS_CLIP}. Recorta el diálogo de este clip."
+            )
+
+    return len(errors) == 0, errors

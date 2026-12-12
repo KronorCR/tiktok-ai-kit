@@ -38,17 +38,27 @@ def _req(prompt: str = "prompt base", max_tok: int = 2000) -> LLMRequest:
 
 
 def _resp_ok(provider: str = "groq", parsed: dict | None = None) -> LLMResponse:
-    # La sinopsis menciona "Elena" para pasar el validador de personajes en la ficha
-    sinopsis = "Elena descubre algo sorprendente que cambia todo lo que creía saber sobre su vida."
+    # Sinopsis de exactamente 75 palabras que menciona "Elena" para pasar todos los validadores.
+    # Tiene planteamiento, giro y remate con objetos concretos (Fase 4: validador de palabras).
+    sinopsis = (
+        "Elena llega a la barbería con una foto de su hermana y le pide al barbero Carlos "
+        "que le haga el mismo corte. Carlos acepta, pero cuando estira la foto descubre que "
+        "está fechada hace veinte años y Elena no tiene ninguna hermana viva. Elena confiesa "
+        "que la foto es de ella misma, antes del accidente que la dejó irreconocible. Carlos "
+        "termina el corte en silencio y le devuelve el espejo."
+    )
+    version = {
+        "titulo": "T", "angulo": "A", "personajes": ["P1"],
+        "sinopsis": sinopsis, "gancho_final": "g", "tesis_central": "t",
+        "hook_categoria": "conflicto", "hook_apertura": "h", "ambientacion": "a",
+        "que_cambia": "q", "como_sirve_a_la_tesis": "c",
+    }
     return LLMResponse(
         text="{}",
         parsed_json=parsed or {
-            "version_1": {"titulo": "T1", "angulo": "A1", "personajes": ["P1"],
-                          "sinopsis": sinopsis, "gancho_final": "g", "tesis_central": "t"},
-            "version_2": {"titulo": "T2", "angulo": "A2", "personajes": ["P1"],
-                          "sinopsis": sinopsis, "gancho_final": "g", "tesis_central": "t"},
-            "version_3": {"titulo": "T3", "angulo": "A3", "personajes": ["P1"],
-                          "sinopsis": sinopsis, "gancho_final": "g", "tesis_central": "t"},
+            "version_1": {**version, "titulo": "T1", "angulo": "A1"},
+            "version_2": {**version, "titulo": "T2", "angulo": "A2"},
+            "version_3": {**version, "titulo": "T3", "angulo": "A3"},
         },
         provider=provider, model="test", tokens_in=100, tokens_out=200, latency_ms=500,
     )
@@ -377,7 +387,7 @@ class TestNormalizarVersionDictStringRespaldo:
             "titulo": "Mi Video",
             "angulo": "Drama familiar",
             "personajes": ["Elena", "Carlos"],   # strings, no objetos
-            "sinopsis": "Elena descubre que Carlos " + "x" * 40,
+            "sinopsis": "Elena llega a la barbería con una foto y le pide al barbero Carlos que le haga el mismo corte que tenía antes del accidente. Carlos acepta pero descubre que la foto es de hace veinte años. Elena confiesa que era ella antes de que todo cambiara. Carlos termina el corte en silencio.",
             "gancho_final": "El giro final",
             "tesis_central": "La familia lo es todo",
             "hook_categoria": "conflicto",

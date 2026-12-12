@@ -762,3 +762,124 @@ def test_build_desglose_usa_tipo_en_vez_de_especie():
     assert "especie:" not in req.prompt
     assert "tipo:" in req.prompt or "tipo visual" in req.system
 
+
+# ---------------------------------------------------------------------------
+# 12. Fase 4 -- validadores en código
+# ---------------------------------------------------------------------------
+
+def test_validar_sinopsis_cuenta_palabras_no_chars():
+    """Una sinopsis de 19 palabras debe fallar aunque tenga más de 30 caracteres."""
+    import sys; sys.path.insert(0, str(SRC))
+    from llm.validators import validar_historia, HISTORIA_MIN_PALABRAS
+
+    sinopsis_corta = (
+        "El joven Mateo llega a la barbería y el barbero lo atiende. "
+        "Algo sale mal y al final aprende."
+    )  # 19 palabras
+    version = {
+        "titulo": "T", "angulo": "A",
+        "personajes": [{"id": "P1", "nombre": "Mateo", "rol": "protagonista",
+                        "especie": "", "rasgo_visual": "", "descripcion_completa": ""}],
+        "sinopsis": sinopsis_corta, "gancho_final": "f", "tesis_central": "t",
+        "hook_categoria": "conflicto", "hook_apertura": "h",
+        "ambientacion": "a", "que_cambia": "q", "como_sirve_a_la_tesis": "c",
+    }
+    parsed = {"version_1": version, "version_2": dict(version), "version_3": dict(version)}
+    ok, errors = validar_historia(parsed, {"personajes": [{"nombre": "Mateo"}]})
+    assert not ok
+    assert any(str(HISTORIA_MIN_PALABRAS) in e for e in errors)
+
+
+def test_validar_hook_categoria_invalido():
+    """hook_categoria='especie_marina' debe producir error de validación."""
+    import sys; sys.path.insert(0, str(SRC))
+    from llm.validators import validar_historia
+
+    sinopsis_ok = (
+        "Elena llega a la barbería con una foto y le pide al barbero Carlos el mismo corte. "
+        "Carlos acepta pero descubre que la foto tiene veinte años. Elena confiesa que era ella "
+        "antes del accidente que la dejó irreconocible. Carlos termina el corte en silencio."
+    )
+    version = {
+        "titulo": "T", "angulo": "A",
+        "personajes": [{"id": "P1", "nombre": "Elena", "rol": "protagonista",
+                        "especie": "", "rasgo_visual": "", "descripcion_completa": ""}],
+        "sinopsis": sinopsis_ok, "gancho_final": "f", "tesis_central": "t",
+        "hook_categoria": "especie_marina",
+        "hook_apertura": "h", "ambientacion": "a", "que_cambia": "q",
+        "como_sirve_a_la_tesis": "c",
+    }
+    parsed = {"version_1": version, "version_2": dict(version), "version_3": dict(version)}
+    ok, errors = validar_historia(parsed, {"personajes": [{"nombre": "Elena"}]})
+    assert not ok
+    assert any("hook_categoria" in e for e in errors)
+
+
+def test_validar_tesis_distintas():
+    """Tres versiones con tesis diferentes deben fallar."""
+    import sys; sys.path.insert(0, str(SRC))
+    from llm.validators import validar_historia
+
+    sinopsis_ok = (
+        "Elena llega a la barbería con una foto y le pide al barbero Carlos el mismo corte. "
+        "Carlos acepta pero descubre que la foto tiene veinte años. Elena confiesa que era ella "
+        "antes del accidente que la dejó irreconocible. Carlos termina el corte en silencio."
+    )
+    base = {
+        "titulo": "T", "angulo": "A",
+        "personajes": [{"id": "P1", "nombre": "Elena", "rol": "protagonista",
+                        "especie": "", "rasgo_visual": "", "descripcion_completa": ""}],
+        "sinopsis": sinopsis_ok, "gancho_final": "f",
+        "hook_categoria": "conflicto", "hook_apertura": "h",
+        "ambientacion": "a", "que_cambia": "q", "como_sirve_a_la_tesis": "c",
+    }
+    parsed = {
+        "version_1": {**base, "tesis_central": "Tesis A"},
+        "version_2": {**base, "tesis_central": "Tesis B"},
+        "version_3": {**base, "tesis_central": "Tesis C"},
+    }
+    ok, errors = validar_historia(parsed, {"personajes": [{"nombre": "Elena"}]})
+    assert not ok
+    assert any("tesis_central" in e for e in errors)
+
+
+def test_validar_desglose_suma_duracion():
+    """Un desglose con suma de duraciones muy por debajo del objetivo debe fallar."""
+    import sys; sys.path.insert(0, str(SRC))
+    from llm.validators import validar_desglose
+
+    scenes = [
+        {"id": str(i), "titulo": "t", "duration_sec": 4, "action": "a",
+         "characters_present": ["P1"], "dialogues": [{"character_id": "P1", "text": "hola"}]}
+        for i in range(1, 4)  # suma = 12s, objetivo = 72s
+    ]
+    parsed = {"scenes": scenes, "hooks": [], "has_cta": False}
+    ok, errors = validar_desglose(
+        parsed, {"personajes": [{"id": "P1"}]}, {}, duracion_objetivo_s=72
+    )
+    assert not ok
+    assert any("Suma" in e for e in errors)
+
+
+def test_validar_veo_palabras_por_clip():
+    """Un clip con 24 palabras de diálogo debe fallar el límite de 23."""
+    import sys; sys.path.insert(0, str(SRC))
+    from llm.validators import validar_veo_clips
+
+    palabras_24 = " ".join(f"w{i}" for i in range(24))
+    parsed = {"clips": [{"lineas": [{"dialogo_flow": palabras_24}]}]}
+    ok, errors = validar_veo_clips(parsed)
+    assert not ok
+    assert any("23" in e for e in errors)
+
+
+def test_validar_veo_palabras_ok():
+    """Un clip con 20 palabras de diálogo debe pasar."""
+    import sys; sys.path.insert(0, str(SRC))
+    from llm.validators import validar_veo_clips
+
+    palabras_20 = " ".join(f"w{i}" for i in range(20))
+    parsed = {"clips": [{"lineas": [{"dialogo_flow": palabras_20}]}]}
+    ok, errors = validar_veo_clips(parsed)
+    assert ok, errors
+
