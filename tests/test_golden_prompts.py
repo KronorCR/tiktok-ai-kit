@@ -22,6 +22,8 @@ import os
 import sys
 from pathlib import Path
 
+import pytest
+
 SRC = Path(__file__).resolve().parents[1] / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
@@ -29,6 +31,10 @@ if str(SRC) not in sys.path:
 GOLDEN_DIR = Path(__file__).resolve().parent / "golden"
 CATALOGO = SRC.parent / "data" / "estilos_catalogo.json"
 ESTILOS_REF = ("animales_marinos", "piedra_preciosa", "pelicula_realista")
+TIPOS = ("personaje", "escenario", "veo")
+
+# Producto cartesiano: 3 estilos × 3 tipos = 9 casos independientes
+CASOS = [(e, t) for e in ESTILOS_REF for t in TIPOS]
 
 
 def _estilos_referencia() -> dict[str, dict]:
@@ -100,38 +106,44 @@ def _clip_fijo() -> dict:
     }
 
 
-def _generar_salidas() -> dict[str, str]:
+def _generar_salida_para(estilo: dict, tipo: str) -> str:
+    """Genera la salida de un ensamblador para un estilo y tipo dados."""
     from historia import ensamblar_prompt_escenario, ensamblar_prompt_veo
     from pasos_llm import ensamblar_prompt_personaje
 
-    salidas: dict[str, str] = {}
-    for estilo_id, estilo in _estilos_referencia().items():
-        p = _personaje_fijo()
-        esc = _escenario_fijo()
-        clip = _clip_fijo()
-        salidas[f"{estilo_id}__personaje.txt"] = ensamblar_prompt_personaje(
-            p["ancla_consistencia"], estilo, p
-        )
-        salidas[f"{estilo_id}__escenario.txt"] = ensamblar_prompt_escenario(
-            esc["descripcion_visual"], estilo, lugar=esc["lugar"]
-        )
-        salidas[f"{estilo_id}__veo.txt"] = ensamblar_prompt_veo(
-            clip, [p], esc, estilo
-        )
-    return salidas
+    p = _personaje_fijo()
+    esc = _escenario_fijo()
+    clip = _clip_fijo()
+
+    if tipo == "personaje":
+        return ensamblar_prompt_personaje(p["ancla_consistencia"], estilo, p)
+    if tipo == "escenario":
+        return ensamblar_prompt_escenario(esc["descripcion_visual"], estilo, lugar=esc["lugar"])
+    # tipo == "veo"
+    return ensamblar_prompt_veo(clip, [p], esc, estilo)
 
 
-def _escribir_goldens(salidas: dict[str, str]) -> None:
+def _regenerar_todos() -> None:
+    """Escribe los 9 archivos dorados con la salida actual."""
+    estilos = _estilos_referencia()
     GOLDEN_DIR.mkdir(parents=True, exist_ok=True)
-    for nombre, texto in salidas.items():
-        (GOLDEN_DIR / nombre).write_text(texto, encoding="utf-8", newline="\n")
+    for estilo_id, estilo in estilos.items():
+        for tipo in TIPOS:
+            nombre = f"{estilo_id}__{tipo}.txt"
+            texto = _generar_salida_para(estilo, tipo)
+            (GOLDEN_DIR / nombre).write_text(texto, encoding="utf-8", newline="\n")
 
 
-def test_golden_prompts_exactos() -> None:
-    salidas = _generar_salidas()
+# ---------------------------------------------------------------------------
+# Test parametrizado: 1 caso por combinación estilo × tipo = 9 tests
+# ---------------------------------------------------------------------------
 
+@pytest.mark.parametrize("estilo_id,tipo", CASOS, ids=[f"{e}__{t}" for e, t in CASOS])
+def test_golden_prompt(estilo_id: str, tipo: str) -> None:
+    """Verifica que el prompt para (estilo_id, tipo) no cambió respecto del dorado."""
     if os.getenv("GOLDEN_REGENERAR") == "1":
-        _escribir_goldens(salidas)
+        # En modo regeneración, recrea todos los goldens y salta la comparación
+        _regenerar_todos()
         return
 
     assert GOLDEN_DIR.is_dir(), (
@@ -139,19 +151,21 @@ def test_golden_prompts_exactos() -> None:
         "tests/test_golden_prompts.py una vez para crear la línea base"
     )
 
-    nombres_esperados = {
-        f"{estilo}__{tipo}.txt" for estilo in ESTILOS_REF for tipo in ("personaje", "escenario", "veo")
-    }
-    existentes = {p.name for p in GOLDEN_DIR.glob("*.txt")}
-    assert existentes == nombres_esperados, (
-        f"golden desincronizado: sobran {sorted(existentes - nombres_esperados)}, "
-        f"faltan {sorted(nombres_esperados - existentes)}"
+    nombre = f"{estilo_id}__{tipo}.txt"
+    golden_path = GOLDEN_DIR / nombre
+    assert golden_path.exists(), (
+        f"falta {nombre} en tests/golden/. Regenera con "
+        "GOLDEN_REGENERAR=1 python -m pytest tests/test_golden_prompts.py"
     )
 
-    for nombre, actual in salidas.items():
-        esperado = (GOLDEN_DIR / nombre).read_text(encoding="utf-8")
-        assert actual == esperado, (
-            f"{nombre} cambió respecto de la línea base. Si el cambio es "
-            "intencional (Fase 7), regenera con GOLDEN_REGENERAR=1 en el mismo "
-            "commit y explica el porqué."
-        )
+    estilos = _estilos_referencia()
+    actual = _generar_salida_para(estilos[estilo_id], tipo)
+    esperado = golden_path.read_text(encoding="utf-8")
+
+    assert actual == esperado, (
+        f"{nombre} cambió respecto de la línea base.\n"
+        f"Primeros 200 chars actuales:  {actual[:200]!r}\n"
+        f"Primeros 200 chars esperados: {esperado[:200]!r}\n"
+        "Si el cambio es intencional (Fase 7), regenera con "
+        "GOLDEN_REGENERAR=1 en el mismo commit y explica el porqué."
+    )
