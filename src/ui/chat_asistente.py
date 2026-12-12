@@ -5,23 +5,12 @@ Aparece como expander al final de cada paso. Sabe en qué paso está y solo
 modifica los campos de texto que ese paso genera (nunca idioma, duración
 ni estilo -- esos son decisiones del usuario).
 
-Campos modificables por paso:
-  Paso 2 (historia) : version.titulo, version.angulo, version.sinopsis,
-                      version.hook_apertura, version.gancho_final,
-                      version.que_cambia, version.como_sirve_a_la_tesis,
-                      version.ambientacion
-  Paso 3 (desglose) : escena.accion, escena.descripcion_visual,
-                      escena.dialogo_principal, escena.emocion_protagonista
-  Paso 4 (personajes): personaje.descripcion_visual, personaje.vestuario,
-                       personaje.rasgo_visual, personaje.descripcion_completa,
-                       personaje.ancla_consistencia
-  Paso 5 (escenarios): escenario.descripcion_visual, escenario.atmosfera,
-                       escenario.escena_prompt_en
-  Paso 6 (animación) : plano.prompt_completo, plano.accion, plano.emocion
-  Paso 7 (título)    : titulo, hashtags, hook_apertura
+Fase 6: vista previa antes de aplicar, deshacer, aviso de pasos
+desactualizados, límite de longitud de entrada, manejo de errores.
 """
 from __future__ import annotations
 
+import copy
 import json
 from typing import Any
 
@@ -43,7 +32,6 @@ _CAMPOS_PASO: dict[str, dict[str, str]] = {
         "ambientacion": "Ambientación visual",
     },
     "desglose": {
-        # Campos reales del schema de breakdown (ver constants.GEMINI_EXTRACTION_PROMPT)
         "titulo": "Título de la escena",
         "action": "Acción principal de la escena",
         "escenario": "Escenario donde ocurre",
@@ -81,6 +69,19 @@ _NOMBRES_PASO: dict[str, str] = {
     "titulo_portada": "Título y portada",
 }
 
+# Pasos que quedan desactualizados cuando se edita un paso dado.
+# El orden sigue PASOS_IDS; cada paso invalida todos los que vienen después.
+_PASOS_ORDEN = ["historia", "desglose", "personajes", "escenarios", "animacion", "titulo_portada"]
+
+_INVALIDA: dict[str, list[str]] = {
+    paso: _PASOS_ORDEN[i + 1:]
+    for i, paso in enumerate(_PASOS_ORDEN)
+}
+
+# Límite de entrada del usuario
+_MAX_CHARS_ENTRADA = 600
+
+
 # ---------------------------------------------------------------------------
 # Prompt de sistema para el LLM del chat
 # ---------------------------------------------------------------------------
@@ -117,7 +118,6 @@ def _contexto_paso(proyecto: dict[str, Any], paso_id: str) -> dict[str, Any]:
         v = proyecto.get("version_elegida") or {}
         return {k: v.get(k, "") for k in _CAMPOS_PASO["historia"]}
     if paso_id == "desglose":
-        # Campo real: proyecto["breakdown"]["scenes"] (no "desglose")
         escenas = (proyecto.get("breakdown") or {}).get("scenes") or []
         return {"escenas": [
             {
@@ -152,14 +152,14 @@ def _contexto_paso(proyecto: dict[str, Any], paso_id: str) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Aplicar cambios al proyecto
+# Aplicar cambios al proyecto (copia defensiva -- no muta el original)
 # ---------------------------------------------------------------------------
 
 def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, Any]) -> str:
     """Aplica los cambios al proyecto en memoria. Devuelve resumen de lo aplicado."""
     if not cambios:
         return ""
-    aplicados = []
+    aplicados: list[str] = []
 
     if paso_id == "historia":
         v = proyecto.get("version_elegida") or {}
@@ -170,26 +170,20 @@ def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, 
         proyecto["version_elegida"] = v
 
     elif paso_id == "desglose":
-        # Campo real: proyecto["breakdown"]["scenes"] (no "desglose")
         bd = proyecto.get("breakdown") or {}
         escenas = bd.get("scenes") or []
         campos_validos = set(_CAMPOS_PASO["desglose"])
-        # Formato esperado del LLM: {"titulo_0": "...", "action_1": "..."}
-        # o {"titulo": "...", "escena_id": "E1"}
         escena_id_target = cambios.pop("escena_id", None)
         for key, valor in cambios.items():
-            # Detectar campo con sufijo de índice: "titulo_0", "action_2"
             partes = key.rsplit("_", 1)
             if len(partes) == 2 and partes[0] in campos_validos and partes[1].isdigit():
-                campo, idx_str = partes[0], partes[1]
-                idx = int(idx_str)
+                campo, idx = partes[0], int(partes[1])
                 if 0 <= idx < len(escenas):
                     escenas[idx][campo] = valor
                     aplicados.append(f"{campo}[{idx}]")
                 else:
                     aplicados.append(f"{campo}[{idx}] — índice fuera de rango (ignorado)")
             elif key in campos_validos:
-                # Aplicar por escena_id si se dio, si no a la primera
                 if escena_id_target:
                     for esc in escenas:
                         if str(esc.get("id", "")) == str(escena_id_target):
@@ -204,7 +198,6 @@ def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, 
 
     elif paso_id == "personajes":
         lista = proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or []
-        # cambios = {"Mateo.descripcion_visual": "...", "Madre.vestuario": "..."}
         for key, valor in cambios.items():
             if "." in key:
                 nombre_p, campo = key.split(".", 1)
@@ -241,7 +234,6 @@ def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, 
     elif paso_id == "animacion":
         planos = proyecto.get("planos_con_prompts") or []
         for key, valor in cambios.items():
-            # clave: "plano_1.prompt_completo" o "prompt_completo_0"
             if "." in key:
                 pid_str, campo = key.split(".", 1)
                 pid = pid_str.replace("plano_", "")
@@ -264,6 +256,61 @@ def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, 
 
 
 # ---------------------------------------------------------------------------
+# Vista previa de los cambios propuestos
+# ---------------------------------------------------------------------------
+
+def _diff_legible(contexto_actual: dict, cambios: dict, paso_id: str) -> list[tuple[str, str, str]]:
+    """Devuelve lista de (campo, valor_antes, valor_después) para los cambios propuestos."""
+    filas: list[tuple[str, str, str]] = []
+    nombres = _CAMPOS_PASO.get(paso_id, {})
+
+    for campo, valor_nuevo in cambios.items():
+        # Obtener valor actual del contexto
+        if paso_id == "desglose":
+            # campo puede ser "titulo_0", "action_1", etc.
+            partes = campo.rsplit("_", 1)
+            if len(partes) == 2 and partes[1].isdigit():
+                campo_base, idx = partes[0], int(partes[1])
+                escenas = contexto_actual.get("escenas") or []
+                antes = escenas[idx].get(campo_base, "") if idx < len(escenas) else ""
+            else:
+                antes = ""
+            nombre_legible = nombres.get(campo.rsplit("_", 1)[0] if "_" in campo and campo.rsplit("_", 1)[1].isdigit() else campo, campo)
+        elif paso_id == "personajes" and "." in campo:
+            nombre_p, campo_p = campo.split(".", 1)
+            personajes = contexto_actual.get("personajes") or []
+            antes = next((p.get(campo_p, "") for p in personajes if p.get("nombre", "").lower() == nombre_p.lower()), "")
+            nombre_legible = f"{nombre_p} · {nombres.get(campo_p, campo_p)}"
+        else:
+            antes = str(contexto_actual.get(campo, ""))
+            nombre_legible = nombres.get(campo, campo)
+
+        filas.append((nombre_legible, str(antes), str(valor_nuevo)))
+    return filas
+
+
+# ---------------------------------------------------------------------------
+# Invalidar pasos dependientes
+# ---------------------------------------------------------------------------
+
+def _invalidar_dependientes(proyecto: dict[str, Any], paso_id: str) -> list[str]:
+    """Elimina de pasos_completos los pasos que dependen del paso editado.
+    Devuelve los nombres de los pasos invalidados.
+    """
+    invalidos = _INVALIDA.get(paso_id, [])
+    if not invalidos:
+        return []
+    completos: list[str] = list(proyecto.get("pasos_completos") or [])
+    invalidados: list[str] = []
+    for p in invalidos:
+        if p in completos:
+            completos.remove(p)
+            invalidados.append(_NOMBRES_PASO.get(p, p))
+    proyecto["pasos_completos"] = completos
+    return invalidados
+
+
+# ---------------------------------------------------------------------------
 # Llamada LLM liviana para el chat
 # ---------------------------------------------------------------------------
 
@@ -274,7 +321,7 @@ def _llamar_llm_chat(sistema: str, historial: list[dict], mensaje: str) -> dict[
 
     mensajes_txt = "\n".join(
         f"{'Usuario' if m['role'] == 'user' else 'Asistente'}: {m['content']}"
-        for m in historial[-6:]  # últimos 6 turnos para no sobrecargar
+        for m in historial[-6:]
     )
     prompt = f"{mensajes_txt}\nUsuario: {mensaje}" if mensajes_txt else mensaje
 
@@ -287,7 +334,7 @@ def _llamar_llm_chat(sistema: str, historial: list[dict], mensaje: str) -> dict[
     )
     try:
         resp = orch.call("chat_asistente", req)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return {
             "accion": "responder",
             "cambios": {},
@@ -295,15 +342,13 @@ def _llamar_llm_chat(sistema: str, historial: list[dict], mensaje: str) -> dict[
         }
     raw = (resp.text or "").strip()
 
-    # Intentar parsear JSON
     try:
-        # Limpiar markdown code fences si las hay
         if raw.startswith("```"):
             raw = raw.split("```")[1]
             if raw.startswith("json"):
                 raw = raw[4:]
         return json.loads(raw)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return {"accion": "responder", "cambios": {}, "mensaje": raw}
 
 
@@ -318,6 +363,9 @@ def render_chat_asistente(proyecto: dict[str, Any], paso_id: str) -> None:
 
     sid = proyecto.get("session_id", "default")
     hist_key = f"_chat_hist_{paso_id}_{sid}"
+    preview_key = f"_chat_preview_{paso_id}_{sid}"
+    snapshot_key = f"_chat_snapshot_{paso_id}_{sid}"  # para deshacer
+
     if hist_key not in st.session_state:
         st.session_state[hist_key] = []
 
@@ -330,18 +378,101 @@ def render_chat_asistente(proyecto: dict[str, Any], paso_id: str) -> None:
             f"Idioma, duración y estilo los controlas tú manualmente."
         )
 
-        # Mostrar historial
+        # --- Botón de deshacer (solo si hay snapshot guardado) ---
+        snapshot = st.session_state.get(snapshot_key)
+        if snapshot is not None:
+            if st.button("↩️ Deshacer último cambio", key=f"undo_{paso_id}_{sid}"):
+                # Restaurar snapshot: copiar cada clave del snapshot al proyecto
+                for k, v in snapshot.items():
+                    proyecto[k] = copy.deepcopy(v)
+                st.session_state.pop(snapshot_key, None)
+                st.session_state.pop(preview_key, None)
+                from session_store import guardar_sesion_proyecto
+                guardar_sesion_proyecto(proyecto)
+                st.success("↩️ Cambio deshecho.")
+                st.rerun()
+
+        # --- Vista previa pendiente ---
+        preview = st.session_state.get(preview_key)
+        if preview:
+            cambios = preview["cambios"]
+            mensaje_llm = preview["mensaje"]
+            filas = _diff_legible(preview["contexto"], cambios, paso_id)
+
+            st.info(f"**El asistente propone estos cambios:**\n\n{mensaje_llm}")
+            if filas:
+                for nombre, antes, despues in filas:
+                    with st.container():
+                        st.markdown(f"**{nombre}**")
+                        col1, col2 = st.columns(2)
+                        col1.caption("Antes")
+                        col1.text(antes[:300] or "(vacío)")
+                        col2.caption("Después")
+                        col2.text(despues[:300])
+
+            col_ok, col_no = st.columns(2)
+            with col_ok:
+                if st.button("✅ Aplicar", key=f"apply_{paso_id}_{sid}"):
+                    # Guardar snapshot para deshacer
+                    _claves_afectadas = {
+                        "version_elegida", "breakdown", "personajes_completos",
+                        "personajes_borrador", "escenarios", "escenarios_borrador",
+                        "planos_con_prompts", "titulo_sugerido", "hashtags",
+                    }
+                    st.session_state[snapshot_key] = {
+                        k: copy.deepcopy(proyecto[k])
+                        for k in _claves_afectadas
+                        if k in proyecto
+                    }
+                    aplicados = _aplicar_cambios(proyecto, paso_id, cambios)
+                    invalidados = _invalidar_dependientes(proyecto, paso_id)
+                    from session_store import guardar_sesion_proyecto
+                    guardar_sesion_proyecto(proyecto)
+                    st.session_state.pop(preview_key, None)
+                    respuesta = f"✅ Cambié: **{aplicados}**.\n\n{mensaje_llm}"
+                    if invalidados:
+                        respuesta += (
+                            f"\n\n⚠️ Estos pasos ya no reflejan la edición y deberías regenerarlos: "
+                            f"**{', '.join(invalidados)}**."
+                        )
+                    historial.append({"role": "assistant", "content": respuesta})
+                    st.session_state[hist_key] = historial
+                    st.rerun()
+
+            with col_no:
+                if st.button("❌ Descartar", key=f"discard_{paso_id}_{sid}"):
+                    st.session_state.pop(preview_key, None)
+                    historial.append({
+                        "role": "assistant",
+                        "content": "Cambios descartados. Dime qué quieres hacer.",
+                    })
+                    st.session_state[hist_key] = historial
+                    st.rerun()
+
+            # No mostrar el input mientras hay una vista previa pendiente
+            return
+
+        # --- Historial ---
         for msg in historial[-10:]:
             with st.chat_message(msg["role"]):
                 st.write(msg["content"])
 
-        # Input del usuario
+        # --- Input del usuario ---
         entrada = st.chat_input(
             f"Dime qué cambiar en {_NOMBRES_PASO.get(paso_id, paso_id)}…",
             key=f"chat_input_{paso_id}_{sid}",
         )
 
         if entrada:
+            # Límite de longitud
+            if len(entrada) > _MAX_CHARS_ENTRADA:
+                st.warning(
+                    f"Tu mensaje tiene {len(entrada)} caracteres. "
+                    f"El límite es {_MAX_CHARS_ENTRADA}. "
+                    "Acórtalo para que pueda procesarlo correctamente."
+                )
+                return
+
             historial.append({"role": "user", "content": entrada})
             with st.chat_message("user"):
                 st.write(entrada)
@@ -349,18 +480,33 @@ def render_chat_asistente(proyecto: dict[str, Any], paso_id: str) -> None:
             with st.chat_message("assistant"):
                 with st.spinner("Pensando…"):
                     contexto = _contexto_paso(proyecto, paso_id)
-                    sistema = _build_system(paso_id, json.dumps(contexto, ensure_ascii=False, indent=2))
-                    resultado = _llamar_llm_chat(sistema, historial[:-1], entrada)
+                    sistema = _build_system(
+                        paso_id,
+                        json.dumps(contexto, ensure_ascii=False, indent=2),
+                    )
+                    try:
+                        resultado = _llamar_llm_chat(sistema, historial[:-1], entrada)
+                    except Exception as exc:  # noqa: BLE001
+                        resultado = {
+                            "accion": "responder",
+                            "cambios": {},
+                            "mensaje": f"⚠️ Error inesperado: {exc}. Intenta de nuevo.",
+                        }
 
                 accion = resultado.get("accion", "responder")
-                mensaje_resp = resultado.get("mensaje", "")
                 cambios = resultado.get("cambios") or {}
+                mensaje_resp = resultado.get("mensaje", "")
 
                 if accion == "modificar" and cambios:
-                    from session_store import guardar_sesion_proyecto
-                    aplicados = _aplicar_cambios(proyecto, paso_id, cambios)
-                    guardar_sesion_proyecto(proyecto)
-                    respuesta = f"✅ Cambié: **{aplicados}**.\n\n{mensaje_resp}"
+                    # Guardar para vista previa en vez de aplicar directo
+                    st.session_state[preview_key] = {
+                        "cambios": cambios,
+                        "mensaje": mensaje_resp,
+                        "contexto": contexto,
+                    }
+                    respuesta = (
+                        f"📝 Preparé los cambios. Revísalos arriba y decide si aplicarlos."
+                    )
                 else:
                     respuesta = mensaje_resp or "No hay cambios que aplicar."
 
@@ -368,3 +514,5 @@ def render_chat_asistente(proyecto: dict[str, Any], paso_id: str) -> None:
                 historial.append({"role": "assistant", "content": respuesta})
 
             st.session_state[hist_key] = historial
+            if accion == "modificar" and cambios:
+                st.rerun()

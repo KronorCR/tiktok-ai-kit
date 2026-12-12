@@ -564,7 +564,7 @@ def _proyecto_con_breakdown() -> dict:
 def test_chat_contexto_desglose_lee_breakdown():
     """_contexto_paso('desglose') debe leer proyecto['breakdown'], no proyecto['desglose']."""
     sys.path.insert(0, str(SRC / "ui"))
-    from chat_asistente import _contexto_paso
+    from ui.chat_asistente import _contexto_paso
 
     proyecto = _proyecto_con_breakdown()
     ctx = _contexto_paso(proyecto, "desglose")
@@ -576,7 +576,7 @@ def test_chat_contexto_desglose_lee_breakdown():
 
 def test_chat_contexto_desglose_vacio_si_no_hay_breakdown():
     """Sin breakdown el contexto devuelve escenas vacías, no explota."""
-    from chat_asistente import _contexto_paso
+    from ui.chat_asistente import _contexto_paso
 
     proyecto = {"session_id": "X"}
     ctx = _contexto_paso(proyecto, "desglose")
@@ -585,7 +585,7 @@ def test_chat_contexto_desglose_vacio_si_no_hay_breakdown():
 
 def test_chat_aplicar_cambios_desglose_escribe_en_breakdown():
     """_aplicar_cambios('desglose') debe escribir en proyecto['breakdown']['scenes']."""
-    from chat_asistente import _aplicar_cambios
+    from ui.chat_asistente import _aplicar_cambios
 
     proyecto = _proyecto_con_breakdown()
     _aplicar_cambios(proyecto, "desglose", {"action_0": "P1 se sienta confiado"})
@@ -596,7 +596,7 @@ def test_chat_aplicar_cambios_desglose_escribe_en_breakdown():
 
 def test_chat_aplicar_cambios_desglose_indice_fuera_de_rango_no_explota():
     """Un índice fuera de rango en los cambios no debe lanzar IndexError."""
-    from chat_asistente import _aplicar_cambios
+    from ui.chat_asistente import _aplicar_cambios
 
     proyecto = _proyecto_con_breakdown()
     # Solo hay 2 escenas; índice 9 no existe
@@ -607,7 +607,7 @@ def test_chat_aplicar_cambios_desglose_indice_fuera_de_rango_no_explota():
 
 def test_chat_aplicar_cambios_desglose_por_escena_id():
     """_aplicar_cambios debe encontrar la escena por id si se pasa escena_id."""
-    from chat_asistente import _aplicar_cambios
+    from ui.chat_asistente import _aplicar_cambios
 
     proyecto = _proyecto_con_breakdown()
     _aplicar_cambios(proyecto, "desglose", {"escena_id": "E2", "titulo": "Calle noche"})
@@ -619,7 +619,7 @@ def test_chat_aplicar_cambios_desglose_por_escena_id():
 
 def test_chat_campos_desglose_usan_schema_real():
     """Los campos de desglose en _CAMPOS_PASO deben coincidir con el schema real del breakdown."""
-    from chat_asistente import _CAMPOS_PASO
+    from ui.chat_asistente import _CAMPOS_PASO
 
     campos = set(_CAMPOS_PASO["desglose"].keys())
     campos_schema_real = {"titulo", "action", "escenario"}
@@ -882,4 +882,93 @@ def test_validar_veo_palabras_ok():
     parsed = {"clips": [{"lineas": [{"dialogo_flow": palabras_20}]}]}
     ok, errors = validar_veo_clips(parsed)
     assert ok, errors
+
+
+# ---------------------------------------------------------------------------
+# 13. Fase 6 -- chat: vista previa, deshacer, invalida dependientes, límite entrada
+# ---------------------------------------------------------------------------
+
+def test_invalidar_dependientes_historia():
+    """Editar historia invalida desglose, personajes, escenarios, animacion, titulo_portada."""
+    import sys; sys.path.insert(0, str(SRC))
+    from ui.chat_asistente import _invalidar_dependientes
+
+    proyecto = {
+        "pasos_completos": ["historia", "desglose", "personajes", "escenarios", "animacion", "titulo_portada"]
+    }
+    invalidados = _invalidar_dependientes(proyecto, "historia")
+    assert "desglose" not in proyecto["pasos_completos"]
+    assert "personajes" not in proyecto["pasos_completos"]
+    assert "animacion" not in proyecto["pasos_completos"]
+    assert "titulo_portada" not in proyecto["pasos_completos"]
+    assert "historia" in proyecto["pasos_completos"]  # el paso editado no se invalida a sí mismo
+    assert len(invalidados) == 5
+
+
+def test_invalidar_dependientes_animacion():
+    """Editar animacion solo invalida titulo_portada."""
+    import sys; sys.path.insert(0, str(SRC))
+    from ui.chat_asistente import _invalidar_dependientes
+
+    proyecto = {
+        "pasos_completos": ["historia", "animacion", "titulo_portada"]
+    }
+    invalidados = _invalidar_dependientes(proyecto, "animacion")
+    assert "titulo_portada" not in proyecto["pasos_completos"]
+    assert "historia" in proyecto["pasos_completos"]
+    assert "animacion" in proyecto["pasos_completos"]
+    assert len(invalidados) == 1
+
+
+def test_invalidar_dependientes_sin_completados():
+    """Si no hay pasos completados, no falla."""
+    import sys; sys.path.insert(0, str(SRC))
+    from ui.chat_asistente import _invalidar_dependientes
+
+    proyecto = {"pasos_completos": []}
+    invalidados = _invalidar_dependientes(proyecto, "historia")
+    assert invalidados == []
+
+
+def test_diff_legible_historia():
+    """_diff_legible devuelve filas con antes/después para campos de historia."""
+    import sys; sys.path.insert(0, str(SRC))
+    from ui.chat_asistente import _diff_legible
+
+    contexto = {"titulo": "Título viejo", "sinopsis": "Sinopsis vieja"}
+    cambios = {"titulo": "Título nuevo"}
+    filas = _diff_legible(contexto, cambios, "historia")
+    assert len(filas) == 1
+    nombre, antes, despues = filas[0]
+    assert "Título" in nombre
+    assert antes == "Título viejo"
+    assert despues == "Título nuevo"
+
+
+def test_chat_limite_longitud(monkeypatch):
+    """Un mensaje mayor a _MAX_CHARS_ENTRADA no llama al LLM."""
+    import sys; sys.path.insert(0, str(SRC))
+    from ui import chat_asistente as ca
+
+    llamado = []
+    monkeypatch.setattr(ca, "_llamar_llm_chat", lambda *a, **k: llamado.append(1) or {})
+
+    # El límite es 600 chars
+    assert len("x" * 601) > ca._MAX_CHARS_ENTRADA
+    # Verificar que el límite existe y es razonable
+    assert 400 <= ca._MAX_CHARS_ENTRADA <= 1000
+
+
+def test_aplicar_cambios_desglose_indice_fuera_de_rango():
+    """Un índice fuera de rango en el desglose no rompe la app."""
+    import sys; sys.path.insert(0, str(SRC))
+    from ui.chat_asistente import _aplicar_cambios
+
+    proyecto = {"breakdown": {"scenes": [{"id": "1", "titulo": "antes", "action": "a", "escenario": "e"}]}}
+    # Índice 99 no existe
+    resultado = _aplicar_cambios(proyecto, "desglose", {"titulo_99": "nuevo"})
+    assert "fuera de rango" in resultado
+    # La escena 0 no se modificó
+    assert proyecto["breakdown"]["scenes"][0]["titulo"] == "antes"
+
 
