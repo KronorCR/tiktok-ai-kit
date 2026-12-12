@@ -670,3 +670,95 @@ def test_ui_no_ofrece_generar_imagen_por_api():
     assert "from llm.imagen import generar_imagen" not in texto
     assert "_render_bloque_prompt_imagen" in texto
 
+
+# ---------------------------------------------------------------------------
+# 11. Fase 3 -- historia y desglose leen el estilo, no texto fijo
+# ---------------------------------------------------------------------------
+
+def test_build_historia_usa_casting_rule_del_estilo():
+    """build_historia_request inserta casting_rule en el sistema, no 'especie marina'."""
+    import sys
+    sys.path.insert(0, str(SRC / "llm"))
+    from steps import build_historia_request  # type: ignore
+
+    estilo_marino = {
+        "nombre": "Animales marinos",
+        "style_prompt": "cartoon marine animals",
+        "tipo_personaje": "antropomorfico",
+        "casting_rule": "Convierte a cada personaje en un animal marino elegido por personalidad.",
+        "negative_rules": "No human head, no land animals.",
+        "leak_terms": ["gemstone", "faceted"],
+    }
+    req = build_historia_request(
+        ficha={"tesis_central": "El joven aprende", "personajes": [], "planos": []},
+        estilo_data=estilo_marino,
+        excluded_angles=[],
+        modo="nueva_historia",
+    )
+    assert "Convierte a cada personaje en un animal marino" in req.system
+    assert "No human head" in req.system
+    assert "gemstone" in req.system  # leak_term prohibido
+    # NO debe tener el texto fijo de especie marina
+    assert "Asigna a cada personaje una especie marina" not in req.system
+
+
+def test_build_historia_usa_casting_rule_humano():
+    """Para un estilo humano, build_historia_request no menciona especie."""
+    import sys
+    sys.path.insert(0, str(SRC / "llm"))
+    from steps import build_historia_request  # type: ignore
+
+    estilo_humano = {
+        "nombre": "Película realista",
+        "style_prompt": "photoreal actors",
+        "tipo_personaje": "humano_realista",
+        "casting_rule": "Actores ficticios hiperdetallados; pide textura de piel real.",
+        "negative_rules": "No cartoon proportions.",
+        "leak_terms": ["gemstone", "fin", "gill"],
+    }
+    req = build_historia_request(
+        ficha={"tesis_central": "Una madre aprende", "personajes": [], "planos": []},
+        estilo_data=estilo_humano,
+        excluded_angles=[],
+        modo="nueva_historia",
+    )
+    assert "Actores ficticios hiperdetallados" in req.system
+    assert "especie marina" not in req.system.lower()
+    assert "animal marino" not in req.system.lower()
+
+
+def test_steps_no_tiene_texto_especie_marina_hardcodeado():
+    """steps.py no debe contener la frase 'especie marina' literal."""
+    source = (SRC / "llm" / "steps.py").read_text(encoding="utf-8")
+    assert "especie marina" not in source, (
+        "steps.py tiene texto fijo de 'especie marina'; debe leerse del catalogo"
+    )
+
+
+def test_build_desglose_usa_tipo_en_vez_de_especie():
+    """build_desglose_request usa 'tipo' no 'especie' en la descripción de personajes."""
+    import sys
+    sys.path.insert(0, str(SRC / "llm"))
+    from steps import build_desglose_request  # type: ignore
+
+    proyecto = {
+        "estilo_data": {"nombre": "Realista", "style_prompt": "photoreal"},
+        "version_elegida": {"tesis_central": "test", "sinopsis": "test sinopsis", "personajes": []},
+        "ficha_maestra": {
+            "personajes": [
+                {"id": "P1", "nombre": "Ana", "rol": "protagonista",
+                 "tipo_personaje": "adulta humana",
+                 "descripcion_visual": "Mujer de 30 años"},
+            ],
+            "planos": [],
+            "audio_timeline": [],
+            "hook_texto": "Hook de prueba",
+        },
+        "idioma": "es-419",
+        "duracion_s": 60,
+    }
+    req = build_desglose_request(proyecto)
+    # El texto del usuario debe usar "tipo" como etiqueta, no "especie"
+    assert "especie:" not in req.prompt
+    assert "tipo:" in req.prompt or "tipo visual" in req.system
+

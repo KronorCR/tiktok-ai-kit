@@ -67,6 +67,76 @@ SCHEMA_3_VERSIONES: dict[str, Any] = {
 SCHEMA_3_VERSIONES_GROQ: dict[str, Any] = SCHEMA_3_VERSIONES
 
 
+# ---------------------------------------------------------------------------
+# Helpers de estilo -- leen casting_rule y negative_rules del catálogo
+# ---------------------------------------------------------------------------
+
+def _casting_rule_historia(estilo_data: dict[str, Any]) -> str:
+    """Instrucción de casting del estilo para el prompt de historia.
+
+    Usa estilo_data.casting_rule (Fase 2). Si no existe, devuelve una instrucción
+    genérica que no menciona ningún estilo concreto.
+    """
+    regla = str((estilo_data or {}).get("casting_rule") or "").strip()
+    if regla:
+        return regla
+    # Fallback genérico sin mencionar animales, gemas ni ningún otro estilo
+    nombre = str((estilo_data or {}).get("nombre") or "el estilo elegido").strip()
+    return (
+        f"Aplica el look visual de {nombre} a cada personaje manteniéndolo coherente "
+        "con su rol y edad. Un grupo del original se describe como un personaje colectivo."
+    )
+
+
+def _negative_rules_lineas(estilo_data: dict[str, Any]) -> str:
+    """Devuelve líneas de PROHIBIDO derivadas de negative_rules y leak_terms del estilo.
+
+    Formato: '- PROHIBIDO: ...' por cada regla, listo para incrustar en el sistema.
+    Cadena vacía si no hay reglas.
+    """
+    negativas: list[str] = []
+    neg_raw = str((estilo_data or {}).get("negative_rules") or "").strip()
+    if neg_raw:
+        negativas.append(neg_raw)
+    leak = (estilo_data or {}).get("leak_terms") or []
+    if leak:
+        negativas.append("No uses estos términos de otros estilos: " + ", ".join(str(t) for t in leak))
+    if not negativas:
+        return ""
+    return "".join(f"- PROHIBIDO: {r}\n" for r in negativas)
+
+
+def _casting_rule_char(estilo_data: dict[str, Any]) -> str:
+    """Reglas de casting para el prompt de personajes.
+
+    Para estilos con especie/tipo (animales, criaturas, cabeza de objeto) incluye
+    la regla de coherencia familiar adaptada al tipo. Para estilos humanos usa
+    una regla de coherencia visual genérica sin mencionar especie.
+    """
+    tipo = str((estilo_data or {}).get("tipo_personaje") or "").strip()
+    regla_casting = str((estilo_data or {}).get("casting_rule") or "").strip()
+
+    # Tipos con especie o tipo de cuerpo no-humano
+    tipos_con_especie = {"antropomorfico", "cabeza_de_objeto", "cabeza_de_fruta",
+                         "criatura", "elemento", "robot"}
+    coherencia_base = (
+        "REGLAS DE COHERENCIA FAMILIAR (estrictas):\n"
+        "- Si dos personajes son familia, deben ser de la MISMA especie o tipo y compartir "
+        "rasgos visibles heredados: misma base de color, mismo tipo de cabeza o material. "
+        "Solo cambian edad, complexión y ropa.\n"
+    )
+    coherencia_humano = (
+        "REGLAS DE COHERENCIA FAMILIAR (estrictas):\n"
+        "- Si dos personajes son familia, deben compartir rasgos físicos visibles: "
+        "misma base de tono de piel, estructura facial, estilo de ropa. Solo cambian edad y complexión.\n"
+    )
+    casting_linea = f"- Regla de casting del estilo: {regla_casting}\n" if regla_casting else ""
+
+    if tipo in tipos_con_especie:
+        return coherencia_base + casting_linea
+    return coherencia_humano + casting_linea
+
+
 def build_historia_request(
     ficha: dict[str, Any],
     estilo_data: dict[str, Any],
@@ -122,11 +192,11 @@ def build_historia_request(
         "- version_3 = Cambio de regla: conserva el mecanismo, pero invierte o cambia la regla o prueba central. Dices cuál era y cuál es ahora.\n\n"
         "MODOS\n"
         f"- {modo_linea}\n\n"
-        "ESTILO VISUAL\n"
-        "- El estilo cambia CÓMO SE VEN los personajes y el ambiente. NUNCA cambia el conflicto ni el desenlace emocional.\n"
-        "- Asigna a cada personaje una especie marina elegida por afinidad con su personalidad, y nómbrala.\n"
-        "- Cada personaje conserva su rol y su edad. Si en el original es un niño, represéntalo como un animal marino joven (cría) de proporciones pequeñas, no como niño humano.\n"
-        "- Un grupo del original se describe como un personaje colectivo con su especie.\n\n"
+        f"ESTILO VISUAL\n"
+        f"- El estilo cambia CÓMO SE VEN los personajes y el ambiente. NUNCA cambia el conflicto ni el desenlace emocional.\n"
+        f"- {_casting_rule_historia(estilo_data)}\n"
+        f"{_negative_rules_lineas(estilo_data)}"
+        "\n"
         "REGLAS DE CALIDAD\n"
         "- Las 3 versiones deben ser claramente distintas: títulos, sinopsis y ganchos sin frases repetidas, y 3 categorías de hook diferentes.\n"
         "- Prohibido el lenguaje genérico: 'un objeto imprevisto', 'una revelación inesperada', 'se invierte la regla'. Nombra el objeto, la regla o la revelación concretos.\n"
@@ -205,7 +275,7 @@ def build_desglose_request(
     personajes_base = personajes_ficha if personajes_ficha else personajes_version
     personajes_txt = "\n".join(
         f"- {p.get('id','P?')}: {p.get('nombre','')} ({p.get('rol','personaje')})"
-        f" — especie: {str(p.get('especie_o_tipo',''))[:80]}"
+        f" — tipo: {str(p.get('especie_o_tipo', p.get('tipo_personaje', p.get('descripcion_visual',''))))[:80]}"
         f" — descripción: {str(p.get('descripcion_visual', p.get('character_concept_en', p.get('rasgo_visual',''))))[:200]}"
         for p in personajes_base[:8]
     )
@@ -232,7 +302,7 @@ def build_desglose_request(
         f"DURACIÓN ESTRICTA: cada 'duration_sec' entre 4 y 8 segundos (ideal 6s). "
         f"La SUMA debe estar entre {duracion_s} y {duracion_s + 10}s.\n"
         f"PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. "
-        f"NO inventes edades ni cambies la especie (usa el campo especie_o_tipo).\n"
+        f"NO inventes edades ni cambies el tipo visual (usa el campo tipo).\n"
         f"HOOK: usa el texto y categoría dados; no cambies la categoría ni inventes uno genérico.\n"
         f"PLANOS: si hay planos de referencia, agrúpalos en escenas respetando el orden, "
         f"personajes_present y encuadre originales.\n"
@@ -241,7 +311,7 @@ def build_desglose_request(
     usuario = (
         f"Tesis central: {tesis}\n"
         f"Sinopsis de la versión elegida: {sinopsis}\n\n"
-        f"Personajes (usa exactamente estos IDs, nombres y especie):\n{personajes_txt}\n\n"
+        f"Personajes (usa exactamente estos IDs, nombres y tipo visual):\n{personajes_txt}\n\n"
         f"Hook de apertura (usa este, categoría={hook_categoria}): {hook_texto}\n\n"
         f"Planos del video original (cubre TODOS, agrúpalos en escenas de 4-8s):\n{planos_txt or '(sin planos previos, créalos desde la sinopsis)'}\n\n"
         f"Diálogos originales (copia los textos exactos en los dialogues de cada escena):\n{dialogos_txt or '(sin audio_timeline)'}\n\n"
@@ -289,12 +359,7 @@ def build_personajes_request(
         f"Eres un Director de Arte y Character Designer para videos cortos con IA ({estilo_nombre}).\n"
         f"Genera fichas de personajes precisas y coherentes en {idioma}.\n"
         f"Reglas visuales del estilo: {estilo_prompt}\n"
-        "REGLAS DE COHERENCIA FAMILIAR (estrictas):\n"
-        "- Si dos personajes son familia (madre e hijo, padre e hija, esposos, hermanos), "
-        "deben ser de la MISMA especie y compartir rasgos visibles heredados: misma base de color, "
-        "mismo tipo de cabeza o piel, detalles compartidos. Solo cambian edad, complexión y ropa.\n"
-        "- El nombre o la descripción marca la relación (p. ej. 'Madre de Mateo'): hazla visible "
-        "en 'apariencia' y en 'ancla_consistencia' ('same species, shared family traits').\n"
+        f"{_casting_rule_char(estilo_data)}"
         "REGLAS DE EXPRESIVIDAD (estrictas):\n"
         "- Cada personaje debe tener una personalidad legible en la cara: expresión concreta "
         "(sonrisa ladina, ceño aburrido, entusiasmo glamoroso), cejas gruesas, ojos grandes y expresivos.\n"
