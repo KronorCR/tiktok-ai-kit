@@ -175,11 +175,22 @@ def call(
     t_inicio = time.monotonic()
 
     for provider_name in chain_names:
-        if time.monotonic() - t_inicio > config.PASO_PRESUPUESTO_S:
+        elapsed = time.monotonic() - t_inicio
+        remaining = config.PASO_PRESUPUESTO_S - elapsed
+        if remaining <= 0:
             all_reasons.append(
                 f"presupuesto de {config.PASO_PRESUPUESTO_S}s por paso agotado."
             )
             break
+        # Saltar el proveedor si el tiempo restante es menor que su timeout
+        # configurado: no tiene sentido intentarlo si no puede completarse.
+        provider_timeout = config.PROVIDER_TIMEOUT_S.get(provider_name, 45)
+        if remaining < max(provider_timeout, config.PROVIDER_MIN_BUDGET_S):
+            all_reasons.append(
+                f"{provider_name}: tiempo restante ({remaining:.0f}s) insuficiente "
+                f"para su timeout ({provider_timeout}s)."
+            )
+            continue
         provider = _PROVIDERS.get(provider_name)
         if provider is None:
             all_reasons.append(f"{provider_name}: proveedor desconocido.")

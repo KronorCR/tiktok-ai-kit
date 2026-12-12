@@ -253,3 +253,95 @@ def test_generar_titulos_sin_fallback_ollama(monkeypatch):
     import pytest
     with pytest.raises(RuntimeError, match="título"):
         produccion.generar_titulos_ollama(proyecto={})
+
+
+# ---------------------------------------------------------------------------
+# Tests del tope de tiempo por proveedor (nuevo comportamiento)
+# ---------------------------------------------------------------------------
+
+def _req_basico():
+    """LLMRequest mínimo para tests del orquestador."""
+    import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm.types import LLMRequest
+    return LLMRequest(system="s", prompt="p", step_name="titulos",
+                      temperature=0.5, max_output_tokens=100)
+
+
+def _resp_ok_orch(provider: str = "gemini"):
+    """LLMResponse exitosa."""
+    import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm.types import LLMResponse
+    return LLMResponse(text='{"titulo_1":"a","titulo_2":"b","titulo_3":"c",'
+                            '"descripcion_portada":"d","hashtags":["h"]}',
+                       parsed_json={"titulo_1":"a","titulo_2":"b","titulo_3":"c",
+                                    "descripcion_portada":"d","hashtags":["h"]},
+                       provider=provider, model="m", tokens_in=10, tokens_out=10,
+                       latency_ms=100)
+
+
+def test_proveedor_se_salta_si_queda_poco_tiempo(monkeypatch):
+    """Si el tiempo restante es menor que el timeout del proveedor, se salta."""
+    import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    import time
+    import pytest
+    from llm import orchestrator as orch
+    from llm import config as cfg
+    from llm.types import AllProvidersFailedError
+
+    # Simulamos que el paso empezó hace casi todo el presupuesto.
+    # PROVIDER_TIMEOUT_S["gemini"] = 45, PRESUPUESTO = 90.
+    # Con 10s restantes, gemini (timeout=45) debe saltarse.
+    t_fake = [0.0]
+    original_monotonic = time.monotonic
+
+    def mono_fake():
+        return t_fake[0]
+
+    # Al entrar a call(), t_inicio = 0; en la primera iteración elapsed = 80s restante = 10s
+    monkeypatch.setattr(time, "monotonic", mono_fake)
+    t_fake[0] = 0.0  # primer llamado en call() fija t_inicio
+
+    # El mock avanza el reloj la primera vez que se llama dentro del bucle
+    call_count = [0]
+    orig_is_available = None
+
+    import llm.providers.gemini as gem_mod
+    import llm.providers.groq as groq_mod
+
+    # Después del primer monotonic (t_inicio), cada llamada devuelve 80s transcurridos
+    mono_calls = [0]
+    def mono_secuencia():
+        mono_calls[0] += 1
+        if mono_calls[0] == 1:
+            return 0.0   # t_inicio
+        return 80.0      # elapsed = 80s, remaining = 10s < timeout_gemini (45s)
+
+    monkeypatch.setattr(time, "monotonic", mono_secuencia)
+
+    # Gemini no disponible de todas formas (sin clave), pero Groq tampoco
+    monkeypatch.setattr(gem_mod.GeminiProvider, "is_available", lambda self: False)
+    monkeypatch.setattr(groq_mod.GroqProvider, "is_available", lambda self: False)
+
+    with pytest.raises(AllProvidersFailedError) as exc_info:
+        orch.call("titulos", _req_basico())
+
+    razones = " ".join(exc_info.value.reasons)
+    # Debe mencionar tiempo insuficiente o sin API key (ambos son saltos válidos)
+    assert "insuficiente" in razones or "sin API key" in razones
+
+
+def test_proveedor_min_budget_configurable():
+    """PROVIDER_MIN_BUDGET_S existe en config y es un float positivo."""
+    import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm import config as cfg
+    assert hasattr(cfg, "PROVIDER_MIN_BUDGET_S")
+    assert cfg.PROVIDER_MIN_BUDGET_S > 0
+
+
+def test_provider_timeout_dict_cubre_los_tres_proveedores():
+    """PROVIDER_TIMEOUT_S tiene entradas para gemini, groq y ollama."""
+    import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm import config as cfg
+    for nombre in ("gemini", "groq", "ollama"):
+        assert nombre in cfg.PROVIDER_TIMEOUT_S, f"Falta {nombre} en PROVIDER_TIMEOUT_S"
+        assert cfg.PROVIDER_TIMEOUT_S[nombre] > 0

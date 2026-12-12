@@ -53,6 +53,13 @@ TIMEOUT_GEMINI_S: int = 45
 TIMEOUT_OLLAMA_S: int = 60       # 60s max; si no responde, cae a plantilla
 GEMINI_IMAGE_TIMEOUT_S: int = 120
 
+# Dict para que el orquestador consulte el timeout de cada proveedor por nombre.
+PROVIDER_TIMEOUT_S: dict[str, int] = {
+    "gemini": TIMEOUT_GEMINI_S,
+    "groq":   TIMEOUT_GROQ_S,
+    "ollama": TIMEOUT_OLLAMA_S,
+}
+
 # ---------------------------------------------------------------------------
 # Modelos de imágenes (Nano Banana) y directorio de salida
 # ---------------------------------------------------------------------------
@@ -74,6 +81,9 @@ IMAGENES_API_HABILITADAS: bool = os.getenv("IMAGENES_API_HABILITADAS", "0").stri
 # ---------------------------------------------------------------------------
 MAX_RETRIES_PER_PROVIDER: int = 2       # intentos antes de pasar al siguiente
 CIRCUIT_BREAKER_TTL_S: int = 3600       # 1h: tiempo que el breaker permanece abierto
+# Tiempo mínimo restante en el presupuesto para que valga la pena intentar un
+# proveedor. Si queda menos, se salta directamente al siguiente.
+PROVIDER_MIN_BUDGET_S: float = float(os.getenv("PROVIDER_MIN_BUDGET_S", "20"))
 
 # ---------------------------------------------------------------------------
 # Cadenas de fallback por paso
