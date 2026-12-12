@@ -62,9 +62,7 @@ from ui.theme import (  # noqa: E402
     limpiar_claves_ui_sesion as _limpiar_claves_ui_sesion,
     render_chips_html as _render_chips_html,
 )
-from llm import config as _llm_config  # noqa: E402
-from llm.imagen import generar_imagen, generar_imagen_consistente, imagen_existente  # noqa: E402
-from llm.types import QuotaExhaustedError  # noqa: E402
+from llm.imagen import imagen_existente  # noqa: E402
 from llm.types import AllProvidersFailedError  # noqa: E402
 from ui.chat_asistente import render_chat_asistente  # noqa: E402
 
@@ -96,6 +94,23 @@ def _limpiar_claves_widgets_prefijo(prefijo: str) -> None:
         if clave.startswith(prefijo):
 
             st.session_state.pop(clave, None)
+
+
+def _render_bloque_prompt_imagen(
+    prompt: str | None,
+    titulo: str,
+    key: str,
+    nota_extra: str = "",
+) -> None:
+    """Muestra el prompt de imagen listo para copiar y generar con otra IA."""
+    if not prompt:
+        return
+    with st.expander(f"📋 {titulo}", expanded=False):
+        st.caption(
+            "La generación por API está desactivada. Copia este prompt, "
+            "genera la imagen con tu herramienta y súbela o pégala arriba." + nota_extra
+        )
+        st.code(prompt, language=None)
 
 
 def _guardar_imagen_subida(
@@ -975,23 +990,11 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                     guardar_sesion_proyecto(proyecto)
                     st.image(str(ruta_nueva), caption=f"Ref · {nombre}", use_column_width=True)
                     st.success("Imagen guardada.")
-                st.caption("🤖 Gemini")
-                if st.button(
-                    "🖼️ Generar imagen de referencia",
-                    key=f"p4_btn_img_{sid}_{idx}",
-                    disabled=(not prompt_ref),
-                    use_container_width=True,
-                ):
-                    try:
-                        res_ref = generar_imagen(prompt_ref, sid, f"personaje_{nombre_key}")
-                        proyecto.setdefault("imagenes_personaje", {})[nombre] = str(res_ref.ruta)
-                        guardar_sesion_proyecto(proyecto)
-                        st.image(str(res_ref.ruta), caption=f"Ref · {nombre}", use_column_width=True)
-                        st.success("Imagen de referencia guardada.")
-                    except QuotaExhaustedError:
-                        st.error("Sin cuota de imágenes (429). Habilita facturación en Google AI Studio.")
-                    except Exception as exc:  # noqa: BLE001
-                        st.error(f"No se pudo generar la imagen de {nombre}: {exc}")
+                _render_bloque_prompt_imagen(
+                    prompt_ref,
+                    titulo="Prompt para la imagen de referencia",
+                    key=f"p4_prompt_img_{sid}_{idx}",
+                )
             with col_a:
                 resumen = st.text_area(
                     "Resumen narrativo",
@@ -1385,23 +1388,11 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     guardar_sesion_proyecto(proyecto)
                     st.image(str(ruta_nueva), caption=f"Ref · {nombre_esc}", use_column_width=True)
                     st.success("Imagen guardada.")
-                st.caption("🤖 Gemini")
-                if st.button(
-                    "🏞️ Generar imagen de escenario",
-                    key=f"p5_btn_img_{sid}_{idx}",
-                    disabled=(not prompt_esc_ref),
-                    use_container_width=True,
-                ):
-                    try:
-                        res_esc = generar_imagen(prompt_esc_ref, sid, f"escenario_{esc_key}")
-                        proyecto.setdefault("imagenes_escenario", {})[str(esc.get("id") or idx)] = str(res_esc.ruta)
-                        guardar_sesion_proyecto(proyecto)
-                        st.image(str(res_esc.ruta), caption=f"Ref · {nombre_esc}", use_column_width=True)
-                        st.success("Imagen de escenario guardada.")
-                    except QuotaExhaustedError:
-                        st.error("Sin cuota de imágenes (429). Habilita facturación en Google AI Studio.")
-                    except Exception as exc:  # noqa: BLE001
-                        st.error(f"No se pudo generar la imagen del escenario {nombre_esc}: {exc}")
+                _render_bloque_prompt_imagen(
+                    prompt_esc_ref,
+                    titulo="Prompt para la imagen del escenario",
+                    key=f"p5_prompt_img_{sid}_{idx}",
+                )
             with col_a:
                 dur_esc = esc.get("duracion_s")
                 meta = []
@@ -1955,27 +1946,17 @@ def _render_planos_animacion(
                     guardar_sesion_proyecto(proyecto)
                     st.image(str(ruta_nueva), use_column_width=True)
                     st.success("Imagen guardada.")
-                st.caption("🤖 Gemini")
-                if st.button(
-                    "🖼️ Generar imagen",
-                    key=f"p6_btn_gen_{sid}_{pid}",
-                    disabled=(not prompt_img),
-                    use_container_width=True,
-                ):
-                    try:
-                        refs_personaje = _refs_personajes(proyecto, sid)
-                        res_img = generar_imagen_consistente(
-                            prompt_img, sid, f"plano_{pid}", ref_paths=refs_personaje
-                        )
-                        proyecto.setdefault("imagenes_plano", {})[str(pid)] = str(res_img.ruta)
-                        guardar_sesion_proyecto(proyecto)
-                        st.image(str(res_img.ruta), use_column_width=True)
-                        label_ref = f" · {len(refs_personaje)} ref(s)" if refs_personaje else ""
-                        st.success("Imagen generada." + label_ref + (" (desde caché)" if res_img.cacheado else ""))
-                    except QuotaExhaustedError:
-                        st.error("Sin cuota de imágenes (429). Habilita facturación en Google AI Studio.")
-                    except Exception as exc:  # noqa: BLE001
-                        st.error(f"No se pudo generar la imagen del plano {pid}: {exc}")
+                _render_bloque_prompt_imagen(
+                    prompt_img,
+                    titulo="Prompt para la imagen del plano",
+                    key=f"p6_prompt_img_{sid}_{pid}",
+                    nota_extra=(
+                        " Adjunta las imágenes de referencia de los personajes "
+                        "si tu herramienta lo permite."
+                        if _refs_personajes(proyecto, sid)
+                        else ""
+                    ),
+                )
 
     # Sincronizar prompts/estados de TODOS los planos desde session_state
     hubo_cambio = False
@@ -2560,45 +2541,11 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
             st.image(str(ruta_nueva), use_column_width=True)
             st.success("Portada guardada.")
 
-        st.caption("🤖 Gemini")
-
-        if st.button(
-
-            "🎨 Generar imagen de portada",
-
-            key=f"p7_btn_portada_{sid}",
-
-            use_container_width=True,
-
-        ):
-
-            try:
-
-                res_portada = generar_imagen(
-
-                    prompt_portada, sid, "portada",
-
-                    aspect_ratio="9:16",
-
-                    model=_llm_config.GEMINI_IMAGE_MODEL_PORTADA,
-
-                )
-
-                proyecto["imagen_portada"] = str(res_portada.ruta)
-
-                guardar_sesion_proyecto(proyecto)
-
-                st.image(str(res_portada.ruta), use_column_width=True)
-
-                st.success("Portada generada.")
-
-            except QuotaExhaustedError:
-
-                st.error("Tu clave de Gemini no tiene cuota de imágenes (429). Habilita facturación en Google AI Studio o usa una clave con acceso a Nano Banana.")
-
-            except Exception as exc:  # noqa: BLE001
-
-                st.error(f"No se pudo generar la portada: {exc}")
+        _render_bloque_prompt_imagen(
+            prompt_portada,
+            titulo="Prompt para la portada (9:16)",
+            key=f"p7_prompt_portada_{sid}",
+        )
 
     st.divider()
 

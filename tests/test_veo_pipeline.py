@@ -637,3 +637,40 @@ def test_chat_asistente_en_chains():
     from llm.config import CHAINS
     assert "chat_asistente" in CHAINS
     assert CHAINS["chat_asistente"][0] == "gemini"  # Gemini primero para chat
+
+
+def test_imagenes_api_desactivadas_por_defecto():
+    """Sin IMAGENES_API_HABILITADAS en el entorno, la API de imágenes queda apagada."""
+    import os
+    from llm import config
+
+    os.environ.pop("IMAGENES_API_HABILITADAS", None)
+    assert config.IMAGENES_API_HABILITADAS is False
+
+
+def test_generar_imagen_rechaza_llamada_api():
+    """Con la API apagada, generar_imagen no debe intentar llamar al proveedor."""
+    import pytest
+    from llm import config
+    from llm.imagen import ImagenesApiDesactivadasError, generar_imagen
+
+    original = config.IMAGENES_API_HABILITADAS
+    config.IMAGENES_API_HABILITADAS = False
+    try:
+        with pytest.raises(ImagenesApiDesactivadasError):
+            generar_imagen("prompt x", "sesion-test", "personaje_p1", forzar=True)
+    finally:
+        config.IMAGENES_API_HABILITADAS = original
+
+
+def test_ui_no_ofrece_generar_imagen_por_api():
+    """La UI ya no debe tener botones de generación ni importar generar_imagen."""
+    from pathlib import Path
+
+    ruta = Path(__file__).resolve().parents[1] / "src" / "ui" / "pasos_produccion.py"
+    texto = ruta.read_text(encoding="utf-8")
+    assert "Generar imagen" not in texto
+    assert "generar_imagen_consistente" not in texto
+    assert "from llm.imagen import generar_imagen" not in texto
+    assert "_render_bloque_prompt_imagen" in texto
+

@@ -43,6 +43,14 @@ GEMINI_IMAGE_MODEL: str = os.getenv("GEMINI_IMAGE_MODEL", "gemini-nano-banana-2.
 GEMINI_IMAGE_MODEL_FALLBACK: str = "gemini-3.1-flash-lite-image"
 GEMINI_IMAGE_MODEL_PORTADA: str = "gemini-3-pro-image"
 IMAGENES_DIR: Path = Path(__file__).parent.parent.parent / "data" / "imagenes"
+# Imágenes por API (Nano Banana) desactivadas por defecto: el usuario genera
+# la imagen con su propia herramienta y la sube/pega en la interfaz.
+IMAGENES_API_HABILITADAS: bool = os.getenv("IMAGENES_API_HABILITADAS", "0").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
 
 # ---------------------------------------------------------------------------
 # Reintentos y circuit breaker

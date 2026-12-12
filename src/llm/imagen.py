@@ -70,6 +70,19 @@ def _directorio_sesion(session_id: str) -> Path:
     return d
 
 
+class ImagenesApiDesactivadasError(RuntimeError):
+    """La generación de imágenes por API está apagada por configuración."""
+
+
+def _revisar_api_imagenes() -> None:
+    if not config.IMAGENES_API_HABILITADAS:
+        raise ImagenesApiDesactivadasError(
+            "Generación de imágenes por API desactivada "
+            "(IMAGENES_API_HABILITADAS=0). Copia el prompt y genera la "
+            "imagen con tu herramienta; luego súbela o pégala aquí."
+        )
+
+
 def _nombre_cache(clave: str, prefijo: str, ext: str = "png") -> str:
     h = hashlib.sha1(clave.encode("utf-8")).hexdigest()[:10]
     return f"{prefijo}_{h}.{ext}"
@@ -99,6 +112,7 @@ def generar_imagen(
         if _descargar_imagen_r2(session_id, nombre_archivo, previa):
             return ImagenGenerada(ruta=previa, model="(cache-r2)", latency_ms=0, cacheado=True)
 
+    _revisar_api_imagenes()
     provider = GeminiImagesProvider()
 
     if not provider.is_available():
@@ -187,6 +201,7 @@ def generar_imagen_consistente(
         if _descargar_imagen_r2(session_id, nombre_archivo, previa):
             return ImagenGenerada(ruta=previa, model="(cache-r2)", latency_ms=0, cacheado=True)
 
+    _revisar_api_imagenes()
     provider = GeminiImagesProvider()
 
     if not provider.is_available():
