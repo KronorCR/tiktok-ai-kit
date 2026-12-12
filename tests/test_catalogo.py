@@ -184,3 +184,80 @@ def test_estilos_especificos_no_son_genericos() -> None:
         assert "faceted" in (estilo.get("leak_terms") or []), (
             f"{estilo['id']}: faceted debe estar en leak_terms"
         )
+
+
+def test_leak_terms_no_contradicen_texto_propio() -> None:
+    """El prompt de historia no inyecta como PROHIBIDO términos del propio estilo.
+
+    _negative_rules_lineas() filtra los leak_terms que ya aparecen en el texto
+    propio antes de inyectarlos. Este test verifica que el texto generado por
+    esa función nunca liste un término que el mismo estilo usa en su casting_rule,
+    keep_base, style_prompt u otros campos de texto.
+
+    Si falla: revisar _negative_rules_lineas() en src/llm/steps.py --
+    el filtro debe excluir los términos que aparecen en el texto propio del estilo.
+    """
+    from llm.steps import _negative_rules_lineas
+
+    campos_propios = (
+        "identity_lock_default", "keep_base", "performance_note",
+        "casting_rule", "style_prompt", "negative_rules",
+    )
+    campos_veo = (
+        "identity_lock_default", "keep_base", "identity_template",
+        "keep_extra_template", "reinforce_note",
+    )
+
+    contradicciones: list[str] = []
+    for estilo in _estilos():
+        veo = estilo.get("veo") or {}
+        texto_propio = " ".join(
+            str(estilo.get(c) or "") for c in campos_propios
+        ) + " " + " ".join(str(veo.get(c) or "") for c in campos_veo)
+        texto_lc = texto_propio.lower()
+
+        # Texto que _negative_rules_lineas inyecta en el prompt del LLM
+        lineas = _negative_rules_lineas(estilo)
+
+        # Extraer solo la línea de leak_terms (la que dice "No uses estos términos de otros estilos:")
+        linea_leak = next(
+            (l for l in lineas.splitlines() if "No uses estos términos de otros estilos" in l),
+            "",
+        ).lower()
+
+        if not linea_leak:
+            continue  # El filtro eliminó todos los leak_terms -> sin contradicción posible
+
+        # Ningún término propio del estilo debe aparecer en esa línea
+        for termino in (estilo.get("leak_terms") or []):
+            t = str(termino).lower().strip()
+            if not t:
+                continue
+            es_propio = t in texto_lc
+            # Verificar que el término aparece como elemento separado en la lista
+            # de la línea de leak (separada por comas), no como substring de otro.
+            # Ejemplo: "robot" en "claymation, robot joints" NO debe contar porque
+            # "robot joints" es el término propio de esa lista, no "robot" solo.
+            import re as _re
+            # Extraer la lista de términos de la línea: todo lo que sigue al ":"
+            parte_lista = linea_leak.split(":", 1)[-1] if ":" in linea_leak else linea_leak
+            terminos_en_linea = {tok.strip() for tok in parte_lista.split(",")}
+            en_linea = t in terminos_en_linea
+            if es_propio and en_linea:
+                campos_donde = [
+                    c for c in campos_propios
+                    if t in str(estilo.get(c) or "").lower()
+                ] + [
+                    f"veo.{c}" for c in campos_veo
+                    if t in str(veo.get(c) or "").lower()
+                ]
+                contradicciones.append(
+                    f"{estilo['id']!r}: {termino!r} es propio "
+                    f"(en {campos_donde}) pero aparece en PROHIBIDO del prompt"
+                )
+
+    assert not contradicciones, (
+        "El prompt de historia prohíbe términos que el mismo estilo usa "
+        "(instrucciones contradictorias para el LLM):\n"
+        + "\n".join(f"  - {c}" for c in contradicciones)
+    )

@@ -21,7 +21,7 @@ ESTILO VISUAL
 - El estilo cambia CÓMO SE VEN los personajes y el ambiente. NUNCA cambia el conflicto ni el desenlace emocional.
 - Convierte a cada personaje en un animal marino joven, coherente con su personalidad, y nómbralo; el cuerpo completo sigue siendo ese animal antropomórfico, nunca un humano con disfraz.
 - PROHIBIDO: No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, no translucent or glowing skin, no flat 2D look, no extra characters, no background props. Adult body only.
-- PROHIBIDO: No uses estos términos de otros estilos: chrome, fin, fur, gill, robot joints
+- PROHIBIDO: No uses estos términos de otros estilos: chrome, fur, gill, robot joints
 
 REGLAS DE CALIDAD
 - Las 3 versiones deben ser claramente distintas: títulos, sinopsis y ganchos sin frases repetidas, y 3 categorías de hook diferentes.

@@ -100,7 +100,24 @@ def _negative_rules_lineas(estilo_data: dict[str, Any]) -> str:
         negativas.append(neg_raw)
     leak = (estilo_data or {}).get("leak_terms") or []
     if leak:
-        negativas.append("No uses estos términos de otros estilos: " + ", ".join(str(t) for t in leak))
+        # Filtrar términos que ya aparecen en el texto propio del estilo para no
+        # contradecir la casting_rule, keep_base o style_prompt del mismo estilo.
+        _campos_propios = (
+            "identity_lock_default", "keep_base", "performance_note",
+            "casting_rule", "style_prompt", "negative_rules",
+        )
+        _veo = (estilo_data or {}).get("veo") or {}
+        _veo_campos = (
+            "identity_lock_default", "keep_base", "identity_template",
+            "keep_extra_template", "reinforce_note",
+        )
+        _texto_propio = " ".join(
+            str((estilo_data or {}).get(c) or "") for c in _campos_propios
+        ) + " " + " ".join(str(_veo.get(c) or "") for c in _veo_campos)
+        _texto_propio_lc = _texto_propio.lower()
+        leak_ajustado = [t for t in leak if str(t).lower().strip() not in _texto_propio_lc]
+        if leak_ajustado:
+            negativas.append("No uses estos términos de otros estilos: " + ", ".join(str(t) for t in leak_ajustado))
     if not negativas:
         return ""
     return "".join(f"- PROHIBIDO: {r}\n" for r in negativas)

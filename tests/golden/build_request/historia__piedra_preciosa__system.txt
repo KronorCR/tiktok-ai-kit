@@ -21,7 +21,7 @@ ESTILO VISUAL
 - El estilo cambia CÓMO SE VEN los personajes y el ambiente. NUNCA cambia el conflicto ni el desenlace emocional.
 - El personaje es un adulto vestido cuya cabeza es el objeto emblema del estilo (gema, bebida o grano) bien pulida; cara grabada en el frente, sin rasgos humanos fuera del objeto.
 - PROHIBIDO: No dull or matte textures, no cracked or broken gems, no realistic human skin on the head, no gore. Adult bodies only. No text or watermark, no deformed hands.
-- PROHIBIDO: No uses estos términos de otros estilos: chrome, faceted, gemstone, robot joints
+- PROHIBIDO: No uses estos términos de otros estilos: chrome, robot joints
 
 REGLAS DE CALIDAD
 - Las 3 versiones deben ser claramente distintas: títulos, sinopsis y ganchos sin frases repetidas, y 3 categorías de hook diferentes.
