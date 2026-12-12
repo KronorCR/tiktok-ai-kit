@@ -351,3 +351,99 @@ def test_ruta_imagen_personaje_no_llama_img_p4():
             return  # función encontrada y sin llamada a _img_p4
 
     # Si no encontramos la función, el test pasa (puede haber sido eliminada)
+
+
+# ---------------------------------------------------------------------------
+# 8. rellenar_nombre_desde_breakdown
+# ---------------------------------------------------------------------------
+
+def test_rellena_nombre_desde_tesis_central():
+    from session_store import rellenar_nombre_desde_breakdown
+
+    proyecto = {
+        "session_id": "X1",
+        "breakdown": {"tesis_central": "El joven aprende a valorarse"},
+    }
+    rellenar_nombre_desde_breakdown(proyecto)
+    assert proyecto["nombre_proyecto"] == "El joven aprende a valorarse"
+
+
+def test_no_sobreescribe_nombre_existente():
+    from session_store import rellenar_nombre_desde_breakdown
+
+    proyecto = {
+        "session_id": "X2",
+        "nombre_proyecto": "Mi nombre ya puesto",
+        "breakdown": {"tesis_central": "Otro título del LLM"},
+    }
+    rellenar_nombre_desde_breakdown(proyecto)
+    assert proyecto["nombre_proyecto"] == "Mi nombre ya puesto"
+
+
+def test_fallback_a_tesis_editada_si_no_hay_breakdown():
+    from session_store import rellenar_nombre_desde_breakdown
+
+    proyecto = {
+        "session_id": "X3",
+        "tesis_editada": "Tesis que el usuario editó",
+    }
+    rellenar_nombre_desde_breakdown(proyecto)
+    assert proyecto["nombre_proyecto"] == "Tesis que el usuario editó"
+
+
+def test_sin_tesis_no_pone_nombre():
+    from session_store import rellenar_nombre_desde_breakdown
+
+    proyecto = {"session_id": "X4", "breakdown": {}}
+    rellenar_nombre_desde_breakdown(proyecto)
+    assert not proyecto.get("nombre_proyecto")
+
+
+def test_nombre_truncado_a_80_chars():
+    from session_store import rellenar_nombre_desde_breakdown
+
+    proyecto = {
+        "session_id": "X5",
+        "breakdown": {"tesis_central": "A" * 120},
+    }
+    rellenar_nombre_desde_breakdown(proyecto)
+    assert len(proyecto["nombre_proyecto"]) == 80
+
+
+# ---------------------------------------------------------------------------
+# 9. listar_sesiones_guardadas incluye nombre_proyecto
+# ---------------------------------------------------------------------------
+
+def test_listar_sesiones_incluye_nombre_proyecto(tmp_path):
+    from session_store import listar_sesiones_guardadas
+    import json
+
+    datos = {
+        "session_id": "SESION1",
+        "nombre_proyecto": "Serie de gemas",
+        "modo": "nueva_historia",
+        "estilo_id": "gemas",
+        "paso_actual": "desglose",
+        "updated_at": "2026-12-11T10:00:00",
+    }
+    (tmp_path / "SESION1.json").write_text(json.dumps(datos), encoding="utf-8")
+
+    sesiones = listar_sesiones_guardadas(sessions_dir=tmp_path)
+    assert len(sesiones) == 1
+    assert sesiones[0]["nombre_proyecto"] == "Serie de gemas"
+
+
+def test_listar_sesiones_nombre_vacio_si_no_existe(tmp_path):
+    from session_store import listar_sesiones_guardadas
+    import json
+
+    datos = {
+        "session_id": "SESION2",
+        "modo": "remake",
+        "paso_actual": "inicio",
+        "updated_at": "2026-12-11T09:00:00",
+    }
+    (tmp_path / "SESION2.json").write_text(json.dumps(datos), encoding="utf-8")
+
+    sesiones = listar_sesiones_guardadas(sessions_dir=tmp_path)
+    assert sesiones[0]["nombre_proyecto"] == ""

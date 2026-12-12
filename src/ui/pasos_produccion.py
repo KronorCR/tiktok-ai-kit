@@ -23,6 +23,7 @@ except ImportError:
 from session_store import (  # noqa: E402
     crear_proyecto_nuevo,
     guardar_sesion_proyecto,
+    rellenar_nombre_desde_breakdown,
 )
 from pipeline_utils import (  # noqa: E402
     asegurar_imagen_local,
@@ -229,6 +230,8 @@ def _seleccionar_hook_p3(proyecto: dict[str, Any], hk: dict[str, Any], sid: str)
 
         proyecto["breakdown_editado"] = True
 
+        rellenar_nombre_desde_breakdown(proyecto)
+
         marcar_paso_completo(proyecto, "desglose")
 
         guardar_sesion_proyecto(proyecto)
@@ -284,6 +287,8 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
                 proyecto["breakdown"] = breakdown_dict
 
                 proyecto["breakdown_editado"] = False
+
+                rellenar_nombre_desde_breakdown(proyecto)
 
                 marcar_paso_completo(proyecto, "desglose")
 
@@ -607,6 +612,8 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                 proyecto["breakdown_editado"] = True
 
+                rellenar_nombre_desde_breakdown(proyecto)
+
                 marcar_paso_completo(proyecto, "desglose")
 
                 guardar_sesion_proyecto(proyecto)
@@ -638,6 +645,8 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
             proyecto["breakdown"] = breakdown
 
             proyecto["breakdown_editado"] = True
+
+            rellenar_nombre_desde_breakdown(proyecto)
 
             marcar_paso_completo(proyecto, "desglose")
 

@@ -254,6 +254,22 @@ def render_sidebar(
 
         st.divider()
 
+        # --- Nombre del proyecto actual (editable) ---
+        nombre_actual = str(proyecto.get("nombre_proyecto") or "")
+        nuevo_nombre = st.text_input(
+            "📌 Nombre del proyecto",
+            value=nombre_actual,
+            placeholder="Se llena automáticamente al completar el Paso 3…",
+            key=f"sidebar_nombre_{proyecto['session_id']}",
+            label_visibility="visible",
+        )
+        if nuevo_nombre != nombre_actual:
+            proyecto["nombre_proyecto"] = nuevo_nombre.strip()
+            from session_store import guardar_sesion_proyecto as _guardar_sp
+            _guardar_sp(proyecto)
+
+        st.divider()
+
         # --- Reanudar sesión ---
 
         st.subheader("Reanudar sesión")
@@ -268,13 +284,15 @@ def render_sidebar(
 
         else:
 
-            opciones = {
+            def _label_sesion(s: dict) -> str:
+                nombre = str(s.get("nombre_proyecto") or "").strip()
+                paso = str(s.get("paso_actual") or "inicio")
+                modo = str(s.get("modo") or "—")
+                if nombre:
+                    return f"📌 {nombre}  ·  {modo}  ·  {paso}"
+                return f"📝 Sin título  ·  {modo}  ·  {paso}"
 
-                s["session_id"]: f"{s['session_id']} → {s['modo']} → {s['paso_actual']}"
-
-                for s in otras
-
-            }
+            opciones = {s["session_id"]: _label_sesion(s) for s in otras}
 
             elegida = st.selectbox(
 

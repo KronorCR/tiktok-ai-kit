@@ -116,6 +116,7 @@ def test_cargar_sesion_actualiza_estado_y_limpia(monkeypatch) -> None:
         button = staticmethod(lambda *a, **k: True)  # todos los botones clickeados
         rerun = staticmethod(lambda: llamadas.__setitem__("rerun", True))
         selectbox = staticmethod(lambda *a, **k: "BBB")
+        text_input = staticmethod(lambda *a, **k: "")
 
     st_orig = ui_sidebar.st
     ui_sidebar.st = _St  # type: ignore[assignment]

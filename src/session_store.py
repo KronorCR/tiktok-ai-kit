@@ -133,6 +133,22 @@ def _guardar_sesion_sqlite(proyecto: dict[str, Any], db_path: Path) -> None:
 _UNSET: object = object()
 
 
+def rellenar_nombre_desde_breakdown(proyecto: dict[str, Any]) -> None:
+    """Copia tesis_central al nombre_proyecto si aún no tiene nombre.
+
+    Llamar justo antes de marcar el paso 'desglose' como completo.
+    No sobreescribe un nombre que el usuario ya haya puesto.
+    """
+    if proyecto.get("nombre_proyecto"):
+        return  # el usuario ya puso un nombre, no tocar
+    bd = proyecto.get("breakdown") or {}
+    tesis = str(bd.get("tesis_central") or "").strip()
+    if not tesis:
+        tesis = str(proyecto.get("tesis_editada") or "").strip()
+    if tesis:
+        proyecto["nombre_proyecto"] = tesis[:80]  # máx 80 chars para el label
+
+
 def guardar_sesion_proyecto(
     proyecto: dict[str, Any],
     sessions_dir: Optional[Path] = None,
@@ -235,6 +251,7 @@ def listar_sesiones_guardadas(sessions_dir: Optional[Path] = None) -> list[dict[
                 if isinstance(datos, dict) and datos.get("session_id"):
                     sesiones.append({
                         "session_id": str(datos["session_id"]),
+                        "nombre_proyecto": str(datos.get("nombre_proyecto") or ""),
                         "modo": datos.get("modo") or "sin modo",
                         "estilo_id": datos.get("estilo_id") or "sin estilo",
                         "paso_actual": datos.get("paso_actual") or "inicio",
@@ -252,6 +269,7 @@ def listar_sesiones_guardadas(sessions_dir: Optional[Path] = None) -> list[dict[
                 if isinstance(datos, dict) and datos.get("session_id"):
                     sesiones.append({
                         "session_id": str(datos["session_id"]),
+                        "nombre_proyecto": str(datos.get("nombre_proyecto") or ""),
                         "modo": datos.get("modo") or "sin modo",
                         "estilo_id": datos.get("estilo_id") or "sin estilo",
                         "paso_actual": datos.get("paso_actual") or "inicio",
