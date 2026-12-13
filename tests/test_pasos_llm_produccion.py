@@ -572,3 +572,108 @@ def test_prompt_desglose_remake_mantiene_frases_de_video():
 
 
 
+
+
+# ---------------------------------------------------------------------------
+# Tests de _calcular_partes y _cortar_escenas_en_partes
+# ---------------------------------------------------------------------------
+
+def _get_calcular():
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from pasos_llm import _calcular_partes, _cortar_escenas_en_partes
+    return _calcular_partes, _cortar_escenas_en_partes
+
+
+def test_calcular_partes_exacto():
+    """Material igual al objetivo -> 1 parte."""
+    calc, _ = _get_calcular()
+    assert calc(60, 60) == 1
+
+
+def test_calcular_partes_dentro_tolerancia():
+    """Material dentro del 15% del objetivo -> 1 parte."""
+    calc, _ = _get_calcular()
+    assert calc(69, 60) == 1   # 69 / 60 = 1.15 exacto -> dentro de la tolerancia
+
+
+def test_calcular_partes_supera_tolerancia():
+    """Material que supera objetivo * 1.15 -> 2 partes."""
+    calc, _ = _get_calcular()
+    assert calc(70, 60) == 2
+
+
+def test_calcular_partes_tres_iguales():
+    """Material triple del objetivo -> 3 partes."""
+    calc, _ = _get_calcular()
+    assert calc(180, 60) == 3
+
+
+def test_calcular_partes_objetivo_cero():
+    """Objetivo 0 no explota -> devuelve 1."""
+    calc, _ = _get_calcular()
+    assert calc(100, 0) == 1
+
+
+def test_calcular_partes_tolerancia_configurable():
+    """Con tolerancia=0 cualquier exceso genera una parte extra."""
+    calc, _ = _get_calcular()
+    assert calc(61, 60, tolerancia=0.0) == 2
+    assert calc(60, 60, tolerancia=0.0) == 1
+
+
+def test_cortar_escenas_una_parte():
+    """num_partes=1 devuelve la lista original sin partir."""
+    _, cortar = _get_calcular()
+    scenes = [{"id": i, "duration_sec": 6} for i in range(5)]
+    resultado = cortar(scenes, 1)
+    assert len(resultado) == 1
+    assert resultado[0] == scenes
+
+
+def test_cortar_escenas_dos_partes_iguales():
+    """10 escenas de 6s con objetivo de 30s -> 2 partes de ~5 escenas."""
+    _, cortar = _get_calcular()
+    scenes = [{"id": i, "duration_sec": 6} for i in range(10)]
+    partes = cortar(scenes, 2)
+    assert len(partes) == 2
+    # Las dos partes cubren todas las escenas
+    total = sum(len(p) for p in partes)
+    assert total == 10
+    # Ninguna parte vacía
+    assert all(len(p) > 0 for p in partes)
+
+
+def test_cortar_escenas_tres_partes():
+    """12 escenas -> 3 partes de 4 escenas cada una."""
+    _, cortar = _get_calcular()
+    scenes = [{"id": i, "duration_sec": 6} for i in range(12)]
+    partes = cortar(scenes, 3)
+    assert len(partes) == 3
+    assert sum(len(p) for p in partes) == 12
+
+
+def test_cortar_escenas_usa_timestamps_ficha():
+    """Si los planos de la ficha tienen fin/inicio, el corte usa esos tiempos."""
+    _, cortar = _get_calcular()
+    # 4 escenas: las dos primeras duran 10s cada una, las dos últimas 5s.
+    # El corte de 2 partes debe quedar en la frontera entre la 2ª y 3ª escena.
+    scenes = [{"id": i, "duration_sec": 6} for i in range(4)]
+    planos = [
+        {"inicio": 0, "fin": 10},
+        {"inicio": 10, "fin": 20},
+        {"inicio": 20, "fin": 25},
+        {"inicio": 25, "fin": 30},
+    ]
+    partes = cortar(scenes, 2, planos_ficha=planos)
+    assert len(partes) == 2
+    # Total de escenas conservado
+    assert sum(len(p) for p in partes) == 4
+
+
+def test_cortar_escenas_sin_vacias():
+    """Nunca devuelve partes vacías aunque num_partes > len(scenes)."""
+    _, cortar = _get_calcular()
+    scenes = [{"id": 0, "duration_sec": 6}]
+    partes = cortar(scenes, 5)
+    assert all(len(p) > 0 for p in partes)

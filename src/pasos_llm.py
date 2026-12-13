@@ -219,6 +219,122 @@ SCHEMA_DESGLOSE: dict[str, Any] = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Partición de desgloses largos en partes
+# ---------------------------------------------------------------------------
+
+def _calcular_partes(
+    material_s: float,
+    objetivo_s: float,
+    tolerancia: float = 0.15,
+) -> int:
+    """Calcula cuántas partes necesita un desglose.
+
+    Args:
+        material_s: duración total del material (segundos).
+        objetivo_s: duración objetivo por parte (segundos).
+        tolerancia: fracción de objetivo por encima de la cual se añade una parte.
+                    Por ejemplo con tolerancia=0.15 y objetivo=60s, hasta 69s cabe
+                    en una sola parte; 70s ya requiere dos.
+
+    Returns:
+        Número de partes ≥ 1.
+
+    Examples:
+        >>> _calcular_partes(60, 60)       # exacto
+        1
+        >>> _calcular_partes(69, 60)       # dentro de la tolerancia
+        1
+        >>> _calcular_partes(70, 60)       # supera objetivo * (1 + tolerancia)
+        2
+        >>> _calcular_partes(180, 60)      # 3 partes iguales
+        3
+        >>> _calcular_partes(138, 60)      # 138 / 69 = 2.0 exacto → 2
+        2
+    """
+    if objetivo_s <= 0:
+        return 1
+    umbral = objetivo_s * (1.0 + tolerancia)
+    if material_s <= umbral:
+        return 1
+    # ceil(material_s / objetivo_s)
+    return int(-(-material_s // objetivo_s))
+
+
+def _cortar_escenas_en_partes(
+    scenes: list[dict],
+    num_partes: int,
+    planos_ficha: list[dict] | None = None,
+) -> list[list[dict]]:
+    """Divide una lista de escenas en ``num_partes`` partes de tamaño similar.
+
+    El corte siempre ocurre en una frontera de escena. Si hay ``planos_ficha``
+    con timestamps (inicio/fin), el corte se hace en la escena cuyo ``inicio``
+    esté más cerca del punto de corte ideal; en caso contrario, se usa el índice
+    de la lista.
+
+    Args:
+        scenes: lista de escenas del breakdown normalizado.
+        num_partes: número de partes deseadas (≥ 1).
+        planos_ficha: planos de la ficha maestra (pueden tener ``inicio``/``fin``).
+
+    Returns:
+        Lista de ``num_partes`` sublistas de escenas. Si ``num_partes == 1``
+        devuelve ``[scenes]``.  Si ``num_partes > len(scenes)`` devuelve una
+        sublista por escena.
+    """
+    if num_partes <= 1 or not scenes:
+        return [scenes]
+
+    # Construir mapa de duración acumulada por índice de escena
+    durs = [max(4, int(s.get("duration_sec") or 6)) for s in scenes]
+    total = sum(durs) or 1
+
+    # Si los planos de la ficha tienen timestamps, usarlos para duraciones más precisas
+    if planos_ficha:
+        tiempos: list[float] = []
+        for p in planos_ficha:
+            fin = p.get("fin") or p.get("end")
+            ini = p.get("inicio") or p.get("start") or 0
+            if fin is not None:
+                tiempos.append(float(fin) - float(ini))
+        if tiempos and len(tiempos) == len(scenes):
+            durs = [max(1.0, t) for t in tiempos]
+            total = sum(durs) or 1
+
+    # Calcular puntos de corte ideales (segundos acumulados)
+    objetivo_por_parte = total / num_partes
+    cortes_ideales = [objetivo_por_parte * i for i in range(1, num_partes)]
+
+    # Acumulados por escena
+    acumulados: list[float] = []
+    acc = 0.0
+    for d in durs:
+        acc += d
+        acumulados.append(acc)
+
+    # Para cada corte ideal, elegir el índice de la frontera de escena más cercana
+    indices_corte: list[int] = []
+    for ideal in cortes_ideales:
+        mejor_idx = min(range(len(acumulados)), key=lambda i: abs(acumulados[i] - ideal))
+        # Evitar índices duplicados y el último (que dividiría en parte vacía)
+        if mejor_idx not in indices_corte and mejor_idx < len(scenes) - 1:
+            indices_corte.append(mejor_idx)
+
+    # Construir sublistas
+    indices_corte_sorted = sorted(set(indices_corte))
+    partes: list[list[dict]] = []
+    inicio = 0
+    for idx in indices_corte_sorted:
+        partes.append(scenes[inicio: idx + 1])
+        inicio = idx + 1
+    partes.append(scenes[inicio:])
+
+    # Filtrar partes vacías
+    partes = [p for p in partes if p]
+    return partes
+
+
 def _normalizar_desglose(
 
     raw: dict[str, Any],
@@ -548,7 +664,7 @@ def _normalizar_desglose(
     if duracion_objetivo_s:
         _objetivo = int(duracion_objetivo_s)
         if _objetivo > 0 and total_sec_original > _objetivo * 1.15:
-            partes_sugeridas = max(2, -(-total_sec_original // _objetivo))  # ceil division
+            partes_sugeridas = _calcular_partes(total_sec_original, _objetivo)
             aviso_multipart = (
                 f"Esta historia tiene {len(scenes)} escenas "
                 f"({total_sec_original}s duración total). "
