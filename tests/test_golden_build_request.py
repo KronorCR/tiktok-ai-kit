@@ -1,4 +1,4 @@
-"""
+﻿"""
 Golden tests para build_historia_request y build_personajes_request.
 
 Capturan el texto exacto de los prompts del sistema y del usuario para los
@@ -21,7 +21,7 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "src"))
 
-from llm.steps import build_historia_request, build_personajes_request  # noqa: E402
+from llm.steps import build_historia_request, build_personajes_request, _negative_rules_lineas  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -597,3 +597,47 @@ def test_historia_remake_angulos_no_cambian() -> None:
         "El angulo version_1 de remake (Adaptacion fiel) desaparecio"
     assert "Giro del mecanismo" in req.system, "El angulo version_2 de remake desaparecio"
     assert "Cambio de regla" in req.system, "El angulo version_3 de remake desaparecio"
+
+
+# ---------------------------------------------------------------------------
+# Tests de regresion: leak_terms por palabra completa
+# ---------------------------------------------------------------------------
+
+def test_leak_terms_no_filtra_por_subcadena() -> None:
+    """'fin' no se filtra si el texto propio solo contiene 'define' o 'infinite'."""
+    estilo = {
+        "style_prompt": "define the infinite beauty of the ocean",
+        "leak_terms": ["fin", "fur"],
+        # 'fin' esta dentro de 'define' y 'infinite' como subcadena
+        # 'fur' no aparece como palabra en este texto
+    }
+    resultado = _negative_rules_lineas(estilo)
+    # Ambas palabras deben aparecer en la prohibicion porque no son palabras
+    # completas en el texto propio (solo subcadenas de 'define'/'infinite')
+    assert "fin" in resultado, \
+        "'fin' fue filtrado silenciosamente por subcadena de 'define'/'infinite'"
+    assert "fur" in resultado, \
+        "'fur' fue filtrado aunque no es palabra propia del estilo"
+
+
+def test_leak_terms_si_filtra_palabra_completa() -> None:
+    """Un termino que SI aparece como palabra completa en el texto propio se filtra."""
+    estilo = {
+        "style_prompt": "vibrant coral reef with fish swimming",
+        "leak_terms": ["fish", "coral", "alien"],
+        # 'fish' y 'coral' son palabras completas en style_prompt
+        # 'alien' no aparece
+    }
+    resultado = _negative_rules_lineas(estilo)
+    assert "fish" not in resultado, \
+        "'fish' debe filtrarse porque es palabra completa en style_prompt"
+    assert "coral" not in resultado, \
+        "'coral' debe filtrarse porque es palabra completa en style_prompt"
+    assert "alien" in resultado, \
+        "'alien' no es palabra propia del estilo y debe aparecer en PROHIBIDO"
+
+
+def test_leak_terms_vacio_devuelve_vacio() -> None:
+    """Sin leak_terms ni negative_rules, la funcion devuelve cadena vacia."""
+    assert _negative_rules_lineas({}) == ""
+    assert _negative_rules_lineas({"leak_terms": []}) == ""

@@ -115,7 +115,16 @@ def _negative_rules_lineas(estilo_data: dict[str, Any]) -> str:
             str((estilo_data or {}).get(c) or "") for c in _campos_propios
         ) + " " + " ".join(str(_veo.get(c) or "") for c in _veo_campos)
         _texto_propio_lc = _texto_propio.lower()
-        leak_ajustado = [t for t in leak if str(t).lower().strip() not in _texto_propio_lc]
+        import re as _re
+        _palabras_propias = set(_re.findall(r"[a-záéíóúüñ]+", _texto_propio_lc))
+        def _es_propio(t: str) -> bool:
+            tl = t.lower().strip()
+            if " " in tl:
+                # Frase multi-palabra: comparacion por subcadena (igual que antes)
+                return tl in _texto_propio_lc
+            # Palabra unica: comparacion exacta contra el set de palabras
+            return tl in _palabras_propias
+        leak_ajustado = [t for t in leak if not _es_propio(str(t))]
         if leak_ajustado:
             negativas.append("No uses estos términos de otros estilos: " + ", ".join(str(t) for t in leak_ajustado))
     if not negativas:
