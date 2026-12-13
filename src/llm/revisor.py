@@ -107,10 +107,10 @@ Responde SOLO con este JSON (sin markdown):
 # Llamada al revisor
 # ---------------------------------------------------------------------------
 
-def _llamar_revisor(rubrica: str, contenido_json: str) -> dict[str, Any] | None:
-    """Llama al orquestador con el paso 'revisor' y devuelve el JSON de la rúbrica.
+def _llamar_revisor(rubrica: str, contenido_json: str) -> tuple[dict[str, Any] | None, str]:
+    """Llama al orquestador con el paso 'revisor' y devuelve (resultado, proveedor_juez).
 
-    Devuelve None si la llamada falla o la respuesta no es JSON válido.
+    Devuelve (None, "") si la llamada falla o la respuesta no es JSON válido.
     Registra un WARNING visible cuando el parseo falla para que no pase
     silenciosamente como aprobado por defecto.
     """
@@ -127,6 +127,7 @@ def _llamar_revisor(rubrica: str, contenido_json: str) -> dict[str, Any] | None:
             json_schema=_SCHEMA_SCORES_BASE,  # fuerza estructura en proveedores que lo soportan
         )
         resp = orch.call("revisor", req)
+        proveedor_juez = resp.provider or ""
         raw = (resp.text or "").strip()
 
         # Limpiar markdown code fences si las hay (proveedores que ignoran json_schema)
@@ -137,7 +138,7 @@ def _llamar_revisor(rubrica: str, contenido_json: str) -> dict[str, Any] | None:
                 raw = raw[4:]
 
         try:
-            return json.loads(raw)
+            return json.loads(raw), proveedor_juez
         except json.JSONDecodeError as parse_exc:
             logger.warning(
                 "revisor: respuesta no es JSON válido (%s). "
@@ -145,11 +146,11 @@ def _llamar_revisor(rubrica: str, contenido_json: str) -> dict[str, Any] | None:
                 parse_exc,
                 raw[:200],
             )
-            return None
+            return None, proveedor_juez
 
     except Exception as exc:  # noqa: BLE001
         logger.warning("revisor: fallo al evaluar (%s: %s)", type(exc).__name__, exc)
-        return None
+        return None, ""
 
 
 def _score_promedio(resultado: dict[str, Any]) -> float:
@@ -167,13 +168,16 @@ def revisar(
     paso_id: str,
     parsed: Any,
     contexto: dict[str, Any] | None = None,
+    provider_generador: str | None = None,
 ) -> tuple[bool, str]:
     """Evalúa `parsed` con el revisor LLM.
 
     Args:
-        paso_id:  Nombre del paso ('historia', 'personajes', 'veo_clips').
-        parsed:   El JSON devuelto por el paso generador (ya parseado).
-        contexto: Contexto adicional para enriquecer la rúbrica (tesis, estilo…).
+        paso_id:            Nombre del paso ('historia', 'personajes', 'veo_clips').
+        parsed:             El JSON devuelto por el paso generador (ya parseado).
+        contexto:           Contexto adicional para enriquecer la rúbrica (tesis, estilo…).
+        provider_generador: Proveedor que generó el contenido (ej. "gemini", "groq").
+                            Si el juez coincide con el generador se registra un WARNING.
 
     Returns:
         (aprobado, instruccion_de_corrección)
@@ -203,7 +207,22 @@ def revisar(
         if extra:
             rubrica = rubrica + extra
 
-    resultado = _llamar_revisor(rubrica, contenido_json)
+    resultado, proveedor_juez = _llamar_revisor(rubrica, contenido_json)
+
+    # Marca de independencia: warning si juez == generador
+    if proveedor_juez and provider_generador:
+        if proveedor_juez.lower() == provider_generador.lower():
+            logger.warning(
+                "revisor '%s': juez y generador son el mismo proveedor (%s). "
+                "La evaluación puede no ser independiente.",
+                paso_id, proveedor_juez,
+            )
+        else:
+            logger.info(
+                "revisor '%s': juez=%s, generador=%s (independientes ✓).",
+                paso_id, proveedor_juez, provider_generador,
+            )
+
     if resultado is None:
         # Fallo del revisor: aprueba para no bloquear el flujo
         logger.warning("revisor: sin respuesta para '%s', paso aprobado por defecto.", paso_id)

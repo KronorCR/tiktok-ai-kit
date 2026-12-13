@@ -668,7 +668,7 @@ def generar_desglose_ollama(
 
 ) -> dict[str, Any]:
 
-    """Genera el desglose vía orquestador LLM (Gemini -> Groq -> Ollama)."""
+    """Genera el desglose vía orquestador LLM (Gemini solo; output largo)."""
 
     if chat_fn is None:
 
@@ -1221,7 +1221,7 @@ def generar_personajes_ollama(
 
 ) -> tuple[list[dict[str, Any]], str]:
 
-    """Genera fichas de personajes vía orquestador LLM (Gemini -> Groq -> Ollama)."""
+    """Genera fichas de personajes vía orquestador LLM (Gemini solo; output largo)."""
 
     if chat_fn is None:
 
@@ -1262,7 +1262,7 @@ def generar_personajes_ollama(
                             ),
                             "estilo_nombre": str((proyecto.get("estilo_data") or {}).get("nombre") or ""),
                         }
-                        _ok_rev, _inst_rev = revisar("personajes", _resp.parsed_json, _ctx_rev)
+                        _ok_rev, _inst_rev = revisar("personajes", _resp.parsed_json, _ctx_rev, provider_generador=_resp.provider)
                         if not _ok_rev and _inst_rev:
                             import logging as _log
                             _log.getLogger(__name__).info(
@@ -1875,7 +1875,7 @@ def generar_clips_veo(
     usr_msg = _construir_prompt_usuario_veo(
         escenario, personajes_en_escena, clips_input, veo_config
     )
-    # Usar el orquestador (Gemini -> Groq -> Ollama según CHAINS["veo_clips"])
+    # Usar el orquestador (Gemini -> Groq según CHAINS["veo_clips"])
     from llm import orchestrator
     from llm.types import LLMRequest
 
@@ -1947,7 +1947,7 @@ def generar_clips_veo(
     # Fase 5: revisor como juez (evalúa los prompts Veo generados)
     try:
         from llm.revisor import revisar
-        _ok_rev, _inst_rev = revisar("veo_clips", crudo)
+        _ok_rev, _inst_rev = revisar("veo_clips", crudo, provider_generador=llm_resp.provider)
         if not _ok_rev and _inst_rev:
             import logging as _log
             _log.getLogger(__name__).info(

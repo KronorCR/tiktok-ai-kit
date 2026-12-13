@@ -326,7 +326,7 @@ def generar_3_versiones_ollama(
                         "estilo_nombre": str((estilo_data or {}).get("nombre") or ""),
                     }
 
-                    _ok_rev, _inst_rev = revisar("historia", parsed, _ctx_rev)
+                    _ok_rev, _inst_rev = revisar("historia", parsed, _ctx_rev, provider_generador=_resp.provider)
 
                     if not _ok_rev and _inst_rev:
 
