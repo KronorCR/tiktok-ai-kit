@@ -506,4 +506,69 @@ def test_prompt_desglose_no_pide_cubrir_todos():
     assert "cubre TODOS" not in req.system
 
 
+def _proyecto_base_desglose(modo: str = "remake") -> dict:
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    return {
+        "modo": modo,
+        "version_elegida": {
+            "titulo": "El pez esp\u00eda",
+            "sinopsis": "Nemo descubre que su vecino es esp\u00eda.",
+            "tesis_central": "La confianza se gana bajo el agua",
+            "hook_categoria": "pregunta_retorica",
+            "hook_apertura": "\u00bfPor qu\u00e9 mi vecino nunca duerme?",
+            "gancho_final": "Una tercera sombra aparece",
+            "personajes": [{"id": "P1", "nombre": "Nemo", "rol": "protagonista",
+                            "rasgo_visual": "naranja", "descripcion_completa": "pez payaso"}],
+        },
+        "ficha_maestra": {
+            "tesis_central": "La confianza se gana bajo el agua",
+            "hook_texto": "Hook de la ficha",
+            "hook_apertura": "\u00bfPor qu\u00e9 mi vecino nunca duerme?",
+            "hook_categoria": "pregunta_retorica",
+            "personajes": [],
+            "audio_timeline": [],
+            "planos": [],
+        },
+        "estilo_data": {"nombre": "animales_marinos", "style_prompt": "", "casting_rule": ""},
+        "duracion_s": 60,
+        "idioma": "es",
+    }
+
+
+def test_prompt_desglose_nueva_historia_no_menciona_video_original():
+    """En nueva_historia el prompt no dice 'video original' ni 'copia exactos'."""
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm.steps import build_desglose_request
+    req = build_desglose_request(_proyecto_base_desglose("nueva_historia"))
+    texto_completo = req.system + req.prompt
+    for frase in ("video original", "copia exactos", "Planos del video original",
+                  "Diálogos originales"):
+        assert frase not in texto_completo, f"Frase de modo video aparece en nueva_historia: '{frase}'"
+
+
+def test_prompt_desglose_nueva_historia_usa_hook_apertura_de_version():
+    """En nueva_historia el hook viene de version['hook_apertura'], no de gancho_final."""
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm.steps import build_desglose_request
+    req = build_desglose_request(_proyecto_base_desglose("nueva_historia"))
+    assert "\u00bfPor qu\u00e9 mi vecino nunca duerme?" in req.prompt
+    assert "Una tercera sombra aparece" not in req.prompt  # gancho_final no debe usarse como hook
+
+
+def test_prompt_desglose_remake_mantiene_frases_de_video():
+    """En remake el prompt sigue mencionando los planos y diálogos del video."""
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm.steps import build_desglose_request
+    req = build_desglose_request(_proyecto_base_desglose("remake"))
+    # En remake debe haber referencia a planos del video y diálogos
+    texto = req.system + req.prompt
+    assert any(f in texto for f in ("Planos del video", "planos de referencia", "audio_timeline")), \
+        "En remake debe haber referencia a planos del video original"
+
+
+
 

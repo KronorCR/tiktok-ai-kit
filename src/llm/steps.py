@@ -268,6 +268,8 @@ def build_desglose_request(
     estilo_data = proyecto.get("estilo_data") or {}
     idioma = str(proyecto.get("idioma") or "es-419")
     duracion_s = int(proyecto.get("duracion_s") or 72)
+    modo = str(proyecto.get("modo") or "")
+    es_nueva_historia = modo == "nueva_historia"
 
     # Escenas: si hay planos reales en la ficha, generar una escena por plano (máx 36).
     # Si no, estimar por duración con escenas de 6s (recomendado).
@@ -282,9 +284,18 @@ def build_desglose_request(
     estilo_nombre = estilo_data.get("nombre") or "Estilo elegido"
     estilo_prompt = estilo_data.get("style_prompt") or ""
 
-    # Hook: usar el de la ficha si existe (es el diálogo real del video)
-    hook_texto = str(ficha.get("hook_texto") or version.get("gancho_final") or "")
-    hook_categoria = str(ficha.get("hook_categoria") or "conflicto")
+    # Hook: en nueva_historia usar hook_apertura de la versión (ya rescatado por el normalizador)
+    if es_nueva_historia:
+        hook_texto = str(
+            version.get("hook_apertura")
+            or ficha.get("hook_apertura")
+            or ficha.get("hook_texto")
+            or ""
+        )
+        hook_categoria = str(version.get("hook_categoria") or ficha.get("hook_categoria") or "conflicto")
+    else:
+        hook_texto = str(ficha.get("hook_texto") or version.get("gancho_final") or "")
+        hook_categoria = str(ficha.get("hook_categoria") or "conflicto")
 
     # Personajes: preferir los de la ficha (tienen especie_o_tipo, character_concept_en)
     personajes_ficha = ficha.get("personajes") or []
@@ -297,20 +308,31 @@ def build_desglose_request(
         for p in personajes_base[:8]
     )
 
-    # Planos: pasar todos para que el LLM cubra la historia completa
+    # Planos y diálogos (solo relevantes en modo remake/segunda_parte)
     planos_txt = "\n".join(
         f"- Plano {pl.get('id','?')} ({pl.get('inicio','')}-{pl.get('fin','')})"
         f" [{','.join(str(x) for x in (pl.get('personajes_en_plano') or []))}]"
         f" encuadre={pl.get('encuadre','')}: {str(pl.get('accion',''))[:120]}"
         for pl in planos_ficha
     )
-
-    # Diálogos: pasar el audio_timeline completo
     dialogos_txt = "\n".join(
         f"- [{a.get('inicio','')}-{a.get('fin','')}] {a.get('hablante','')}: "
         f"{str(a.get('dialogo',''))[:120]}"
         for a in (ficha.get("audio_timeline") or [])
     )
+
+    if es_nueva_historia:
+        regla_planos = (
+            "ESCENAS: crea las escenas desde cero a partir de la sinopsis y la tesis. "
+            "No hay video de referencia. Cada escena debe avanzar el conflicto hacia la resolución.\n"
+            "DIÁLOGOS: escribe los diálogos desde cero, coherentes con la sinopsis y el estilo."
+        )
+    else:
+        regla_planos = (
+            "PLANOS: si hay planos de referencia, agrúpalos en escenas respetando el orden, "
+            "personajes_present y encuadre originales.\n"
+            "DIÁLOGOS: copia los textos originales del audio_timeline en los dialogues de cada escena."
+        )
 
     sistema = (
         f"Eres un showrunner experto. Genera el desglose escena por escena en {idioma}.\n"
@@ -321,18 +343,36 @@ def build_desglose_request(
         f"PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. "
         f"NO inventes edades ni cambies el tipo visual (usa el campo tipo).\n"
         f"HOOK: usa el texto y categoría dados; no cambies la categoría ni inventes uno genérico.\n"
-        f"PLANOS: si hay planos de referencia, agrúpalos en escenas respetando el orden, "
-        f"personajes_present y encuadre originales.\n"
+        f"{regla_planos}\n"
         "Devuelve ÚNICAMENTE JSON válido conforme al schema."
     )
+
+    if es_nueva_historia:
+        beats_bloque = (
+            f"Beats de la historia (úsalos como guía de ritmo):\n"
+            f"{planos_txt or '(sin beats previos, crea las escenas desde la sinopsis)'}\n\n"
+        )
+        dialogos_bloque = (
+            "Diálogos: escríbelos desde cero coherentes con la sinopsis.\n\n"
+        )
+    else:
+        beats_bloque = (
+            f"Planos del video original (cubre los más importantes dentro del objetivo de {duracion_s}s):\n"
+            f"{planos_txt or '(sin planos previos, créalos desde la sinopsis)'}\n\n"
+        )
+        dialogos_bloque = (
+            f"Diálogos originales (copia los textos exactos en los dialogues de cada escena):\n"
+            f"{dialogos_txt or '(sin audio_timeline)'}\n\n"
+        )
+
     usuario = (
         f"Tesis central: {tesis}\n"
         f"Sinopsis de la versión elegida: {sinopsis}\n\n"
         f"Personajes (usa exactamente estos IDs, nombres y tipo visual):\n{personajes_txt}\n\n"
         f"Hook de apertura (usa este, categoría={hook_categoria}): {hook_texto}\n\n"
-        f"Planos del video original (cubre TODOS, agrúpalos en escenas de 4-8s):\n{planos_txt or '(sin planos previos, créalos desde la sinopsis)'}\n\n"
-        f"Diálogos originales (copia los textos exactos en los dialogues de cada escena):\n{dialogos_txt or '(sin audio_timeline)'}\n\n"
-        f"Genera el desglose con {num_escenas} escenas cubriendo toda la historia, "
+        + beats_bloque
+        + dialogos_bloque
+        + f"Genera el desglose con {num_escenas} escenas cubriendo toda la historia, "
         f"3 opciones de hook y diálogos para cada escena."
     )
     return LLMRequest(

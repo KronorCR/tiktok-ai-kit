@@ -596,6 +596,9 @@ def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]
 
     dur_s = int(proyecto.get("duracion_s") or DURACION_DEFAULT_S)
 
+    modo = str(proyecto.get("modo") or "")
+    es_nueva_historia = modo == "nueva_historia"
+
     planos_ficha = ficha.get("planos") or []
     if planos_ficha:
         num_escenas_fallback = min(36, len(planos_ficha))
@@ -617,6 +620,16 @@ def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]
     hook_texto = str(ficha.get("hook_texto") or version.get("gancho_final") or "")
     hook_categoria = str(ficha.get("hook_categoria") or "conflicto")
 
+    # En nueva_historia usar hook_apertura de la versión (ya rescatado por el normalizador)
+    if es_nueva_historia:
+        hook_texto = str(
+            version.get("hook_apertura")
+            or ficha.get("hook_apertura")
+            or ficha.get("hook_texto")
+            or ""
+        )
+        hook_categoria = str(version.get("hook_categoria") or ficha.get("hook_categoria") or "conflicto")
+
     planos_ref = "\n".join(
         f"- Plano {pl.get('id', '?')} [{','.join(str(x) for x in (pl.get('personajes_en_plano') or []))}]"
         f" encuadre={pl.get('encuadre', '')} escenario={pl.get('escenario', '')}: {pl.get('accion', '')[:120]}"
@@ -636,12 +649,27 @@ def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]
         f"SUMA entre {dur_s} y {dur_s + 10}s.\n"
         "3. PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. NO cambies la especie ni inventes edades.\n"
         f"4. HOOK: usa el hook dado (categoría={hook_categoria}). No inventes uno genérico.\n"
-        "5. PLANOS: si hay planos de referencia, agrúpalos en escenas respetando el orden, "
-        "personajes_present y encuadre originales. Si hay más planos de los que caben en el objetivo "
-        f"de {dur_s}s, cubre los más importantes y deja el resto para una parte siguiente.\n"
-        "6. DIÁLOGOS: copia los textos originales del audio_timeline en los dialogues de cada escena.\n"
-        "7. `hooks`: genera 3 hooks para la Escena 1 con ángulos distintos y sus `dialogues`.\n"
+        + (
+            # nueva_historia: inventa escenas desde la sinopsis
+            "5. ESCENAS: crea las escenas desde cero a partir de la sinopsis y la tesis. "
+            "No hay video de referencia. Cada escena debe avanzar el conflicto hacia la resolución.\n"
+            "6. DIÁLOGOS: escribe los diálogos desde cero, coherentes con la sinopsis y el estilo.\n"
+            if es_nueva_historia else
+            # remake / segunda_parte: copia del video original
+            f"5. PLANOS: si hay planos de referencia, agrúpalos en escenas respetando el orden, "
+            "personajes_present y encuadre originales. Si hay más planos de los que caben en el objetivo "
+            f"de {dur_s}s, cubre los más importantes y deja el resto para una parte siguiente.\n"
+            "6. DIÁLOGOS: copia los textos originales del audio_timeline en los dialogues de cada escena.\n"
+        )
+        + "7. `hooks`: genera 3 hooks para la Escena 1 con ángulos distintos y sus `dialogues`.\n"
     )
+
+    if es_nueva_historia:
+        planos_label = "(historia nueva, sin video de referencia — crea las escenas desde la sinopsis)"
+        dialogos_label = "(historia nueva — escribe los diálogos desde la sinopsis)"
+    else:
+        planos_label = planos_ref or "(sin planos previos, créalos desde la sinopsis)"
+        dialogos_label = dialogos_ref or "(sin audio_timeline)"
 
     usuario = (
         f"Estilo visual elegido: {estilo.get('nombre', 'Estilo')}\n"
@@ -651,8 +679,12 @@ def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]
         f"Sinopsis: {version.get('sinopsis', '')}\n\n"
         f"Personajes (usa exactamente estos IDs, nombres y especie):\n{personajes_txt or '(define los personajes necesarios)'}\n\n"
         f"Hook de apertura (usa este, categoría={hook_categoria}): {hook_texto}\n\n"
-        f"Planos del video original (cubre TODOS):\n{planos_ref or '(sin planos previos, créalos desde la sinopsis)'}\n\n"
-        f"Diálogos originales (copia exactos en dialogues):\n{dialogos_ref or '(sin audio_timeline)'}\n\n"
+        + (
+            f"Beats de la historia (úsalos como guía de ritmo):\n{planos_ref or '(sin beats previos)'}\n\n"
+            if es_nueva_historia and planos_ref else
+            f"Planos del video original (cubre los más importantes dentro del objetivo de {dur_s}s):\n{planos_label}\n\n"
+        )
+        + f"Diálogos{' de referencia' if not es_nueva_historia else ''}:\n{dialogos_label}\n\n"
         "Devuelve el JSON con `characters`, `hooks`, `scenes`, `has_cta` y `total_seconds`."
     )
 
