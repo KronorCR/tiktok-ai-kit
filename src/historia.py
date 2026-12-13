@@ -224,8 +224,9 @@ def _construir_prompt_3_versiones(
     )
 
     if es_segunda_parte:
+        from llm.steps import resolver_cliffhanger as _resolver_cliffhanger
         remate = str((ficha_maestra.get("estructura_narrativa") or {}).get("remate") or "")
-        gancho = str(ficha_maestra.get("gancho_final") or hook)
+        gancho = _resolver_cliffhanger(ficha_maestra)
         eventos_bloque = (
             f"ESTADO FINAL DEL VIDEO ANTERIOR (continúa desde aquí, no repitas esto):\n"
             f"{planos_resumen or '(últimos eventos del video anterior)'}\n"

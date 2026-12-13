@@ -250,13 +250,8 @@ def build_historia_request(
             or (ficha.get("estructura_narrativa") or {}).get("desenlace")
             or ""
         )
-        _cliffhanger_sp = str(
-            (ficha.get("estructura_narrativa") or {}).get("cliffhanger")
-            or _version.get("gancho_final")
-            or ficha.get("gancho_final")
-            or hook_texto
-            or ""
-        )
+        # resolver_cliffhanger: fuente única, nunca cae a hook_texto
+        _cliffhanger_sp = resolver_cliffhanger(ficha)
         _ultimos_txt = "\n".join(
             f"- {pl.get('inicio','')}-{pl.get('fin','')}: {str(pl.get('accion',''))[:120]}"
             for pl in _ultimos
@@ -334,6 +329,59 @@ def build_historia_request(
 # PASO 3 -- Desglose
 # ---------------------------------------------------------------------------
 # PASO 3 -- Desglose: SCHEMA_DESGLOSE importado de pasos_llm (fuente canónica)
+# ---------------------------------------------------------------------------
+
+
+def resolver_cliffhanger(ficha: dict[str, Any]) -> str:
+    """Devuelve el cliffhanger fiable del video anterior para usar en segunda_parte.
+
+    Cadena de prioridad (de más a menos específico):
+    1. estructura_narrativa.cliffhanger  -- campo explícito de extracción Gemini
+    2. estructura_narrativa.remate_visual -- descripción visual del momento final
+    3. estructura_narrativa.remate       -- descripción narrativa del final
+    4. Acción del último plano           -- lo que ocurre en el último plano extraído
+    5. Último diálogo del audio_timeline -- lo que se dice al final
+    6. Texto genérico                    -- indica que no se pudo determinar
+
+    Nunca usa hook_texto (inicio del video) ni version.gancho_final (campo de
+    la versión nueva, no del video anterior).
+    """
+    narrativa = ficha.get("estructura_narrativa") or {}
+
+    # 1. Campo explícito de extracción
+    cliff = str(narrativa.get("cliffhanger") or "").strip()
+    if cliff:
+        return cliff
+
+    # 2. Remate visual
+    remate_visual = str(narrativa.get("remate_visual") or "").strip()
+    if remate_visual:
+        return remate_visual
+
+    # 3. Remate narrativo
+    remate = str(narrativa.get("remate") or narrativa.get("desenlace") or "").strip()
+    if remate:
+        return remate
+
+    # 4. Acción del último plano
+    planos = ficha.get("planos") or []
+    if planos:
+        ultimo = planos[-1]
+        accion = str(ultimo.get("accion") or ultimo.get("descripcion") or "").strip()
+        if accion:
+            return accion
+
+    # 5. Último diálogo
+    audio = ficha.get("audio_timeline") or []
+    if audio:
+        ultimo_dialogo = str(audio[-1].get("dialogo") or "").strip()
+        if ultimo_dialogo:
+            return ultimo_dialogo
+
+    # 6. Fallback explícito (nunca vacío ni hook_texto)
+    return "final no determinado — continúa desde los últimos eventos del video anterior"
+
+
 # ---------------------------------------------------------------------------
 
 
@@ -479,10 +527,13 @@ def build_desglose_request(
         ]
         _ya_ocurrio_txt = "\n".join(_ya_ocurrio_lineas) if _ya_ocurrio_lineas else "  (ver sinopsis de la versión)"
         _remate_linea = f"\n  Remate del video anterior: {_remate}" if _remate else ""
+        # Cliffhanger fiable: nunca cae a hook_texto
+        _cliff_desglose = resolver_cliffhanger(ficha)
         regla_planos = (
             "ESCENAS: crea las escenas desde cero. Esta es la CONTINUACIÓN, no una repetición.\n"
             "ESTO YA PASÓ (no repitas, no menciones como nuevo):\n"
             f"{_ya_ocurrio_txt}{_remate_linea}\n"
+            f"  Cliffhanger de inicio: {_cliff_desglose}\n"
             "Las nuevas escenas empiezan JUSTO DESPUÉS del último evento listado arriba.\n"
             "DIÁLOGOS: escríbelos desde cero coherentes con la sinopsis de continuación."
         )

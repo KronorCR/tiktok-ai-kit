@@ -578,10 +578,18 @@ def test_historia_segunda_parte_usa_ultimos_planos() -> None:
 
 
 def test_historia_segunda_parte_incluye_cliffhanger() -> None:
-    """El user de segunda_parte incluye el cliffhanger como punto de partida."""
+    """El user de segunda_parte incluye el cliffhanger usando resolver_cliffhanger.
+
+    La fixture tiene estructura_narrativa.remate, así que ese es el valor esperado
+    (resolver_cliffhanger prioriza remate sobre gancho_final de la ficha).
+    """
     req = build_historia_request(_FICHA_SEGUNDA_PARTE, _ESTILO_SEGUNDA_PARTE, [], "segunda_parte")
-    assert "propio reflejo" in req.prompt, \
-        "El cliffhanger (gancho_final de la ficha) no aparece en el user de segunda_parte"
+    # resolver_cliffhanger devuelve estructura_narrativa.remate (prioridad 3)
+    assert "guardiana del coral" in req.prompt, \
+        "El cliffhanger (resolver_cliffhanger → remate) no aparece en el user de segunda_parte"
+    # hook_texto NO debe ser el cliffhanger
+    assert "Hook de apertura original del video" not in req.prompt or "Cliffhanger exacto" not in req.prompt, \
+        "El hook de apertura del video original se está usando como cliffhanger (bug)"
 
 
 def test_historia_segunda_parte_incluye_remate() -> None:
@@ -591,17 +599,25 @@ def test_historia_segunda_parte_incluye_remate() -> None:
         "El remate narrativo del video anterior no aparece en segunda_parte"
 
 
-def test_historia_segunda_parte_usa_version_gancho_final() -> None:
-    """Si se pasa version con gancho_final, ese cliffhanger tiene prioridad sobre ficha.gancho_final."""
-    ficha_sin_cliffhanger = {**_FICHA_SEGUNDA_PARTE}
-    ficha_sin_cliffhanger.pop("gancho_final", None)
-    version_con_gancho = {"gancho_final": "CLIFFHANGER_DE_VERSION_ELEGIDA"}
+def test_historia_segunda_parte_no_usa_version_gancho_final() -> None:
+    """resolver_cliffhanger NUNCA usa version.gancho_final.
+
+    version.gancho_final es el cliffhanger de la versión NUEVA que se está generando,
+    no el del video anterior. Usarlo como punto de partida es un bucle sin sentido.
+    La función resolver_cliffhanger solo lee la ficha.
+    """
+    ficha_con_remate = {**_FICHA_SEGUNDA_PARTE}
+    version_con_gancho = {"gancho_final": "GANCHO_DE_VERSION_NUEVA_NO_USAR"}
     req = build_historia_request(
-        ficha_sin_cliffhanger, _ESTILO_SEGUNDA_PARTE, [], "segunda_parte",
+        ficha_con_remate, _ESTILO_SEGUNDA_PARTE, [], "segunda_parte",
         version=version_con_gancho,
     )
-    assert "CLIFFHANGER_DE_VERSION_ELEGIDA" in req.prompt, \
-        "version.gancho_final no se usa como cliffhanger cuando no hay ficha.gancho_final"
+    # El cliffhanger real viene de estructura_narrativa.remate (resolver_cliffhanger)
+    assert "guardiana del coral" in req.prompt, \
+        "resolver_cliffhanger no está usando estructura_narrativa.remate como cliffhanger"
+    # El gancho de la version nueva NO debe aparecer como cliffhanger de inicio
+    assert "GANCHO_DE_VERSION_NUEVA_NO_USAR" not in req.prompt, \
+        "version.gancho_final se está usando como cliffhanger de segunda_parte (bug F2)"
 
 
 def test_historia_remake_angulos_no_cambian() -> None:
@@ -723,3 +739,68 @@ def test_construir_prompt_desglose_segunda_parte_no_copia_planos() -> None:
         assert frase not in texto, (
             f"El wrapper de segunda_parte sigue pasando frases de remake: '{frase}'"
         )
+
+
+# ---------------------------------------------------------------------------
+# Tests de Fase 2: resolver_cliffhanger
+# ---------------------------------------------------------------------------
+
+from llm.steps import resolver_cliffhanger  # noqa: E402
+
+
+def test_resolver_cliffhanger_usa_campo_explicito() -> None:
+    """Si estructura_narrativa.cliffhanger existe, lo devuelve primero."""
+    ficha = {"estructura_narrativa": {"cliffhanger": "CAMPO_EXPLICITO", "remate": "remate"}}
+    assert resolver_cliffhanger(ficha) == "CAMPO_EXPLICITO"
+
+
+def test_resolver_cliffhanger_usa_remate_visual() -> None:
+    """Si no hay cliffhanger explícito, usa remate_visual."""
+    ficha = {"estructura_narrativa": {"remate_visual": "REMATE_VISUAL", "remate": "remate"}}
+    assert resolver_cliffhanger(ficha) == "REMATE_VISUAL"
+
+
+def test_resolver_cliffhanger_usa_remate() -> None:
+    """Si no hay campo explícito ni remate_visual, usa remate."""
+    ficha = {"estructura_narrativa": {"remate": "EL_REMATE"}}
+    assert resolver_cliffhanger(ficha) == "EL_REMATE"
+
+
+def test_resolver_cliffhanger_usa_ultimo_plano() -> None:
+    """Si no hay estructura_narrativa útil, usa la acción del último plano."""
+    ficha = {
+        "planos": [
+            {"id": 1, "accion": "primer plano"},
+            {"id": 2, "accion": "ACCION_ULTIMO_PLANO"},
+        ]
+    }
+    assert resolver_cliffhanger(ficha) == "ACCION_ULTIMO_PLANO"
+
+
+def test_resolver_cliffhanger_usa_ultimo_dialogo() -> None:
+    """Si no hay planos, usa el último diálogo."""
+    ficha = {
+        "audio_timeline": [
+            {"dialogo": "primer dialogo"},
+            {"dialogo": "ULTIMO_DIALOGO"},
+        ]
+    }
+    assert resolver_cliffhanger(ficha) == "ULTIMO_DIALOGO"
+
+
+def test_resolver_cliffhanger_fallback_nunca_vacio() -> None:
+    """Sin ningún dato, devuelve el texto genérico (nunca cadena vacía)."""
+    resultado = resolver_cliffhanger({})
+    assert resultado  # no vacío
+    assert "final no determinado" in resultado
+
+
+def test_resolver_cliffhanger_nunca_usa_hook_texto() -> None:
+    """hook_texto (inicio del video) NUNCA debe aparecer como cliffhanger."""
+    ficha = {
+        "hook_texto": "HOOK_DE_INICIO_DEL_VIDEO",
+        "audio_timeline": [{"dialogo": "ULTIMO_DIALOGO"}],
+    }
+    resultado = resolver_cliffhanger(ficha)
+    assert "HOOK_DE_INICIO_DEL_VIDEO" not in resultado, \
+        "resolver_cliffhanger está usando hook_texto como cliffhanger (bug)"
