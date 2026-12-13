@@ -100,11 +100,21 @@ def _construir_prompt_3_versiones(
 
     )
 
+    es_segunda_parte = str(modo or "") == "segunda_parte"
+
+    planos_all = ficha_maestra.get("planos") or []
+
+    if es_segunda_parte:
+        # Últimos 5 planos para saber dónde quedó la historia
+        planos_sel = planos_all[-5:] if len(planos_all) > 5 else planos_all
+    else:
+        planos_sel = planos_all[:8]
+
     planos_resumen = "\n".join(
 
         f"- {pl.get('inicio', '')}-{pl.get('fin', '')}: {pl.get('accion', '')[:120]}"
 
-        for pl in (ficha_maestra.get("planos") or [])[:8]
+        for pl in planos_sel
 
     )
 
@@ -168,23 +178,36 @@ def _construir_prompt_3_versiones(
 
     }.get(str(modo or ""), "Adapta el aspecto visual al estilo elegido sin cambiar la trama ni la tesis.")
 
+    if es_segunda_parte:
+        angulos_sistema = (
+            "- version_1: Consecuencia directa — lo que ocurre justo después del cliffhanger, misma amenaza escalando.\n"
+            "- version_2: Escalada inesperada — un elemento nuevo y concreto aparece que reencuadra la amenaza del cliffhanger.\n"
+            "- version_3: Giro de expectativa — lo que se creía sobre el cliffhanger era incorrecto; la historia toma otra dirección.\n\n"
+            "REGLA ABSOLUTA: NO menciones los eventos del video anterior como si fueran nuevos. "
+            "La historia continúa desde donde terminó el cliffhanger, no repite lo ya ocurrido.\n"
+        )
+        tarea_intro = "El video anterior terminó en un cliffhanger. Escribe 3 versiones de lo que pasa a continuación.\n"
+    else:
+        angulos_sistema = (
+            "- version_1: Adaptación fiel/dramática — preserva el arco emocional del video base aplicando el estilo visual.\n"
+            "- version_2: Giro del mecanismo — el MISMO conflicto pero con el objeto o mecanismo clave reemplazado "
+            "(el estilo visual sigue igual, solo cambia un elemento de la trama).\n"
+            "- version_3: Cambio de regla central — el mismo conflicto con una condición diferente: '¿qué pasa si...?'.\n\n"
+            "REGLA DE ORO: El estilo visual cambia CÓMO SE VEN los personajes y escenarios, NUNCA la historia emocional.\n"
+        )
+        tarea_intro = ""
+
     sistema = (
 
         "Eres un showrunner experto en guiones virales cortos para TikTok en español.\n"
+
+        f"{tarea_intro}"
 
         "Debes devolver ÚNICAMENTE un JSON válido con 3 versiones distintas (version_1, version_2, version_3) "
 
         "que compartan EXACTAMENTE la misma tesis_central, pero cada una ataque un ángulo narrativo distinto:\n"
 
-        "- version_1: Adaptación fiel/dramática — preserva el arco emocional del video base aplicando el estilo visual.\n"
-
-        "- version_2: Giro del mecanismo — el MISMO conflicto pero con el objeto o mecanismo clave reemplazado "
-
-        "(el estilo visual sigue igual, solo cambia un elemento de la trama).\n"
-
-        "- version_3: Cambio de regla central — el mismo conflicto con una condición diferente: '¿qué pasa si...?'.\n\n"
-
-        "REGLA DE ORO: El estilo visual cambia CÓMO SE VEN los personajes y escenarios, NUNCA la historia emocional.\n"
+        f"{angulos_sistema}"
 
         "Reglas adicionales:\n"
 
@@ -199,6 +222,29 @@ def _construir_prompt_3_versiones(
         f"{excluidos_txt}"
 
     )
+
+    if es_segunda_parte:
+        remate = str((ficha_maestra.get("estructura_narrativa") or {}).get("remate") or "")
+        gancho = str(ficha_maestra.get("gancho_final") or hook)
+        eventos_bloque = (
+            f"ESTADO FINAL DEL VIDEO ANTERIOR (continúa desde aquí, no repitas esto):\n"
+            f"{planos_resumen or '(últimos eventos del video anterior)'}\n"
+            + (f"Remate: {remate}\n" if remate else "")
+            + f"Cliffhanger exacto: {gancho}\n"
+        )
+        cierre_usuario = (
+            "Genera version_1, version_2 y version_3 en un solo JSON. "
+            "Cada versión ocurre DESPUÉS del cliffhanger con un ángulo distinto."
+        )
+    else:
+        eventos_bloque = (
+            f"Eventos clave del video (arco emocional a preservar):\n"
+            f"{planos_resumen or guion or '(historia basada en la tesis y el hook)'}\n"
+        )
+        cierre_usuario = (
+            "Genera version_1, version_2 y version_3 en un solo JSON. "
+            "Cada versión debe sentirse como el mismo video pero contado desde un ángulo distinto."
+        )
 
     usuario = (
 
@@ -216,13 +262,9 @@ def _construir_prompt_3_versiones(
 
         f"{personajes_resumen or '(2-3 personajes con roles claros)'}\n\n"
 
-        f"Eventos clave del video (arco emocional a preservar):\n"
+        f"{eventos_bloque}\n"
 
-        f"{planos_resumen or guion or '(historia basada en la tesis y el hook)'}\n\n"
-
-        "Genera version_1, version_2 y version_3 en un solo JSON. "
-
-        "Cada versión debe sentirse como el mismo video pero contado desde un ángulo distinto."
+        f"{cierre_usuario}"
 
     )
 
@@ -397,15 +439,18 @@ def generar_3_versiones_ollama(
 
     mensajes = _construir_prompt_3_versiones(ficha_maestra, estilo_data, excluidos, modo=modo)
 
-    angulos_default = (
-
-        "Adaptación fiel al concepto original con el estilo elegido",
-
-        "Giro del mecanismo: cambia el objeto o detonante clave de la trama",
-
-        "Cambio de regla o prueba central: ¿qué pasa si se invierte la regla?",
-
-    )
+    if str(modo or "") == "segunda_parte":
+        angulos_default = (
+            "Consecuencia directa del cliffhanger",
+            "Escalada inesperada con elemento nuevo",
+            "Giro de expectativa: el cliffhanger era engañoso",
+        )
+    else:
+        angulos_default = (
+            "Adaptación fiel al concepto original con el estilo elegido",
+            "Giro del mecanismo: cambia el objeto o detonante clave de la trama",
+            "Cambio de regla o prueba central: ¿qué pasa si se invierte la regla?",
+        )
 
     ultimo_error: Optional[Exception] = None
 
