@@ -345,3 +345,65 @@ def test_provider_timeout_dict_cubre_los_tres_proveedores():
     for nombre in ("gemini", "groq", "ollama"):
         assert nombre in cfg.PROVIDER_TIMEOUT_S, f"Falta {nombre} en PROVIDER_TIMEOUT_S"
         assert cfg.PROVIDER_TIMEOUT_S[nombre] > 0
+
+
+# ---------------------------------------------------------------------------
+# 4b -- requests_per_min se aplica en el orchestrator
+# ---------------------------------------------------------------------------
+
+def test_requests_per_min_bloquea_cuando_se_supera(monkeypatch):
+    """Si ya se hicieron rpm requests en la ventana, _respetar_presupuesto devuelve False."""
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    import time
+    from llm import orchestrator as orch, config as cfg
+
+    # Fija rpm=2 para groq en la ventana actual
+    monkeypatch.setitem(cfg.RATE_LIMITS, "groq", {"tokens_per_min": 999_999, "requests_per_min": 2})
+    # Limpia el bucket de requests para este proveedor
+    orch._REQUEST_BUCKET["groq"] = []
+
+    # Registra 2 requests (llena el límite)
+    orch._registrar_request("groq")
+    orch._registrar_request("groq")
+
+    # Parchamos time.sleep para que el test no espere 20 s
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+
+    from llm.types import LLMRequest
+    req = LLMRequest(system="s", prompt="p", step_name="titulos", max_output_tokens=10)
+    cabe, motivo = orch._respetar_presupuesto("groq", req)
+
+    assert not cabe, "Debe bloquear cuando se alcanzo requests_per_min"
+    assert "requests/min" in motivo
+
+
+def test_requests_per_min_pasa_cuando_hay_espacio(monkeypatch):
+    """Si no se ha llegado al rpm, _respetar_presupuesto devuelve True."""
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm import orchestrator as orch, config as cfg
+
+    monkeypatch.setitem(cfg.RATE_LIMITS, "groq", {"tokens_per_min": 999_999, "requests_per_min": 30})
+    orch._REQUEST_BUCKET["groq"] = []
+
+    # Solo 1 request registrado con limite=30, debe pasar
+    orch._registrar_request("groq")
+
+    from llm.types import LLMRequest
+    req = LLMRequest(system="s", prompt="p", step_name="titulos", max_output_tokens=10)
+    cabe, _ = orch._respetar_presupuesto("groq", req)
+    assert cabe
+
+
+def test_registrar_request_incrementa_contador():
+    """_registrar_request agrega una entrada al bucket; _requests_en_ventana la cuenta."""
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm import orchestrator as orch
+
+    orch._REQUEST_BUCKET["gemini"] = []
+    assert orch._requests_en_ventana("gemini") == 0
+    orch._registrar_request("gemini")
+    orch._registrar_request("gemini")
+    assert orch._requests_en_ventana("gemini") == 2

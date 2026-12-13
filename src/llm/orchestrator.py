@@ -87,6 +87,9 @@ def _cap_tokens(req: LLMRequest, provider_name: str) -> LLMRequest:
 _TOKEN_WINDOW_S = 60.0
 _TOKEN_BUCKET: dict[str, list[tuple[float, int]]] = {}
 
+# Request bucket por proveedor: timestamps de cada llamada en los últimos 60 s
+_REQUEST_BUCKET: dict[str, list[float]] = {}
+
 
 def _estimar_tokens(req: LLMRequest) -> int:
     entrada = len((req.system or "") + (req.prompt or "")) // 4
@@ -100,13 +103,24 @@ def _tokens_en_ventana(provider_name: str) -> int:
     return sum(e[1] for e in entradas)
 
 
+def _requests_en_ventana(provider_name: str) -> int:
+    ahora = time.monotonic()
+    ts = _REQUEST_BUCKET.setdefault(provider_name, [])
+    ts[:] = [t for t in ts if ahora - t < _TOKEN_WINDOW_S]
+    return len(ts)
+
+
 def _registrar_tokens(provider_name: str, tokens: int) -> None:
     if tokens > 0:
         _TOKEN_BUCKET.setdefault(provider_name, []).append((time.monotonic(), tokens))
 
 
+def _registrar_request(provider_name: str) -> None:
+    _REQUEST_BUCKET.setdefault(provider_name, []).append(time.monotonic())
+
+
 def _respetar_presupuesto(provider_name: str, req: LLMRequest) -> tuple[bool, str]:
-    """Deja pasar la llamada si cabe en el tope de tokens/min del proveedor.
+    """Deja pasar la llamada si cabe en los topes de tokens/min y requests/min.
 
     Si no cabe pero la ventana avanza <=20 s, espera; si ni con eso alcanza,
     devuelve False para saltar al siguiente proveedor en lugar de estrellarse
@@ -114,18 +128,28 @@ def _respetar_presupuesto(provider_name: str, req: LLMRequest) -> tuple[bool, st
     """
     limites = config.RATE_LIMITS.get(provider_name) or {}
     tpm = int(limites.get("tokens_per_min", 0))
-    if tpm <= 0:
-        return True, ""
+    rpm = int(limites.get("requests_per_min", 0))
     estimado = _estimar_tokens(req)
+
     for _ in range(2):
-        if _tokens_en_ventana(provider_name) + estimado <= tpm:
+        tokens_ok = (tpm <= 0) or (_tokens_en_ventana(provider_name) + estimado <= tpm)
+        reqs_ok   = (rpm <= 0) or (_requests_en_ventana(provider_name) < rpm)
+        if tokens_ok and reqs_ok:
             return True, ""
         time.sleep(10.0)
-    usado = _tokens_en_ventana(provider_name)
+
+    usado_t = _tokens_en_ventana(provider_name)
+    usado_r = _requests_en_ventana(provider_name)
+    if tpm > 0 and usado_t + estimado > tpm:
+        return (
+            False,
+            f"{provider_name}: presupuesto de tokens/min excedido "
+            f"(usado {usado_t} + estimado {estimado} > {tpm}).",
+        )
     return (
         False,
-        f"{provider_name}: presupuesto de tokens/min excedido "
-        f"(usado {usado} + estimado {estimado} > {tpm}).",
+        f"{provider_name}: presupuesto de requests/min excedido "
+        f"(usado {usado_r} >= {rpm} req/min).",
     )
 
 
@@ -211,6 +235,7 @@ def call(
             telemetry.record(_empty_resp(provider_name), step_name, fallback_reason=motivo)
             continue
         _registrar_tokens(provider_name, _estimar_tokens(provider_request))
+        _registrar_request(provider_name)
 
         for attempt in range(1, config.MAX_RETRIES_PER_PROVIDER + 1):
             # active_request puede incluir hint de errores del intento anterior
