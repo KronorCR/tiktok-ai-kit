@@ -512,3 +512,88 @@ def test_desglose_segunda_parte_num_escenas_desde_duracion() -> None:
     req = build_desglose_request(dict(PROYECTO_DESGLOSE_SEGUNDA_PARTE))
     assert "Número de escenas: 10" in req.system, \
         f"Numero de escenas incorrecto en segunda_parte (esperado 10 desde duracion): {req.system[:300]}"
+
+
+# ---------------------------------------------------------------------------
+# Tests de regresion: historia segunda_parte
+# ---------------------------------------------------------------------------
+
+_FICHA_SEGUNDA_PARTE: dict = {
+    "tesis_central": "La confianza se gana bajo el agua",
+    "hook_texto": "Hook de apertura original del video",
+    "hook_categoria": "conflicto",
+    "arco_emocional": "miedo -> decision -> confianza",
+    "mecanismo_original": "la luz del coral",
+    "regla_original": "quien controla la luz controla el arrecife",
+    "planos": [
+        {"id": 1, "inicio": "0:00", "fin": "0:06", "accion": "Nemo nada hacia el arrecife al amanecer", "encuadre": "plano general"},
+        {"id": 2, "inicio": "0:06", "fin": "0:12", "accion": "Nemo ve el coral brillando", "encuadre": "plano medio"},
+        {"id": 3, "inicio": "0:12", "fin": "0:18", "accion": "Nemo se acerca con cautela", "encuadre": "primer plano"},
+        {"id": 4, "inicio": "0:18", "fin": "0:24", "accion": "El coral cambia de color abruptamente", "encuadre": "detalle"},
+        {"id": 5, "inicio": "0:24", "fin": "0:30", "accion": "Una sombra enorme aparece desde las profundidades", "encuadre": "contrapicado"},
+        {"id": 6, "inicio": "0:30", "fin": "0:36", "accion": "Nemo reconoce la silueta de una ballena antigua", "encuadre": "plano general"},
+    ],
+    "estructura_narrativa": {
+        "planteamiento": "Nemo llega al arrecife y nota algo extrano",
+        "remate": "La ballena antigua resulta ser la guardiana del coral que Nemo buscaba",
+    },
+    "gancho_final": "La ballena abre los ojos y Nemo ve su propio reflejo en ellos",
+    "personajes": [
+        {"id": "P1", "nombre": "Nemo", "rol": "protagonista", "descripcion_visual": "pez payaso curioso con aleta izquierda pequenya"},
+        {"id": "P2", "nombre": "Ballena", "rol": "antagonista", "descripcion_visual": "ballena azul antigua con cicatrices de coral"},
+    ],
+}
+
+_ESTILO_SEGUNDA_PARTE = {"nombre": "Animales marinos", "style_prompt": "underwater CGI vivid"}
+
+
+def test_historia_segunda_parte_no_dice_video_original() -> None:
+    """El system de segunda_parte no dice 'Con los datos del video original'."""
+    req = build_historia_request(_FICHA_SEGUNDA_PARTE, _ESTILO_SEGUNDA_PARTE, [], "segunda_parte")
+    assert "Con los datos del video original" not in req.system, \
+        "segunda_parte no debe usar la intro de remake"
+
+
+def test_historia_segunda_parte_angulos_de_consecuencia() -> None:
+    """El system de segunda_parte usa angulos de consecuencia/escalada/giro, no remake."""
+    req = build_historia_request(_FICHA_SEGUNDA_PARTE, _ESTILO_SEGUNDA_PARTE, [], "segunda_parte")
+    assert "Consecuencia directa" in req.system, "Falta angulo version_1 (Consecuencia directa)"
+    assert "Escalada inesperada" in req.system, "Falta angulo version_2 (Escalada inesperada)"
+    assert "Giro de expectativa" in req.system, "Falta angulo version_3 (Giro de expectativa)"
+    # No deben aparecer los angulos de remake
+    assert "Adaptacion fiel" not in req.system and "Adaptación fiel" not in req.system, \
+        "El angulo de remake (Adaptacion fiel) no debe aparecer en segunda_parte"
+
+
+def test_historia_segunda_parte_usa_ultimos_planos() -> None:
+    """El user de segunda_parte incluye los ultimos planos como estado final, no todos."""
+    req = build_historia_request(_FICHA_SEGUNDA_PARTE, _ESTILO_SEGUNDA_PARTE, [], "segunda_parte")
+    # El ultimo plano (id=6) debe aparecer
+    assert "ballena antigua" in req.prompt.lower(), \
+        "El ultimo plano con la ballena no aparece en el user de segunda_parte"
+    # El plano 1 (inicio del video) no debe aparecer como 'Eventos clave del video'
+    assert "Eventos clave del video" not in req.prompt, \
+        "segunda_parte no debe listar 'Eventos clave del video' (eso es de remake)"
+
+
+def test_historia_segunda_parte_incluye_cliffhanger() -> None:
+    """El user de segunda_parte incluye el cliffhanger como punto de partida."""
+    req = build_historia_request(_FICHA_SEGUNDA_PARTE, _ESTILO_SEGUNDA_PARTE, [], "segunda_parte")
+    assert "propio reflejo" in req.prompt, \
+        "El cliffhanger (gancho_final de la ficha) no aparece en el user de segunda_parte"
+
+
+def test_historia_segunda_parte_incluye_remate() -> None:
+    """El user de segunda_parte incluye el remate narrativo del video anterior."""
+    req = build_historia_request(_FICHA_SEGUNDA_PARTE, _ESTILO_SEGUNDA_PARTE, [], "segunda_parte")
+    assert "guardiana del coral" in req.prompt, \
+        "El remate narrativo del video anterior no aparece en segunda_parte"
+
+
+def test_historia_remake_angulos_no_cambian() -> None:
+    """Los angulos de remake siguen siendo los originales (no se rompieron)."""
+    req = build_historia_request(_FICHA_SEGUNDA_PARTE, _ESTILO_SEGUNDA_PARTE, [], "remake")
+    assert "Adaptaci" in req.system and "fiel" in req.system, \
+        "El angulo version_1 de remake (Adaptacion fiel) desaparecio"
+    assert "Giro del mecanismo" in req.system, "El angulo version_2 de remake desaparecio"
+    assert "Cambio de regla" in req.system, "El angulo version_3 de remake desaparecio"

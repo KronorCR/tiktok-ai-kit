@@ -188,18 +188,72 @@ def build_historia_request(
     )
     modos_def = {
         "remake": "remake: misma historia reconstruida; los eventos clave se conservan en version_1.",
-        "segunda_parte": "segunda_parte: continúa justo después del último evento del video, con los mismos personajes y la misma tesis; no repitas lo ya ocurrido.",
+        "segunda_parte": "segunda_parte: continúa justo después del cliffhanger del video anterior; los mismos personajes enfrentan las consecuencias; no repitas lo ya ocurrido.",
         "nueva_historia": "nueva_historia: historia nueva con el mismo reparto y la misma tesis; no reutilices los eventos del video.",
     }
     modo_linea = modos_def.get(modo, f"Modo: {modo}")
 
-    tarea_intro = (
-        "Desde una idea original, propones 3 versiones de una misma historia. "
-        "Las 3 comparten tesis y reparto; cambian el camino para llegar a la misma tesis."
-        if modo == "nueva_historia" else
-        "Con los datos del video original, propones 3 versiones de una misma historia. "
-        "Las 3 comparten tesis, reparto y arco emocional; cambian el camino para llegar a él."
-    )
+    es_segunda_parte = modo == "segunda_parte"
+
+    if modo == "nueva_historia":
+        tarea_intro = (
+            "Desde una idea original, propones 3 versiones de una misma historia. "
+            "Las 3 comparten tesis y reparto; cambian el camino para llegar a la misma tesis."
+        )
+    elif es_segunda_parte:
+        tarea_intro = (
+            "El video anterior terminó en un cliffhanger. Propones 3 versiones de lo que pasa a continuación. "
+            "Las 3 parten del mismo estado final (mismo cliffhanger, mismos personajes, misma tesis) "
+            "y llegan a resoluciones distintas. Ninguna repite eventos ya ocurridos."
+        )
+    else:
+        tarea_intro = (
+            "Con los datos del video original, propones 3 versiones de una misma historia. "
+            "Las 3 comparten tesis, reparto y arco emocional; cambian el camino para llegar a él."
+        )
+
+    if es_segunda_parte:
+        angulos_bloque = (
+            "ÁNGULOS (para segunda parte — cada versión parte del mismo cliffhanger)\n"
+            "- version_1 = Consecuencia directa: el protagonista enfrenta lo que reveló el cliffhanger sin rodeos. "
+            "El conflicto escala en la misma dirección; el mecanismo es el objeto o amenaza que apareció al final.\n"
+            "- version_2 = Escalada inesperada: el protagonista descubre que el conflicto es mayor de lo que parecía. "
+            "Introduce un elemento CONCRETO nuevo (objeto, personaje, lugar) que reencuadra la amenaza.\n"
+            "- version_3 = Giro de expectativa: lo que el protagonista (y el espectador) creía sobre el cliffhanger "
+            "resulta ser incorrecto. El giro nombra específicamente qué creencia se invierte y por qué.\n"
+        )
+    else:
+        angulos_bloque = (
+            "ÁNGULOS\n"
+            "- version_1 = Adaptación fiel/dramática: conserva mecanismo, regla y secuencia de eventos clave del video.\n"
+            "- version_2 = Giro del mecanismo: reemplaza el mecanismo original por otro objeto o acción CONCRETO, con nombre. Conserva la regla.\n"
+            "- version_3 = Cambio de regla: conserva el mecanismo, pero invierte o cambia la regla o prueba central. Dices cuál era y cuál es ahora.\n"
+        )
+
+    # Bloque de contexto previo para segunda_parte: últimos planos + remate
+    if es_segunda_parte:
+        _planos_sp = ficha.get("planos") or []
+        _ultimos = _planos_sp[-5:] if _planos_sp else []
+        _remate_sp = (
+            (ficha.get("estructura_narrativa") or {}).get("remate")
+            or (ficha.get("estructura_narrativa") or {}).get("desenlace")
+            or ""
+        )
+        _cliffhanger_sp = str(ficha.get("gancho_final") or hook_texto or "")
+        _ultimos_txt = "\n".join(
+            f"- {pl.get('inicio','')}-{pl.get('fin','')}: {str(pl.get('accion',''))[:120]}"
+            for pl in _ultimos
+        ) or "(sin planos previos)"
+        contexto_previo_bloque = (
+            f"ESTADO FINAL DEL VIDEO ANTERIOR (punto de partida, NO lo repitas):\n"
+            f"Últimos eventos:\n{_ultimos_txt}\n"
+            + (f"Remate narrativo: {_remate_sp}\n" if _remate_sp else "")
+            + (f"Cliffhanger (punto exacto donde empieza esta parte): {_cliffhanger_sp}\n" if _cliffhanger_sp else "")
+        )
+        eventos_clave_bloque = ""  # ya está en contexto_previo_bloque
+    else:
+        contexto_previo_bloque = ""
+        eventos_clave_bloque = f"Eventos clave del video:\n{planos_resumen}\n"
 
     sistema = (
         "Eres un showrunner experto en guiones virales para TikTok en español.\n\n"
@@ -210,10 +264,7 @@ def build_historia_request(
         "- Regla: la condición que gobierna el conflicto (quién decide, qué se exige, qué plazo o límite hay).\n"
         "- Arco emocional: el recorrido emocional del protagonista. No cambia en ninguna versión.\n"
         "- Tesis central: se copia EXACTA en las 3 versiones, y cada versión debe demostrarla por un camino distinto.\n\n"
-        "ÁNGULOS\n"
-        "- version_1 = Adaptación fiel/dramática: conserva mecanismo, regla y secuencia de eventos clave del video.\n"
-        "- version_2 = Giro del mecanismo: reemplaza el mecanismo original por otro objeto o acción CONCRETO, con nombre. Conserva la regla.\n"
-        "- version_3 = Cambio de regla: conserva el mecanismo, pero invierte o cambia la regla o prueba central. Dices cuál era y cuál es ahora.\n\n"
+        f"{angulos_bloque}\n"
         "MODOS\n"
         f"- {modo_linea}\n\n"
         f"ESTILO VISUAL\n"
@@ -227,7 +278,9 @@ def build_historia_request(
         "- La sinopsis cuenta acciones filmables (quién hace qué, con qué objeto), en 3 momentos: planteamiento, giro, remate. Sin instrucciones de cámara. MÍNIMO 70 palabras, MÁXIMO 90 palabras. Cuenta las palabras antes de responder.\n"
         "- gancho_final menciona algo específico de ESTA versión (objeto, personaje o plazo concreto).\n"
         "- Mismos id y nombres de personajes en las 3 versiones. No inventes personajes nuevos salvo que el ángulo lo exija (máximo 1, rol 'nuevo').\n"
-        "- Respeta los límites de palabras. Oraciones completas, sin cortar y sin puntos dobles.\n\n"
+        + ("- NO menciones los eventos del video anterior como si fueran nuevos. La historia continúa, no reinicia.\n"
+           if es_segunda_parte else "")
+        + "- Respeta los límites de palabras. Oraciones completas, sin cortar y sin puntos dobles.\n\n"
         "FORMATO\n"
         "Devuelve ÚNICAMENTE JSON válido en UTF-8, sin markdown ni texto antes o después, conservando tildes y signos ¿ ¡.\n"
         "Claves exactas: version_1, version_2, version_3. Cada una con EXACTAMENTE estos campos obligatorios:\n"
@@ -248,7 +301,8 @@ def build_historia_request(
         f"Regla original: {regla if regla else 'Infiere desde los eventos clave'}\n"
         f"Hook original del video: {hook_texto} (categoría: {hook_cat})\n\n"
         f"Personajes (mismos id en las 3 versiones):\n{personajes_resumen}\n\n"
-        f"Eventos clave del video:\n{planos_resumen}\n"
+        + contexto_previo_bloque
+        + eventos_clave_bloque
     )
 
     schema = SCHEMA_3_VERSIONES
