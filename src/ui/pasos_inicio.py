@@ -62,6 +62,7 @@ from constants import (  # noqa: E402
 from historia import (  # noqa: E402
     generar_3_versiones_ollama,
     sintetizar_versiones_base_desde_ficha,
+    _generar_3_ideas,
 )
 from schemas_v2 import PersonajeVersion, VersionHistoria  # noqa: E402
 from ui.theme import (  # noqa: E402
@@ -369,7 +370,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
             idea = st.text_area(
 
-                "Tu idea inicial (opcional)",
+                "Tu idea (obligatoria sin video)",
 
                 value=str(proyecto.get("idea_inicial") or ""),
 
@@ -380,6 +381,32 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
                 key="paso0_idea_inicial",
 
             )
+
+            # Botón de sugerencias de ideas
+            if st.button(
+                "💡 Sugiéreme 3 ideas",
+                key="btn_sugerir_ideas",
+                use_container_width=True,
+                help="Genera 3 premisas de ejemplo para inspirarte",
+            ):
+                estilo_data = proyecto.get("estilo_data") or {}
+                estilo_nombre = estilo_data.get("nombre") or "cualquier estilo"
+                with st.spinner("Generando ideas…"):
+                    try:
+                        ideas = _generar_3_ideas(estilo_nombre)
+                        st.session_state["sugerencias_ideas"] = ideas
+                    except Exception as exc:
+                        st.error(f"No se pudieron generar ideas: {exc}")
+
+            sugerencias = st.session_state.get("sugerencias_ideas") or []
+            if sugerencias:
+                st.markdown("**Elige una idea:**")
+                for idx_s, idea_s in enumerate(sugerencias):
+                    if st.button(idea_s, key=f"btn_idea_{idx_s}", use_container_width=True):
+                        proyecto["idea_inicial"] = idea_s
+                        st.session_state["sugerencias_ideas"] = []
+                        guardar_sesion_proyecto(proyecto)
+                        st.rerun()
 
             if st.button(
 
@@ -1281,11 +1308,11 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
         tesis_input = st.text_input(
 
-            "Tesis o idea central (opcional)",
+            "Idea o tesis central",
 
             value=str(proyecto.get("idea_inicial") or ""),
 
-            placeholder="Deja vacío para que el pipeline la infiera",
+            placeholder="Ej. Una zanahoria descubre que su vecino es espía...",
 
             key="ollama_tesis_input",
 

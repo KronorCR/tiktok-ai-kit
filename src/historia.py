@@ -825,6 +825,75 @@ def _construir_identity_lock(
     return bloque
 
 
+def _generar_3_ideas(estilo_nombre: str = "animales marinos") -> list[str]:
+    """Genera 3 premisas cortas para inspirar al usuario. Usa Groq directo."""
+    mensajes = [
+        {
+            "role": "system",
+            "content": (
+                "Eres un creador de contenido viral para TikTok. "
+                "Devuelve ÚNICAMENTE un JSON con la clave 'ideas': lista de 3 strings. "
+                "Cada idea es una premisa de 10-15 palabras en español, "
+                "con un personaje del estilo indicado y un conflicto concreto."
+            ),
+        },
+        {
+            "role": "user",
+            "content": (
+                f"Estilo visual: {estilo_nombre}. "
+                "Dame 3 ideas originales, cada una con un conflicto distinto "
+                "(familiar, laboral, de amistad). Sin texto extra, solo el JSON."
+            ),
+        },
+    ]
+    texto = ""
+    try:
+        from llm import orchestrator as _orch
+        from llm.types import LLMRequest
+        req = LLMRequest(
+            step_name="sugerir_ideas",
+            messages=mensajes,
+            json_schema={
+                "type": "object",
+                "required": ["ideas"],
+                "properties": {
+                    "ideas": {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 3}
+                },
+            },
+            max_output_tokens=300,
+            temperature=0.9,
+        )
+        resp = _orch.call(req)
+        texto = resp.text if resp else ""
+    except Exception:
+        pass
+
+    if not texto:
+        try:
+            import groq as _groq_sdk
+            from llm import config as _llm_cfg
+            if _llm_cfg.GROQ_API_KEY:
+                client = _groq_sdk.Groq(api_key=_llm_cfg.GROQ_API_KEY)
+                r = client.chat.completions.create(
+                    model=_llm_cfg.GROQ_MODEL,
+                    messages=mensajes,
+                    temperature=0.9,
+                    max_tokens=300,
+                    timeout=20,
+                    response_format={"type": "json_object"},
+                )
+                texto = r.choices[0].message.content or ""
+        except Exception:
+            pass
+
+    if not texto:
+        raise RuntimeError("No se pudieron generar ideas (Gemini y Groq fallaron)")
+
+    datos = json.loads(texto)
+    ideas = datos.get("ideas") or []
+    return [str(i).strip() for i in ideas[:3] if str(i).strip()]
+
+
 def _llamar_llm_ficha(mensajes: list[dict[str, str]], schema: dict[str, Any]) -> str:
     """Llama al orquestador (Gemini->Groq) y devuelve el texto JSON o '' si todo falla."""
     texto = ""

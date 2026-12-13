@@ -70,3 +70,17 @@ def test_slider_duracion_es_fuente_unica() -> None:
     assert 'proyecto["duracion_s"] = duracion' in src or "proyecto['duracion_s'] = duracion" in src, \
         "El slider debe escribir su valor en proyecto['duracion_s']"
 
+
+
+def test_etiqueta_idea_honesta() -> None:
+    """La etiqueta del campo idea dice obligatoria sin video, no opcional."""
+    src = (SRC / "ui" / "pasos_inicio.py").read_text(encoding="utf-8")
+    assert "obligatoria sin video" in src, "La etiqueta debe decir obligatoria sin video"
+    assert "Tu idea inicial (opcional)" not in src, "Etiqueta vieja no debe existir"
+
+
+def test_boton_sugerencias_ideas_presente() -> None:
+    """El boton de sugerencias y _generar_3_ideas existen en pasos_inicio.py."""
+    src = (SRC / "ui" / "pasos_inicio.py").read_text(encoding="utf-8")
+    assert "3 ideas" in src, "El boton de sugerencias debe estar en pasos_inicio.py"
+    assert "_generar_3_ideas" in src, "_generar_3_ideas debe usarse en pasos_inicio.py"
