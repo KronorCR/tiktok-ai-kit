@@ -530,7 +530,7 @@ def generar_titulos_ollama(
 
                 "titulo_1": str(crudo.get("titulo_1") or tesis[:80]).strip(),
 
-                "titulo_2": str(crudo.get("titulo_2") or f"?Qué pasí con {tesis[:50]}?").strip(),
+                "titulo_2": str(crudo.get("titulo_2") or f"¿Qué pasó con {tesis[:50]}?").strip(),
 
                 "titulo_3": str(crudo.get("titulo_3") or f"No creerás esto: {tesis[:50]}").strip(),
 

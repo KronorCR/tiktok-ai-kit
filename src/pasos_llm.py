@@ -473,7 +473,7 @@ def _normalizar_desglose(
 
     if not hooks:
 
-        gancho = str((version_elegida or {}).get("gancho_final") or "?Qué está pasando aquí?")
+        gancho = str((version_elegida or {}).get("gancho_final") or "¿Qué está pasando aquí?")
 
         hooks = [
 
@@ -495,11 +495,11 @@ def _normalizar_desglose(
 
                 "categoria": "pregunta/amenaza",
 
-                "texto_preview": "?Qué harías si te pasara justo hoy?",
+                "texto_preview": "¿Qué harías si te pasara justo hoy?",
 
                 "dialogues": [
 
-                    {"character_id": char_default_id, "text": "?Qué harías si te pasara justo hoy?"}
+                    {"character_id": char_default_id, "text": "¿Qué harías si te pasara justo hoy?"}
 
                 ],
 

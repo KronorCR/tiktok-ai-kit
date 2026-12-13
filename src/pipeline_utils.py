@@ -1502,7 +1502,7 @@ def _normalizar_version_dict(
 
         "sinopsis": str(raw.get("sinopsis") or "").strip(),
 
-        "gancho_final": str(raw.get("gancho_final") or "?Qué suceder? después?").strip(),
+        "gancho_final": str(raw.get("gancho_final") or "¿Qué sucederá después?").strip(),
 
         "tesis_central": tesis_base.strip() or str(raw.get("tesis_central") or "").strip(),
 

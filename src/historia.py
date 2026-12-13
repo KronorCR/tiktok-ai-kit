@@ -403,7 +403,7 @@ def generar_3_versiones_ollama(
 
         "Giro del mecanismo: cambia el objeto o detonante clave de la trama",
 
-        "Cambio de regla o prueba central: ?qué pasa si se invierte la regla?",
+        "Cambio de regla o prueba central: ¿qué pasa si se invierte la regla?",
 
     )
 
@@ -603,7 +603,7 @@ def sintetizar_versiones_base_desde_ficha(
 
             f"Con estética {estilo_nombre}, el detonante de '{tesis}' cambia por un objeto imprevisto que obliga a los personajes a improvisar sobre la marcha.",
 
-            "?Y si ese cambio revela un secreto mucho mayor?",
+            "¿Y si ese cambio revela un secreto mucho mayor?",
 
         ),
 
@@ -613,11 +613,11 @@ def sintetizar_versiones_base_desde_ficha(
 
             f"Cambio de regla → {estilo_nombre}",
 
-            "Cambio de regla o prueba central: ?qué pasa si se invierte la situación?",
+            "Cambio de regla o prueba central: ¿qué pasa si se invierte la situación?",
 
             f"En el universo de {estilo_nombre}, se invierte la regla principal: ahora quien tenía el control queda en evidencia frente a todos.",
 
-            "?Qué harías t? si las reglas cambiaran en el último segundo?",
+            "¿Qué harías tú si las reglas cambiaran en el último segundo?",
 
         ),
 

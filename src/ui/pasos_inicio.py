@@ -1126,7 +1126,7 @@ def _render_paso_1_estilo(proyecto: dict[str, Any]) -> None:
 
             notas_custom = st.text_input(
 
-                "Descripción breve opcional del estilo (?til para el generador de historias)",
+                "Descripción breve opcional del estilo (útil para el generador de historias)",
 
                 value=str(proyecto.get("estilo_custom_notas") or ""),
 
