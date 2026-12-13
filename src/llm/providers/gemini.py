@@ -149,7 +149,16 @@ class GeminiProvider(BaseProvider):
         if status in (401, 403) or "api key" in msg or "unauthenticated" in msg:
             raise AuthError(str(exc)) from exc
         if status == 429 or "quota" in msg or "resource_exhausted" in msg:
-            if "daily" in msg or "per day" in msg or "tpd" in msg:
+            # Cuota diaria agotada: Google incluye "free_tier" o "free tier" en el
+            # mensaje (ej: "generate_content_free_tier_requests"), o las cadenas
+            # clásicas "daily"/"per day"/"tpd". Se abre el circuit breaker 1h.
+            if (
+                "free_tier" in msg
+                or "free tier" in msg
+                or "daily" in msg
+                or "per day" in msg
+                or "tpd" in msg
+            ):
                 raise QuotaExhaustedError(str(exc)) from exc
             raise RateLimitError(str(exc)) from exc
         if "timeout" in msg or "deadline" in msg:

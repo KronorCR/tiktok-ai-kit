@@ -438,3 +438,77 @@ def test_desglose_nueva_historia_usa_beats_como_guia() -> None:
     assert "Nemo ve luz extraña" in req.prompt, \
         "Los beats de la ficha expandida no aparecen en el prompt de desglose"
 
+
+
+# ---------------------------------------------------------------------------
+# Tests de regresion: segunda_parte
+# ---------------------------------------------------------------------------
+
+PROYECTO_DESGLOSE_SEGUNDA_PARTE: dict = {
+    "modo": "segunda_parte",
+    "duracion_s": 60,
+    "idioma": "es-419",
+    "estilo_data": {"nombre": "Animales marinos", "style_prompt": "underwater CGI"},
+    "version_elegida": {
+        "id": 1,
+        "titulo": "El oceano responde",
+        "angulo": "continuacion directa",
+        "sinopsis": "Nemo regresa al arrecife y descubre que el coral ha cambiado de color durante la noche.",
+        "tesis_central": "La confianza se gana bajo el agua",
+        "gancho_final": "El coral se apaga y una sombra enorme aparece desde las profundidades",
+        "hook_apertura": "Algo cambio mientras dormias",
+        "hook_categoria": "conflicto",
+        "personajes": [{"id": "P1", "nombre": "Nemo", "rol": "protagonista", "rasgo_visual": "pez payaso curioso", "descripcion_completa": "pez payaso", "especie": "pez payaso"}],
+    },
+    "ficha_maestra": {
+        "tesis_central": "La confianza se gana bajo el agua",
+        "hook_texto": "Hook de apertura original del video anterior",
+        "hook_categoria": "conflicto",
+        "planos": [
+            {"id": 1, "inicio": "0:00", "fin": "0:06", "accion": "Nemo nada hacia el arrecife", "encuadre": "plano general"},
+            {"id": 2, "inicio": "0:06", "fin": "0:12", "accion": "Nemo ve el coral brillando", "encuadre": "plano medio"},
+            {"id": 3, "inicio": "0:12", "fin": "0:18", "accion": "Nemo se acerca con cautela", "encuadre": "primer plano"},
+            {"id": 4, "inicio": "0:18", "fin": "0:24", "accion": "El coral cambia de color", "encuadre": "detalle"},
+            {"id": 5, "inicio": "0:24", "fin": "0:30", "accion": "Una sombra aparece en las profundidades", "encuadre": "contrapicado"},
+        ],
+        "estructura_narrativa": {
+            "planteamiento": "Nemo descubre el cambio en el arrecife",
+            "remate": "La sombra revela ser una criatura nunca vista que custodia el coral",
+        },
+        "personajes": [{"id": "P1", "nombre": "Nemo", "rol": "protagonista", "descripcion_visual": "pez payaso curioso", "especie_o_tipo": "pez payaso"}],
+        "audio_timeline": [],
+    },
+}
+
+
+def test_desglose_segunda_parte_no_copia_planos_originales() -> None:
+    """El desglose de segunda_parte no dice 'copia los textos exactos' ni 'Planos del video original'."""
+    req = build_desglose_request(dict(PROYECTO_DESGLOSE_SEGUNDA_PARTE))
+    texto = req.system + req.prompt
+    for frase in ("copia los textos exactos", "Planos del video original", "Diálogos originales"):
+        assert frase not in texto, f"Frase de remake en segunda_parte: '{frase}'"
+
+
+def test_desglose_segunda_parte_incluye_bloque_ya_ocurrio() -> None:
+    """El system del desglose en segunda_parte incluye el bloque 'ESTO YA PASO'."""
+    req = build_desglose_request(dict(PROYECTO_DESGLOSE_SEGUNDA_PARTE))
+    assert "ESTO YA" in req.system, "Falta el bloque 'ESTO YA PASO' en segunda_parte"
+    # Debe incluir el remate del video anterior
+    assert "custodia el coral" in req.system, "El remate del video anterior no aparece en el system"
+
+
+def test_desglose_segunda_parte_usa_gancho_final_como_hook() -> None:
+    """En segunda_parte, el hook de apertura es el gancho_final de la version elegida."""
+    req = build_desglose_request(dict(PROYECTO_DESGLOSE_SEGUNDA_PARTE))
+    linea_hook = [l for l in req.prompt.splitlines() if "Hook de apertura" in l]
+    assert linea_hook, "No se encontro la linea 'Hook de apertura' en el prompt"
+    assert "sombra enorme" in linea_hook[0], \
+        f"El gancho_final no esta como hook en segunda_parte: {linea_hook[0]}"
+
+
+def test_desglose_segunda_parte_num_escenas_desde_duracion() -> None:
+    """En segunda_parte, el numero de escenas se calcula desde duracion_s, no desde planos."""
+    # 60s // 6 = 10 escenas; los 5 planos del video anterior no deben contar
+    req = build_desglose_request(dict(PROYECTO_DESGLOSE_SEGUNDA_PARTE))
+    assert "Número de escenas: 10" in req.system, \
+        f"Numero de escenas incorrecto en segunda_parte (esperado 10 desde duracion): {req.system[:300]}"

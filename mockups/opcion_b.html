@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Opción B — Glassmorphism + Neón</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    background: #000;
+    color: #F0F0F0;
+    display: flex; height: 100vh; overflow: hidden;
+    background-image: radial-gradient(ellipse at 20% 50%, rgba(124,58,237,0.15) 0%, transparent 60%),
+                      radial-gradient(ellipse at 80% 20%, rgba(59,130,246,0.1) 0%, transparent 50%);
+  }
+
+  /* SIDEBAR glassmorphism */
+  .sidebar {
+    width: 230px; min-width: 230px;
+    background: rgba(255,255,255,0.03);
+    backdrop-filter: blur(20px);
+    border-right: 1px solid rgba(255,255,255,0.08);
+    display: flex; flex-direction: column; padding: 20px 0;
+  }
+  .sidebar-header { padding: 0 18px 18px; }
+  .sidebar-logo {
+    font-family: 'Archivo', sans-serif;
+    font-size: 15px; font-weight: 800; color: #fff;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(135deg,#A78BFA,#7C3AED); }
+  .sidebar-project { margin-top: 6px; font-size: 11px; color: rgba(255,255,255,0.3); }
+  .sidebar-project strong { color: rgba(255,255,255,0.6); }
+
+  /* Pasos como píldoras */
+  .stepper { padding: 10px 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .step {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 10px; cursor: pointer;
+    transition: all 200ms; border: 1px solid transparent;
+  }
+  .step:hover { background: rgba(167,139,250,0.08); border-color: rgba(167,139,250,0.15); }
+  .step.done { opacity: 0.6; }
+  .step.active {
+    background: rgba(124,58,237,0.15);
+    border-color: rgba(167,139,250,0.3);
+    box-shadow: 0 0 20px rgba(124,58,237,0.1);
+  }
+  .step-dot {
+    width: 24px; height: 24px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .step-dot.done { background: rgba(16,163,74,0.2); color: #4ADE80; border: 1px solid rgba(74,222,128,0.3); }
+  .step-dot.active { background: linear-gradient(135deg,#7C3AED,#A78BFA); color: #fff; }
+  .step-dot.pending { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.3); border: 1px solid rgba(255,255,255,0.08); }
+  .step-name { font-size: 12.5px; color: rgba(255,255,255,0.5); font-weight: 500; }
+  .step.active .step-name { color: #E9D5FF; font-weight: 700; }
+  .step.done .step-name { color: rgba(255,255,255,0.4); }
+
+  .sidebar-footer { padding: 14px 18px; border-top: 1px solid rgba(255,255,255,0.06); }
+  .progress-bar { height: 3px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg,#7C3AED,#A78BFA,#C084FC); border-radius: 999px; }
+  .progress-label { font-size: 11px; color: rgba(255,255,255,0.3); display:flex; justify-content:space-between; }
+  .progress-label strong { color: #A78BFA; }
+
+  /* MAIN */
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+  .step-header {
+    padding: 28px 36px 20px;
+    position: relative; overflow: hidden;
+  }
+  .step-header::before {
+    content: ''; position: absolute; top: -40px; right: -40px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(124,58,237,0.2) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .step-tag {
+    font-size: 11px; font-weight: 700; color: #A78BFA;
+    letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .step-tag::before { content:''; width:20px; height:1.5px; background:#7C3AED; display:inline-block; }
+  .step-title {
+    font-family: 'Archivo', sans-serif;
+    font-size: 26px; font-weight: 800; color: #fff;
+    line-height: 1.2; margin-bottom: 8px;
+  }
+  .step-desc { font-size: 13px; color: rgba(255,255,255,0.4); line-height: 1.6; max-width: 480px; }
+  .step-flow { display:flex; gap:8px; margin-top:14px; align-items:center; flex-wrap:wrap; }
+  .flow-pill { font-size: 11px; padding: 4px 12px; border-radius: 999px; font-weight: 600; }
+  .flow-in { background: rgba(59,130,246,0.1); color:#93C5FD; border:1px solid rgba(59,130,246,0.2); }
+  .flow-out { background: rgba(167,139,250,0.1); color:#C4B5FD; border:1px solid rgba(167,139,250,0.2); }
+  .flow-arr { color: rgba(255,255,255,0.2); font-size: 14px; }
+
+  .content { padding: 20px 36px; flex: 1; }
+
+  /* Glass card */
+  .glass-card {
+    background: rgba(255,255,255,0.03);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px; padding: 20px 22px; margin-bottom: 14px;
+    transition: border-color 200ms;
+  }
+  .glass-card:hover { border-color: rgba(167,139,250,0.2); }
+  .card-title { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.8); margin-bottom: 14px; display:flex; align-items:center; gap:8px; }
+
+  /* Engine cards */
+  .engine-row { display:flex; gap:10px; }
+  .engine-card {
+    flex:1; background: rgba(255,255,255,0.03); border: 1.5px solid rgba(255,255,255,0.07);
+    border-radius: 12px; padding: 14px; cursor: pointer; transition: all 200ms; text-align: center;
+  }
+  .engine-card:hover { border-color: rgba(167,139,250,0.3); background: rgba(124,58,237,0.08); }
+  .engine-card.sel { border-color: rgba(167,139,250,0.5); background: rgba(124,58,237,0.12); box-shadow: 0 0 20px rgba(124,58,237,0.15); }
+  .engine-icon { font-size: 22px; margin-bottom: 6px; }
+  .engine-name { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.8); margin-bottom: 3px; }
+  .engine-desc { font-size: 11px; color: rgba(255,255,255,0.3); }
+  .engine-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-top: 7px; display: inline-block; }
+  .badge-free { background: rgba(74,222,128,0.1); color: #4ADE80; border: 1px solid rgba(74,222,128,0.2); }
+  .badge-smart { background: rgba(167,139,250,0.1); color: #C4B5FD; border: 1px solid rgba(167,139,250,0.2); }
+  .badge-manual { background: rgba(251,191,36,0.1); color: #FCD34D; border: 1px solid rgba(251,191,36,0.2); }
+
+  .fake-textarea {
+    background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 12px 14px; min-height: 90px;
+    font-size: 13px; color: rgba(255,255,255,0.4); line-height: 1.6; margin-bottom: 14px;
+    font-family: inherit;
+  }
+
+  .btn { padding: 10px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; transition: all 150ms; display:inline-flex; align-items:center; gap:7px; font-family: inherit; }
+  .btn-purple { background: linear-gradient(135deg,#7C3AED,#A78BFA); color: #fff; box-shadow: 0 4px 20px rgba(124,58,237,0.3); }
+  .btn-purple:hover { box-shadow: 0 4px 28px rgba(124,58,237,0.5); transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.1); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); }
+  .btn-row { display:flex; gap:10px; }
+
+  .nav-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 36px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    background: rgba(0,0,0,0.3); backdrop-filter: blur(10px);
+  }
+  .nav-hint { font-size: 11px; color: rgba(255,255,255,0.2); }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo"><div class="logo-dot"></div> TikTok AI Kit</div>
+    <div class="sidebar-project">Proyecto: <strong>Frezzy la Fresa</strong></div>
+  </div>
+
+  <nav class="stepper">
+    <div class="step done"><div class="step-dot done">✓</div><div class="step-name">Inicio</div></div>
+    <div class="step done"><div class="step-dot done">✓</div><div class="step-name">Estilo</div></div>
+    <div class="step active"><div class="step-dot active">2</div><div class="step-name">Historia</div></div>
+    <div class="step"><div class="step-dot pending">3</div><div class="step-name">Desglose</div></div>
+    <div class="step"><div class="step-dot pending">4</div><div class="step-name">Personajes</div></div>
+    <div class="step"><div class="step-dot pending">5</div><div class="step-name">Escenarios</div></div>
+    <div class="step"><div class="step-dot pending">6</div><div class="step-name">Animación</div></div>
+    <div class="step"><div class="step-dot pending">7</div><div class="step-name">Títulos</div></div>
+    <div class="step"><div class="step-dot pending">8</div><div class="step-name">Publicación</div></div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="progress-label"><span>Progreso</span><strong>2 / 8</strong></div>
+    <div class="progress-bar"><div class="progress-fill" style="width:25%"></div></div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="step-header">
+    <div class="step-tag">Paso 2 de 8</div>
+    <div class="step-title">Genera la historia<br>de tu video</div>
+    <div class="step-desc">La IA crea 3 versiones del guion. Elige la que más te guste y personalízala.</div>
+    <div class="step-flow">
+      <div class="flow-pill flow-in">📥 Idea del video</div>
+      <div class="flow-arr">→</div>
+      <div class="flow-pill flow-out">📤 3 versiones del guion</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="glass-card">
+      <div class="card-title">⚡ Motor de generación</div>
+      <div class="engine-row">
+        <div class="engine-card">
+          <div class="engine-icon">🦙</div>
+          <div class="engine-name">Ollama</div>
+          <div class="engine-desc">Modelo local</div>
+          <div class="engine-badge badge-free">Gratis</div>
+        </div>
+        <div class="engine-card sel">
+          <div class="engine-icon">✨</div>
+          <div class="engine-name">Gemini</div>
+          <div class="engine-desc">Google AI</div>
+          <div class="engine-badge badge-smart">Recomendado</div>
+        </div>
+        <div class="engine-card">
+          <div class="engine-icon">✏️</div>
+          <div class="engine-name">Manual</div>
+          <div class="engine-desc">Escribe tú</div>
+          <div class="engine-badge badge-manual">Control total</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-title">📝 Tu idea en una línea</div>
+      <div class="fake-textarea">Una fresa detective que resuelve el robo del pastel de cumpleaños...</div>
+      <div class="btn-row">
+        <button class="btn btn-purple">✨ Generar 3 versiones</button>
+        <button class="btn btn-ghost">↺ Regenerar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn btn-ghost">⬅ Anterior</button>
+    <span class="nav-hint">Paso 2 de 8</span>
+    <button class="btn btn-purple">Siguiente ➡</button>
+  </div>
+</main>
+
+</body>
+</html>

@@ -8,14 +8,14 @@ Personajes (usa exactamente estos IDs, nombres y tipo visual):
 Hook de apertura (usa este, categoría=pregunta_retorica): ¿Por qué mi vecino nunca duerme?
 
 Beats de la historia (úsalos como guía de ritmo):
-- Plano ? (0.0-6.0) [] encuadre=: Nemo ve luz extraña en el coral del vecino
-- Plano ? (6.0-14.0) [] encuadre=: Nemo sigue a Sombra hasta una cueva
-- Plano ? (14.0-20.0) [] encuadre=: Descubre el paquete sellado
-- Plano ? (20.0-24.0) [] encuadre=: Sombra lo atrapa
-- Plano ? (24.0-32.0) [] encuadre=: Revelan que son del mismo equipo
-- Plano ? (32.0-38.0) [] encuadre=: Alianza sellada con el paquete
-- Plano ? (38.0-60.0) [] encuadre=: Cliffhanger: tercera sombra en el fondo
+- Beat ?: Nemo ve luz extraña en el coral del vecino
+- Beat ?: Nemo sigue a Sombra hasta una cueva
+- Beat ?: Descubre el paquete sellado
+- Beat ?: Sombra lo atrapa
+- Beat ?: Revelan que son del mismo equipo
+- Beat ?: Alianza sellada con el paquete
+- Beat ?: Cliffhanger: tercera sombra en el fondo
 
 Diálogos: escríbelos desde cero coherentes con la sinopsis.
 
-Genera el desglose con 7 escenas cubriendo toda la historia, 3 opciones de hook y diálogos para cada escena.
+Genera el desglose con 10 escenas cubriendo toda la historia, 3 opciones de hook y diálogos para cada escena.

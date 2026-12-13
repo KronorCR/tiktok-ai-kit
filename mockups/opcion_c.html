@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Opción C — Solo flujo claro</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0F172A; color: #E2E8F0; display: flex; height: 100vh; overflow: hidden; }
+
+  /* SIDEBAR igual que actual, sin cambio */
+  .sidebar {
+    width: 220px; min-width: 220px; background: #1E293B;
+    border-right: 1px solid rgba(148,163,184,0.15);
+    display: flex; flex-direction: column; padding: 16px 0;
+  }
+  .sidebar-header { padding: 0 14px 14px; border-bottom: 1px solid rgba(148,163,184,0.1); }
+  .sidebar-logo { font-size: 13px; font-weight: 800; color: #E2E8F0; }
+  .sidebar-logo span { color: #3B82F6; }
+
+  /* Barra de progreso horizontal (igual que hoy, mejorada) */
+  .progress-steps { display: flex; gap: 4px; padding: 14px; }
+  .ps { flex:1; height: 4px; border-radius: 999px; transition: background 300ms; }
+  .ps.done { background: #22C55E; }
+  .ps.active { background: #3B82F6; }
+  .ps.pending { background: rgba(148,163,184,0.15); }
+
+  .step-list { flex:1; overflow-y: auto; padding: 4px 0; }
+  .step-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; cursor: pointer; font-size: 12.5px; color: #64748B;
+    transition: background 150ms;
+  }
+  .step-item:hover { background: rgba(148,163,184,0.06); }
+  .step-item.active { background: rgba(59,130,246,0.08); color: #93C5FD; font-weight: 600; }
+  .step-item.done { color: #4ADE80; }
+  .step-num { font-size: 10px; font-weight: 700; min-width: 16px; text-align: center; }
+
+  .sidebar-footer { padding: 12px 14px; border-top: 1px solid rgba(148,163,184,0.1); font-size: 11px; color: #475569; }
+  .sidebar-footer strong { color: #3B82F6; }
+
+  /* MAIN */
+  .main { flex:1; overflow-y: auto; display: flex; flex-direction: column; }
+
+  /* ZONA "QUÉ HACES AQUÍ" — foco máximo en orientación */
+  .context-banner {
+    background: linear-gradient(135deg, rgba(37,99,235,0.1) 0%, rgba(30,41,59,0.8) 100%);
+    border-bottom: 1px solid rgba(59,130,246,0.2);
+    padding: 16px 28px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .ctx-icon { font-size: 28px; }
+  .ctx-text {}
+  .ctx-step { font-size: 11px; font-weight: 700; color: #3B82F6; letter-spacing: 0.08em; text-transform: uppercase; }
+  .ctx-title { font-size: 17px; font-weight: 800; color: #F1F5F9; margin: 2px 0; }
+  .ctx-what { font-size: 12px; color: #64748B; }
+  .ctx-what b { color: #94A3B8; }
+
+  .content { padding: 20px 28px; flex: 1; }
+
+  /* Sección principal bien diferenciada */
+  .section-label {
+    font-size: 11px; font-weight: 700; color: #475569;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after { content:''; flex:1; height:1px; background: rgba(148,163,184,0.1); }
+
+  /* Tarjeta principal */
+  .main-card {
+    background: #1E293B; border: 1px solid rgba(148,163,184,0.18); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 14px;
+  }
+  .main-card-title { font-size: 14px; font-weight: 700; color: #E2E8F0; margin-bottom: 10px; }
+
+  /* Motor: radio-button estilo claro */
+  .engine-opts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .engine-opt {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: 9px; cursor: pointer;
+    border: 1.5px solid rgba(148,163,184,0.12); transition: all 150ms;
+    background: rgba(15,23,42,0.5);
+  }
+  .engine-opt:hover { border-color: rgba(59,130,246,0.3); }
+  .engine-opt.sel { border-color: #3B82F6; background: rgba(59,130,246,0.07); }
+  .radio { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #475569; flex-shrink: 0; display:flex; align-items:center; justify-content:center; }
+  .radio.checked { border-color: #3B82F6; }
+  .radio.checked::after { content:''; width:7px; height:7px; border-radius:50%; background:#3B82F6; }
+  .engine-opt-info {}
+  .engine-opt-name { font-size: 13px; font-weight: 600; color: #CBD5E1; }
+  .engine-opt-desc { font-size: 11px; color: #475569; margin-top: 1px; }
+  .engine-opt.sel .engine-opt-name { color: #E2E8F0; }
+
+  .input-label { font-size: 12px; font-weight: 600; color: #94A3B8; margin-bottom: 6px; display:block; }
+  .helper-text { font-size: 11px; color: #475569; margin-bottom: 8px; }
+  .fake-textarea {
+    background: #0F172A; border: 1.5px solid rgba(148,163,184,0.18); border-radius: 8px;
+    padding: 11px 13px; min-height: 80px; font-size: 13px; color: #94A3B8; line-height: 1.6;
+    margin-bottom: 12px; width: 100%;
+  }
+
+  .btn { padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 150ms; display:inline-flex; align-items:center; gap:7px; font-family: inherit; }
+  .btn-primary { background: #2563EB; color: #fff; }
+  .btn-primary:hover { background: #1D4ED8; }
+  .btn-secondary { background: rgba(148,163,184,0.1); color: #CBD5E1; border: 1px solid rgba(148,163,184,0.2); }
+  .btn-row { display: flex; gap: 10px; }
+
+  /* Avanzado colapsado */
+  .advanced-toggle {
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+    font-size: 12px; color: #475569; padding: 10px 0; user-select: none;
+  }
+  .advanced-toggle:hover { color: #64748B; }
+  .toggle-icon { font-size: 10px; }
+
+  /* Empty state con instrucción */
+  .empty-state {
+    text-align: center; padding: 32px 24px;
+    border: 1.5px dashed rgba(148,163,184,0.12); border-radius: 12px;
+    margin-top: 4px;
+  }
+  .empty-icon { font-size: 32px; margin-bottom: 10px; }
+  .empty-title { font-size: 14px; font-weight: 700; color: #94A3B8; margin-bottom: 6px; }
+  .empty-desc { font-size: 12px; color: #475569; line-height: 1.6; }
+
+  .nav-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 28px; border-top: 1px solid rgba(148,163,184,0.1);
+  }
+  .nav-hint { font-size: 11px; color: #475569; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">TikTok <span>AI Kit</span></div>
+  </div>
+
+  <div class="progress-steps">
+    <div class="ps done"></div>
+    <div class="ps done"></div>
+    <div class="ps active"></div>
+    <div class="ps pending"></div>
+    <div class="ps pending"></div>
+    <div class="ps pending"></div>
+    <div class="ps pending"></div>
+    <div class="ps pending"></div>
+    <div class="ps pending"></div>
+  </div>
+
+  <div class="step-list">
+    <div class="step-item done"><span class="step-num">0</span> Inicio</div>
+    <div class="step-item done"><span class="step-num">1</span> Estilo</div>
+    <div class="step-item active"><span class="step-num">2</span> Historia ←</div>
+    <div class="step-item"><span class="step-num">3</span> Desglose</div>
+    <div class="step-item"><span class="step-num">4</span> Personajes</div>
+    <div class="step-item"><span class="step-num">5</span> Escenarios</div>
+    <div class="step-item"><span class="step-num">6</span> Animación</div>
+    <div class="step-item"><span class="step-num">7</span> Títulos</div>
+    <div class="step-item"><span class="step-num">8</span> Publicación</div>
+  </div>
+
+  <div class="sidebar-footer">2 de 8 pasos completados · <strong>25%</strong></div>
+</aside>
+
+<main class="main">
+  <!-- Orientación clara -->
+  <div class="context-banner">
+    <div class="ctx-icon">📖</div>
+    <div class="ctx-text">
+      <div class="ctx-step">Paso 2 · Historia</div>
+      <div class="ctx-title">Genera el guion de tu video</div>
+      <div class="ctx-what">
+        <b>Qué haces aquí:</b> darle una idea al AI → obtienes 3 versiones del guion → eliges una.
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="section-label">Motor de generación</div>
+
+    <div class="main-card">
+      <div class="engine-opts">
+        <div class="engine-opt">
+          <div class="radio"></div>
+          <div class="engine-opt-info"><div class="engine-opt-name">🦙 Ollama — local y gratis</div><div class="engine-opt-desc">Corre en tu computadora, no necesita internet.</div></div>
+        </div>
+        <div class="engine-opt sel">
+          <div class="radio checked"></div>
+          <div class="engine-opt-info"><div class="engine-opt-name">✨ Gemini — Google AI (recomendado)</div><div class="engine-opt-desc">Resultados más precisos. Necesita tu clave de API.</div></div>
+        </div>
+        <div class="engine-opt">
+          <div class="radio"></div>
+          <div class="engine-opt-info"><div class="engine-opt-name">✏️ Manual — escribe tú</div><div class="engine-opt-desc">Control total sobre el guion desde el principio.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Tu idea</div>
+
+    <div class="main-card">
+      <label class="input-label">Describe tu video en una línea</label>
+      <div class="helper-text">Por ejemplo: "Una fresa detective que resuelve un misterio de cocina"</div>
+      <div class="fake-textarea">Una fresa detective que resuelve el robo del pastel de cumpleaños...</div>
+      <div class="btn-row">
+        <button class="btn btn-primary">✨ Generar 3 versiones</button>
+        <button class="btn btn-secondary">↺ Regenerar</button>
+      </div>
+    </div>
+
+    <!-- Empty state donde irán las versiones -->
+    <div class="section-label">Resultado</div>
+    <div class="empty-state">
+      <div class="empty-icon">🎬</div>
+      <div class="empty-title">Las 3 versiones aparecerán aquí</div>
+      <div class="empty-desc">Presiona "Generar 3 versiones" para que la IA escriba<br>el guion por ti. Luego eliges tu favorita.</div>
+    </div>
+
+    <!-- Avanzado colapsado -->
+    <div class="advanced-toggle">
+      <span class="toggle-icon">▶</span> Opciones avanzadas (parámetros del modelo, temperatura...)
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn btn-secondary">⬅ Anterior</button>
+    <span class="nav-hint">Paso 2 de 8</span>
+    <button class="btn btn-primary" style="opacity:0.4;" disabled>Siguiente ➡ (elige una versión primero)</button>
+  </div>
+</main>
+
+</body>
+</html>

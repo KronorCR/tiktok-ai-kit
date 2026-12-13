@@ -289,23 +289,38 @@ def build_desglose_request(
     duracion_s = int(proyecto.get("duracion_s") or 72)
     modo = str(proyecto.get("modo") or "")
     es_nueva_historia = modo == "nueva_historia"
+    es_segunda_parte = modo == "segunda_parte"
 
-    # Escenas: si se pasa planos_parte (modo multipart), usar esos.
-    # Si hay planos reales en la ficha, generar una escena por plano (máx 36).
-    # Si no, estimar por duración con escenas de 6s (recomendado).
+    # Escenas:
+    # - nueva_historia / segunda_parte: siempre desde duración (escenas nuevas, no del video).
+    # - remake con planos_parte (multipart): usar los planos de esta parte.
+    # - remake sin multipart: una escena por plano de la ficha (máx 36).
+    # - Sin planos: estimar por duración con escenas de 6s.
     planos_ficha = ficha.get("planos") or []
-    planos_activos = planos_parte if planos_parte is not None else planos_ficha
-    if planos_activos:
-        num_escenas = min(36, len(planos_activos))
-    else:
+    if es_nueva_historia or es_segunda_parte:
+        # Las escenas se crean desde cero; los planos del video no determinan el conteo.
+        planos_activos = []
         num_escenas = max(4, min(36, duracion_s // 6))
+    else:
+        planos_activos = planos_parte if planos_parte is not None else planos_ficha
+        if planos_activos:
+            num_escenas = min(36, len(planos_activos))
+        else:
+            num_escenas = max(4, min(36, duracion_s // 6))
+
+    # Beats de la ficha expandida: solo para nueva_historia (planos son los beats generados
+    # por generar_ficha_desde_idea, no planos de un video real).
+    beats_ficha = planos_ficha if es_nueva_historia else []
 
     tesis = str(version.get("tesis_central") or ficha.get("tesis_central") or "Historia viral")
     sinopsis = str(version.get("sinopsis") or "")
     estilo_nombre = estilo_data.get("nombre") or "Estilo elegido"
     estilo_prompt = estilo_data.get("style_prompt") or ""
 
-    # Hook: en nueva_historia usar hook_apertura de la versión (ya rescatado por el normalizador)
+    # Hook:
+    # - nueva_historia: hook_apertura de la versión (ya rescatado por el normalizador).
+    # - segunda_parte: gancho_final de la versión elegida (el cliffhanger donde quedó la historia).
+    # - remake: hook_texto de la ficha original.
     if es_nueva_historia:
         hook_texto = str(
             version.get("hook_apertura")
@@ -313,6 +328,9 @@ def build_desglose_request(
             or ficha.get("hook_texto")
             or ""
         )
+        hook_categoria = str(version.get("hook_categoria") or ficha.get("hook_categoria") or "conflicto")
+    elif es_segunda_parte:
+        hook_texto = str(version.get("gancho_final") or ficha.get("hook_texto") or "")
         hook_categoria = str(version.get("hook_categoria") or ficha.get("hook_categoria") or "conflicto")
     else:
         hook_texto = str(ficha.get("hook_texto") or version.get("gancho_final") or "")
@@ -329,7 +347,7 @@ def build_desglose_request(
         for p in personajes_base[:8]
     )
 
-    # Planos y diálogos (solo relevantes en modo remake/segunda_parte)
+    # Planos y diálogos del video original (solo relevantes en modo remake)
     planos_txt = "\n".join(
         f"- Plano {pl.get('id','?')} ({pl.get('inicio','')}-{pl.get('fin','')})"
         f" [{','.join(str(x) for x in (pl.get('personajes_en_plano') or []))}]"
@@ -347,6 +365,28 @@ def build_desglose_request(
             "ESCENAS: crea las escenas desde cero a partir de la sinopsis y la tesis. "
             "No hay video de referencia. Cada escena debe avanzar el conflicto hacia la resolución.\n"
             "DIÁLOGOS: escribe los diálogos desde cero, coherentes con la sinopsis y el estilo."
+        )
+    elif es_segunda_parte:
+        # Construir bloque "ESTO YA PASÓ" con los últimos planos del video anterior
+        _planos_ficha_sp = ficha.get("planos") or []
+        _ultimos_planos = _planos_ficha_sp[-5:] if _planos_ficha_sp else []
+        _remate = (
+            (ficha.get("estructura_narrativa") or {}).get("remate")
+            or (ficha.get("estructura_narrativa") or {}).get("desenlace")
+            or ""
+        )
+        _ya_ocurrio_lineas = [
+            f"  - {pl.get('inicio','')}-{pl.get('fin','')}: {str(pl.get('accion',''))[:100]}"
+            for pl in _ultimos_planos
+        ]
+        _ya_ocurrio_txt = "\n".join(_ya_ocurrio_lineas) if _ya_ocurrio_lineas else "  (ver sinopsis de la versión)"
+        _remate_linea = f"\n  Remate del video anterior: {_remate}" if _remate else ""
+        regla_planos = (
+            "ESCENAS: crea las escenas desde cero. Esta es la CONTINUACIÓN, no una repetición.\n"
+            "ESTO YA PASÓ (no repitas, no menciones como nuevo):\n"
+            f"{_ya_ocurrio_txt}{_remate_linea}\n"
+            "Las nuevas escenas empiezan JUSTO DESPUÉS del último evento listado arriba.\n"
+            "DIÁLOGOS: escríbelos desde cero coherentes con la sinopsis de continuación."
         )
     else:
         regla_planos = (
@@ -387,13 +427,20 @@ def build_desglose_request(
     )
 
     if es_nueva_historia:
+        beats_txt = "\n".join(
+            f"- Beat {pl.get('id','?')}: {str(pl.get('accion', pl.get('descripcion', '')))[:120]}"
+            for pl in beats_ficha
+        )
         beats_bloque = (
             f"Beats de la historia (úsalos como guía de ritmo):\n"
-            f"{planos_txt or '(sin beats previos, crea las escenas desde la sinopsis)'}\n\n"
+            f"{beats_txt or '(sin beats previos, crea las escenas desde la sinopsis)'}\n\n"
         )
         dialogos_bloque = (
             "Diálogos: escríbelos desde cero coherentes con la sinopsis.\n\n"
         )
+    elif es_segunda_parte:
+        beats_bloque = ""
+        dialogos_bloque = "Diálogos: escríbelos desde cero coherentes con la sinopsis de continuación.\n\n"
     else:
         beats_bloque = (
             f"Planos del video original (cubre los más importantes dentro del objetivo de {duracion_s}s):\n"

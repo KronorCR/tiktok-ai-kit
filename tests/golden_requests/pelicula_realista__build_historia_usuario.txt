@@ -1,0 +1,20 @@
+Modo: nueva_historia
+Estilo visual: Película realista
+Reglas de aspecto: Cinematic live-action look: realistic fictional adult actors, shallow depth of field, natural skin texture with visible pores, subtle film grain, professional color grading with controlled contrast, motivated dramatic lighting, high-resolution film look.
+
+TESIS CENTRAL (copia exacta en tesis_central de las 3 versiones): El trabajo duro siempre da frutos.
+Arco emocional del protagonista: De detective escéptico a testigo del culpable más insospechado.
+Mecanismo original: migas de chocolate como pistas del ladrón
+Regla original: el detective solo acusa cuando tiene evidencia física directa
+Hook original del video: ¿Quién en la oficina robó el último pastel? (categoría: pregunta_retorica)
+
+Personajes (mismos id en las 3 versiones):
+- P1: Fresa (protagonista, 30): Detective con sombrero de fedora y lupa.
+- P2: Brócoli (sospechoso, 40): Corpulento con traje gris y cara de pocos amigos.
+
+Eventos clave del video:
+- 0:00-0:12: Fresa llega a la escena del crimen: solo quedan migas.
+- 0:12-0:30: Fresa interroga a Brócoli; él niega todo.
+- 0:30-0:50: Mango señala las migas en la solapa de Brócoli.
+- 0:50-1:10: Brócoli confiesa: era su cumpleaños.
+- 1:10-1:30: Fresa descubre que el pastel era para ella.

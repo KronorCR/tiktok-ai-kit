@@ -842,7 +842,11 @@ def generar_desglose_ollama(
 
             # ── Calcular número de partes ──────────────────────────────────
             _num_partes = 1
-            if _dur_orq and _planos_orq:
+            _modo_orq = str(proyecto.get("modo") or "")
+            if _dur_orq and _planos_orq and _modo_orq not in ("nueva_historia", "segunda_parte"):
+                # segunda_parte y nueva_historia siempre generan escenas nuevas desde la
+                # sinopsis (no desde los planos del video original), por lo que el material
+                # del video anterior nunca determina el numero de partes.
                 _material_s = sum(
                     float(p.get("fin") or p.get("duracion_s") or 6) -
                     float(p.get("inicio") or 0)
@@ -851,9 +855,7 @@ def generar_desglose_ollama(
                 if _material_s <= 0:
                     _material_s = len(_planos_orq) * 6.0
                 _num_partes = _calcular_partes(_material_s, float(_dur_orq))
-            elif _dur_orq and not _planos_orq:
-                # nueva_historia: sin planos reales, siempre una parte
-                _num_partes = 1
+            # nueva_historia / segunda_parte: sin planos reales, siempre una parte
 
             if _num_partes <= 1:
                 # ── Flujo original: una sola llamada ──────────────────────
