@@ -824,3 +824,47 @@ def test_generar_desglose_una_parte_no_agrega_clave_partes():
         result = generar_desglose_ollama(proy)
 
     assert "partes" not in result
+
+
+def test_generar_desglose_multipart_ids_unicos():
+    """Los IDs de escena son únicos entre todas las partes del desglose."""
+    import sys
+    from unittest.mock import patch, MagicMock
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from pasos_llm import generar_desglose_ollama
+
+    _llamada = [0]
+
+    def _mock_orch_call(step, req, **kwargs):
+        _llamada[0] += 1
+        n = _llamada[0]
+        resp = MagicMock()
+        resp.parsed_json = {
+            "scenes": [
+                {"id": j, "titulo": f"E{j}", "duration_sec": 6, "action": "a",
+                 "characters_present": ["A"], "dialogues": [], "escenario": "s", "encuadre": "PM"}
+                for j in range(1, 4)   # 3 escenas por parte, todas id=1,2,3
+            ],
+            "characters": [{"id": "A", "nombre": "Ana", "rol": "protagonista"}],
+            "hooks": [{"id": "H1", "tipo": "conflicto", "dialogues": []}],
+            "selected_hook_id": "H1", "has_cta": True, "total_seconds": 18,
+        }
+        return resp
+
+    proy = _proyecto_multipart(num_planos=20, dur_s=60)  # 2 partes
+
+    with patch("llm.orchestrator.call", side_effect=_mock_orch_call):
+        result = generar_desglose_ollama(proy)
+
+    # Recoger todos los IDs de todas las partes
+    todos_ids = []
+    for parte in result.get("partes", []):
+        todos_ids.extend(sc["id"] for sc in (parte.get("scenes") or []))
+
+    assert len(todos_ids) == len(set(todos_ids)), (
+        f"IDs de escena repetidos entre partes: {todos_ids}"
+    )
+    # Parte 1: ids 1-3; parte 2: ids 4-6
+    assert todos_ids == list(range(1, len(todos_ids) + 1)), (
+        f"IDs no son consecutivos globalmente: {todos_ids}"
+    )

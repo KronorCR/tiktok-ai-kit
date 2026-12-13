@@ -939,6 +939,15 @@ def generar_desglose_ollama(
                         )
 
                 if _partes_breakdown:
+                    # Re-numerar IDs de escena con offset acumulado para que sean únicos
+                    # entre partes. Sin esto, todas las partes empiezan en id=1 y el
+                    # chat de edición (que busca por id) edita la escena equivocada.
+                    _id_offset = 0
+                    for _bd in _partes_breakdown:
+                        for _sc in (_bd.get("scenes") or []):
+                            _sc["id"] = _id_offset + int(_sc.get("id") or 1)
+                        _id_offset += len(_bd.get("scenes") or [])
+
                     # Fusionar: la parte activa es la 1; las demás se guardan en "partes"
                     _resultado = _partes_breakdown[0]
                     _resultado["partes"] = _partes_breakdown
