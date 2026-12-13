@@ -126,12 +126,16 @@ DESGLOSE_CAMPOS_ESCENA = ["id", "titulo", "duration_sec", "action", "characters_
 DESGLOSE_DURACION_MIN_POR_ESCENA = 4   # segundos
 DESGLOSE_DURACION_MAX_POR_ESCENA = 8   # segundos
 DESGLOSE_MARGEN_SUMA = 10              # tolerancia sobre el objetivo total
+DESGLOSE_MAX_PALABRAS_DIALOGO = 23     # límite Veo: ~8 s × 2.9 palabras/s redondeado
+DESGLOSE_TOLERANCIA_ESCENAS = 1        # ±1 escena sobre el esperado
 
 def validar_desglose(
     parsed: Any,
     ficha: dict[str, Any],
     version: dict[str, Any],
     duracion_objetivo_s: int | None = None,
+    num_escenas_esperado: int | None = None,
+    max_palabras_dialogo: int = DESGLOSE_MAX_PALABRAS_DIALOGO,
 ) -> tuple[bool, list[str]]:
     errors: list[str] = []
     if not isinstance(parsed, dict):
@@ -203,10 +207,40 @@ def validar_desglose(
         for pid in (s.get("characters_present") or []):
             if ids_validos and str(pid).upper() not in ids_validos:
                 errors.append(f"Escena {sid}: personaje '{pid}' no existe en la ficha.")
-        # Diálogos deben tener character_id y text
+        # Diálogos deben tener character_id y text; palabras ≤ max_palabras_dialogo
         for d in (s.get("dialogues") or []):
             if not d.get("character_id") or not str(d.get("text", "")).strip():
                 errors.append(f"Escena {sid}: diálogo incompleto (falta character_id o text).")
+            else:
+                n_palabras = len(str(d.get("text", "")).split())
+                if n_palabras > max_palabras_dialogo:
+                    errors.append(
+                        f"Escena {sid}: diálogo de '{d.get('character_id')}' "
+                        f"tiene {n_palabras} palabras (máx {max_palabras_dialogo} para Veo)."
+                    )
+
+    # Check 1: número de escenas ±1 respecto al esperado
+    if num_escenas_esperado is not None:
+        n = len(scenes)
+        tol = DESGLOSE_TOLERANCIA_ESCENAS
+        if abs(n - num_escenas_esperado) > tol:
+            errors.append(
+                f"Se esperaban {num_escenas_esperado} escenas (±{tol}) "
+                f"pero el desglose tiene {n}. "
+                f"Ajusta el número de escenas."
+            )
+
+    # Check 2: cada personaje de la ficha aparece en al menos una escena
+    if ids_personajes_ficha:
+        ids_en_escenas: set[str] = set()
+        for s in scenes:
+            for pid in (s.get("characters_present") or []):
+                ids_en_escenas.add(str(pid).upper())
+        for pid in sorted(ids_personajes_ficha):
+            if pid not in ids_en_escenas:
+                errors.append(
+                    f"El personaje '{pid}' de la ficha no aparece en ninguna escena."
+                )
 
     # Suma de duraciones vs objetivo total
     if duracion_objetivo_s is not None:
@@ -344,7 +378,11 @@ def validar(
     if step_name == "historia":
         return validar_historia(parsed, ficha)
     if step_name == "desglose":
-        return validar_desglose(parsed, ficha, version, duracion_objetivo_s=kwargs.get("duracion_objetivo_s"))
+        return validar_desglose(
+            parsed, ficha, version,
+            duracion_objetivo_s=kwargs.get("duracion_objetivo_s"),
+            num_escenas_esperado=kwargs.get("num_escenas_esperado"),
+        )
     if step_name in ("revisar_desglose",):
         return validar_revisar_patches(parsed)
     if step_name in ("enriquecer_escenarios",):

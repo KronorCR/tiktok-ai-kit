@@ -875,6 +875,93 @@ def test_validar_desglose_suma_duracion():
     assert any("Suma" in e for e in errors)
 
 
+def _make_scenes(n: int, dur: int = 6, personajes: list | None = None,
+                 dialogo: str = "hola") -> list[dict]:
+    """Helper: genera n escenas con duración `dur` y una línea de diálogo."""
+    pids = personajes or ["P1"]
+    return [
+        {
+            "id": str(i),
+            "titulo": f"escena {i}",
+            "duration_sec": dur,
+            "action": "algo pasa",
+            "characters_present": pids,
+            "dialogues": [{"character_id": pids[0], "text": dialogo}],
+        }
+        for i in range(1, n + 1)
+    ]
+
+
+def test_validar_desglose_numero_escenas_dentro_tolerancia():
+    """Exactamente ±1 escena sobre el esperado no debe producir error de count."""
+    import sys; sys.path.insert(0, str(SRC))
+    from llm.validators import validar_desglose
+
+    ficha = {"personajes": [{"id": "P1"}]}
+    for n_gen in (9, 10, 11):  # esperado=10, tolerancia=1
+        scenes = _make_scenes(n_gen, dur=7)
+        parsed = {"scenes": scenes, "hooks": [], "has_cta": False}
+        ok, errors = validar_desglose(
+            parsed, ficha, {}, duracion_objetivo_s=70, num_escenas_esperado=10
+        )
+        count_errors = [e for e in errors if "escenas" in e.lower() and "esperaban" in e.lower()]
+        assert count_errors == [], f"n={n_gen}: error de count inesperado: {count_errors}"
+
+
+def test_validar_desglose_numero_escenas_fuera_tolerancia():
+    """Más de ±1 escena sobre el esperado debe generar error de count."""
+    import sys; sys.path.insert(0, str(SRC))
+    from llm.validators import validar_desglose
+
+    ficha = {"personajes": [{"id": "P1"}]}
+    scenes = _make_scenes(14, dur=5)  # esperado=10, 14 está fuera de ±1
+    parsed = {"scenes": scenes, "hooks": [], "has_cta": False}
+    _, errors = validar_desglose(
+        parsed, ficha, {}, duracion_objetivo_s=70, num_escenas_esperado=10
+    )
+    assert any("esperaban" in e for e in errors), f"No se detectó exceso de escenas: {errors}"
+
+
+def test_validar_desglose_personaje_faltante():
+    """Un personaje de la ficha que no aparece en ninguna escena debe generar error."""
+    import sys; sys.path.insert(0, str(SRC))
+    from llm.validators import validar_desglose
+
+    ficha = {"personajes": [{"id": "P1"}, {"id": "P2"}]}
+    scenes = _make_scenes(5, dur=6, personajes=["P1"])  # P2 nunca aparece
+    parsed = {"scenes": scenes, "hooks": [], "has_cta": False}
+    _, errors = validar_desglose(parsed, ficha, {}, duracion_objetivo_s=30)
+    assert any("P2" in e for e in errors), f"P2 faltante no detectado: {errors}"
+
+
+def test_validar_desglose_dialogo_excede_palabras():
+    """Un diálogo de más de 23 palabras en el desglose debe generar error."""
+    import sys; sys.path.insert(0, str(SRC))
+    from llm.validators import validar_desglose
+
+    texto_largo = " ".join(f"palabra{i}" for i in range(25))  # 25 palabras
+    ficha = {"personajes": [{"id": "P1"}]}
+    scenes = _make_scenes(5, dur=6, dialogo=texto_largo)
+    parsed = {"scenes": scenes, "hooks": [], "has_cta": False}
+    _, errors = validar_desglose(parsed, ficha, {}, duracion_objetivo_s=30)
+    assert any("palabras" in e for e in errors), f"Diálogo largo no detectado: {errors}"
+
+
+def test_validar_desglose_dialogo_dentro_limite():
+    """Un diálogo de exactamente 23 palabras debe pasar."""
+    import sys; sys.path.insert(0, str(SRC))
+    from llm.validators import validar_desglose
+
+    texto_ok = " ".join(f"w{i}" for i in range(23))  # 23 palabras
+    ficha = {"personajes": [{"id": "P1"}]}
+    scenes = _make_scenes(5, dur=6, dialogo=texto_ok)
+    parsed = {"scenes": scenes, "hooks": [], "has_cta": False}
+    ok, errors = validar_desglose(parsed, ficha, {}, duracion_objetivo_s=30)
+    palabra_errors = [e for e in errors if "palabras" in e]
+    assert palabra_errors == [], f"Diálogo de 23 palabras rechazado: {palabra_errors}"
+
+
+
 def test_validar_veo_palabras_por_clip():
     """Un clip con 24 palabras de diálogo debe fallar el límite de 23."""
     import sys; sys.path.insert(0, str(SRC))

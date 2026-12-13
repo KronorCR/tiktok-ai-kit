@@ -717,15 +717,25 @@ def generar_desglose_ollama(
 
             _req = _build(proyecto, provider="gemini")
 
+            _ficha_orq = proyecto.get("ficha_maestra") or {}
+            _planos_orq = _ficha_orq.get("planos") or []
+            _dur_orq = int(proyecto.get("duracion_s") or 0) or None
+            _num_escenas_orq = (
+                min(36, len(_planos_orq)) if _planos_orq
+                else (max(4, min(36, _dur_orq // 6)) if _dur_orq else None)
+            )
+
             _resp = _orch.call(
 
                 "desglose", _req,
 
-                ficha=proyecto.get("ficha_maestra") or {},
+                ficha=_ficha_orq,
 
                 version=proyecto.get("version_elegida") or {},
 
-                duracion_objetivo_s=int(proyecto.get("duracion_s") or 0) or None,
+                duracion_objetivo_s=_dur_orq,
+
+                num_escenas_esperado=_num_escenas_orq,
 
             )
 
