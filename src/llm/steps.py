@@ -337,6 +337,28 @@ def build_historia_request(
 # ---------------------------------------------------------------------------
 
 
+def escenas_esperadas(
+    modo: str,
+    duracion_s: int,
+    planos: list[dict[str, Any]] | None = None,
+) -> int:
+    """Número de escenas esperadas para el desglose.
+
+    Fuente única de verdad usada tanto por build_desglose_request (prompt)
+    como por el validador (num_escenas_esperado).  Así nunca vuelven a
+    divergir.
+
+    - nueva_historia / segunda_parte: escenas desde duración (sin video).
+    - remake con planos: una escena por plano (máx 36).
+    - Sin planos: estimar por duración con escenas de ~6s.
+    """
+    if modo in ("nueva_historia", "segunda_parte"):
+        return max(4, min(36, duracion_s // 6))
+    if planos:
+        return min(36, len(planos))
+    return max(4, min(36, duracion_s // 6))
+
+
 def build_desglose_request(
     proyecto: dict[str, Any],
     provider: str = "gemini",
@@ -371,13 +393,10 @@ def build_desglose_request(
     if es_nueva_historia or es_segunda_parte:
         # Las escenas se crean desde cero; los planos del video no determinan el conteo.
         planos_activos = []
-        num_escenas = max(4, min(36, duracion_s // 6))
+        num_escenas = escenas_esperadas(modo, duracion_s)
     else:
         planos_activos = planos_parte if planos_parte is not None else planos_ficha
-        if planos_activos:
-            num_escenas = min(36, len(planos_activos))
-        else:
-            num_escenas = max(4, min(36, duracion_s // 6))
+        num_escenas = escenas_esperadas(modo, duracion_s, planos_activos)
 
     # Beats de la ficha expandida: solo para nueva_historia (planos son los beats generados
     # por generar_ficha_desde_idea, no planos de un video real).

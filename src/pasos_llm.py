@@ -712,141 +712,19 @@ def _normalizar_desglose(
 
 
 def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]:
+    """Wrapper de compatibilidad: delega en build_desglose_request (fuente única).
 
-    """Construye los mensajes para generar el desglose completo con `qwen3:4b`."""
-
-    version = proyecto.get("version_elegida") or {}
-
-    estilo = proyecto.get("estilo_data") or {}
-
-    ficha = proyecto.get("ficha_maestra") or {}
-
-    idioma = str(proyecto.get("idioma") or "es-419")
-
-    dur_modo = str(proyecto.get("duracion_modo") or "largo")
-
-    dur_s = int(proyecto.get("duracion_s") or DURACION_DEFAULT_S)
-
-    modo = str(proyecto.get("modo") or "")
-    es_nueva_historia = modo == "nueva_historia"
-    es_segunda_parte = modo == "segunda_parte"
-
-    planos_ficha = ficha.get("planos") or []
-    if es_nueva_historia or es_segunda_parte:
-        # Ambos modos crean escenas desde cero; el conteo viene de la duración objetivo
-        num_escenas_fallback = max(4, min(36, dur_s // 6))
-    elif planos_ficha:
-        num_escenas_fallback = min(36, len(planos_ficha))
-    else:
-        num_escenas_fallback = max(4, min(36, dur_s // 6))
-    rango_escenas = f"~{num_escenas_fallback} escenas (4-8s por escena)"
-
-    # Personajes: preferir ficha_maestra (tiene especie_o_tipo y character_concept_en)
-    personajes_ficha_base = ficha.get("personajes") or []
-    personajes_version_base = version.get("personajes") or []
-    personajes_base = personajes_ficha_base if personajes_ficha_base else personajes_version_base
-    personajes_txt = "\n".join(
-        f"- {p.get('id', 'P?')}: {p.get('nombre', '')} ({p.get('rol', '')})"
-        f" — especie: {str(p.get('especie_o_tipo', ''))[:80]}"
-        f" — descripción: {str(p.get('descripcion_visual', p.get('rasgo_visual', '')))[:200]}"
-        for p in personajes_base[:8]
-    )
-
-    hook_texto = str(ficha.get("hook_texto") or version.get("gancho_final") or "")
-    hook_categoria = str(ficha.get("hook_categoria") or "conflicto")
-
-    # En nueva_historia usar hook_apertura de la versión (ya rescatado por el normalizador)
-    if es_nueva_historia:
-        hook_texto = str(
-            version.get("hook_apertura")
-            or ficha.get("hook_apertura")
-            or ficha.get("hook_texto")
-            or ""
-        )
-        hook_categoria = str(version.get("hook_categoria") or ficha.get("hook_categoria") or "conflicto")
-    elif es_segunda_parte:
-        # hook_apertura: hook con el que abre esta parte 2 (generado por historia)
-        # gancho_final: fallback — cliffhanger de la parte anterior
-        hook_texto = str(
-            version.get("hook_apertura")
-            or ficha.get("hook_apertura")
-            or version.get("gancho_final")
-            or ficha.get("hook_texto")
-            or ""
-        )
-        hook_categoria = str(version.get("hook_categoria") or ficha.get("hook_categoria") or "conflicto")
-
-    planos_ref = "\n".join(
-        f"- Plano {pl.get('id', '?')} [{','.join(str(x) for x in (pl.get('personajes_en_plano') or []))}]"
-        f" encuadre={pl.get('encuadre', '')} escenario={pl.get('escenario', '')}: {pl.get('accion', '')[:120]}"
-        for pl in planos_ficha
-    )
-    dialogos_ref = "\n".join(
-        f"- [{a.get('inicio', '')}-{a.get('fin', '')}] {a.get('hablante', '')}: {str(a.get('dialogo', ''))[:120]}"
-        for a in (ficha.get("audio_timeline") or [])
-    )
-
-    sistema = (
-        "Eres un director y guionista experto en videos virales cortos para TikTok.\n"
-        "Genera el desglose completo escena por escena en un único JSON válido.\n"
-        "Reglas estrictas:\n"
-        f"1. Idioma: {idioma}.\n"
-        f"2. Duración objetivo: ~{dur_s}s ({rango_escenas}). Cada 'duration_sec' entre 4 y 8 (ideal 6s). "
-        f"SUMA entre {dur_s} y {dur_s + 10}s.\n"
-        "3. PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. NO cambies la especie ni inventes edades.\n"
-        f"4. HOOK: usa el hook dado (categoría={hook_categoria}). No inventes uno genérico.\n"
-        + (
-            # nueva_historia: inventa escenas desde la sinopsis
-            "5. ESCENAS: crea las escenas desde cero a partir de la sinopsis y la tesis. "
-            "No hay video de referencia. Cada escena debe avanzar el conflicto hacia la resolución.\n"
-            "6. DIÁLOGOS: escribe los diálogos desde cero, coherentes con la sinopsis y el estilo.\n"
-            if es_nueva_historia else
-            # segunda_parte: escenas nuevas que continúan después del cliffhanger
-            "5. ESCENAS: crea las escenas desde cero. El video anterior ya ocurrió; "
-            "estas escenas ocurren DESPUÉS del cliffhanger. NO repitas eventos del video anterior.\n"
-            "6. DIÁLOGOS: escribe los diálogos desde cero, coherentes con la continuación de la historia.\n"
-            if es_segunda_parte else
-            # remake: copia del video original
-            f"5. PLANOS: si hay planos de referencia, agrúpalos en escenas respetando el orden, "
-            "personajes_present y encuadre originales. Si hay más planos de los que caben en el objetivo "
-            f"de {dur_s}s, cubre los más importantes y deja el resto para una parte siguiente.\n"
-            "6. DIÁLOGOS: copia los textos originales del audio_timeline en los dialogues de cada escena.\n"
-        )
-        + "7. `hooks`: genera 3 hooks para la Escena 1 con ángulos distintos y sus `dialogues`.\n"
-    )
-
-    if es_nueva_historia:
-        planos_label = "(historia nueva, sin video de referencia — crea las escenas desde la sinopsis)"
-        dialogos_label = "(historia nueva — escribe los diálogos desde la sinopsis)"
-    else:
-        planos_label = planos_ref or "(sin planos previos, créalos desde la sinopsis)"
-        dialogos_label = dialogos_ref or "(sin audio_timeline)"
-
-    usuario = (
-        f"Estilo visual elegido: {estilo.get('nombre', 'Estilo')}\n"
-        f"Reglas visuales: {estilo.get('style_prompt') or estilo.get('descripcion') or ''}\n\n"
-        f"Historia elegida: {version.get('titulo', '')}\n"
-        f"Tesis central: {proyecto.get('tesis_editada') or version.get('tesis_central', '')}\n"
-        f"Sinopsis: {version.get('sinopsis', '')}\n\n"
-        f"Personajes (usa exactamente estos IDs, nombres y especie):\n{personajes_txt or '(define los personajes necesarios)'}\n\n"
-        f"Hook de apertura (usa este, categoría={hook_categoria}): {hook_texto}\n\n"
-        + (
-            f"Beats de la historia (úsalos como guía de ritmo):\n{planos_ref or '(sin beats previos)'}\n\n"
-            if es_nueva_historia and planos_ref else
-            f"Planos del video original (cubre los más importantes dentro del objetivo de {dur_s}s):\n{planos_label}\n\n"
-        )
-        + f"Diálogos{' de referencia' if not es_nueva_historia else ''}:\n{dialogos_label}\n\n"
-        "Devuelve el JSON con `characters`, `hooks`, `scenes`, `has_cta` y `total_seconds`."
-    )
-
+    build_desglose_request es el constructor canónico del prompt de desglose.
+    Esta función convierte su LLMRequest en el formato de mensajes que espera Ollama,
+    para que el respaldo Ollama y el camino principal (orquestador Gemini) usen
+    exactamente el mismo prompt.
+    """
+    from llm.steps import build_desglose_request as _build_desglose
+    req = _build_desglose(proyecto, provider="ollama")
     return [
-
-        {"role": "system", "content": sistema},
-
-        {"role": "user", "content": usuario},
-
+        {"role": "system", "content": req.system},
+        {"role": "user",   "content": req.prompt},
     ]
-
 
 def generar_desglose_ollama(
 
@@ -896,16 +774,8 @@ def generar_desglose_ollama(
 
             if _num_partes <= 1:
                 # ── Flujo original: una sola llamada ──────────────────────
-                # num_escenas debe coincidir con lo que build_desglose_request le pide al LLM:
-                # - nueva_historia / segunda_parte: desde duración (escenas creadas desde cero)
-                # - remake con planos: una escena por plano
-                # - remake sin planos: desde duración
-                if _modo_orq in ("nueva_historia", "segunda_parte"):
-                    _num_escenas_orq = max(4, min(36, _dur_orq // 6)) if _dur_orq else None
-                elif _planos_orq:
-                    _num_escenas_orq = min(36, len(_planos_orq))
-                else:
-                    _num_escenas_orq = max(4, min(36, _dur_orq // 6)) if _dur_orq else None
+                from llm.steps import escenas_esperadas as _escenas_esperadas
+                _num_escenas_orq = _escenas_esperadas(_modo_orq, _dur_orq or 72, _planos_orq) if _dur_orq else None
                 _req = _build(proyecto, provider="gemini")
                 _resp = _orch.call(
                     "desglose", _req,
@@ -950,7 +820,8 @@ def generar_desglose_ollama(
 
                 _partes_breakdown: list[dict[str, Any]] = []
                 for _i, _planos_i in enumerate(_grupos_planos, start=1):
-                    _num_esc_i = min(36, len(_planos_i)) if _planos_i else max(4, min(36, _dur_orq // 6))
+                    from llm.steps import escenas_esperadas as _escenas_esperadas
+                    _num_esc_i = _escenas_esperadas(_modo_orq, _dur_orq or 72, _planos_i)
                     _req_i = _build(
                         proyecto,
                         provider="gemini",

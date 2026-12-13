@@ -655,3 +655,71 @@ def test_leak_terms_vacio_devuelve_vacio() -> None:
     """Sin leak_terms ni negative_rules, la funcion devuelve cadena vacia."""
     assert _negative_rules_lineas({}) == ""
     assert _negative_rules_lineas({"leak_terms": []}) == ""
+
+
+# ---------------------------------------------------------------------------
+# Tests de Fase 1: unificación de constructores (escenas_esperadas + wrapper)
+# ---------------------------------------------------------------------------
+
+from llm.steps import escenas_esperadas  # noqa: E402
+
+
+def test_escenas_esperadas_segunda_parte_ignora_planos() -> None:
+    """segunda_parte siempre usa duracion // 6, sin importar cuántos planos haya."""
+    assert escenas_esperadas("segunda_parte", 72, [{}] * 30) == 12
+    assert escenas_esperadas("segunda_parte", 72, []) == 12
+    assert escenas_esperadas("segunda_parte", 60, [{}] * 5) == 10
+
+
+def test_escenas_esperadas_nueva_historia_ignora_planos() -> None:
+    """nueva_historia siempre usa duracion // 6."""
+    assert escenas_esperadas("nueva_historia", 72, [{}] * 30) == 12
+    assert escenas_esperadas("nueva_historia", 48, None) == 8
+
+
+def test_escenas_esperadas_remake_usa_planos() -> None:
+    """remake usa len(planos) cuando los hay, duracion // 6 si no."""
+    assert escenas_esperadas("remake", 72, [{}] * 10) == 10
+    assert escenas_esperadas("remake", 72, [{}] * 40) == 36  # capped at 36
+    assert escenas_esperadas("remake", 72, []) == 12
+
+
+def test_construir_prompt_desglose_delega_en_build_desglose_request() -> None:
+    """_construir_prompt_desglose produce el mismo system/prompt que build_desglose_request.
+
+    Este test es la garantía de Fase 1: si divergen, falla aquí y no en producción.
+    """
+    import sys
+    sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "src"))
+    from pasos_llm import _construir_prompt_desglose  # noqa: PLC0415
+
+    proyecto = dict(PROYECTO_DESGLOSE_IDEA)
+    mensajes = _construir_prompt_desglose(proyecto)
+    req = build_desglose_request(proyecto)
+
+    assert len(mensajes) == 2, "El wrapper debe devolver exactamente 2 mensajes (system + user)"
+    assert mensajes[0]["role"] == "system"
+    assert mensajes[1]["role"] == "user"
+    assert mensajes[0]["content"] == req.system, (
+        "system diverge entre _construir_prompt_desglose y build_desglose_request\n"
+        f"wrapper:  {mensajes[0]['content'][:200]}\n"
+        f"canonical: {req.system[:200]}"
+    )
+    assert mensajes[1]["content"] == req.prompt, (
+        "prompt diverge entre _construir_prompt_desglose y build_desglose_request"
+    )
+
+
+def test_construir_prompt_desglose_segunda_parte_no_copia_planos() -> None:
+    """El wrapper también produce el prompt correcto para segunda_parte."""
+    import sys
+    sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "src"))
+    from pasos_llm import _construir_prompt_desglose  # noqa: PLC0415
+
+    proyecto = dict(PROYECTO_DESGLOSE_SEGUNDA_PARTE)
+    mensajes = _construir_prompt_desglose(proyecto)
+    texto = mensajes[0]["content"] + mensajes[1]["content"]
+    for frase in ("copia los textos exactos", "Planos del video original"):
+        assert frase not in texto, (
+            f"El wrapper de segunda_parte sigue pasando frases de remake: '{frase}'"
+        )
