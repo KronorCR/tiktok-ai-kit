@@ -1,0 +1,22 @@
+Modo: nueva_historia
+Estilo visual: Animales marinos
+Reglas de aspecto: Premium 3D animated feature-film look. Fully anthropomorphic marine animal: an upright adult sea animal with its own animal head, skin and anatomy, standing and dressed like a person, with human-like posture and hands (claws for crustaceans). Stylized-realistic proportions, large expressive eyes on the front of the face, thick expressive eyebrows, heavy eyelids, a strong personality readable in the face. Rich micro-texture on skin, scales or shell, subtle subsurface scattering, realistic fabric detail on the clothes (stitching, folds, zippers, metal buttons). Soft warm studio lighting with a gentle rim light, rich saturated colors, polished smooth render, playful comedic mood.
+
+TESIS CENTRAL (copia exacta en tesis_central de las 3 versiones): Un pez descubre que la confianza se gana bajo el agua
+Arco emocional del protagonista: Desconfianza → confirmación → alianza inesperada
+Mecanismo original: Infiere desde los eventos clave
+Regla original: Infiere desde los eventos clave
+Hook original del video: ¿Por qué mi vecino nunca duerme? (categoría: pregunta_retorica)
+
+Personajes (mismos id en las 3 versiones):
+- P1: Nemo (protagonista): Pez naranja con rayas blancas, ojos grandes y expresivos
+- P2: Sombra (antagonista): Pez oscuro con luz bioluminiscente en la frente
+
+Eventos clave del video:
+- 0.0-6.0: Nemo ve luz extraña en el coral del vecino
+- 6.0-14.0: Nemo sigue a Sombra hasta una cueva
+- 14.0-20.0: Descubre el paquete sellado
+- 20.0-24.0: Sombra lo atrapa
+- 24.0-32.0: Revelan que son del mismo equipo
+- 32.0-38.0: Alianza sellada con el paquete
+- 38.0-60.0: Cliffhanger: tercera sombra en el fondo

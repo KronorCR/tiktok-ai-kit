@@ -240,3 +240,201 @@ def test_personajes_no_contiene_texto_gemas(estilo_key: str) -> None:
             f"[{estilo_key}] El system del prompt de personajes contiene '{termino}' "
             f"(texto de gemas en estilo no-gema)"
         )
+
+
+# ---------------------------------------------------------------------------
+# Golden tests para nueva_historia (ficha sin video real)
+# ---------------------------------------------------------------------------
+
+from llm.steps import build_desglose_request  # noqa: E402  (import al final para no romper orden)
+
+# Ficha que representa exactamente lo que genera generar_ficha_desde_idea:
+# sin planos de video real, con hook_apertura propio y personajes con especie.
+FICHA_IDEA = {
+    "idioma": "es-419",
+    "duracion_s": 60,
+    "total_planos": 7,
+    "tesis_central": "Un pez descubre que la confianza se gana bajo el agua",
+    "arco_emocional": "Desconfianza → confirmación → alianza inesperada",
+    "mecanismo": "Un paquete sellado bajo el coral",
+    "regla_central": "Los peces no hablan entre bancos rivales",
+    "hook_texto": "¿Por qué mi vecino nunca duerme?",
+    "hook_apertura": "¿Por qué mi vecino nunca duerme?",
+    "hook_categoria": "pregunta_retorica",
+    "cta_texto": "Sígueme para la siguiente parte",
+    "personajes": [
+        {
+            "id": "P1",
+            "nombre": "Nemo",
+            "especie": "pez payaso",
+            "tipo": "pez payaso",
+            "rol": "protagonista",
+            "descripcion_visual": "Pez naranja con rayas blancas, ojos grandes y expresivos",
+        },
+        {
+            "id": "P2",
+            "nombre": "Sombra",
+            "especie": "pez linterna",
+            "tipo": "pez linterna",
+            "rol": "antagonista",
+            "descripcion_visual": "Pez oscuro con luz bioluminiscente en la frente",
+        },
+    ],
+    "audio_timeline": [],
+    "planos": [
+        {"orden": 1, "inicio": 0.0, "fin": 6.0, "accion": "Nemo ve luz extraña en el coral del vecino", "duracion_s": 6},
+        {"orden": 2, "inicio": 6.0, "fin": 14.0, "accion": "Nemo sigue a Sombra hasta una cueva", "duracion_s": 8},
+        {"orden": 3, "inicio": 14.0, "fin": 20.0, "accion": "Descubre el paquete sellado", "duracion_s": 6},
+        {"orden": 4, "inicio": 20.0, "fin": 24.0, "accion": "Sombra lo atrapa", "duracion_s": 4},
+        {"orden": 5, "inicio": 24.0, "fin": 32.0, "accion": "Revelan que son del mismo equipo", "duracion_s": 8},
+        {"orden": 6, "inicio": 32.0, "fin": 38.0, "accion": "Alianza sellada con el paquete", "duracion_s": 6},
+        {"orden": 7, "inicio": 38.0, "fin": 60.0, "accion": "Cliffhanger: tercera sombra en el fondo", "duracion_s": 6},
+    ],
+    "_generada_desde_idea": True,
+}
+
+VERSION_ELEGIDA_IDEA = {
+    "titulo": "El pez espía",
+    "angulo": "Thriller submarin",
+    "sinopsis": (
+        "Nemo descubre que su vecino nunca duerme y lo sigue hasta una cueva donde "
+        "encuentra un paquete sellado. Sombra lo atrapa, pero revelan que ambos trabajan "
+        "para el mismo equipo secreto. Sellan una alianza. Una tercera sombra aparece."
+    ),
+    "tesis_central": "Un pez descubre que la confianza se gana bajo el agua",
+    "hook_categoria": "pregunta_retorica",
+    "hook_apertura": "¿Por qué mi vecino nunca duerme?",
+    "gancho_final": "Una tercera sombra aparece en el fondo del arrecife",
+    "personajes": FICHA_IDEA["personajes"],
+}
+
+PROYECTO_DESGLOSE_IDEA = {
+    "modo": "nueva_historia",
+    "version_elegida": VERSION_ELEGIDA_IDEA,
+    "ficha_maestra": FICHA_IDEA,
+    "estilo_data": CAT["Animales marinos"],
+    "duracion_s": 60,
+    "idioma": "es-419",
+}
+
+ESTILOS_IDEA = ["animales_marinos"]  # un estilo representativo es suficiente para golden
+
+
+@pytest.mark.parametrize("estilo_key", ESTILOS_IDEA)
+def test_golden_historia_nueva_historia_system(estilo_key: str) -> None:
+    """System de build_historia_request en nueva_historia con ficha-idea."""
+    nombre = NOMBRES[estilo_key]
+    estilo_data = CAT[nombre]
+    req = build_historia_request(FICHA_IDEA, estilo_data, [], "nueva_historia")
+
+    golden_path = GOLDEN_DIR / f"historia_nueva_historia__{estilo_key}__system.txt"
+    if REGENERAR:
+        golden_path.write_text(req.system, encoding="utf-8")
+        pytest.skip("Golden regenerado")
+
+    esperado = golden_path.read_text(encoding="utf-8")
+    assert req.system == esperado, (
+        f"[historia nueva_historia system · {estilo_key}]\n"
+        f"Actual:\n{req.system[:600]}\n\nEsperado:\n{esperado[:600]}"
+    )
+
+
+@pytest.mark.parametrize("estilo_key", ESTILOS_IDEA)
+def test_golden_historia_nueva_historia_user(estilo_key: str) -> None:
+    """User de build_historia_request en nueva_historia con ficha-idea."""
+    nombre = NOMBRES[estilo_key]
+    estilo_data = CAT[nombre]
+    req = build_historia_request(FICHA_IDEA, estilo_data, [], "nueva_historia")
+
+    golden_path = GOLDEN_DIR / f"historia_nueva_historia__{estilo_key}__user.txt"
+    if REGENERAR:
+        golden_path.write_text(req.prompt, encoding="utf-8")
+        pytest.skip("Golden regenerado")
+
+    esperado = golden_path.read_text(encoding="utf-8")
+    assert req.prompt == esperado, (
+        f"[historia nueva_historia user · {estilo_key}]\n"
+        f"Actual:\n{req.prompt[:600]}\n\nEsperado:\n{esperado[:600]}"
+    )
+
+
+@pytest.mark.parametrize("estilo_key", ESTILOS_IDEA)
+def test_golden_desglose_nueva_historia_system(estilo_key: str) -> None:
+    """System de build_desglose_request en nueva_historia no menciona 'video original'."""
+    nombre = NOMBRES[estilo_key]
+    proyecto = dict(PROYECTO_DESGLOSE_IDEA, estilo_data=CAT[nombre])
+    req = build_desglose_request(proyecto)
+
+    golden_path = GOLDEN_DIR / f"desglose_nueva_historia__{estilo_key}__system.txt"
+    if REGENERAR:
+        golden_path.write_text(req.system, encoding="utf-8")
+        pytest.skip("Golden regenerado")
+
+    esperado = golden_path.read_text(encoding="utf-8")
+    assert req.system == esperado, (
+        f"[desglose nueva_historia system · {estilo_key}]\n"
+        f"Actual:\n{req.system[:600]}\n\nEsperado:\n{esperado[:600]}"
+    )
+
+
+@pytest.mark.parametrize("estilo_key", ESTILOS_IDEA)
+def test_golden_desglose_nueva_historia_user(estilo_key: str) -> None:
+    """User de build_desglose_request en nueva_historia usa hook_apertura y beats."""
+    nombre = NOMBRES[estilo_key]
+    proyecto = dict(PROYECTO_DESGLOSE_IDEA, estilo_data=CAT[nombre])
+    req = build_desglose_request(proyecto)
+
+    golden_path = GOLDEN_DIR / f"desglose_nueva_historia__{estilo_key}__user.txt"
+    if REGENERAR:
+        golden_path.write_text(req.prompt, encoding="utf-8")
+        pytest.skip("Golden regenerado")
+
+    esperado = golden_path.read_text(encoding="utf-8")
+    assert req.prompt == esperado, (
+        f"[desglose nueva_historia user · {estilo_key}]\n"
+        f"Actual:\n{req.prompt[:600]}\n\nEsperado:\n{esperado[:600]}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Tests de propiedad: invariantes del prompt nueva_historia (no dependen de golden)
+# ---------------------------------------------------------------------------
+
+def test_historia_nueva_historia_no_menciona_video_base() -> None:
+    """El system de historia en nueva_historia no dice 'datos del video original'."""
+    estilo_data = CAT["Animales marinos"]
+    req = build_historia_request(FICHA_IDEA, estilo_data, [], "nueva_historia")
+    # Estas frases son propias del modo remake; no deben aparecer en nueva_historia
+    for frase in ("datos del video original", "conserva la secuencia"):
+        assert frase not in req.system, f"Frase de modo remake en system nueva_historia: '{frase}'"
+
+
+def test_desglose_nueva_historia_no_menciona_video_original() -> None:
+    """El system+user del desglose en nueva_historia no dicen 'video original' ni 'copia exactos'."""
+    proyecto = dict(PROYECTO_DESGLOSE_IDEA)
+    req = build_desglose_request(proyecto)
+    texto = req.system + req.prompt
+    for frase in ("video original", "copia exactos", "Planos del video original",
+                  "Diálogos originales"):
+        assert frase not in texto, f"Frase de modo video en nueva_historia: '{frase}'"
+
+
+def test_desglose_nueva_historia_usa_hook_apertura() -> None:
+    """La línea de hook del desglose usa hook_apertura, no gancho_final."""
+    proyecto = dict(PROYECTO_DESGLOSE_IDEA)
+    req = build_desglose_request(proyecto)
+    # La línea "Hook de apertura (usa este...)" debe contener hook_apertura
+    linea_hook = [l for l in req.prompt.splitlines() if "Hook de apertura" in l]
+    assert linea_hook, "No se encontró la línea 'Hook de apertura' en el prompt de desglose"
+    assert "¿Por qué mi vecino nunca duerme?" in linea_hook[0], \
+        f"El hook_apertura no está en la línea de hook: {linea_hook[0]}"
+
+
+def test_desglose_nueva_historia_usa_beats_como_guia() -> None:
+    """Si hay planos en la ficha expandida, el user los incluye como beats de guía."""
+    proyecto = dict(PROYECTO_DESGLOSE_IDEA)
+    req = build_desglose_request(proyecto)
+    # Uno de los textos de los beats debe aparecer en el prompt
+    assert "Nemo ve luz extraña" in req.prompt, \
+        "Los beats de la ficha expandida no aparecen en el prompt de desglose"
+

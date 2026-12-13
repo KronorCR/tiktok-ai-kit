@@ -193,11 +193,18 @@ def build_historia_request(
     }
     modo_linea = modos_def.get(modo, f"Modo: {modo}")
 
+    tarea_intro = (
+        "Desde una idea original, propones 3 versiones de una misma historia. "
+        "Las 3 comparten tesis y reparto; cambian el camino para llegar a la misma tesis."
+        if modo == "nueva_historia" else
+        "Con los datos del video original, propones 3 versiones de una misma historia. "
+        "Las 3 comparten tesis, reparto y arco emocional; cambian el camino para llegar a él."
+    )
+
     sistema = (
         "Eres un showrunner experto en guiones virales para TikTok en español.\n\n"
         "TAREA\n"
-        "Con los datos del video original, propones 3 versiones de una misma historia. "
-        "Las 3 comparten tesis, reparto y arco emocional; cambian el camino para llegar a él.\n\n"
+        f"{tarea_intro}\n\n"
         "DEFINICIONES\n"
         "- Mecanismo: el objeto o acción concreta que mueve el conflicto.\n"
         "- Regla: la condición que gobierna el conflicto (quién decide, qué se exige, qué plazo o límite hay).\n"
