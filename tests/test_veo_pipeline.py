@@ -1118,3 +1118,92 @@ def test_gemini_cuota_diaria_logica():
     assert not _es_cuota_diaria("RESOURCE_EXHAUSTED: requests per minute exceeded")
     assert not _es_cuota_diaria("quota per minute exceeded")
     assert not _es_cuota_diaria("rate limit hit")
+
+
+# ---------------------------------------------------------------------------
+# 5c -- revisor Veo re-revisa tras regenerar
+# ---------------------------------------------------------------------------
+
+def test_veo_clips_segunda_revision_acepta_si_mejora():
+    """Si la regeneración aprueba la segunda revisión, resultado se reemplaza."""
+    import json
+    from unittest.mock import MagicMock, patch, call as mcall
+
+    # Clips originales (score bajo) y regenerados (score alto)
+    crudo_orig = {"clips": [{"clip_id": "C1", "dialogo": "original"}]}
+    crudo_regen = {"clips": [{"clip_id": "C1", "dialogo": "mejorado"}]}
+
+    resp_orig = MagicMock()
+    resp_orig.text = json.dumps(crudo_orig)
+    resp_orig.provider = "gemini"
+
+    resp_regen = MagicMock()
+    resp_regen.text = json.dumps(crudo_regen)
+    resp_regen.provider = "groq"
+
+    # revisar devuelve False la primera vez (score bajo), True la segunda (mejoró)
+    revisar_calls = [(False, "mejora la identidad"), (True, "")]
+
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    import pasos_llm
+
+    with (
+        patch("llm.orchestrator.call", side_effect=[resp_orig, resp_regen]),
+        patch("llm.revisor.revisar", side_effect=revisar_calls),
+        patch("historia.ensamblar_prompt_veo", return_value="prompt_veo_ensamblado"),
+        patch("pasos_llm._prompt_sistema_veo", return_value="sys"),
+        patch("pasos_llm._construir_prompt_usuario_veo", return_value="usr"),
+    ):
+        resultado = pasos_llm.generar_clips_veo(
+            escenario={"id": "E1", "nombre": "Sala"},
+            personajes_en_escena=[],
+            clips_input=[{"clip_id": "C1", "lineas": []}],
+        )
+
+    # El resultado final debe ser el regenerado, no el original
+    assert resultado[0].get("dialogo") == "mejorado", (
+        "Si la segunda revisión aprueba, debe usarse el resultado regenerado"
+    )
+
+
+def test_veo_clips_segunda_revision_mantiene_original_si_no_mejora():
+    """Si la regeneración tampoco aprueba, se mantiene el resultado original."""
+    import json
+    from unittest.mock import MagicMock, patch
+
+    crudo_orig = {"clips": [{"clip_id": "C1", "dialogo": "original"}]}
+    crudo_regen = {"clips": [{"clip_id": "C1", "dialogo": "intento fallido"}]}
+
+    resp_orig = MagicMock()
+    resp_orig.text = json.dumps(crudo_orig)
+    resp_orig.provider = "gemini"
+
+    resp_regen = MagicMock()
+    resp_regen.text = json.dumps(crudo_regen)
+    resp_regen.provider = "gemini"
+
+    # Ambas revisiones fallan
+    revisar_calls = [(False, "mejora la identidad"), (False, "sigue mal")]
+
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    import pasos_llm
+
+    with (
+        patch("llm.orchestrator.call", side_effect=[resp_orig, resp_regen]),
+        patch("llm.revisor.revisar", side_effect=revisar_calls),
+        patch("historia.ensamblar_prompt_veo", return_value="prompt_veo"),
+        patch("pasos_llm._prompt_sistema_veo", return_value="sys"),
+        patch("pasos_llm._construir_prompt_usuario_veo", return_value="usr"),
+    ):
+        resultado = pasos_llm.generar_clips_veo(
+            escenario={"id": "E1", "nombre": "Sala"},
+            personajes_en_escena=[],
+            clips_input=[{"clip_id": "C1", "lineas": []}],
+        )
+
+    # El resultado debe seguir siendo el original (la regeneración no aprobó)
+    assert resultado[0].get("dialogo") == "original", (
+        "Si la segunda revisión tampoco aprueba, debe mantenerse el original"
+    )

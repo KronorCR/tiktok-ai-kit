@@ -1973,7 +1973,21 @@ def generar_clips_veo(
                             merged2["prompt_veo"] = merged2.get("prompt_veo", "")
                         resultado2.append(merged2)
                     if resultado2:
-                        resultado = resultado2
+                        # Segunda revisión: comprueba que la regeneración mejoró
+                        _ok_rev2, _ = revisar(
+                            "veo_clips", crudo2,
+                            provider_generador=llm_resp2.provider,
+                        )
+                        if _ok_rev2:
+                            resultado = resultado2
+                            _log.getLogger(__name__).info(
+                                "revisor veo_clips: regeneración aprobada ✓"
+                            )
+                        else:
+                            _log.getLogger(__name__).warning(
+                                "revisor veo_clips: regeneración tampoco aprobó; "
+                                "se mantiene el resultado original."
+                            )
             except Exception:
                 pass  # regeneración opcional: mantener el resultado original si falla
     except Exception as _rev_err:  # noqa: BLE001
