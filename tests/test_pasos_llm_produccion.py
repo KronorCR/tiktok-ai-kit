@@ -927,3 +927,73 @@ def test_guard_tope_corto_none_sin_objetivo() -> None:
     }
     result = _normalizar_desglose(raw)
     assert result["aviso_tope_corto"] is None
+
+# ---------------------------------------------------------------------------
+# Tests: sincronizar_raiz_a_parte_activa (persistencia de ediciones en partes)
+# ---------------------------------------------------------------------------
+
+def _make_proyecto_multipart():
+    """Proyecto de prueba con 2 partes."""
+    escena = lambda id_, txt: {
+        "id": id_, "titulo": f"T{id_}", "action": "accion", "duration_sec": 8,
+        "characters_present": [], "encuadre": "PM", "escenario": "bosque",
+        "dialogues": [{"character_id": "P1", "text": txt}],
+    }
+    parte1 = {"scenes": [escena(1, "original parte1")], "hooks": [], "has_cta": True}
+    parte2 = {"scenes": [escena(2, "original parte2")], "hooks": [], "has_cta": True}
+    breakdown = {
+        "scenes": [escena(1, "original parte1")],  # raiz = copia de parte1 activa
+        "hooks": [], "has_cta": True,
+        "parte_activa": 1,
+        "num_partes": 2,
+        "partes": [parte1, parte2],
+    }
+    return {"breakdown": breakdown}
+
+
+def test_sincronizar_escribe_en_parte_activa():
+    """_sincronizar_raiz_a_parte_activa escribe scenes del raiz en partes[0]."""
+    import sys, pathlib
+    sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "src"))
+    from ui.pasos_produccion import _sincronizar_raiz_a_parte_activa  # type: ignore
+
+    proyecto = _make_proyecto_multipart()
+    # Editar dialogo en raiz
+    proyecto["breakdown"]["scenes"][0]["dialogues"][0]["text"] = "editado"
+    _sincronizar_raiz_a_parte_activa(proyecto)
+    # Debe haber llegado a partes[0]
+    assert proyecto["breakdown"]["partes"][0]["scenes"][0]["dialogues"][0]["text"] == "editado"
+    # partes[1] no debe haberse tocado
+    assert proyecto["breakdown"]["partes"][1]["scenes"][0]["dialogues"][0]["text"] == "original parte2"
+
+
+def test_sincronizar_respeta_parte_activa():
+    """_sincronizar_raiz_a_parte_activa escribe en la parte activa, no siempre en [0]."""
+    import sys, pathlib
+    sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "src"))
+    from ui.pasos_produccion import _sincronizar_raiz_a_parte_activa  # type: ignore
+
+    proyecto = _make_proyecto_multipart()
+    proyecto["breakdown"]["parte_activa"] = 2  # ahora la parte 2 está activa
+    # Simular que raiz ya tiene la escena de parte2
+    proyecto["breakdown"]["scenes"] = [
+        {"id": 2, "titulo": "T2", "action": "accion", "duration_sec": 8,
+         "characters_present": [], "encuadre": "PM", "escenario": "bosque",
+         "dialogues": [{"character_id": "P1", "text": "editado parte2"}]}
+    ]
+    _sincronizar_raiz_a_parte_activa(proyecto)
+    # partes[1] debe haberse actualizado
+    assert proyecto["breakdown"]["partes"][1]["scenes"][0]["dialogues"][0]["text"] == "editado parte2"
+    # partes[0] no debe haberse tocado
+    assert proyecto["breakdown"]["partes"][0]["scenes"][0]["dialogues"][0]["text"] == "original parte1"
+
+
+def test_sincronizar_no_falla_sin_partes():
+    """_sincronizar_raiz_a_parte_activa es noop cuando no hay partes."""
+    import sys, pathlib
+    sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "src"))
+    from ui.pasos_produccion import _sincronizar_raiz_a_parte_activa  # type: ignore
+
+    proyecto = {"breakdown": {"scenes": [], "hooks": [], "has_cta": True}}
+    _sincronizar_raiz_a_parte_activa(proyecto)  # no debe lanzar excepcion
+    assert proyecto["breakdown"].get("partes") is None

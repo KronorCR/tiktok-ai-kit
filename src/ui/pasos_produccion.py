@@ -227,6 +227,26 @@ def _refs_personajes(proyecto: dict[str, Any], sid: str) -> list[Path]:
 
 
 
+def _sincronizar_raiz_a_parte_activa(proyecto: dict[str, Any]) -> None:
+    """Escribe los campos del breakdown raíz de vuelta en partes[parte_activa-1].
+
+    Debe llamarse inmediatamente después de cualquier modificación al breakdown raíz
+    cuando el desglose es multipart, para que las ediciones persistan al cambiar de parte.
+    """
+    bd = proyecto.get("breakdown")
+    if not isinstance(bd, dict):
+        return
+    partes = bd.get("partes")
+    if not partes:
+        return
+    p_idx = int(bd.get("parte_activa", 1)) - 1
+    p_idx = max(0, min(p_idx, len(partes) - 1))
+    for _k in ("scenes", "hooks", "selected_hook_id", "has_cta",
+               "characters", "total_seconds", "sequence_summary"):
+        if _k in bd:
+            partes[p_idx][_k] = bd[_k]
+
+
 def _seleccionar_hook_p3(proyecto: dict[str, Any], hk: dict[str, Any], sid: str) -> None:
 
     """Callback pre-render para elegir hook y actualizar Escena 1 sin rerun extra."""
@@ -244,6 +264,8 @@ def _seleccionar_hook_p3(proyecto: dict[str, Any], hk: dict[str, Any], sid: str)
         proyecto["breakdown"] = breakdown
 
         proyecto["breakdown_editado"] = True
+
+        _sincronizar_raiz_a_parte_activa(proyecto)
 
         rellenar_nombre_desde_breakdown(proyecto)
 
@@ -525,6 +547,16 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                     proyecto["breakdown"]["scenes"][i]["dialogues"][j]["text"] = nuevo_txt
 
+                    # Si hay partes, escribir también en la parte activa para no perder al cambiar
+                    _partes = proyecto["breakdown"].get("partes")
+                    if _partes:
+                        _p_idx = int(proyecto["breakdown"].get("parte_activa", 1)) - 1
+                        _p_idx = max(0, min(_p_idx, len(_partes) - 1))
+                        try:
+                            _partes[_p_idx]["scenes"][i]["dialogues"][j]["text"] = nuevo_txt
+                        except (IndexError, KeyError, TypeError):
+                            pass
+
                     hubo_cambio_dialogo = True
 
     if hubo_cambio_dialogo:
@@ -584,6 +616,13 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
                         key=f"p3_activar_parte_{sid}_{t_idx}",
                         use_container_width=True,
                     ):
+                        # Antes de cambiar, guardar el estado actual del raíz en la parte que se deja
+                        # para no perder ediciones hechas mientras esa parte estaba activa.
+                        for _k in ("scenes", "hooks", "selected_hook_id", "has_cta",
+                                   "characters", "total_seconds", "sequence_summary"):
+                            if _k in proyecto["breakdown"]:
+                                partes_lista[parte_actual_idx][_k] = proyecto["breakdown"][_k]
+
                         proyecto["breakdown"]["parte_activa"] = t_idx + 1
                         # Propagar scenes/hooks/has_cta de la parte activa al nivel raíz
                         # para que el chat y pasos siguientes no necesiten saber de partes.
@@ -681,6 +720,8 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                 proyecto["breakdown_editado"] = True
 
+                _sincronizar_raiz_a_parte_activa(proyecto)
+
                 rellenar_nombre_desde_breakdown(proyecto)
 
                 marcar_paso_completo(proyecto, "desglose")
@@ -714,6 +755,8 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
             proyecto["breakdown"] = breakdown
 
             proyecto["breakdown_editado"] = True
+
+            _sincronizar_raiz_a_parte_activa(proyecto)
 
             rellenar_nombre_desde_breakdown(proyecto)
 
