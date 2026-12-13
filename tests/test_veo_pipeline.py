@@ -1207,3 +1207,94 @@ def test_veo_clips_segunda_revision_mantiene_original_si_no_mejora():
     assert resultado[0].get("dialogo") == "original", (
         "Si la segunda revisión tampoco aprueba, debe mantenerse el original"
     )
+
+
+# ---------------------------------------------------------------------------
+# generar_ficha_desde_idea
+# ---------------------------------------------------------------------------
+
+def _ficha_response_json() -> str:
+    import json
+    return json.dumps({
+        "tesis_central": "Un pez descubre que su vecino es espía",
+        "arco_emocional": "Desconfianza → confirmación → alianza inesperada",
+        "mecanismo": "Un paquete sospechoso bajo el coral",
+        "regla_central": "Los peces no hablan entre bancos rivales",
+        "hook_texto": "¿Por qué mi vecino nunca duerme?",
+        "hook_categoria": "pregunta_retorica",
+        "personajes": [
+            {
+                "id": "P1",
+                "nombre": "Nemo",
+                "especie": "pez payaso",
+                "rol": "protagonista",
+                "descripcion_visual": "Pez naranja con rayas blancas, ojos grandes",
+            },
+            {
+                "id": "P2",
+                "nombre": "Sombra",
+                "especie": "pez linterna",
+                "rol": "antagonista",
+                "descripcion_visual": "Pez oscuro con luz bioluminiscente en la frente",
+            },
+        ],
+        "beats": [
+            {"orden": 1, "accion": "Nemo ve luz extraña en el coral del vecino", "duracion_s": 6},
+            {"orden": 2, "accion": "Nemo sigue a Sombra hasta una cueva", "duracion_s": 8},
+            {"orden": 3, "accion": "Descubre el paquete", "duracion_s": 6},
+            {"orden": 4, "accion": "Sombra lo atrapa", "duracion_s": 4},
+            {"orden": 5, "accion": "Revelan que son del mismo equipo", "duracion_s": 8},
+            {"orden": 6, "accion": "Alianza sellada con el paquete", "duracion_s": 6},
+            {"orden": 7, "accion": "Créditos: nuevo dúo patrulla el arrecife", "duracion_s": 4},
+            {"orden": 8, "accion": "Cliffhanger: tercera sombra en el fondo", "duracion_s": 6},
+        ],
+    })
+
+
+def test_generar_ficha_desde_idea_estructura_basica():
+    """La ficha tiene los campos mínimos que el pipeline necesita."""
+    from unittest.mock import patch
+    import historia
+
+    with patch.object(historia, "_llamar_llm_ficha", return_value=_ficha_response_json()):
+        ficha = historia.generar_ficha_desde_idea(
+            idea="Un pez descubre que su vecino es esp\u00eda", duracion_s=60
+        )
+
+    # Campos obligatorios
+    for campo in ("tesis_central", "hook_texto", "hook_categoria", "hook_apertura",
+                  "personajes", "planos", "arco_emocional", "mecanismo"):
+        assert campo in ficha, f"Falta campo: {campo}"
+
+    # Planos tienen inicio/fin/duracion_s
+    assert ficha["planos"], "No hay planos"
+    for p in ficha["planos"]:
+        assert "inicio" in p and "fin" in p and "duracion_s" in p
+
+    # Personajes tienen especie y tipo (alias)
+    for p in ficha["personajes"]:
+        assert p.get("especie"), f"Personaje sin especie: {p}"
+        assert p.get("tipo") == p.get("especie"), "tipo debe ser alias de especie"
+
+
+def test_generar_ficha_desde_idea_beats_cubren_duracion():
+    """La suma de duraciones de los beats es >= duracion_s * 0.8."""
+    from unittest.mock import patch
+    import historia
+
+    with patch.object(historia, "_llamar_llm_ficha", return_value=_ficha_response_json()):
+        ficha = historia.generar_ficha_desde_idea(idea="Zanahoria esp\u00eda", duracion_s=48)
+
+    total = sum(p["duracion_s"] for p in ficha["planos"])
+    assert total >= 48 * 0.8, f"Beats cubren solo {total}s de un objetivo de 48s"
+
+
+def test_generar_ficha_desde_idea_sin_llm_lanza_error():
+    """Si _llamar_llm_ficha devuelve cadena vac\u00eda, lanza RuntimeError."""
+    from unittest.mock import patch
+    import historia
+    import pytest
+
+    with patch.object(historia, "_llamar_llm_ficha", return_value=""):
+        with pytest.raises(RuntimeError, match="Gemini y Groq fallaron"):
+            historia.generar_ficha_desde_idea(idea="test sin LLM", duracion_s=60)
