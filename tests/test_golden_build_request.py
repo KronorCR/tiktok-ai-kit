@@ -497,13 +497,14 @@ def test_desglose_segunda_parte_incluye_bloque_ya_ocurrio() -> None:
     assert "custodia el coral" in req.system, "El remate del video anterior no aparece en el system"
 
 
-def test_desglose_segunda_parte_usa_gancho_final_como_hook() -> None:
-    """En segunda_parte, el hook de apertura es el gancho_final de la version elegida."""
+def test_desglose_segunda_parte_usa_hook_apertura_como_hook() -> None:
+    """En segunda_parte, el hook de apertura de la version elegida (hook_apertura) tiene prioridad
+    sobre gancho_final para abrir la parte 2."""
     req = build_desglose_request(dict(PROYECTO_DESGLOSE_SEGUNDA_PARTE))
     linea_hook = [l for l in req.prompt.splitlines() if "Hook de apertura" in l]
     assert linea_hook, "No se encontro la linea 'Hook de apertura' en el prompt"
-    assert "sombra enorme" in linea_hook[0], \
-        f"El gancho_final no esta como hook en segunda_parte: {linea_hook[0]}"
+    assert "Algo cambio mientras dormias" in linea_hook[0], \
+        f"hook_apertura no es el hook en segunda_parte: {linea_hook[0]}"
 
 
 def test_desglose_segunda_parte_num_escenas_desde_duracion() -> None:
@@ -588,6 +589,19 @@ def test_historia_segunda_parte_incluye_remate() -> None:
     req = build_historia_request(_FICHA_SEGUNDA_PARTE, _ESTILO_SEGUNDA_PARTE, [], "segunda_parte")
     assert "guardiana del coral" in req.prompt, \
         "El remate narrativo del video anterior no aparece en segunda_parte"
+
+
+def test_historia_segunda_parte_usa_version_gancho_final() -> None:
+    """Si se pasa version con gancho_final, ese cliffhanger tiene prioridad sobre ficha.gancho_final."""
+    ficha_sin_cliffhanger = {**_FICHA_SEGUNDA_PARTE}
+    ficha_sin_cliffhanger.pop("gancho_final", None)
+    version_con_gancho = {"gancho_final": "CLIFFHANGER_DE_VERSION_ELEGIDA"}
+    req = build_historia_request(
+        ficha_sin_cliffhanger, _ESTILO_SEGUNDA_PARTE, [], "segunda_parte",
+        version=version_con_gancho,
+    )
+    assert "CLIFFHANGER_DE_VERSION_ELEGIDA" in req.prompt, \
+        "version.gancho_final no se usa como cliffhanger cuando no hay ficha.gancho_final"
 
 
 def test_historia_remake_angulos_no_cambian() -> None:

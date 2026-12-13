@@ -169,7 +169,9 @@ def build_historia_request(
     excluded_angles: list[str],
     modo: str,
     provider: str = "groq",
+    version: dict[str, Any] | None = None,
 ) -> LLMRequest:
+    _version = version or {}
     tesis = str(ficha.get("tesis_central") or "Historia viral original")
     hook_texto = str(ficha.get("hook_texto") or "")
     hook_cat = str(ficha.get("hook_categoria") or "conflicto")
@@ -248,7 +250,13 @@ def build_historia_request(
             or (ficha.get("estructura_narrativa") or {}).get("desenlace")
             or ""
         )
-        _cliffhanger_sp = str(ficha.get("gancho_final") or hook_texto or "")
+        _cliffhanger_sp = str(
+            (ficha.get("estructura_narrativa") or {}).get("cliffhanger")
+            or _version.get("gancho_final")
+            or ficha.get("gancho_final")
+            or hook_texto
+            or ""
+        )
         _ultimos_txt = "\n".join(
             f"- {pl.get('inicio','')}-{pl.get('fin','')}: {str(pl.get('accion',''))[:120]}"
             for pl in _ultimos
@@ -393,7 +401,15 @@ def build_desglose_request(
         )
         hook_categoria = str(version.get("hook_categoria") or ficha.get("hook_categoria") or "conflicto")
     elif es_segunda_parte:
-        hook_texto = str(version.get("gancho_final") or ficha.get("hook_texto") or "")
+        # hook_apertura: el hook con el que abre ESTA parte (ya generado por historia)
+        # gancho_final: fallback — es el cliffhanger de la parte anterior
+        hook_texto = str(
+            version.get("hook_apertura")
+            or ficha.get("hook_apertura")
+            or version.get("gancho_final")
+            or ficha.get("hook_texto")
+            or ""
+        )
         hook_categoria = str(version.get("hook_categoria") or ficha.get("hook_categoria") or "conflicto")
     else:
         hook_texto = str(ficha.get("hook_texto") or version.get("gancho_final") or "")

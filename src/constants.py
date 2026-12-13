@@ -215,6 +215,7 @@ REGLAS
   "planteamiento": "",
   "giro": "",
   "remate": "",
+  "cliffhanger": "última frase o situación exacta donde termina el video — punto de quiebre para una parte 2",
   "hook_visual": "qué se ve en los primeros 1-2s antes de hablar",
   "remate_visual": "golpe visual final"
 },

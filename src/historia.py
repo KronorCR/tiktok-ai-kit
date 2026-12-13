@@ -290,6 +290,8 @@ def generar_3_versiones_ollama(
 
     chat_fn: Optional[Callable[..., Any]] = None,
 
+    version: Optional[dict[str, Any]] = None,
+
 ) -> list[dict[str, Any]]:
 
     """Genera 3 versiones vía orquestador LLM (Groq -> Gemini -> Ollama)."""
@@ -315,6 +317,8 @@ def generar_3_versiones_ollama(
                 modo=str(modo or "nueva_historia"),
 
                 provider="groq",  # schema para Groq (el orquestador maneja la cadena)
+
+                version=version or {},
 
             )
 

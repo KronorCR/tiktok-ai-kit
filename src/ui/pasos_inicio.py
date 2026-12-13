@@ -1430,6 +1430,8 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
                     modo=proyecto.get("modo"),
 
+                    version=proyecto.get("version_elegida"),
+
                 )
 
                 proyecto["versiones_generadas"] = versiones
@@ -1493,6 +1495,8 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
                     motor="ollama",
 
                     modo=proyecto.get("modo"),
+
+                    version=proyecto.get("version_elegida"),
 
                 )
 
@@ -1565,6 +1569,8 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
                             motor="ollama",
 
                             modo=proyecto.get("modo"),
+
+                            version=proyecto.get("version_elegida"),
 
                         )
 
@@ -1755,6 +1761,8 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
                     motor="gemini",
 
                     modo=proyecto.get("modo"),
+
+                    version=proyecto.get("version_elegida"),
 
                 )
 
@@ -2217,6 +2225,8 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
 
                     modo=proyecto.get("modo"),
 
+                    version=proyecto.get("version_elegida"),
+
                 )
 
                 proyecto["versiones_generadas"] = nuevas
@@ -2302,6 +2312,8 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
                         motor=str(proyecto.get("motor") or "ollama"),
 
                         modo=proyecto.get("modo"),
+
+                        version=proyecto.get("version_elegida"),
 
                     )
 

@@ -729,9 +729,13 @@ def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]
 
     modo = str(proyecto.get("modo") or "")
     es_nueva_historia = modo == "nueva_historia"
+    es_segunda_parte = modo == "segunda_parte"
 
     planos_ficha = ficha.get("planos") or []
-    if planos_ficha:
+    if es_nueva_historia or es_segunda_parte:
+        # Ambos modos crean escenas desde cero; el conteo viene de la duración objetivo
+        num_escenas_fallback = max(4, min(36, dur_s // 6))
+    elif planos_ficha:
         num_escenas_fallback = min(36, len(planos_ficha))
     else:
         num_escenas_fallback = max(4, min(36, dur_s // 6))
@@ -756,6 +760,17 @@ def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]
         hook_texto = str(
             version.get("hook_apertura")
             or ficha.get("hook_apertura")
+            or ficha.get("hook_texto")
+            or ""
+        )
+        hook_categoria = str(version.get("hook_categoria") or ficha.get("hook_categoria") or "conflicto")
+    elif es_segunda_parte:
+        # hook_apertura: hook con el que abre esta parte 2 (generado por historia)
+        # gancho_final: fallback — cliffhanger de la parte anterior
+        hook_texto = str(
+            version.get("hook_apertura")
+            or ficha.get("hook_apertura")
+            or version.get("gancho_final")
             or ficha.get("hook_texto")
             or ""
         )
@@ -786,7 +801,12 @@ def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]
             "No hay video de referencia. Cada escena debe avanzar el conflicto hacia la resolución.\n"
             "6. DIÁLOGOS: escribe los diálogos desde cero, coherentes con la sinopsis y el estilo.\n"
             if es_nueva_historia else
-            # remake / segunda_parte: copia del video original
+            # segunda_parte: escenas nuevas que continúan después del cliffhanger
+            "5. ESCENAS: crea las escenas desde cero. El video anterior ya ocurrió; "
+            "estas escenas ocurren DESPUÉS del cliffhanger. NO repitas eventos del video anterior.\n"
+            "6. DIÁLOGOS: escribe los diálogos desde cero, coherentes con la continuación de la historia.\n"
+            if es_segunda_parte else
+            # remake: copia del video original
             f"5. PLANOS: si hay planos de referencia, agrúpalos en escenas respetando el orden, "
             "personajes_present y encuadre originales. Si hay más planos de los que caben en el objetivo "
             f"de {dur_s}s, cubre los más importantes y deja el resto para una parte siguiente.\n"
@@ -874,10 +894,16 @@ def generar_desglose_ollama(
 
             if _num_partes <= 1:
                 # ── Flujo original: una sola llamada ──────────────────────
-                _num_escenas_orq = (
-                    min(36, len(_planos_orq)) if _planos_orq
-                    else (max(4, min(36, _dur_orq // 6)) if _dur_orq else None)
-                )
+                # num_escenas debe coincidir con lo que build_desglose_request le pide al LLM:
+                # - nueva_historia / segunda_parte: desde duración (escenas creadas desde cero)
+                # - remake con planos: una escena por plano
+                # - remake sin planos: desde duración
+                if _modo_orq in ("nueva_historia", "segunda_parte"):
+                    _num_escenas_orq = max(4, min(36, _dur_orq // 6)) if _dur_orq else None
+                elif _planos_orq:
+                    _num_escenas_orq = min(36, len(_planos_orq))
+                else:
+                    _num_escenas_orq = max(4, min(36, _dur_orq // 6)) if _dur_orq else None
                 _req = _build(proyecto, provider="gemini")
                 _resp = _orch.call(
                     "desglose", _req,
