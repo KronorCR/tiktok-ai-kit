@@ -1638,7 +1638,7 @@ def generar_personajes_ollama(
 
         "3. `reglas_continuidad`: 2-4 elementos invariables entre planos.\n"
 
-        "4. `nota_coherencia_grupal`: cómo dialogan visualmente los personajes entre s? y con el estilo.\n"
+        "4. `nota_coherencia_grupal`: cómo dialogan visualmente los personajes entre sí y con el estilo.\n"
 
         "5. COHERENCIA FAMILIAR: personajes emparentados (madre/hijo, esposos, hermanos) deben ser "
 
