@@ -677,3 +677,150 @@ def test_cortar_escenas_sin_vacias():
     scenes = [{"id": 0, "duration_sec": 6}]
     partes = cortar(scenes, 5)
     assert all(len(p) > 0 for p in partes)
+
+
+# ---------------------------------------------------------------------------
+# Tests de generar_desglose_ollama multipart
+# ---------------------------------------------------------------------------
+
+def _proyecto_multipart(num_planos: int = 20, dur_s: int = 60):
+    """Proyecto con suficientes planos para activar el modo multipart."""
+    planos = [
+        {
+            "id": f"P{i}",
+            "inicio": i * 6.0,
+            "fin": (i + 1) * 6.0,
+            "accion": f"Accion {i}",
+            "personajes_en_plano": ["A"],
+            "encuadre": "plano medio",
+        }
+        for i in range(num_planos)
+    ]
+    return {
+        "duracion_s": dur_s,
+        "modo": "remake",
+        "ficha_maestra": {
+            "planos": planos,
+            "personajes": [{"id": "A", "nombre": "Ana", "rol": "protagonista", "descripcion_visual": "joven"}],
+        },
+        "version_elegida": {
+            "tesis_central": "El coraje cambia todo",
+            "sinopsis": "Una estudiante descubre que su mochila tiene poderes magicos.",
+            "hook_categoria": "conflicto",
+            "gancho_final": "El poder desaparece.",
+        },
+        "estilo_data": {"nombre": "animales_marinos", "style_prompt": "underwater style"},
+        "idioma": "es-419",
+    }
+
+
+def test_calcular_partes_desde_proyecto_multipart():
+    """20 planos x 6s = 120s con objetivo 60s -> 2 partes."""
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from pasos_llm import _calcular_partes
+    assert _calcular_partes(120, 60) == 2
+
+
+def test_build_desglose_request_multipart_sistema_contiene_parte():
+    """build_desglose_request con num_parte/total_partes incluye info de parte en el system."""
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm.steps import build_desglose_request
+    proy = _proyecto_multipart()
+    req = build_desglose_request(proy, num_parte=2, total_partes=3)
+    assert "PARTE 2 de 3" in req.system
+
+
+def test_build_desglose_request_parte1_sin_continuidad_usuario():
+    """La parte 1 no incluye texto de reanudación en el prompt de usuario."""
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm.steps import build_desglose_request
+    proy = _proyecto_multipart()
+    req = build_desglose_request(proy, num_parte=1, total_partes=2)
+    assert "ya vio las partes anteriores" not in req.prompt
+
+
+def test_build_desglose_request_parte2_incluye_continuidad_usuario():
+    """La parte 2+ incluye texto de reanudación en el prompt de usuario."""
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm.steps import build_desglose_request
+    proy = _proyecto_multipart()
+    req = build_desglose_request(proy, num_parte=2, total_partes=2)
+    assert "ya vio las partes anteriores" in req.prompt
+
+
+def test_build_desglose_request_parte_usa_planos_activos():
+    """Cuando se pasa planos_parte, el prompt usa esos planos y no todos los de la ficha."""
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm.steps import build_desglose_request
+    proy = _proyecto_multipart(num_planos=10)
+    planos_parte = proy["ficha_maestra"]["planos"][:3]
+    req = build_desglose_request(proy, planos_parte=planos_parte, num_parte=1, total_partes=2)
+    # num_escenas debe ser 3 (len de planos_parte), no 10
+    assert "Número de escenas: 3." in req.system
+
+
+def test_generar_desglose_multipart_hace_n_llamadas():
+    """generar_desglose_ollama con material largo hace 2 llamadas al orquestador."""
+    import sys
+    from unittest.mock import patch, MagicMock
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from pasos_llm import generar_desglose_ollama
+
+    _llamadas = []
+
+    def _mock_orch_call(step, req, **kwargs):
+        _llamadas.append({"step": step, "num_parte": "PARTE" in (req.system or "")})
+        resp = MagicMock()
+        resp.parsed_json = {
+            "scenes": [
+                {"id": len(_llamadas), "titulo": f"Escena {len(_llamadas)}",
+                 "duration_sec": 6, "action": "accion", "characters_present": ["A"],
+                 "dialogues": [], "escenario": "sala", "encuadre": "PM"}
+            ],
+            "characters": [{"id": "A", "nombre": "Ana", "rol": "protagonista"}],
+            "hooks": [{"id": "H1", "tipo": "conflicto", "dialogues": []}],
+            "selected_hook_id": "H1",
+            "has_cta": True,
+            "total_seconds": 6,
+        }
+        return resp
+
+    proy = _proyecto_multipart(num_planos=20, dur_s=60)  # 20x6=120s, objetivo 60s -> 2 partes
+
+    with patch("llm.orchestrator.call", side_effect=_mock_orch_call):
+        result = generar_desglose_ollama(proy)
+
+    assert len(_llamadas) == 2, f"Se esperaban 2 llamadas, se hicieron {len(_llamadas)}"
+    assert result.get("num_partes") == 2
+    assert len(result.get("partes", [])) == 2
+
+
+def test_generar_desglose_una_parte_no_agrega_clave_partes():
+    """Con material que no supera el umbral, el resultado NO tiene clave 'partes'."""
+    import sys
+    from unittest.mock import patch, MagicMock
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from pasos_llm import generar_desglose_ollama
+
+    def _mock_orch_call(step, req, **kwargs):
+        resp = MagicMock()
+        resp.parsed_json = {
+            "scenes": [{"id": 1, "titulo": "E1", "duration_sec": 6, "action": "a",
+                         "characters_present": ["A"], "dialogues": [], "escenario": "s", "encuadre": "PM"}],
+            "characters": [{"id": "A", "nombre": "Ana", "rol": "protagonista"}],
+            "hooks": [{"id": "H1", "tipo": "conflicto", "dialogues": []}],
+            "selected_hook_id": "H1", "has_cta": True, "total_seconds": 6,
+        }
+        return resp
+
+    proy = _proyecto_multipart(num_planos=5, dur_s=60)  # 5x6=30s < 60s -> 1 parte
+
+    with patch("llm.orchestrator.call", side_effect=_mock_orch_call):
+        result = generar_desglose_ollama(proy)
+
+    assert "partes" not in result

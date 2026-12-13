@@ -269,7 +269,19 @@ def build_historia_request(
 def build_desglose_request(
     proyecto: dict[str, Any],
     provider: str = "gemini",
+    planos_parte: list[dict] | None = None,
+    num_parte: int = 1,
+    total_partes: int = 1,
 ) -> LLMRequest:
+    """Construye el LLMRequest para el desglose.
+
+    Args:
+        proyecto: dict del proyecto con ficha_maestra, version_elegida, etc.
+        provider: proveedor LLM destino (afecta max_output_tokens).
+        planos_parte: si se pasa, solo se desglosan estos planos (una parte del total).
+        num_parte: número de esta parte (1-based), para el prompt de continuidad.
+        total_partes: total de partes en que se divide el desglose.
+    """
     version = proyecto.get("version_elegida") or {}
     ficha = proyecto.get("ficha_maestra") or {}
     estilo_data = proyecto.get("estilo_data") or {}
@@ -278,11 +290,13 @@ def build_desglose_request(
     modo = str(proyecto.get("modo") or "")
     es_nueva_historia = modo == "nueva_historia"
 
-    # Escenas: si hay planos reales en la ficha, generar una escena por plano (máx 36).
+    # Escenas: si se pasa planos_parte (modo multipart), usar esos.
+    # Si hay planos reales en la ficha, generar una escena por plano (máx 36).
     # Si no, estimar por duración con escenas de 6s (recomendado).
     planos_ficha = ficha.get("planos") or []
-    if planos_ficha:
-        num_escenas = min(36, len(planos_ficha))
+    planos_activos = planos_parte if planos_parte is not None else planos_ficha
+    if planos_activos:
+        num_escenas = min(36, len(planos_activos))
     else:
         num_escenas = max(4, min(36, duracion_s // 6))
 
@@ -320,7 +334,7 @@ def build_desglose_request(
         f"- Plano {pl.get('id','?')} ({pl.get('inicio','')}-{pl.get('fin','')})"
         f" [{','.join(str(x) for x in (pl.get('personajes_en_plano') or []))}]"
         f" encuadre={pl.get('encuadre','')}: {str(pl.get('accion',''))[:120]}"
-        for pl in planos_ficha
+        for pl in planos_activos
     )
     dialogos_txt = "\n".join(
         f"- [{a.get('inicio','')}-{a.get('fin','')}] {a.get('hablante','')}: "
@@ -341,6 +355,23 @@ def build_desglose_request(
             "DIÁLOGOS: copia los textos originales del audio_timeline en los dialogues de cada escena."
         )
 
+    # Continuidad entre partes
+    continuidad_sistema = ""
+    continuidad_usuario = ""
+    if total_partes > 1:
+        continuidad_sistema = (
+            f"\nEsta es la PARTE {num_parte} de {total_partes}. "
+            f"Cada parte debe tener su propio arco completo (apertura, conflicto, resolución). "
+            f"La última escena de cada parte termina con un gancho que invite a la siguiente."
+        )
+        if num_parte > 1:
+            continuidad_usuario = (
+                f"\nCONTINUIDAD: esta es la parte {num_parte}. "
+                f"El espectador ya vio las partes anteriores. "
+                f"Comienza con una escena de reanudación breve (recuerda dónde quedó el conflicto). "
+                f"Los personajes y el escenario son los mismos que en la parte anterior.\n"
+            )
+
     sistema = (
         f"Eres un showrunner experto. Genera el desglose escena por escena en {idioma}.\n"
         f"Estilo visual: {estilo_nombre}. Reglas: {estilo_prompt}\n"
@@ -351,7 +382,8 @@ def build_desglose_request(
         f"NO inventes edades ni cambies el tipo visual (usa el campo tipo).\n"
         f"HOOK: usa el texto y categoría dados; no cambies la categoría ni inventes uno genérico.\n"
         f"{regla_planos}\n"
-        "Devuelve ÚNICAMENTE JSON válido conforme al schema."
+        + (f"{continuidad_sistema}\n" if continuidad_sistema else "")
+        + "Devuelve ÚNICAMENTE JSON válido conforme al schema."
     )
 
     if es_nueva_historia:
@@ -375,6 +407,7 @@ def build_desglose_request(
     usuario = (
         f"Tesis central: {tesis}\n"
         f"Sinopsis de la versión elegida: {sinopsis}\n\n"
+        f"{continuidad_usuario}"
         f"Personajes (usa exactamente estos IDs, nombres y tipo visual):\n{personajes_txt}\n\n"
         f"Hook de apertura (usa este, categoría={hook_categoria}): {hook_texto}\n\n"
         + beats_bloque
