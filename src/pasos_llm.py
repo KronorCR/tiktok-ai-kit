@@ -518,36 +518,40 @@ def _normalizar_desglose(
         scenes[0]["dialogues"] = copy.deepcopy(hook_sel["dialogues"])
 
     total_sec = sum(s["duration_sec"] for s in scenes)
+    total_sec_original = total_sec  # para el aviso multipart (antes del guard)
 
-    # Guard de duración: si el LLM devolvió menos del 85% del objetivo,
-    # re-escala proporcionalmente (máx 8s por escena, mínimo 4s).
+    # Guard de duración bidireccional: re-escala si el total se aleja más del 15% del objetivo.
+    # Luego aplica el tope duro de 8s; si una escena lo supera, la marca como recortada.
     if duracion_objetivo_s and scenes:
         objetivo = int(duracion_objetivo_s)
-        if 0 < total_sec < objetivo * 0.85:
+        if total_sec > 0 and not (objetivo * 0.85 <= total_sec <= objetivo * 1.15):
             factor = objetivo / total_sec
             for s in scenes:
-                s["duration_sec"] = min(8, max(4, int(round(s["duration_sec"] * factor))))
+                s["duration_sec"] = max(4, int(round(s["duration_sec"] * factor)))
             total_sec = sum(s["duration_sec"] for s in scenes)
-    # Forzar tope duro de 8s por escena (aunque el LLM haya devuelto más)
+    # Tope duro de 8s por escena. Si el LLM devolvió más, marcar la escena.
     for s in scenes:
-        s["duration_sec"] = min(8, max(4, int(s.get("duration_sec") or 6)))
+        raw_dur = int(s.get("duration_sec") or 6)
+        if raw_dur > 8:
+            s["duration_sec"] = 8
+            s["_recortada"] = True   # señal para el chat y el revisor
+        else:
+            s["duration_sec"] = max(4, raw_dur)
     total_sec = sum(s["duration_sec"] for s in scenes)
 
     seq_summary = " → ".join(f"Escena {s['id']}" for s in scenes)
 
-    # Advertencia de multipart: si la historia supera el objetivo del video
-    # con escenas de 6s (recomendado), calcular cuántas partes haría falta.
+    # Advertencia de multipart: si el total ORIGINAL supera el objetivo en más del 15%.
+    # Usa total_sec_original (antes del guard) para que el aviso refleje el material real.
     partes_sugeridas: int = 1
     aviso_multipart: Optional[str] = None
     if duracion_objetivo_s:
         _objetivo = int(duracion_objetivo_s)
-        _n_escenas = len(scenes)
-        _dur_con_6s = _n_escenas * 6
-        if _dur_con_6s > _objetivo * 1.1:
-            partes_sugeridas = max(2, -(-_dur_con_6s // _objetivo))  # ceil
+        if _objetivo > 0 and total_sec_original > _objetivo * 1.15:
+            partes_sugeridas = max(2, -(-total_sec_original // _objetivo))  # ceil division
             aviso_multipart = (
-                f"Esta historia tiene {_n_escenas} escenas "
-                f"({_dur_con_6s}s a 6s/escena, recomendado). "
+                f"Esta historia tiene {len(scenes)} escenas "
+                f"({total_sec_original}s duración total). "
                 f"Tu objetivo es {_objetivo}s. "
                 f"Se recomienda dividirla en {partes_sugeridas} partes con continuidad "
                 f"para mantener escenas de 6-8s."
@@ -632,8 +636,9 @@ def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]
         f"SUMA entre {dur_s} y {dur_s + 10}s.\n"
         "3. PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. NO cambies la especie ni inventes edades.\n"
         f"4. HOOK: usa el hook dado (categoría={hook_categoria}). No inventes uno genérico.\n"
-        "5. PLANOS: si hay planos de referencia, cubre TODOS agrupándolos en escenas respetando el orden, "
-        "personajes_present y encuadre originales.\n"
+        "5. PLANOS: si hay planos de referencia, agrúpalos en escenas respetando el orden, "
+        "personajes_present y encuadre originales. Si hay más planos de los que caben en el objetivo "
+        f"de {dur_s}s, cubre los más importantes y deja el resto para una parte siguiente.\n"
         "6. DIÁLOGOS: copia los textos originales del audio_timeline en los dialogues de cada escena.\n"
         "7. `hooks`: genera 3 hooks para la Escena 1 con ángulos distintos y sus `dialogues`.\n"
     )

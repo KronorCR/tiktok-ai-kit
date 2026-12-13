@@ -1,9 +1,9 @@
-"""
+﻿"""
 tests/test_pasos_llm_produccion.py
 Verifica que pasos_llm.py y produccion.py:
   1. Importan sin errores.
-  2. No importan streamlit (son módulos de backend puro).
-  3. Exportan todos los símbolos esperados.
+  2. No importan streamlit (son mÃ³dulos de backend puro).
+  3. Exportan todos los sÃ­mbolos esperados.
   4. No generan imports circulares con app_v2.
 """
 from __future__ import annotations
@@ -54,7 +54,7 @@ def test_produccion_no_importa_streamlit():
 
 
 # ---------------------------------------------------------------------------
-# 3. Exportan todos los símbolos esperados
+# 3. Exportan todos los sÃ­mbolos esperados
 # ---------------------------------------------------------------------------
 PASOS_LLM_SYMBOLS = [
     "SCHEMA_DESGLOSE", "_normalizar_desglose", "_construir_prompt_desglose",
@@ -86,7 +86,7 @@ def test_produccion_exporta_simbolos_esperados():
 
 
 # ---------------------------------------------------------------------------
-# 4. app_v2 re-exporta los símbolos (compatibilidad con test_app_v2.py)
+# 4. app_v2 re-exporta los sÃ­mbolos (compatibilidad con test_app_v2.py)
 # ---------------------------------------------------------------------------
 def test_app_v2_reexporta_pasos_llm():
     """Los tests existentes acceden a app_v2.SCHEMA_DESGLOSE, etc."""
@@ -103,7 +103,7 @@ def test_app_v2_reexporta_pasos_llm():
 def test_normalizar_desglose_sin_escenas_no_crashea():
     """
     _normalizar_desglose con scenes=[] no debe lanzar NameError por copy.
-    La función debe devolver un dict con 'scenes' vacío y 'has_cta' booleano.
+    La funciÃ³n debe devolver un dict con 'scenes' vacÃ­o y 'has_cta' booleano.
     """
     import pasos_llm
 
@@ -112,7 +112,7 @@ def test_normalizar_desglose_sin_escenas_no_crashea():
         "scenes": [],
         "has_cta": False,
     }
-    # version_elegida mínima para que no falle por campos faltantes
+    # version_elegida mÃ­nima para que no falle por campos faltantes
     version = {"personajes": [], "titulo_2": "T"}
     result = pasos_llm._normalizar_desglose(raw, version_elegida=version)
     assert isinstance(result, dict)
@@ -135,7 +135,7 @@ def test_construir_prompt_desglose_sin_duracion_usa_default():
         "version_elegida": {
             "sinopsis": "Sinopsis breve",
             "personajes": [{"id": "p1", "nombre": "Ana", "descripcion_completa": "Protagonista"}],
-            "titulo_2": "Título",
+            "titulo_2": "TÃ­tulo",
         },
         # sin 'duracion_s' intencionalmente
     }
@@ -149,7 +149,7 @@ def test_construir_prompt_desglose_sin_duracion_usa_default():
 # ---------------------------------------------------------------------------
 
 def _make_orch_resp(parsed_json):
-    """Mock mínimo de LLMResponse para los tests del orquestador."""
+    """Mock mÃ­nimo de LLMResponse para los tests del orquestador."""
     from unittest.mock import MagicMock
     r = MagicMock()
     r.parsed_json = parsed_json
@@ -189,7 +189,7 @@ def test_revisar_desglose_usa_orquestador(monkeypatch):
     )
     assert calls == ["revisar_desglose"]
     assert isinstance(result, dict)
-    # El parche se aplicó solo en la escena pedida; la otra quedó intacta.
+    # El parche se aplicÃ³ solo en la escena pedida; la otra quedÃ³ intacta.
     titulos = {str(s.get("id")): s.get("titulo") for s in result.get("scenes") or []}
     assert titulos.get("1") == "Inicio nocturno"
     assert titulos.get("2") == "Final"
@@ -206,8 +206,8 @@ def test_enriquecer_escenarios_usa_orquestador(monkeypatch):
     ]
     _payload = {"escenarios": [
         {"id": "E1", "nombre": "Sala", "descripcion_visual": "sala con luz tenue",
-         "iluminacion": "luz cálida", "elementos_clave": "sofá, ventana",
-         "prompt_visual_final": "sala oscura, luz cálida, sofá..."},
+         "iluminacion": "luz cÃ¡lida", "elementos_clave": "sofÃ¡, ventana",
+         "prompt_visual_final": "sala oscura, luz cÃ¡lida, sofÃ¡..."},
     ]}
     _resp = _make_orch_resp(_payload)
 
@@ -217,7 +217,7 @@ def test_enriquecer_escenarios_usa_orquestador(monkeypatch):
     result = pasos_llm.enriquecer_escenarios_ollama(escenarios_base, estilo_data={})
     assert calls == ["enriquecer_escenarios"]
     assert len(result) == 1
-    assert result[0]["iluminacion"] == "luz cálida"
+    assert result[0]["iluminacion"] == "luz cÃ¡lida"
 
 
 def test_enriquecer_animacion_usa_orquestador(monkeypatch):
@@ -226,10 +226,10 @@ def test_enriquecer_animacion_usa_orquestador(monkeypatch):
     from llm import orchestrator as _orch
 
     # id is int in production (from _normalizar_desglose)
-    planos = [{"id": 1, "duracion_s": 6, "prompt_completo": "descripción base"}]
+    planos = [{"id": 1, "duracion_s": 6, "prompt_completo": "descripciÃ³n base"}]
     # LLM returns integer id (new schema) -- must still match
     _payload = {"planos": [
-        {"id": 1, "prompt_completo": "descripción mejorada", "director_notes": "zoom lento"},
+        {"id": 1, "prompt_completo": "descripciÃ³n mejorada", "director_notes": "zoom lento"},
     ]}
     _resp = _make_orch_resp(_payload)
 
@@ -238,7 +238,7 @@ def test_enriquecer_animacion_usa_orquestador(monkeypatch):
 
     result = produccion.enriquecer_prompts_animacion_ollama(planos, estilo_data={})
     assert calls == ["enriquecer_animacion"]
-    assert result[0]["prompt_completo"] == "descripción mejorada", \
+    assert result[0]["prompt_completo"] == "descripciÃ³n mejorada", \
         "Las mejoras deben aplicarse aunque el id sea int"
     assert result[0]["director_notes"] == "zoom lento"
 
@@ -260,7 +260,7 @@ def test_generar_titulos_sin_fallback_ollama(monkeypatch):
 # ---------------------------------------------------------------------------
 
 def _req_basico():
-    """LLMRequest mínimo para tests del orquestador."""
+    """LLMRequest mÃ­nimo para tests del orquestador."""
     import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
     from llm.types import LLMRequest
     return LLMRequest(system="s", prompt="p", step_name="titulos",
@@ -288,7 +288,7 @@ def test_proveedor_se_salta_si_queda_poco_tiempo(monkeypatch):
     from llm import config as cfg
     from llm.types import AllProvidersFailedError
 
-    # Simulamos que el paso empezó hace casi todo el presupuesto.
+    # Simulamos que el paso empezÃ³ hace casi todo el presupuesto.
     # PROVIDER_TIMEOUT_S["gemini"] = 45, PRESUPUESTO = 90.
     # Con 10s restantes, gemini (timeout=45) debe saltarse.
     t_fake = [0.0]
@@ -297,7 +297,7 @@ def test_proveedor_se_salta_si_queda_poco_tiempo(monkeypatch):
     def mono_fake():
         return t_fake[0]
 
-    # Al entrar a call(), t_inicio = 0; en la primera iteración elapsed = 80s restante = 10s
+    # Al entrar a call(), t_inicio = 0; en la primera iteraciÃ³n elapsed = 80s restante = 10s
     monkeypatch.setattr(time, "monotonic", mono_fake)
     t_fake[0] = 0.0  # primer llamado en call() fija t_inicio
 
@@ -308,7 +308,7 @@ def test_proveedor_se_salta_si_queda_poco_tiempo(monkeypatch):
     import llm.providers.gemini as gem_mod
     import llm.providers.groq as groq_mod
 
-    # Después del primer monotonic (t_inicio), cada llamada devuelve 80s transcurridos
+    # DespuÃ©s del primer monotonic (t_inicio), cada llamada devuelve 80s transcurridos
     mono_calls = [0]
     def mono_secuencia():
         mono_calls[0] += 1
@@ -326,7 +326,7 @@ def test_proveedor_se_salta_si_queda_poco_tiempo(monkeypatch):
         orch.call("titulos", _req_basico())
 
     razones = " ".join(exc_info.value.reasons)
-    # Debe mencionar tiempo insuficiente o sin API key (ambos son saltos válidos)
+    # Debe mencionar tiempo insuficiente o sin API key (ambos son saltos vÃ¡lidos)
     assert "insuficiente" in razones or "sin API key" in razones
 
 
@@ -363,7 +363,7 @@ def test_requests_per_min_bloquea_cuando_se_supera(monkeypatch):
     # Limpia el bucket de requests para este proveedor
     orch._REQUEST_BUCKET["groq"] = []
 
-    # Registra 2 requests (llena el límite)
+    # Registra 2 requests (llena el lÃ­mite)
     orch._registrar_request("groq")
     orch._registrar_request("groq")
 
@@ -407,3 +407,103 @@ def test_registrar_request_incrementa_contador():
     orch._registrar_request("gemini")
     orch._registrar_request("gemini")
     assert orch._requests_en_ventana("gemini") == 2
+
+
+# ---------------------------------------------------------------------------
+# Bugs del desglose (3 bugs)
+# ---------------------------------------------------------------------------
+
+def _make_breakdown_raw(n_escenas: int, dur_por_escena: int) -> dict:
+    return {
+        "characters": [{"id": "p1", "name": "Ana", "role": "protagonist"}],
+        "hooks": [{"id": "h1", "categoria": "pregunta", "texto": "?",
+                   "dialogues": [{"speaker": "Ana", "text": "?"}]}],
+        "selected_hook_id": "h1",
+        "has_cta": False,
+        "scenes": [
+            {
+                "id": str(i + 1),
+                "titulo": f"Escena {i + 1}",
+                "action": "accion",
+                "escenario": "sala",
+                "duration_sec": dur_por_escena,
+                "dialogues": [],
+                "personajes_en_escena": ["p1"],
+            }
+            for i in range(n_escenas)
+        ],
+    }
+
+
+def test_guard_duracion_escala_hacia_arriba():
+    # 5 escenas x 4s = 20s; objetivo 60s -> escala (factor=3), tope duro 8s por escena
+    # Resultado: 5 x 8s = 40s (escalo hasta el tope; con 5 escenas no se puede llegar a 60s)
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    import pasos_llm
+    raw = _make_breakdown_raw(5, 4)
+    result = pasos_llm._normalizar_desglose(raw, duracion_objetivo_s=60)
+    # Verificar que se re-escalo: cada escena debe ser mayor que el 4s original
+    for s in result["scenes"]:
+        assert s["duration_sec"] > 4, "Escena debe ser > 4s tras escalar hacia arriba"
+
+
+def test_guard_duracion_escala_hacia_abajo():
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    import pasos_llm
+    raw = _make_breakdown_raw(15, 8)
+    result = pasos_llm._normalizar_desglose(raw, duracion_objetivo_s=60)
+    total = result["total_seconds"]
+    assert total <= 60 * 1.15, f"total={total} debe bajar a ~60s"
+
+
+def test_guard_escena_recortada_queda_marcada():
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    import pasos_llm
+    raw = _make_breakdown_raw(3, 12)
+    # Sin objetivo: solo aplica el tope duro de 8s
+    result = pasos_llm._normalizar_desglose(raw)
+    for s in result["scenes"]:
+        assert s["duration_sec"] == 8
+        assert s.get("_recortada") is True
+
+
+def test_aviso_multipart_usa_total_sec_real():
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    import pasos_llm
+    raw = _make_breakdown_raw(10, 8)
+    result = pasos_llm._normalizar_desglose(raw, duracion_objetivo_s=60)
+    assert result.get("aviso_multipart")
+    assert result["partes_sugeridas"] >= 2
+
+
+def test_aviso_multipart_no_aparece_cuando_cabe():
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    import pasos_llm
+    raw = _make_breakdown_raw(8, 7)
+    result = pasos_llm._normalizar_desglose(raw, duracion_objetivo_s=60)
+    assert not result.get("aviso_multipart")
+    assert result["partes_sugeridas"] == 1
+
+
+def test_prompt_desglose_no_pide_cubrir_todos():
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    from llm.steps import build_desglose_request
+    proyecto = {
+        "version_elegida": {"titulo": "T", "sinopsis": "S", "tesis_central": "X",
+                            "hook_categoria": "pregunta", "hook_final": "?", "personajes": []},
+        "ficha_maestra": {"tesis_central": "X", "personajes": [], "audio_timeline": []},
+        "estilo_data": {"nombre": "animales_marinos", "style_prompt": "", "casting_rule": ""},
+        "duracion_s": 60,
+        "idioma": "es",
+    }
+    req = build_desglose_request(proyecto)
+    assert "cubre TODOS" not in req.system
+
+
+
