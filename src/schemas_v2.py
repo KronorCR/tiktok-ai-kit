@@ -129,6 +129,7 @@ class PersonajeVersion(BaseModel):
     rol: str = Field(..., min_length=1)
     rasgo_visual: str = Field(..., min_length=1)
     descripcion_completa: str = Field(..., min_length=1)
+    especie: str = ""  # especie/tipo según el estilo elegido (ej. "pez payaso")
 
 
 class VersionHistoria(BaseModel):
@@ -147,6 +148,10 @@ class VersionHistoria(BaseModel):
         "promesa",
         "demostracion",
     ] = "conflicto"
+    hook_apertura: str = ""       # frase hablada de apertura de esta versión
+    ambientacion: str = ""        # lugar/mundo donde ocurre la historia
+    que_cambia: str = ""          # qué cambia respecto al video original
+    como_sirve_a_la_tesis: str = ""  # cómo este ángulo refuerza la tesis
 
 
 def _build_version_item_schema() -> dict[str, Any]:

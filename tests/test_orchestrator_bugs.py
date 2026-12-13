@@ -572,3 +572,91 @@ class TestFase1PresupuestoTokens:
         resp = orch.call("historia", _req(max_tok=2000), ficha={})
         assert resp.provider == "gemini"
         assert prov_groq._calls == []  # groq nunca se llamó: no cabía en el tope
+
+
+# ---------------------------------------------------------------------------
+# Normalizador: campos rescatados (especie, hook_apertura, ambientacion, etc.)
+# ---------------------------------------------------------------------------
+
+_SINOPSIS_LARGA = (
+    "Nemo descubre que su vecino Sombra nunca duerme. Lo sigue hasta una cueva "
+    "submarina y encuentra un paquete sellado. Sombra lo atrapa, pero revela que "
+    "ambos trabajan para el mismo equipo secreto. Sellan una alianza con el paquete "
+    "como prueba. Una tercera sombra aparece en el fondo del arrecife."
+)
+
+class TestNormalizarVersionDictCamposExtendidos:
+    """_normalizar_version_dict rescata especie, hook_apertura, ambientacion, etc."""
+
+    def setup_method(self):
+        import sys
+        sys.path.insert(0, 'src')
+        from pipeline_utils import _normalizar_version_dict
+        self._fn = _normalizar_version_dict
+
+    def _raw(self, **extra):
+        base = {
+            "titulo": "El pez esp\u00eda",
+            "angulo": "Thriller submarin",
+            "personajes": [
+                {
+                    "id": "P1", "nombre": "Nemo", "rol": "protagonista",
+                    "rasgo_visual": "naranja con rayas", "descripcion_completa": "pez payaso naranja",
+                    "especie": "pez payaso",
+                },
+            ],
+            "sinopsis": _SINOPSIS_LARGA,
+            "gancho_final": "Una tercera sombra aparece",
+            "tesis_central": "La confianza se gana bajo el agua",
+            "hook_categoria": "pregunta_retorica",
+        }
+        base.update(extra)
+        return base
+
+    def test_especie_se_rescata_en_personaje(self):
+        result = self._fn(self._raw(), idx=1, tesis_base="La confianza se gana bajo el agua",
+                          angulo_default="drama", motor="gemini")
+        assert result["personajes"][0]["especie"] == "pez payaso"
+
+    def test_especie_vacia_cuando_no_viene(self):
+        raw = self._raw()
+        raw["personajes"][0].pop("especie")
+        result = self._fn(raw, idx=1, tesis_base="La confianza se gana bajo el agua",
+                          angulo_default="drama", motor="gemini")
+        assert result["personajes"][0]["especie"] == ""
+
+    def test_hook_apertura_se_rescata(self):
+        result = self._fn(
+            self._raw(hook_apertura="\u00bfPor qu\u00e9 mi vecino nunca duerme?"),
+            idx=1, tesis_base="La confianza se gana bajo el agua", angulo_default="d", motor="gemini",
+        )
+        assert result["hook_apertura"] == "\u00bfPor qu\u00e9 mi vecino nunca duerme?"
+
+    def test_hook_apertura_fallback_a_hook_texto(self):
+        result = self._fn(
+            self._raw(hook_texto="Hook desde hook_texto"),
+            idx=1, tesis_base="La confianza se gana bajo el agua", angulo_default="d", motor="gemini",
+        )
+        assert result["hook_apertura"] == "Hook desde hook_texto"
+
+    def test_ambientacion_se_rescata(self):
+        result = self._fn(
+            self._raw(ambientacion="Arrecife de coral tropical"),
+            idx=1, tesis_base="La confianza se gana bajo el agua", angulo_default="d", motor="gemini",
+        )
+        assert result["ambientacion"] == "Arrecife de coral tropical"
+
+    def test_que_cambia_y_como_sirve_se_rescatan(self):
+        result = self._fn(
+            self._raw(que_cambia="El mecanismo del conflicto", como_sirve_a_la_tesis="Refuerza la tesis"),
+            idx=1, tesis_base="La confianza se gana bajo el agua", angulo_default="d", motor="gemini",
+        )
+        assert result["que_cambia"] == "El mecanismo del conflicto"
+        assert result["como_sirve_a_la_tesis"] == "Refuerza la tesis"
+
+    def test_campos_extendidos_vacios_por_defecto(self):
+        result = self._fn(self._raw(), idx=1, tesis_base="La confianza se gana bajo el agua",
+                          angulo_default="drama", motor="gemini")
+        for campo in ("hook_apertura", "ambientacion", "que_cambia", "como_sirve_a_la_tesis"):
+            assert result[campo] == "", f"{campo} deber\u00eda ser '' por defecto"
+

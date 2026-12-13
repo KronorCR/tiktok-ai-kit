@@ -1438,6 +1438,8 @@ def _normalizar_version_dict(
 
         desc = str(p.get("descripcion_completa") or f"{nombre}, {rasgo}").strip()
 
+        especie = str(p.get("especie") or p.get("especie_o_tipo") or "").strip()
+
         personajes_norm.append(
 
             {
@@ -1451,6 +1453,8 @@ def _normalizar_version_dict(
                 "rasgo_visual": rasgo,
 
                 "descripcion_completa": desc,
+
+                "especie": especie,
 
             }
 
@@ -1471,6 +1475,8 @@ def _normalizar_version_dict(
                 "rasgo_visual": "personaje principal del estilo elegido",
 
                 "descripcion_completa": "Protagonista adaptado al estilo visual seleccionado.",
+
+                "especie": "",
 
             }
 
@@ -1501,6 +1507,14 @@ def _normalizar_version_dict(
         "tesis_central": tesis_base.strip() or str(raw.get("tesis_central") or "").strip(),
 
         "hook_categoria": hook_cat,
+
+        "hook_apertura": str(raw.get("hook_apertura") or raw.get("hook_texto") or "").strip(),
+
+        "ambientacion": str(raw.get("ambientacion") or "").strip(),
+
+        "que_cambia": str(raw.get("que_cambia") or "").strip(),
+
+        "como_sirve_a_la_tesis": str(raw.get("como_sirve_a_la_tesis") or "").strip(),
 
     }
 
