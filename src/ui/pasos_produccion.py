@@ -688,6 +688,15 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
                 "Regenera el desglose para obtener las partes separadas automáticamente."
             )
 
+        # Aviso tope corto: el guard de 8s recortó escenas y el total quedó por debajo del objetivo.
+        _aviso_tope = breakdown.get("aviso_tope_corto")
+        if _aviso_tope:
+            _dur_obj_tc = int(proyecto.get("duracion_s") or 0)
+            st.warning(
+                f"⚠️ **Desglose corto** — suma {total_seconds}s de {_dur_obj_tc}s objetivo\n\n"
+                f"{_aviso_tope}"
+            )
+
     correcciones = st.text_area(
 
         "¿Algo que corregir?",

@@ -102,3 +102,17 @@ def test_ui_paso3_aviso_multipart_menciona_regenerar():
     # La frase anterior (instrucción de crear proyecto manualmente) no debe estar
     assert "'Continuar historia'" not in src and "\"Continuar historia\"" not in src, \
         "El mensaje antiguo de 'Continuar historia' ya no debe aparecer"
+
+
+def test_aviso_tope_corto_presente_en_ui():
+    """pasos_produccion.py lee aviso_tope_corto del breakdown y llama a st.warning."""
+    import pathlib
+    src = pathlib.Path(__file__).parent.parent / "src" / "ui" / "pasos_produccion.py"
+    code = src.read_text(encoding="utf-8")
+    assert 'aviso_tope_corto' in code, \
+        "pasos_produccion.py no lee aviso_tope_corto del breakdown"
+    # Debe haber un st.warning que lo muestre
+    idx = code.find('aviso_tope_corto')
+    nearby = code[idx:idx + 300]
+    assert 'st.warning' in nearby or 'st.warning' in code[max(0, idx-100):idx+300], \
+        "No hay un st.warning cercano a aviso_tope_corto"
