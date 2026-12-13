@@ -58,3 +58,15 @@ def test_app_v2_ya_no_define_los_renderers_movidos() -> None:
         "_mostrar_modal_estilo",
     ):
         assert movido not in defs, f"{movido} sigue definido en app_v2"
+
+
+def test_slider_duracion_es_fuente_unica() -> None:
+    """El slider usa proyecto['duracion_s'] como valor inicial y lo actualiza."""
+    src = (SRC / "ui" / "pasos_inicio.py").read_text(encoding="utf-8")
+    # El slider debe leer el valor guardado (no el default fijo)
+    assert 'proyecto.get("duracion_s")' in src or "proyecto.get('duracion_s')" in src, \
+        "El slider debe usar proyecto.get('duracion_s') como value, no DURACION_DEFAULT_S fijo"
+    # El slider debe actualizar proyecto["duracion_s"] con su propio valor
+    assert 'proyecto["duracion_s"] = duracion' in src or "proyecto['duracion_s'] = duracion" in src, \
+        "El slider debe escribir su valor en proyecto['duracion_s']"
+

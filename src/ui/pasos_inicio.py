@@ -1255,11 +1255,15 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
             max_value=DURACION_MAX_S,
 
-            value=DURACION_DEFAULT_S,
+            value=int(proyecto.get("duracion_s") or DURACION_DEFAULT_S),
 
             key="ollama_duracion_slider",
 
         )
+
+        # Fuente única: el slider es la fuente de verdad para duracion_s
+        if proyecto.get("duracion_s") != duracion:
+            proyecto["duracion_s"] = duracion
 
         estilo_narrativo = st.selectbox(
 
