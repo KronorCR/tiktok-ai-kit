@@ -874,6 +874,8 @@ def generar_desglose_ollama(
             _ficha_orq = proyecto.get("ficha_maestra") or {}
             _planos_orq = _ficha_orq.get("planos") or []
             _dur_orq = int(proyecto.get("duracion_s") or 0) or None
+            _estilo_veo_orq = (proyecto.get("estilo_data") or {}).get("veo") or {}
+            _max_palabras_orq = _estilo_veo_orq.get("max_words_per_clip") or None
 
             # ── Calcular número de partes ──────────────────────────────────
             _num_partes = 1
@@ -911,6 +913,7 @@ def generar_desglose_ollama(
                     version=proyecto.get("version_elegida") or {},
                     duracion_objetivo_s=_dur_orq,
                     num_escenas_esperado=_num_escenas_orq,
+                    max_palabras_dialogo=_max_palabras_orq,
                 )
                 if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("scenes"):
                     return _normalizar_desglose(
@@ -962,6 +965,7 @@ def generar_desglose_ollama(
                             version=proyecto.get("version_elegida") or {},
                             duracion_objetivo_s=_dur_orq,
                             num_escenas_esperado=_num_esc_i,
+                            max_palabras_dialogo=_max_palabras_orq,
                         )
                         if isinstance(_resp_i.parsed_json, dict) and _resp_i.parsed_json.get("scenes"):
                             _bd_i = _normalizar_desglose(

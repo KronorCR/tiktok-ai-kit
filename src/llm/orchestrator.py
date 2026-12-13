@@ -171,6 +171,8 @@ def call(
     version: dict[str, Any] | None = None,
     force_provider: str | None = None,
     duracion_objetivo_s: int | None = None,
+    num_escenas_esperado: int | None = None,
+    max_palabras_dialogo: int | None = None,
 ) -> LLMResponse:
     """
     Recorre la cadena de fallback del paso hasta obtener una respuesta válida.
@@ -249,9 +251,16 @@ def call(
                 resp.attempts = attempt
 
                 # Validación en código (sin LLM)
+                _validar_kwargs: dict[str, Any] = dict(
+                    duracion_objetivo_s=duracion_objetivo_s,
+                )
+                if num_escenas_esperado is not None:
+                    _validar_kwargs["num_escenas_esperado"] = num_escenas_esperado
+                if max_palabras_dialogo is not None:
+                    _validar_kwargs["max_palabras_dialogo"] = max_palabras_dialogo
                 ok, validation_errors_prev = validar(
                     step_name, resp.parsed_json, ficha=ficha, version=version,
-                    duracion_objetivo_s=duracion_objetivo_s,
+                    **_validar_kwargs,
                 )
                 if not ok:
                     if attempt < config.MAX_RETRIES_PER_PROVIDER:

@@ -27,7 +27,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Understated naturalistic acting. Small readable gestures; no cartoon exaggeration.",
           "identity_lock_default": "Same fictional adult actor in every clip: same face, age, hairstyle and outfit.",
@@ -74,7 +74,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 3.0,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 24,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Restrained cinematic performance; readable micro-expressions only.",
           "identity_lock_default": "Same fictional adult actor in every clip: face geometry, skin texture and outfit never change.",
@@ -121,7 +121,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Hyperrealistic micro-expressions; every muscle movement anatomically plausible.",
           "identity_lock_default": "Same fictional adult actor in every clip: face geometry, skin texture and outfit never change.",
@@ -177,7 +177,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Expressive stylized acting readable from two meters.",
           "identity_lock_default": "Same stylized character in every clip: same head shape, hair silhouette and outfit.",
@@ -224,7 +224,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Maximum cartoon exaggeration; squash-and-stretch on every beat, one clear action at a time.",
           "identity_lock_default": "Same cartoon character in every clip: same head-to-body ratio, line weight and outfit.",
@@ -272,7 +272,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Clear illustrated acting with readable silhouette poses.",
           "identity_lock_default": "Same fairy-tale illustrated character in every clip: same ink outline style, pastel and jewel-tone palette, ornate period outfit and hairstyle.",
@@ -323,7 +323,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Expressive stylized acting readable from two meters.",
           "identity_lock_default": "Same expressive 3D character in every clip: same warm brown skin tone, embroidered outfit and hair silhouette with floral or textile accents.",
@@ -371,7 +371,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Bright cheerful acting with fruit-colored wardrobe accents.",
           "identity_lock_default": "Same human character in every clip: same fruit-inspired hair silhouette, palette and outfit.",
@@ -430,7 +430,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters.",
           "identity_lock_default": "The head is a whole fruit of the chosen kind; eyes and mouth are carved into the peel, never a human face.",
@@ -479,7 +479,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Exaggerated cel-shaded expressions matching the caricature proportions.",
           "identity_lock_default": "The head is a whole fruit of the chosen kind; eyes and mouth are carved into the peel, never a human face.",
@@ -527,7 +527,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
           "identity_lock_default": "The character is an anthropomorphic marine animal: same species silhouette, fin shape, scale or skin texture and eye color in every clip.",
@@ -576,7 +576,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
           "identity_lock_default": "Every surface that is not clothing is faceted gemstone. Eyes are large glossy orbs etched into the gem facet — no separate eyebrows, no eyelashes outside the crystal surface.",
@@ -625,7 +625,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Expressive stylized acting readable from two meters.",
           "identity_lock_default": "Same tall slender fashion character in every clip: same elongated proportions, couture outfit, glossy skin tone and hairstyle.",
@@ -673,7 +673,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
           "identity_lock_default": "The head is a transparent bubble tea cup with tapioca pearls visible inside and a straw on top; face on the front of the cup, same cup shape and straw color in every clip.",
@@ -721,7 +721,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
           "identity_lock_default": "The head is a ceramic coffee cup with latte art on top and an espresso-brown body; face on the front of the cup, same cup shape and latte art style in every clip.",
@@ -774,7 +774,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Cute creature acting: blinks, ear or tail motion, one clear emotion per beat.",
           "identity_lock_default": "The character is a small friendly monster: same rounded body shape, colorful fur or scale pattern and big friendly eyes in every clip.",
@@ -823,7 +823,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Cute creature acting: blinks, ear or tail motion, one clear emotion per beat.",
           "identity_lock_default": "The character is a baby dragon: same chubby rounded body, iridescent scale color, tiny wings and oversized eyes in every clip.",
@@ -872,7 +872,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no cuts. Particle effects in-frame only. End framing identical to start framing.",
           "performance_note": "Elemental motion: flowing or flickering material with one readable gesture per beat.",
           "identity_lock_default": "The character embodies the same element in every clip: same core glow, material density and silhouette.",
@@ -921,7 +921,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Mechanical acting: servo pauses, indicator blinks, one clean movement per beat.",
           "identity_lock_default": "The character is a chrome vintage robot: same chassis shape, riveted panels, glowing LED eyes and antenna in every clip.",
@@ -974,7 +974,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 3.0,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 24,
           "camera_lock": "Fixed tripod camera. Slow push-in (0.05x speed max) on emotional beats only. No pan, no cuts. End framing near-identical to start framing.",
           "performance_note": "Clear illustrated acting with readable silhouette poses.",
           "identity_lock_default": "Same anime character in every clip: same large glossy eyes with detailed highlights, cel-shaded hair shape and outfit color palette.",
@@ -1020,7 +1020,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.5,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 20,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Smooth modern cartoon performance; expressive but not rubbery.",
           "identity_lock_default": "Same cartoon character in every clip: same head-to-body ratio, line weight and outfit.",
@@ -1069,7 +1069,7 @@
         "veo": {
           "timing_seconds": 6,
           "words_per_second": 3.0,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 18,
           "camera_lock": "Static panel composition, no camera movement. Hard cuts between panels are acceptable. Each clip is one panel.",
           "performance_note": "Clear illustrated acting with readable silhouette poses.",
           "identity_lock_default": "Same graphic novel character in every clip: same bold ink outlines, flat color fills with halftone shadows and consistent outfit.",
@@ -1116,7 +1116,7 @@
         "veo": {
           "timing_seconds": 6,
           "words_per_second": 2.5,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 15,
           "camera_lock": "Fixed tripod camera, no zoom, no pan. Slight jitter from stop-motion animation is expected and desired. End framing identical to start framing.",
           "performance_note": "Deliberate stop-motion timing; small readable pose changes per beat.",
           "identity_lock_default": "Same handmade puppet in every clip: same clay head shape, fingerprints and fabric outfit.",
@@ -1168,7 +1168,7 @@
         "veo": {
           "timing_seconds": 8,
           "words_per_second": 2.75,
-          "max_words_per_clip": 23,
+          "max_words_per_clip": 22,
           "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
           "performance_note": "Acting coherent with the reference image's rendering style.",
           "identity_lock_default": "Every character matches the uploaded reference image in every clip: same materials, colors and proportions.",

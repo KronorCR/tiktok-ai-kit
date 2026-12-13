@@ -378,11 +378,13 @@ def validar(
     if step_name == "historia":
         return validar_historia(parsed, ficha)
     if step_name == "desglose":
-        return validar_desglose(
-            parsed, ficha, version,
+        _kw: dict[str, Any] = dict(
             duracion_objetivo_s=kwargs.get("duracion_objetivo_s"),
             num_escenas_esperado=kwargs.get("num_escenas_esperado"),
         )
+        if kwargs.get("max_palabras_dialogo") is not None:
+            _kw["max_palabras_dialogo"] = kwargs["max_palabras_dialogo"]
+        return validar_desglose(parsed, ficha, version, **_kw)
     if step_name in ("revisar_desglose",):
         return validar_revisar_patches(parsed)
     if step_name in ("enriquecer_escenarios",):

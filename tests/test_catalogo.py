@@ -79,7 +79,8 @@ def test_estilos_de_referencia_conservan_el_veo_de_gemas() -> None:
             assert veo.get("identity_lock_default") == gem_identity
             assert veo.get("keep_base") == gem_keep
             assert veo.get("timing_seconds") == 8
-            assert veo.get("max_words_per_clip") == 23
+            # max_words_per_clip = floor(timing_seconds * words_per_second) = floor(8 * 2.75) = 22
+            assert veo.get("max_words_per_clip") == 22
         elif estilo["id"] == "animales_marinos":
             assert veo.get("identity_lock_default") == marine_identity, (
                 "animales_marinos no debe tener texto de gemas"
@@ -88,7 +89,8 @@ def test_estilos_de_referencia_conservan_el_veo_de_gemas() -> None:
                 "animales_marinos keep_base no debe mencionar gemstone"
             )
             assert veo.get("timing_seconds") == 8
-            assert veo.get("max_words_per_clip") == 23
+            # max_words_per_clip = floor(8 * 2.75) = 22
+            assert veo.get("max_words_per_clip") == 22
 
 
 def test_leak_terms_no_incluye_terminos_del_propio_tipo() -> None:
@@ -108,6 +110,21 @@ def test_estilo_propio_puede_vivir_sin_style_prompt_y_los_demas_no() -> None:
         if estilo["id"] == "estilo_propio":
             continue  # style_prompt llega tras extraerlo de la imagen de referencia
         assert tiene_prompt, f"{estilo['id']}: style_prompt vacío"
+
+
+def test_max_words_per_clip_coherente_con_timing_y_wps() -> None:
+    """max_words_per_clip debe ser floor(timing_seconds * words_per_second) para cada estilo."""
+    import math
+    for estilo in _estilos():
+        veo = estilo.get("veo") or {}
+        t = veo.get("timing_seconds", 8)
+        w = veo.get("words_per_second", 2.75)
+        esperado = int(math.floor(t * w))
+        actual = veo.get("max_words_per_clip")
+        assert actual == esperado, (
+            f"{estilo['id']}: max_words_per_clip={actual}, esperado {esperado} "
+            f"(floor({t} * {w}))"
+        )
 
 
 def test_los_nueve_tipos_sin_regla_ahora_la_tienen() -> None:
