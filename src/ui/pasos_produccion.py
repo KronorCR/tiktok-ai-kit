@@ -535,63 +535,119 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     # --- Bloque 4: Cierre ---
 
+    # --- Bloque 4: Cierre y secuencia ---
     st.subheader("4. Cierre y secuencia")
 
-    cta_actual = bool(breakdown.get("has_cta", True))
+    # ── Selector de pestaña de partes (si el desglose es multipart) ──────────
+    partes_lista = breakdown.get("partes")
+    num_partes_bd = int(breakdown.get("num_partes") or 1)
 
-    cta_nuevo = st.toggle(
+    if partes_lista and num_partes_bd > 1:
+        # La parte activa se guarda en breakdown para que el chat y pasos siguientes la lean.
+        parte_actual_idx = int(breakdown.get("parte_activa", 1)) - 1  # 0-based para la lista
+        parte_actual_idx = max(0, min(parte_actual_idx, num_partes_bd - 1))
 
-        "¿Tiene llamado a la acción al final?",
+        labels_tabs = [f"Parte {i + 1}" for i in range(num_partes_bd)]
+        tabs = st.tabs(labels_tabs)
 
-        value=cta_actual,
+        for t_idx, tab in enumerate(tabs):
+            with tab:
+                bd_parte = partes_lista[t_idx]
+                scenes_parte = bd_parte.get("scenes") or []
+                total_s_parte = sum(int(s.get("duration_sec") or 0) for s in scenes_parte)
+                seq_parte = " → ".join(f"E{s.get('id', j + 1)}" for j, s in enumerate(scenes_parte))
+                st.info(f"🎬 **{seq_parte}** · **{total_s_parte}s**")
 
-        key=f"p3_cta_toggle_{sid}",
+                # Tarjetas de escena de esta parte
+                for i, sc in enumerate(scenes_parte):
+                    titulo_exp = f"ESCENA {sc.get('id', i + 1)} → {sc.get('titulo', '')} → {sc.get('duration_sec', 8)}s"
+                    with st.expander(titulo_exp, expanded=(i == 0 and t_idx == parte_actual_idx)):
+                        presentes = sc.get("characters_present") or []
+                        etiquetas_p = [
+                            f"{cid} ({char_map[cid]['nombre']})" if cid in char_map else str(cid)
+                            for cid in presentes
+                        ]
+                        if etiquetas_p:
+                            st.markdown(_render_chips_html(etiquetas_p, acento="#10B981"), unsafe_allow_html=True)
+                        st.caption(
+                            f"Encuadre: **{sc.get('encuadre', 'plano medio')}** · "
+                            f"Escenario: **{sc.get('escenario', '—')}**"
+                        )
+                        st.write(sc.get("action") or "")
+                        for dlg in (sc.get("dialogues") or []):
+                            st.markdown(f"**{dlg.get('character_id', '')}:** {dlg.get('text', '')}")
 
-    )
+                # Botón para activar esta parte en el pipeline
+                if t_idx != parte_actual_idx:
+                    if st.button(
+                        f"▶ Trabajar con Parte {t_idx + 1}",
+                        key=f"p3_activar_parte_{sid}_{t_idx}",
+                        use_container_width=True,
+                    ):
+                        proyecto["breakdown"]["parte_activa"] = t_idx + 1
+                        # Propagar scenes/hooks/has_cta de la parte activa al nivel raíz
+                        # para que el chat y pasos siguientes no necesiten saber de partes.
+                        bd_act = partes_lista[t_idx]
+                        for _k in ("scenes", "hooks", "selected_hook_id", "has_cta",
+                                   "characters", "total_seconds", "sequence_summary"):
+                            if _k in bd_act:
+                                proyecto["breakdown"][_k] = bd_act[_k]
+                        proyecto["breakdown_editado"] = True
+                        guardar_sesion_proyecto(proyecto)
+                        st.rerun()
+                else:
+                    st.success(f"✅ Parte {t_idx + 1} activa en el pipeline")
 
-    if cta_nuevo != cta_actual:
-
-        proyecto["breakdown"]["has_cta"] = cta_nuevo
-
-        proyecto["breakdown_editado"] = True
-
-        guardar_sesion_proyecto(proyecto)
-
-    total_seconds = sum(int(s.get("duration_sec") or 0) for s in scenes)
-
-    secuencia_txt = " → ".join(f"Escena {s.get('id', idx + 1)}" for idx, s in enumerate(scenes))
-
-    breakdown["total_seconds"] = total_seconds
-
-    breakdown["sequence_summary"] = secuencia_txt
-
-    st.info(f"🎬 **{secuencia_txt}** · **{total_seconds}s total**")
-
-    # Aviso multipart: viene del breakdown (calculado en pasos_llm.py con total_sec real).
-    # Si no viene (proyectos guardados antes de esta versión), recalcula con la misma fórmula.
-    _aviso_mp = breakdown.get("aviso_multipart")
-    _partes_mp = int(breakdown.get("partes_sugeridas") or 1)
-    if not _aviso_mp:
-        _dur_obj = int(proyecto.get("duracion_s") or 0)
-        _n_sc = len(scenes)
-        if _dur_obj > 0 and _n_sc > 0:
-            _dur_real = int(total_seconds) if total_seconds else _n_sc * 6
-            if _dur_real > _dur_obj * 1.15:  # mismo umbral que pasos_llm.py
-                _partes_mp = max(2, -(-_dur_real // _dur_obj))
-                _aviso_mp = (
-                    f"Esta historia tiene {_n_sc} escenas "
-                    f"({_dur_real}s duración estimada). "
-                    f"Tu objetivo es {_dur_obj}s. "
-                    f"Se recomienda dividirla en {_partes_mp} partes con continuidad "
-                    f"para mantener escenas de 6-8s."
-                )
-    if _aviso_mp:
-        st.warning(
-            f"⚠️ **Historia larga — se recomienda {_partes_mp} partes**\n\n"
-            f"{_aviso_mp}\n\n"
-            "Puedes continuar con este desglose (parte 1) y crear un nuevo proyecto "
-            "para cada parte siguiente, usando 'Continuar historia' en el modo de inicio."
+        # Resumen global
+        total_global = sum(
+            sum(int(s.get("duration_sec") or 0) for s in (p.get("scenes") or []))
+            for p in partes_lista
         )
+        st.info(f"📊 Total global: **{num_partes_bd} partes** · **{total_global}s**")
+
+    else:
+        # ── Desglose de una sola parte (flujo original) ───────────────────
+        cta_actual = bool(breakdown.get("has_cta", True))
+        cta_nuevo = st.toggle(
+            "¿Tiene llamado a la acción al final?",
+            value=cta_actual,
+            key=f"p3_cta_toggle_{sid}",
+        )
+        if cta_nuevo != cta_actual:
+            proyecto["breakdown"]["has_cta"] = cta_nuevo
+            proyecto["breakdown_editado"] = True
+            guardar_sesion_proyecto(proyecto)
+
+        total_seconds = sum(int(s.get("duration_sec") or 0) for s in scenes)
+        secuencia_txt = " → ".join(f"Escena {s.get('id', idx + 1)}" for idx, s in enumerate(scenes))
+        breakdown["total_seconds"] = total_seconds
+        breakdown["sequence_summary"] = secuencia_txt
+        st.info(f"🎬 **{secuencia_txt}** · **{total_seconds}s total**")
+
+        # Aviso multipart: viene del breakdown (calculado en pasos_llm.py con total_sec real).
+        # Si no viene (proyectos guardados antes de esta versión), recalcula con la misma fórmula.
+        _aviso_mp = breakdown.get("aviso_multipart")
+        _partes_mp = int(breakdown.get("partes_sugeridas") or 1)
+        if not _aviso_mp:
+            _dur_obj = int(proyecto.get("duracion_s") or 0)
+            _n_sc = len(scenes)
+            if _dur_obj > 0 and _n_sc > 0:
+                _dur_real = int(total_seconds) if total_seconds else _n_sc * 6
+                if _dur_real > _dur_obj * 1.15:
+                    _partes_mp = max(2, -(-_dur_real // _dur_obj))
+                    _aviso_mp = (
+                        f"Esta historia tiene {_n_sc} escenas "
+                        f"({_dur_real}s duración estimada). "
+                        f"Tu objetivo es {_dur_obj}s. "
+                        f"Se recomienda dividirla en {_partes_mp} partes con continuidad "
+                        f"para mantener escenas de 6-8s."
+                    )
+        if _aviso_mp:
+            st.warning(
+                f"⚠️ **Historia larga — se recomienda {_partes_mp} partes**\n\n"
+                f"{_aviso_mp}\n\n"
+                "Regenera el desglose para obtener las partes separadas automáticamente."
+            )
 
     correcciones = st.text_area(
 

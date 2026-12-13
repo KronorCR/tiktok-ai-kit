@@ -61,3 +61,44 @@ esperados_globales = [
     "_render_paso_8_publicacion",
     "_ir_a_paso",
 ]
+
+
+# ---------------------------------------------------------------------------
+# Tests de pestañas multipart en el Paso 3
+# ---------------------------------------------------------------------------
+
+def _get_produccion_src():
+    import ast, pathlib
+    src = pathlib.Path(__file__).parent.parent / "src" / "ui" / "pasos_produccion.py"
+    return src.read_text(encoding="utf-8"), ast.parse(src.read_text(encoding="utf-8"))
+
+
+def test_ui_paso3_maneja_clave_partes():
+    """El código de _render_paso_3_desglose lee breakdown.get('partes')."""
+    src, _ = _get_produccion_src()
+    assert "partes_lista" in src or "breakdown.get(\"partes\")" in src or ".get('partes')" in src, \
+        "_render_paso_3_desglose debe leer la clave 'partes' del breakdown"
+
+
+def test_ui_paso3_usa_st_tabs():
+    """El Paso 3 usa st.tabs para las pestañas de partes."""
+    src, _ = _get_produccion_src()
+    assert "st.tabs(" in src, "El Paso 3 debe usar st.tabs() para las pestañas"
+
+
+def test_ui_paso3_propaga_parte_activa():
+    """Al activar una parte, el código propaga scenes/hooks al nivel raíz del breakdown."""
+    src, _ = _get_produccion_src()
+    assert "parte_activa" in src, "Debe existir la clave 'parte_activa'"
+    assert "partes_lista[t_idx]" in src or "partes_lista[" in src, \
+        "Debe indexar partes_lista al activar"
+
+
+def test_ui_paso3_aviso_multipart_menciona_regenerar():
+    """El aviso de historia larga ahora pide regenerar, no crear proyecto nuevo."""
+    src, _ = _get_produccion_src()
+    assert "Regenera el desglose" in src, \
+        "El aviso de historia larga debe indicar 'Regenera el desglose'"
+    # La frase anterior (instrucción de crear proyecto manualmente) no debe estar
+    assert "'Continuar historia'" not in src and "\"Continuar historia\"" not in src, \
+        "El mensaje antiguo de 'Continuar historia' ya no debe aparecer"
