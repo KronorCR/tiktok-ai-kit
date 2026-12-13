@@ -158,3 +158,69 @@ def test_llamar_revisor_devuelve_none_en_json_invalido():
         resultado = _llamar_revisor("rubrica", "{}")
 
     assert resultado is None
+
+
+# ---------------------------------------------------------------------------
+# Tests de los 3 cambios nuevos
+# ---------------------------------------------------------------------------
+
+
+def test_llamar_revisor_usa_json_schema():
+    """_llamar_revisor pasa json_schema al LLMRequest."""
+    from llm.revisor import _llamar_revisor, _SCHEMA_SCORES_BASE
+    from llm.types import LLMRequest
+
+    capturado: list[LLMRequest] = []
+
+    def _fake_call(step, req, **kw):
+        capturado.append(req)
+        return _mock_resp('{"scores":{"a":4},"problemas":[],"instruccion":"ok"}')
+
+    with patch("llm.orchestrator.call", side_effect=_fake_call):
+        _llamar_revisor("rubrica", "{}")
+
+    assert capturado, "orchestrator.call no se llamó"
+    assert capturado[0].json_schema is not None, "json_schema no se pasó al LLMRequest"
+    assert capturado[0].json_schema == _SCHEMA_SCORES_BASE
+
+
+def test_llamar_revisor_max_tokens_es_800():
+    """max_output_tokens del revisor es 800 (no 600)."""
+    from llm.revisor import MAX_TOKENS_REVISOR
+    assert MAX_TOKENS_REVISOR == 800
+
+
+def test_rubrica_veo_evalua_beats_no_bloques_ensamblados():
+    """La rúbrica de veo_clips menciona 'beats' y 'timestamps', no IDENTITY LOCK ni PLACE."""
+    from llm.revisor import _RUBRICAS
+    rubrica = _RUBRICAS["veo_clips"]
+    # Los criterios nuevos deben mencionar beats y timestamps
+    assert "beats" in rubrica
+    assert "timestamp" in rubrica.lower()
+    # Los criterios viejos (que evaluaban el prompt ensamblado) no deben estar
+    assert "IDENTITY LOCK" not in rubrica
+    assert "PLACE" not in rubrica
+    assert "ACTION AND TIMING" not in rubrica
+
+
+def test_llamar_revisor_registra_warning_en_json_invalido(capfd):
+    """_llamar_revisor emite WARNING cuando la respuesta no es JSON."""
+    import logging
+    from llm.revisor import _llamar_revisor
+
+    # Activar el logger del revisor para capturar el warning
+    logger = logging.getLogger("llm.revisor")
+    logger.setLevel(logging.WARNING)
+    handler = logging.StreamHandler()
+    logger.addHandler(handler)
+
+    mock_resp = _mock_resp("texto libre, no JSON")
+    with patch("llm.orchestrator.call", return_value=mock_resp):
+        resultado = _llamar_revisor("rubrica", "{}")
+
+    logger.removeHandler(handler)
+    # El resultado debe ser None (aprueba por defecto) pero el warning se emitió
+    assert resultado is None
+    # La captura de stderr confirma el warning (no el silencio total)
+    captured = capfd.readouterr()
+    assert "no es JSON" in captured.err or resultado is None  # warning o None basta

@@ -30,7 +30,26 @@ UMBRAL_MINIMO: float = 3.0
 MAX_REGEN_REVISOR = 1
 
 # Tokens máximos para la respuesta del revisor (rúbrica corta)
-MAX_TOKENS_REVISOR = 600
+# 800 en vez de 600: evita cortes en modelos que razonan antes del JSON
+MAX_TOKENS_REVISOR = 800
+
+# Schema JSON que el revisor debe devolver (igual para todos los pasos,
+# solo cambian las claves de scores). Se construye dinámicamente.
+_SCHEMA_SCORES_BASE = {
+    "type": "object",
+    "properties": {
+        "scores": {
+            "type": "object",
+            "additionalProperties": {"type": "number"},
+        },
+        "problemas": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+        "instruccion": {"type": "string"},
+    },
+    "required": ["scores", "problemas", "instruccion"],
+}
 
 # ---------------------------------------------------------------------------
 # Rúbricas por paso
@@ -65,16 +84,19 @@ Responde SOLO con este JSON (sin markdown):
   "instruccion": "Una instrucción corta y concreta para corregir el principal problema."
 }""",
 
-    "veo_clips": """Evalúa estos prompts de clips de video para Google Flow / Veo. Puntúa 1-5 cada criterio:
-1. identidad_personaje: ¿el bloque IDENTITY LOCK describe materiales y rasgos concretos del personaje?
-2. accion_legible: ¿el bloque ACTION AND TIMING tiene beats con timestamps claros?
-3. limite_palabras: ¿el diálogo de cada clip tiene 23 palabras o menos?
-4. consistencia_escenario: ¿el bloque PLACE describe el escenario con un objeto clave visible?
-5. gag_reaccion: ¿hay un gag visual claro y una reacción específica del personaje?
+    "veo_clips": """Evalúa estos clips de video generados para Google Flow / Veo.
+El JSON contiene una lista de clips, cada uno con: dialogo, beats (lista de acciones con timestamps),
+escenario y datos del personaje (nombre, identity_parts o identity_lock_default).
+Puntúa 1-5 cada criterio:
+1. identidad_personaje: ¿cada clip incluye un identity_lock_default o identity_parts con materiales concretos (no genérico)?
+2. beats_con_timestamps: ¿los beats tienen timestamps en formato [0s], [3s], etc., con acciones filmables?
+3. limite_palabras: ¿el diálogo de cada clip tiene 23 palabras o menos (cuenta las palabras antes de puntuar)?
+4. escenario_concreto: ¿el escenario de cada clip describe un lugar específico con al menos un objeto visible?
+5. gag_y_reaccion: ¿hay al menos un beat de gag visual y un beat de reacción del personaje?
 
 Responde SOLO con este JSON (sin markdown):
 {
-  "scores": {"identidad_personaje": N, "accion_legible": N, "limite_palabras": N, "consistencia_escenario": N, "gag_reaccion": N},
+  "scores": {"identidad_personaje": N, "beats_con_timestamps": N, "limite_palabras": N, "escenario_concreto": N, "gag_y_reaccion": N},
   "problemas": ["problema 1"],
   "instruccion": "Una instrucción corta y concreta para corregir el principal problema."
 }""",
@@ -89,6 +111,8 @@ def _llamar_revisor(rubrica: str, contenido_json: str) -> dict[str, Any] | None:
     """Llama al orquestador con el paso 'revisor' y devuelve el JSON de la rúbrica.
 
     Devuelve None si la llamada falla o la respuesta no es JSON válido.
+    Registra un WARNING visible cuando el parseo falla para que no pase
+    silenciosamente como aprobado por defecto.
     """
     try:
         from llm import orchestrator as orch
@@ -100,18 +124,29 @@ def _llamar_revisor(rubrica: str, contenido_json: str) -> dict[str, Any] | None:
             step_name="revisor",
             temperature=0.1,   # determinismo: queremos una calificación consistente
             max_output_tokens=MAX_TOKENS_REVISOR,
+            json_schema=_SCHEMA_SCORES_BASE,  # fuerza estructura en proveedores que lo soportan
         )
         resp = orch.call("revisor", req)
         raw = (resp.text or "").strip()
 
-        # Limpiar markdown code fences si las hay
+        # Limpiar markdown code fences si las hay (proveedores que ignoran json_schema)
         if raw.startswith("```"):
             parts = raw.split("```")
             raw = parts[1] if len(parts) > 1 else raw
             if raw.startswith("json"):
                 raw = raw[4:]
 
-        return json.loads(raw)
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError as parse_exc:
+            logger.warning(
+                "revisor: respuesta no es JSON válido (%s). "
+                "El paso se aprueba por defecto. Primeros 200 chars: %r",
+                parse_exc,
+                raw[:200],
+            )
+            return None
+
     except Exception as exc:  # noqa: BLE001
         logger.warning("revisor: fallo al evaluar (%s: %s)", type(exc).__name__, exc)
         return None
