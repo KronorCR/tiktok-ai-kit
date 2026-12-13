@@ -1,4 +1,4 @@
-﻿"""
+"""
 tests/test_pasos_llm_produccion.py
 Verifica que pasos_llm.py y produccion.py:
   1. Importan sin errores.
@@ -11,6 +11,9 @@ from __future__ import annotations
 import ast
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+from pasos_llm import _normalizar_desglose  # noqa: E402
 
 SRC = Path(__file__).parent.parent / "src"
 sys.path.insert(0, str(SRC))
@@ -868,3 +871,59 @@ def test_generar_desglose_multipart_ids_unicos():
     assert todos_ids == list(range(1, len(todos_ids) + 1)), (
         f"IDs no son consecutivos globalmente: {todos_ids}"
     )
+
+
+# ---------------------------------------------------------------------------
+# Tests de regresion: guard de duracion + aviso tope corto
+# ---------------------------------------------------------------------------
+
+def test_guard_tope_corto_emite_aviso() -> None:
+    """5 escenas x 4s -> factor 3 -> tope 8s -> total 40s < 51 (85% de 60) -> aviso."""
+    raw = {
+        "scenes": [
+            {"id": i, "titulo": f"E{i}", "duration_sec": 4,
+             "characters_present": [], "action": "a", "encuadre": "PG",
+             "escenario": "s", "dialogues": []}
+            for i in range(1, 6)
+        ],
+        "characters": [],
+        "hooks": [{"id": "H1", "categoria": "conflicto", "texto_preview": "h", "dialogues": []}],
+        "selected_hook_id": "H1", "has_cta": False, "total_seconds": 20,
+    }
+    result = _normalizar_desglose(raw, duracion_objetivo_s=60)
+    assert result["aviso_tope_corto"] is not None, "Debe haber aviso cuando el tope 8s deja el total corto"
+    assert "40" in result["aviso_tope_corto"], "El aviso debe mencionar el total real (40s)"
+
+
+def test_guard_tope_corto_none_cuando_total_ok() -> None:
+    """10 escenas x 6s = 60s objetivo: sin deficit, aviso_tope_corto es None."""
+    raw = {
+        "scenes": [
+            {"id": i, "titulo": f"E{i}", "duration_sec": 6,
+             "characters_present": [], "action": "a", "encuadre": "PG",
+             "escenario": "s", "dialogues": []}
+            for i in range(1, 11)
+        ],
+        "characters": [],
+        "hooks": [{"id": "H1", "categoria": "conflicto", "texto_preview": "h", "dialogues": []}],
+        "selected_hook_id": "H1", "has_cta": False, "total_seconds": 60,
+    }
+    result = _normalizar_desglose(raw, duracion_objetivo_s=60)
+    assert result["aviso_tope_corto"] is None
+
+
+def test_guard_tope_corto_none_sin_objetivo() -> None:
+    """Sin duracion_objetivo_s, aviso_tope_corto es None siempre."""
+    raw = {
+        "scenes": [
+            {"id": i, "titulo": f"E{i}", "duration_sec": 4,
+             "characters_present": [], "action": "a", "encuadre": "PG",
+             "escenario": "s", "dialogues": []}
+            for i in range(1, 6)
+        ],
+        "characters": [],
+        "hooks": [{"id": "H1", "categoria": "conflicto", "texto_preview": "h", "dialogues": []}],
+        "selected_hook_id": "H1", "has_cta": False, "total_seconds": 20,
+    }
+    result = _normalizar_desglose(raw)
+    assert result["aviso_tope_corto"] is None

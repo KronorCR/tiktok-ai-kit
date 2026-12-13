@@ -655,6 +655,20 @@ def _normalizar_desglose(
             s["duration_sec"] = max(4, raw_dur)
     total_sec = sum(s["duration_sec"] for s in scenes)
 
+    # Aviso si el tope duro dejó el total por debajo del objetivo.
+    # Ocurre cuando el guard escaló hacia arriba (material corto) pero el tope de 8s
+    # recortó las escenas escaladas: el total queda corto en silencio.
+    aviso_tope_corto: Optional[str] = None
+    if duracion_objetivo_s and scenes:
+        _obj = int(duracion_objetivo_s)
+        if _obj > 0 and total_sec < _obj * 0.85:
+            _deficit = _obj - total_sec
+            aviso_tope_corto = (
+                f"El desglose suma {total_sec}s pero el objetivo es {_obj}s. "
+                f"El tope de 8s por escena limitó la escala (déficit: {_deficit}s). "
+                f"Regenera con más escenas o reduce el objetivo de duración."
+            )
+
     seq_summary = " → ".join(f"Escena {s['id']}" for s in scenes)
 
     # Advertencia de multipart: si el total ORIGINAL supera el objetivo en más del 15%.
@@ -692,6 +706,7 @@ def _normalizar_desglose(
         "partes_sugeridas": partes_sugeridas,
 
         "aviso_multipart": aviso_multipart,
+        "aviso_tope_corto": aviso_tope_corto,
 
     }
 
