@@ -1,6 +1,7 @@
-# Dependencias para Railway / Streamlit Community Cloud (Linux)
-# Sin: pywin32, faster-whisper, ollama (no disponibles en cloud)
+﻿# Dependencias para Railway / Streamlit Community Cloud (Linux)
+# Sin: faster-whisper, ollama (no disponibles en cloud)
 # faster-whisper y ollama se detectan en runtime y se omiten si no están.
+# pywin32 solo en Windows (guard sys_platform).
 #
 # Versiones fijadas (lockfile manual). Para actualizar una librería:
 #   1. Cambia la versión aquí
@@ -34,6 +35,12 @@ boto3==1.44.22
 # UI components
 pyarrow==26.0.1
 streamlit-paste-button==0.1.2
+
+# Windows only
+pywin32==307; sys_platform == "win32"
+
+# Dev / testing
+pytest==8.3.4
 
 # yt-dlp: solo si el usuario quiere descargar videos desde URL
 # yt-dlp
