@@ -405,6 +405,136 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 st.rerun()
 
+            # --- Botón Expandir idea (solo en modo nueva_historia con idea escrita) ---
+            if es_activo and idea.strip():
+                if st.button(
+                    "✨ Expandir idea → ficha",
+                    key="btn_expandir_idea",
+                    use_container_width=True,
+                    help="Genera personajes, hook, arco y beats desde tu premisa",
+                ):
+                    proyecto["idea_inicial"] = idea.strip()
+                    guardar_sesion_proyecto(proyecto)
+                    with st.spinner("Expandiendo idea con IA…"):
+                        try:
+                            from historia import generar_ficha_desde_idea
+                            ficha = generar_ficha_desde_idea(
+                                idea=idea.strip(),
+                                estilo_data=proyecto.get("estilo_data"),
+                                duracion_s=int(proyecto.get("duracion_s") or 60),
+                            )
+                            proyecto["ficha_expandida"] = ficha
+                            guardar_sesion_proyecto(proyecto)
+                            st.rerun()
+                        except Exception as exc:
+                            st.error(f"No se pudo expandir la idea: {exc}")
+
+            # --- Formulario editable de ficha expandida ---
+            ficha_exp = proyecto.get("ficha_expandida")
+            if ficha_exp and es_activo:
+                st.divider()
+                st.markdown("**📋 Ficha generada** *(edita antes de continuar)*")
+
+                with st.expander("Tesis y estructura narrativa", expanded=True):
+                    tesis_e = st.text_area(
+                        "Tesis central",
+                        value=str(ficha_exp.get("tesis_central") or ""),
+                        height=70,
+                        key="exp_tesis_central",
+                    )
+                    arco_e = st.text_input(
+                        "Arco emocional",
+                        value=str(ficha_exp.get("arco_emocional") or ""),
+                        key="exp_arco_emocional",
+                    )
+                    mecanismo_e = st.text_input(
+                        "Mecanismo",
+                        value=str(ficha_exp.get("mecanismo") or ""),
+                        key="exp_mecanismo",
+                    )
+                    regla_e = st.text_input(
+                        "Regla central",
+                        value=str(ficha_exp.get("regla_central") or ""),
+                        key="exp_regla_central",
+                    )
+
+                with st.expander("Hook de apertura", expanded=True):
+                    hook_cats = ["pregunta_retorica", "conflicto", "sorpresa", "orden_accion", "afirmacion_fuerte"]
+                    cat_actual = str(ficha_exp.get("hook_categoria") or "conflicto")
+                    idx_cat = hook_cats.index(cat_actual) if cat_actual in hook_cats else 1
+                    hook_cat_e = st.selectbox(
+                        "Categoría del hook",
+                        options=hook_cats,
+                        index=idx_cat,
+                        key="exp_hook_categoria",
+                    )
+                    hook_txt_e = st.text_input(
+                        "Frase del hook",
+                        value=str(ficha_exp.get("hook_texto") or ""),
+                        key="exp_hook_texto",
+                    )
+
+                with st.expander("Personajes", expanded=True):
+                    personajes_e = []
+                    for idx_p, p in enumerate(ficha_exp.get("personajes") or []):
+                        st.markdown(f"**Personaje {idx_p + 1}**")
+                        c1, c2 = st.columns(2)
+                        with c1:
+                            nombre_p = st.text_input("Nombre", value=str(p.get("nombre") or ""), key=f"exp_p{idx_p}_nombre")
+                            especie_p = st.text_input("Especie / tipo", value=str(p.get("especie") or ""), key=f"exp_p{idx_p}_especie")
+                        with c2:
+                            roles_validos = ["protagonista", "antagonista", "apoyo", "neutro"]
+                            rol_actual = str(p.get("rol") or "protagonista")
+                            idx_rol = roles_validos.index(rol_actual) if rol_actual in roles_validos else 0
+                            rol_p = st.selectbox("Rol", options=roles_validos, index=idx_rol, key=f"exp_p{idx_p}_rol")
+                            id_p = str(p.get("id") or f"P{idx_p + 1}")
+                        desc_p = st.text_input("Descripción visual", value=str(p.get("descripcion_visual") or ""), key=f"exp_p{idx_p}_desc")
+                        personajes_e.append({
+                            "id": id_p,
+                            "nombre": nombre_p,
+                            "especie": especie_p,
+                            "tipo": especie_p,
+                            "rol": rol_p,
+                            "descripcion_visual": desc_p,
+                        })
+
+                with st.expander("Beats / Planos", expanded=False):
+                    beats_e = []
+                    for idx_b, b in enumerate(ficha_exp.get("planos") or []):
+                        c1, c2 = st.columns([4, 1])
+                        with c1:
+                            accion_b = st.text_input(
+                                f"Beat {idx_b + 1}",
+                                value=str(b.get("accion") or ""),
+                                key=f"exp_b{idx_b}_accion",
+                            )
+                        with c2:
+                            dur_b = st.selectbox(
+                                "s",
+                                options=[4, 6, 8],
+                                index=[4, 6, 8].index(int(b.get("duracion_s") or 6)),
+                                key=f"exp_b{idx_b}_dur",
+                            )
+                        beats_e.append({"orden": idx_b + 1, "accion": accion_b, "duracion_s": dur_b,
+                                        "inicio": b.get("inicio", 0), "fin": b.get("fin", 0)})
+
+                if st.button("💾 Guardar cambios en ficha", key="btn_guardar_ficha_exp", use_container_width=True):
+                    ficha_exp["tesis_central"] = tesis_e.strip()
+                    ficha_exp["arco_emocional"] = arco_e.strip()
+                    ficha_exp["mecanismo"] = mecanismo_e.strip()
+                    ficha_exp["regla_central"] = regla_e.strip()
+                    ficha_exp["hook_texto"] = hook_txt_e.strip()
+                    ficha_exp["hook_apertura"] = hook_txt_e.strip()
+                    ficha_exp["hook_categoria"] = hook_cat_e
+                    ficha_exp["personajes"] = personajes_e
+                    ficha_exp["planos"] = beats_e
+                    ficha_exp["total_planos"] = len(beats_e)
+                    proyecto["ficha_expandida"] = ficha_exp
+                    # Propagar como ficha_maestra para que el pipeline la use
+                    proyecto["ficha_maestra"] = ficha_exp
+                    guardar_sesion_proyecto(proyecto)
+                    st.success("Ficha guardada. Ya puedes generar las versiones de historia.")
+
     # Tarjeta 2: Remake
 
     with col2:

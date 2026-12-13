@@ -326,7 +326,7 @@ def generar_3_versiones_ollama(
                         "estilo_nombre": str((estilo_data or {}).get("nombre") or ""),
                     }
 
-                    _ok_rev, _inst_rev = revisar("historia", parsed, _ctx_rev)
+                    _ok_rev, _inst_rev = revisar("historia", parsed, _ctx_rev, provider_generador=_resp.provider)
 
                     if not _ok_rev and _inst_rev:
 
@@ -823,6 +823,180 @@ def _construir_identity_lock(
     bloque += "\n" + reinforce_note
 
     return bloque
+
+
+def _llamar_llm_ficha(mensajes: list[dict[str, str]], schema: dict[str, Any]) -> str:
+    """Llama al orquestador (Gemini->Groq) y devuelve el texto JSON o '' si todo falla."""
+    texto = ""
+    # Intentar con el orquestador LLM
+    try:
+        from llm import orchestrator as _orch
+        from llm.types import LLMRequest
+
+        req = LLMRequest(
+            step_name="ficha_desde_idea",
+            messages=mensajes,
+            json_schema=schema,
+            max_output_tokens=1200,
+            temperature=0.4,
+        )
+        resp = _orch.call(req)
+        texto = resp.text if resp else ""
+    except Exception:
+        pass
+
+    # Respaldo: Groq directo
+    if not texto:
+        try:
+            import groq as _groq_sdk
+            from llm import config as _llm_cfg
+            if _llm_cfg.GROQ_API_KEY:
+                client = _groq_sdk.Groq(api_key=_llm_cfg.GROQ_API_KEY)
+                resp_groq = client.chat.completions.create(
+                    model=_llm_cfg.GROQ_MODEL,
+                    messages=mensajes,
+                    temperature=0.4,
+                    max_tokens=1200,
+                    timeout=45,
+                    response_format={"type": "json_object"},
+                )
+                texto = resp_groq.choices[0].message.content or ""
+        except Exception:
+            pass
+    return texto
+
+
+def generar_ficha_desde_idea(
+    idea: str,
+    estilo_data: Optional[dict[str, Any]] = None,
+    duracion_s: int = 60,
+) -> dict[str, Any]:
+    """Convierte una premisa de texto en una ficha estructurada con tesis, arco,
+    reparto (con especie), hook con categoría y 8-12 beats como planos.
+
+    Usa Gemini vía el orquestador; Groq como respaldo. Devuelve un dict
+    compatible con ficha_maestra para que los prompts de historia y desglose
+    reciban datos reales en modo nueva_historia.
+    """
+    estilo_nombre = (estilo_data or {}).get("nombre") or "Estilo no especificado"
+    estilo_prompt = (estilo_data or {}).get("style_prompt") or ""
+    n_beats = max(8, min(12, duracion_s // 6))
+
+    _SCHEMA_FICHA: dict[str, Any] = {
+        "type": "object",
+        "required": [
+            "tesis_central", "arco_emocional", "mecanismo", "regla_central",
+            "hook_texto", "hook_categoria", "personajes", "beats",
+        ],
+        "properties": {
+            "tesis_central": {"type": "string", "description": "La idea central del video en 1 oración (max 90 palabras)"},
+            "arco_emocional": {"type": "string", "description": "El viaje emocional del protagonista: inicio -> conflicto -> cambio"},
+            "mecanismo": {"type": "string", "description": "El objeto, regla o situación que genera el conflicto"},
+            "regla_central": {"type": "string", "description": "La condición que hace posible el conflicto"},
+            "hook_texto": {"type": "string", "description": "Frase hablada de apertura que genera intriga (max 15 palabras)"},
+            "hook_categoria": {
+                "type": "string",
+                "enum": ["pregunta_retorica", "conflicto", "sorpresa", "orden_accion", "afirmacion_fuerte"],
+            },
+            "personajes": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["id", "nombre", "especie", "rol", "descripcion_visual"],
+                    "properties": {
+                        "id": {"type": "string", "pattern": "^P[0-9]+$"},
+                        "nombre": {"type": "string"},
+                        "especie": {"type": "string", "description": "Especie/tipo según el estilo elegido"},
+                        "rol": {"type": "string", "enum": ["protagonista", "antagonista", "apoyo", "neutro"]},
+                        "descripcion_visual": {"type": "string", "description": "Apariencia en 1-2 oraciones según el estilo"},
+                    },
+                },
+            },
+            "beats": {
+                "type": "array",
+                "description": f"Lista de {n_beats} beats como planos del video",
+                "items": {
+                    "type": "object",
+                    "required": ["orden", "accion", "duracion_s"],
+                    "properties": {
+                        "orden": {"type": "integer"},
+                        "accion": {"type": "string", "description": "Qué ocurre en este plano (max 60 palabras)"},
+                        "duracion_s": {"type": "integer", "enum": [4, 6, 8]},
+                    },
+                },
+            },
+        },
+    }
+
+    sistema = (
+        "Eres un showrunner experto en guiones virales cortos para TikTok en español.\n"
+        "Tu tarea: convertir una premisa en una ficha de producción estructurada.\n"
+        "Devuelve ÚNICAMENTE JSON válido sin markdown ni texto adicional."
+    )
+    usuario = (
+        f"Estilo visual elegido: {estilo_nombre}\n"
+        f"Reglas de aspecto del estilo: {estilo_prompt}\n\n"
+        f"Premisa del video: {idea}\n\n"
+        f"Genera la ficha completa con {n_beats} beats. "
+        "Los beats deben cubrir toda la historia con duraciones de 4, 6 u 8 s. "
+        "El hook_texto es la primera frase hablada en el video, no la premisa. "
+        "Los personajes deben tener especie y descripción visual según el estilo elegido."
+    )
+
+    mensajes = [
+        {"role": "system", "content": sistema},
+        {"role": "user", "content": usuario},
+    ]
+
+    texto_raw = _llamar_llm_ficha(mensajes, _SCHEMA_FICHA)
+
+    if not texto_raw:
+        raise RuntimeError("No se pudo generar la ficha desde la idea (Gemini y Groq fallaron)")
+
+    datos = json.loads(texto_raw)
+
+    # Convertir beats al formato de planos que espera el pipeline
+    beats_raw = datos.get("beats") or []
+    planos: list[dict[str, Any]] = []
+    t = 0.0
+    for b in beats_raw:
+        dur = int(b.get("duracion_s") or 6)
+        planos.append({
+            "orden": b.get("orden", len(planos) + 1),
+            "inicio": round(t, 1),
+            "fin": round(t + dur, 1),
+            "accion": str(b.get("accion") or ""),
+            "duracion_s": dur,
+        })
+        t += dur
+
+    return {
+        "idioma": "es-419",
+        "duracion_s": duracion_s,
+        "total_planos": len(planos),
+        "tesis_central": datos.get("tesis_central") or idea,
+        "arco_emocional": datos.get("arco_emocional") or "",
+        "mecanismo": datos.get("mecanismo") or "",
+        "regla_central": datos.get("regla_central") or "",
+        "hook_texto": datos.get("hook_texto") or "",
+        "hook_apertura": datos.get("hook_texto") or "",
+        "hook_categoria": datos.get("hook_categoria") or "conflicto",
+        "cta_texto": "Sígueme para la siguiente parte",
+        "personajes": [
+            {
+                "id": p.get("id") or f"P{i+1}",
+                "nombre": p.get("nombre") or "",
+                "especie": p.get("especie") or "",
+                "tipo": p.get("especie") or "",
+                "rol": p.get("rol") or "protagonista",
+                "descripcion_visual": p.get("descripcion_visual") or "",
+            }
+            for i, p in enumerate(datos.get("personajes") or [])
+        ],
+        "audio_timeline": [],
+        "planos": planos,
+        "_generada_desde_idea": True,
+    }
 
 
 def ensamblar_prompt_veo(

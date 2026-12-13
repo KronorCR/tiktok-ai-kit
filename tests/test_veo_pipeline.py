@@ -1118,3 +1118,183 @@ def test_gemini_cuota_diaria_logica():
     assert not _es_cuota_diaria("RESOURCE_EXHAUSTED: requests per minute exceeded")
     assert not _es_cuota_diaria("quota per minute exceeded")
     assert not _es_cuota_diaria("rate limit hit")
+
+
+# ---------------------------------------------------------------------------
+# 5c -- revisor Veo re-revisa tras regenerar
+# ---------------------------------------------------------------------------
+
+def test_veo_clips_segunda_revision_acepta_si_mejora():
+    """Si la regeneración aprueba la segunda revisión, resultado se reemplaza."""
+    import json
+    from unittest.mock import MagicMock, patch, call as mcall
+
+    # Clips originales (score bajo) y regenerados (score alto)
+    crudo_orig = {"clips": [{"clip_id": "C1", "dialogo": "original"}]}
+    crudo_regen = {"clips": [{"clip_id": "C1", "dialogo": "mejorado"}]}
+
+    resp_orig = MagicMock()
+    resp_orig.text = json.dumps(crudo_orig)
+    resp_orig.provider = "gemini"
+
+    resp_regen = MagicMock()
+    resp_regen.text = json.dumps(crudo_regen)
+    resp_regen.provider = "groq"
+
+    # revisar devuelve False la primera vez (score bajo), True la segunda (mejoró)
+    revisar_calls = [(False, "mejora la identidad"), (True, "")]
+
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    import pasos_llm
+
+    with (
+        patch("llm.orchestrator.call", side_effect=[resp_orig, resp_regen]),
+        patch("llm.revisor.revisar", side_effect=revisar_calls),
+        patch("historia.ensamblar_prompt_veo", return_value="prompt_veo_ensamblado"),
+        patch("pasos_llm._prompt_sistema_veo", return_value="sys"),
+        patch("pasos_llm._construir_prompt_usuario_veo", return_value="usr"),
+    ):
+        resultado = pasos_llm.generar_clips_veo(
+            escenario={"id": "E1", "nombre": "Sala"},
+            personajes_en_escena=[],
+            clips_input=[{"clip_id": "C1", "lineas": []}],
+        )
+
+    # El resultado final debe ser el regenerado, no el original
+    assert resultado[0].get("dialogo") == "mejorado", (
+        "Si la segunda revisión aprueba, debe usarse el resultado regenerado"
+    )
+
+
+def test_veo_clips_segunda_revision_mantiene_original_si_no_mejora():
+    """Si la regeneración tampoco aprueba, se mantiene el resultado original."""
+    import json
+    from unittest.mock import MagicMock, patch
+
+    crudo_orig = {"clips": [{"clip_id": "C1", "dialogo": "original"}]}
+    crudo_regen = {"clips": [{"clip_id": "C1", "dialogo": "intento fallido"}]}
+
+    resp_orig = MagicMock()
+    resp_orig.text = json.dumps(crudo_orig)
+    resp_orig.provider = "gemini"
+
+    resp_regen = MagicMock()
+    resp_regen.text = json.dumps(crudo_regen)
+    resp_regen.provider = "gemini"
+
+    # Ambas revisiones fallan
+    revisar_calls = [(False, "mejora la identidad"), (False, "sigue mal")]
+
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent / "src"))
+    import pasos_llm
+
+    with (
+        patch("llm.orchestrator.call", side_effect=[resp_orig, resp_regen]),
+        patch("llm.revisor.revisar", side_effect=revisar_calls),
+        patch("historia.ensamblar_prompt_veo", return_value="prompt_veo"),
+        patch("pasos_llm._prompt_sistema_veo", return_value="sys"),
+        patch("pasos_llm._construir_prompt_usuario_veo", return_value="usr"),
+    ):
+        resultado = pasos_llm.generar_clips_veo(
+            escenario={"id": "E1", "nombre": "Sala"},
+            personajes_en_escena=[],
+            clips_input=[{"clip_id": "C1", "lineas": []}],
+        )
+
+    # El resultado debe seguir siendo el original (la regeneración no aprobó)
+    assert resultado[0].get("dialogo") == "original", (
+        "Si la segunda revisión tampoco aprueba, debe mantenerse el original"
+    )
+
+
+# ---------------------------------------------------------------------------
+# generar_ficha_desde_idea
+# ---------------------------------------------------------------------------
+
+def _ficha_response_json() -> str:
+    import json
+    return json.dumps({
+        "tesis_central": "Un pez descubre que su vecino es espía",
+        "arco_emocional": "Desconfianza → confirmación → alianza inesperada",
+        "mecanismo": "Un paquete sospechoso bajo el coral",
+        "regla_central": "Los peces no hablan entre bancos rivales",
+        "hook_texto": "¿Por qué mi vecino nunca duerme?",
+        "hook_categoria": "pregunta_retorica",
+        "personajes": [
+            {
+                "id": "P1",
+                "nombre": "Nemo",
+                "especie": "pez payaso",
+                "rol": "protagonista",
+                "descripcion_visual": "Pez naranja con rayas blancas, ojos grandes",
+            },
+            {
+                "id": "P2",
+                "nombre": "Sombra",
+                "especie": "pez linterna",
+                "rol": "antagonista",
+                "descripcion_visual": "Pez oscuro con luz bioluminiscente en la frente",
+            },
+        ],
+        "beats": [
+            {"orden": 1, "accion": "Nemo ve luz extraña en el coral del vecino", "duracion_s": 6},
+            {"orden": 2, "accion": "Nemo sigue a Sombra hasta una cueva", "duracion_s": 8},
+            {"orden": 3, "accion": "Descubre el paquete", "duracion_s": 6},
+            {"orden": 4, "accion": "Sombra lo atrapa", "duracion_s": 4},
+            {"orden": 5, "accion": "Revelan que son del mismo equipo", "duracion_s": 8},
+            {"orden": 6, "accion": "Alianza sellada con el paquete", "duracion_s": 6},
+            {"orden": 7, "accion": "Créditos: nuevo dúo patrulla el arrecife", "duracion_s": 4},
+            {"orden": 8, "accion": "Cliffhanger: tercera sombra en el fondo", "duracion_s": 6},
+        ],
+    })
+
+
+def test_generar_ficha_desde_idea_estructura_basica():
+    """La ficha tiene los campos mínimos que el pipeline necesita."""
+    from unittest.mock import patch
+    import historia
+
+    with patch.object(historia, "_llamar_llm_ficha", return_value=_ficha_response_json()):
+        ficha = historia.generar_ficha_desde_idea(
+            idea="Un pez descubre que su vecino es esp\u00eda", duracion_s=60
+        )
+
+    # Campos obligatorios
+    for campo in ("tesis_central", "hook_texto", "hook_categoria", "hook_apertura",
+                  "personajes", "planos", "arco_emocional", "mecanismo"):
+        assert campo in ficha, f"Falta campo: {campo}"
+
+    # Planos tienen inicio/fin/duracion_s
+    assert ficha["planos"], "No hay planos"
+    for p in ficha["planos"]:
+        assert "inicio" in p and "fin" in p and "duracion_s" in p
+
+    # Personajes tienen especie y tipo (alias)
+    for p in ficha["personajes"]:
+        assert p.get("especie"), f"Personaje sin especie: {p}"
+        assert p.get("tipo") == p.get("especie"), "tipo debe ser alias de especie"
+
+
+def test_generar_ficha_desde_idea_beats_cubren_duracion():
+    """La suma de duraciones de los beats es >= duracion_s * 0.8."""
+    from unittest.mock import patch
+    import historia
+
+    with patch.object(historia, "_llamar_llm_ficha", return_value=_ficha_response_json()):
+        ficha = historia.generar_ficha_desde_idea(idea="Zanahoria esp\u00eda", duracion_s=48)
+
+    total = sum(p["duracion_s"] for p in ficha["planos"])
+    assert total >= 48 * 0.8, f"Beats cubren solo {total}s de un objetivo de 48s"
+
+
+def test_generar_ficha_desde_idea_sin_llm_lanza_error():
+    """Si _llamar_llm_ficha devuelve cadena vac\u00eda, lanza RuntimeError."""
+    from unittest.mock import patch
+    import historia
+    import pytest
+
+    with patch.object(historia, "_llamar_llm_ficha", return_value=""):
+        with pytest.raises(RuntimeError, match="Gemini y Groq fallaron"):
+            historia.generar_ficha_desde_idea(idea="test sin LLM", duracion_s=60)

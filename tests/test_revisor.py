@@ -16,11 +16,12 @@ from unittest.mock import MagicMock, patch
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _mock_resp(text: str) -> MagicMock:
+def _mock_resp(text: str, provider: str = "groq") -> MagicMock:
     """Simula un LLMResponse del orquestador."""
     r = MagicMock()
     r.text = text
     r.parsed_json = None
+    r.provider = provider
     return r
 
 
@@ -45,7 +46,7 @@ def test_revisar_paso_sin_rubrica_aprueba():
 def test_revisar_fallo_del_llm_aprueba_por_defecto():
     """Si el revisor no puede llamar al LLM, aprueba para no bloquear el flujo."""
     from llm.revisor import revisar
-    with patch("llm.revisor._llamar_revisor", return_value=None):
+    with patch("llm.revisor._llamar_revisor", return_value=(None, "")):
         ok, instruccion = revisar("historia", {"version_1": {}, "version_2": {}, "version_3": {}})
     assert ok is True
 
@@ -54,7 +55,7 @@ def test_revisar_scores_invalidos_aprueba_por_defecto():
     """Si la rúbrica llega sin scores válidos, aprueba por defecto."""
     from llm.revisor import revisar
     resultado_sin_scores = {"problemas": ["algo salió mal"], "instruccion": "intenta de nuevo"}
-    with patch("llm.revisor._llamar_revisor", return_value=resultado_sin_scores):
+    with patch("llm.revisor._llamar_revisor", return_value=(resultado_sin_scores, "groq")):
         ok, instruccion = revisar("historia", {"version_1": {}})
     assert ok is True
 
@@ -67,7 +68,7 @@ def test_revisar_score_alto_aprueba():
         "problemas": [],
         "instruccion": "",
     }
-    with patch("llm.revisor._llamar_revisor", return_value=resultado):
+    with patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
         ok, instruccion = revisar("historia", {"version_1": {}})
     assert ok is True
 
@@ -80,7 +81,7 @@ def test_revisar_score_bajo_rechaza_con_instruccion():
         "problemas": ["Sinopsis genérica"],
         "instruccion": "Especifica objetos concretos en cada escena.",
     }
-    with patch("llm.revisor._llamar_revisor", return_value=resultado):
+    with patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
         ok, instruccion = revisar("historia", {"version_1": {}})
     assert ok is False
     assert "Especifica" in instruccion
@@ -94,7 +95,7 @@ def test_revisar_score_bajo_sin_instruccion_usa_problemas():
         "problemas": ["Falta concreción", "Sinopsis genérica"],
         "instruccion": "",
     }
-    with patch("llm.revisor._llamar_revisor", return_value=resultado):
+    with patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
         ok, instruccion = revisar("historia", {"version_1": {}})
     assert ok is False
     assert len(instruccion) > 0
@@ -108,7 +109,7 @@ def test_revisar_contexto_enriquece_rubrica():
 
     def mock_llamar(rubrica: str, contenido: str):
         llamadas["rubrica"] = rubrica
-        return None  # aprueba por defecto
+        return (None, "")  # aprueba por defecto
 
     with patch("llm.revisor._llamar_revisor", side_effect=mock_llamar):
         revisar(
@@ -143,19 +144,19 @@ def test_llamar_revisor_limpia_markdown():
     mock_resp = _mock_resp(respuesta_con_md)
 
     with patch("llm.orchestrator.call", return_value=mock_resp):
-        resultado = _llamar_revisor("rubrica de prueba", '{"test": 1}')
+        resultado, proveedor = _llamar_revisor("rubrica de prueba", '{"test": 1}')
 
     assert resultado is not None
     assert "scores" in resultado
 
 
 def test_llamar_revisor_devuelve_none_en_json_invalido():
-    """_llamar_revisor devuelve None si el LLM no devuelve JSON válido."""
+    """_llamar_revisor devuelve (None, proveedor) si el LLM no devuelve JSON válido."""
     from llm.revisor import _llamar_revisor
 
     mock_resp = _mock_resp("esto no es JSON en absoluto")
     with patch("llm.orchestrator.call", return_value=mock_resp):
-        resultado = _llamar_revisor("rubrica", "{}")
+        resultado, proveedor = _llamar_revisor("rubrica", "{}")
 
     assert resultado is None
 
@@ -216,7 +217,7 @@ def test_llamar_revisor_registra_warning_en_json_invalido(capfd):
 
     mock_resp = _mock_resp("texto libre, no JSON")
     with patch("llm.orchestrator.call", return_value=mock_resp):
-        resultado = _llamar_revisor("rubrica", "{}")
+        resultado, _ = _llamar_revisor("rubrica", "{}")
 
     logger.removeHandler(handler)
     # El resultado debe ser None (aprueba por defecto) pero el warning se emitió
@@ -224,3 +225,75 @@ def test_llamar_revisor_registra_warning_en_json_invalido(capfd):
     # La captura de stderr confirma el warning (no el silencio total)
     captured = capfd.readouterr()
     assert "no es JSON" in captured.err or resultado is None  # warning o None basta
+
+
+# ---------------------------------------------------------------------------
+# 5b -- marca de independencia del revisor
+# ---------------------------------------------------------------------------
+
+def test_revisar_emite_warning_cuando_juez_igual_a_generador(caplog):
+    """Si juez y generador son el mismo proveedor, se emite un WARNING."""
+    import logging
+    from llm.revisor import revisar
+
+    resultado = {
+        "scores": {"coherencia_tesis": 4},
+        "problemas": [],
+        "instruccion": "",
+    }
+    with patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
+        with caplog.at_level(logging.WARNING, logger="llm.revisor"):
+            revisar("historia", {}, provider_generador="groq")
+
+    mensajes = [r.message for r in caplog.records if r.levelno >= logging.WARNING]
+    assert any("mismo proveedor" in m for m in mensajes), (
+        f"Se esperaba WARNING de mismo proveedor. Mensajes: {mensajes}"
+    )
+
+
+def test_revisar_no_emite_warning_cuando_juez_distinto(caplog):
+    """Si juez y generador son distintos, no hay WARNING de independencia."""
+    import logging
+    from llm.revisor import revisar
+
+    resultado = {
+        "scores": {"coherencia_tesis": 4},
+        "problemas": [],
+        "instruccion": "",
+    }
+    with patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
+        with caplog.at_level(logging.WARNING, logger="llm.revisor"):
+            revisar("historia", {}, provider_generador="gemini")
+
+    mensajes_independencia = [
+        r.message for r in caplog.records
+        if r.levelno >= logging.WARNING and "mismo proveedor" in r.message
+    ]
+    assert not mensajes_independencia, (
+        f"No debe haber WARNING de independencia cuando son distintos: {mensajes_independencia}"
+    )
+
+
+def test_revisar_sin_provider_generador_no_crashea():
+    """Si no se pasa provider_generador, revisar() no falla."""
+    from llm.revisor import revisar
+    resultado = {
+        "scores": {"coherencia_tesis": 4},
+        "problemas": [],
+        "instruccion": "",
+    }
+    with patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
+        ok, _ = revisar("historia", {})
+    assert ok is True
+
+
+def test_llamar_revisor_devuelve_proveedor_del_llm_response():
+    """_llamar_revisor devuelve el proveedor del LLMResponse como segundo elemento."""
+    from llm.revisor import _llamar_revisor
+
+    mock_resp = _mock_resp('{"scores":{"a":4},"problemas":[],"instruccion":"ok"}', provider="gemini")
+    with patch("llm.orchestrator.call", return_value=mock_resp):
+        resultado, proveedor = _llamar_revisor("rubrica", "{}")
+
+    assert proveedor == "gemini"
+    assert resultado is not None

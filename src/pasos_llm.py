@@ -518,36 +518,40 @@ def _normalizar_desglose(
         scenes[0]["dialogues"] = copy.deepcopy(hook_sel["dialogues"])
 
     total_sec = sum(s["duration_sec"] for s in scenes)
+    total_sec_original = total_sec  # para el aviso multipart (antes del guard)
 
-    # Guard de duración: si el LLM devolvió menos del 85% del objetivo,
-    # re-escala proporcionalmente (máx 8s por escena, mínimo 4s).
+    # Guard de duración bidireccional: re-escala si el total se aleja más del 15% del objetivo.
+    # Luego aplica el tope duro de 8s; si una escena lo supera, la marca como recortada.
     if duracion_objetivo_s and scenes:
         objetivo = int(duracion_objetivo_s)
-        if 0 < total_sec < objetivo * 0.85:
+        if total_sec > 0 and not (objetivo * 0.85 <= total_sec <= objetivo * 1.15):
             factor = objetivo / total_sec
             for s in scenes:
-                s["duration_sec"] = min(8, max(4, int(round(s["duration_sec"] * factor))))
+                s["duration_sec"] = max(4, int(round(s["duration_sec"] * factor)))
             total_sec = sum(s["duration_sec"] for s in scenes)
-    # Forzar tope duro de 8s por escena (aunque el LLM haya devuelto más)
+    # Tope duro de 8s por escena. Si el LLM devolvió más, marcar la escena.
     for s in scenes:
-        s["duration_sec"] = min(8, max(4, int(s.get("duration_sec") or 6)))
+        raw_dur = int(s.get("duration_sec") or 6)
+        if raw_dur > 8:
+            s["duration_sec"] = 8
+            s["_recortada"] = True   # señal para el chat y el revisor
+        else:
+            s["duration_sec"] = max(4, raw_dur)
     total_sec = sum(s["duration_sec"] for s in scenes)
 
     seq_summary = " → ".join(f"Escena {s['id']}" for s in scenes)
 
-    # Advertencia de multipart: si la historia supera el objetivo del video
-    # con escenas de 6s (recomendado), calcular cuántas partes haría falta.
+    # Advertencia de multipart: si el total ORIGINAL supera el objetivo en más del 15%.
+    # Usa total_sec_original (antes del guard) para que el aviso refleje el material real.
     partes_sugeridas: int = 1
     aviso_multipart: Optional[str] = None
     if duracion_objetivo_s:
         _objetivo = int(duracion_objetivo_s)
-        _n_escenas = len(scenes)
-        _dur_con_6s = _n_escenas * 6
-        if _dur_con_6s > _objetivo * 1.1:
-            partes_sugeridas = max(2, -(-_dur_con_6s // _objetivo))  # ceil
+        if _objetivo > 0 and total_sec_original > _objetivo * 1.15:
+            partes_sugeridas = max(2, -(-total_sec_original // _objetivo))  # ceil division
             aviso_multipart = (
-                f"Esta historia tiene {_n_escenas} escenas "
-                f"({_dur_con_6s}s a 6s/escena, recomendado). "
+                f"Esta historia tiene {len(scenes)} escenas "
+                f"({total_sec_original}s duración total). "
                 f"Tu objetivo es {_objetivo}s. "
                 f"Se recomienda dividirla en {partes_sugeridas} partes con continuidad "
                 f"para mantener escenas de 6-8s."
@@ -632,8 +636,9 @@ def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]
         f"SUMA entre {dur_s} y {dur_s + 10}s.\n"
         "3. PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. NO cambies la especie ni inventes edades.\n"
         f"4. HOOK: usa el hook dado (categoría={hook_categoria}). No inventes uno genérico.\n"
-        "5. PLANOS: si hay planos de referencia, cubre TODOS agrupándolos en escenas respetando el orden, "
-        "personajes_present y encuadre originales.\n"
+        "5. PLANOS: si hay planos de referencia, agrúpalos en escenas respetando el orden, "
+        "personajes_present y encuadre originales. Si hay más planos de los que caben en el objetivo "
+        f"de {dur_s}s, cubre los más importantes y deja el resto para una parte siguiente.\n"
         "6. DIÁLOGOS: copia los textos originales del audio_timeline en los dialogues de cada escena.\n"
         "7. `hooks`: genera 3 hooks para la Escena 1 con ángulos distintos y sus `dialogues`.\n"
     )
@@ -668,7 +673,7 @@ def generar_desglose_ollama(
 
 ) -> dict[str, Any]:
 
-    """Genera el desglose vía orquestador LLM (Gemini -> Groq -> Ollama)."""
+    """Genera el desglose vía orquestador LLM (Gemini solo; output largo)."""
 
     if chat_fn is None:
 
@@ -1221,7 +1226,7 @@ def generar_personajes_ollama(
 
 ) -> tuple[list[dict[str, Any]], str]:
 
-    """Genera fichas de personajes vía orquestador LLM (Gemini -> Groq -> Ollama)."""
+    """Genera fichas de personajes vía orquestador LLM (Gemini solo; output largo)."""
 
     if chat_fn is None:
 
@@ -1262,7 +1267,7 @@ def generar_personajes_ollama(
                             ),
                             "estilo_nombre": str((proyecto.get("estilo_data") or {}).get("nombre") or ""),
                         }
-                        _ok_rev, _inst_rev = revisar("personajes", _resp.parsed_json, _ctx_rev)
+                        _ok_rev, _inst_rev = revisar("personajes", _resp.parsed_json, _ctx_rev, provider_generador=_resp.provider)
                         if not _ok_rev and _inst_rev:
                             import logging as _log
                             _log.getLogger(__name__).info(
@@ -1875,7 +1880,7 @@ def generar_clips_veo(
     usr_msg = _construir_prompt_usuario_veo(
         escenario, personajes_en_escena, clips_input, veo_config
     )
-    # Usar el orquestador (Gemini -> Groq -> Ollama según CHAINS["veo_clips"])
+    # Usar el orquestador (Gemini -> Groq según CHAINS["veo_clips"])
     from llm import orchestrator
     from llm.types import LLMRequest
 
@@ -1947,7 +1952,7 @@ def generar_clips_veo(
     # Fase 5: revisor como juez (evalúa los prompts Veo generados)
     try:
         from llm.revisor import revisar
-        _ok_rev, _inst_rev = revisar("veo_clips", crudo)
+        _ok_rev, _inst_rev = revisar("veo_clips", crudo, provider_generador=llm_resp.provider)
         if not _ok_rev and _inst_rev:
             import logging as _log
             _log.getLogger(__name__).info(
@@ -1973,7 +1978,21 @@ def generar_clips_veo(
                             merged2["prompt_veo"] = merged2.get("prompt_veo", "")
                         resultado2.append(merged2)
                     if resultado2:
-                        resultado = resultado2
+                        # Segunda revisión: comprueba que la regeneración mejoró
+                        _ok_rev2, _ = revisar(
+                            "veo_clips", crudo2,
+                            provider_generador=llm_resp2.provider,
+                        )
+                        if _ok_rev2:
+                            resultado = resultado2
+                            _log.getLogger(__name__).info(
+                                "revisor veo_clips: regeneración aprobada ✓"
+                            )
+                        else:
+                            _log.getLogger(__name__).warning(
+                                "revisor veo_clips: regeneración tampoco aprobó; "
+                                "se mantiene el resultado original."
+                            )
             except Exception:
                 pass  # regeneración opcional: mantener el resultado original si falla
     except Exception as _rev_err:  # noqa: BLE001
