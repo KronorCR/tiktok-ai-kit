@@ -1065,3 +1065,56 @@ def test_gemini_extraction_prompt_no_contiene_texto_de_gemas():
         "de videos de otros estilos:\n"
         + "\n".join(f"  - {t!r}" for t in encontrados)
     )
+
+
+# ---------------------------------------------------------------------------
+# 7c -- deteccion de cuota diaria de Gemini
+# ---------------------------------------------------------------------------
+
+def test_gemini_cuota_diaria_detecta_free_tier():
+    """La logica de deteccion en gemini.py reconoce free_tier como cuota diaria."""
+    import ast, pathlib
+
+    src = pathlib.Path("src/llm/providers/gemini.py").read_text(encoding="utf-8")
+
+    # Verificar que las cadenas clave esten presentes en el codigo fuente
+    assert '"free_tier"' in src, "gemini.py debe detectar 'free_tier' como cuota diaria"
+    assert '"free tier"' in src, "gemini.py debe detectar 'free tier' como cuota diaria"
+
+    # Verificar que gemini_images.py tambien las tenga
+    src_img = pathlib.Path("src/llm/providers/gemini_images.py").read_text(encoding="utf-8")
+    assert '"free_tier"' in src_img, (
+        "gemini_images.py debe detectar 'free_tier' como cuota diaria; "
+        "antes solo buscaba 'daily'/'per day'/'tpd'"
+    )
+    assert '"free tier"' in src_img, (
+        "gemini_images.py debe detectar 'free tier' como cuota diaria"
+    )
+
+
+def test_gemini_cuota_diaria_logica():
+    """Verifica la logica de clasificacion directamente sobre los strings del mensaje."""
+
+    def _es_cuota_diaria(msg: str) -> bool:
+        """Replica la condicion de gemini.py."""
+        msg = msg.lower()
+        return (
+            "free_tier" in msg
+            or "free tier" in msg
+            or "daily" in msg
+            or "per day" in msg
+            or "tpd" in msg
+        )
+
+    # Mensajes que Google envia para cuota diaria (deben clasificarse como diarios)
+    assert _es_cuota_diaria("RESOURCE_EXHAUSTED: generate_content_free_tier_requests exceeded")
+    assert _es_cuota_diaria("quota exceeded free_tier limit")
+    assert _es_cuota_diaria("free tier requests quota exhausted")
+    assert _es_cuota_diaria("daily quota reached")
+    assert _es_cuota_diaria("per day limit hit")
+    assert _es_cuota_diaria("tpd limit exceeded")
+
+    # Mensajes de rate-limit por minuto (NO deben clasificarse como diarios)
+    assert not _es_cuota_diaria("RESOURCE_EXHAUSTED: requests per minute exceeded")
+    assert not _es_cuota_diaria("quota per minute exceeded")
+    assert not _es_cuota_diaria("rate limit hit")

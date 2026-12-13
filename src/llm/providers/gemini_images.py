@@ -142,7 +142,13 @@ class GeminiImagesProvider:
         if "api key" in msg or "401" in msg or "unauthenticated" in msg:
             raise AuthError(str(exc)) from exc
         if "quota" in msg or "429" in msg or "resource_exhausted" in msg:
-            if "daily" in msg or "per day" in msg or "tpd" in msg:
+            if (
+                "free_tier" in msg
+                or "free tier" in msg
+                or "daily" in msg
+                or "per day" in msg
+                or "tpd" in msg
+            ):
                 raise QuotaExhaustedError(str(exc)) from exc
             raise RateLimitError(str(exc)) from exc
         if "timeout" in msg or "deadline" in msg:
