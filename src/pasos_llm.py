@@ -797,8 +797,33 @@ def generar_desglose_ollama(
                     planos_originales=_planos_orq,
                 )
                 if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("scenes"):
+                    _parsed_desg = _resp.parsed_json
+                    try:
+                        from llm.revisor import revisar
+                        _ver_d = proyecto.get("version_elegida") or {}
+                        _ctx_rev_d = {
+                            "tesis_central": str(_ver_d.get("tesis_central") or _ficha_orq.get("tesis_central") or ""),
+                            "estilo_nombre": str((proyecto.get("estilo_data") or {}).get("nombre") or ""),
+                        }
+                        _ok_d, _inst_d = revisar("desglose", _parsed_desg, _ctx_rev_d, provider_generador=_resp.provider)
+                        if not _ok_d and _inst_d:
+                            from llm.orchestrator import _with_hint as _wh
+                            _resp_d2 = _orch.call(
+                                "desglose", _wh(_req, [_inst_d]),
+                                ficha=_ficha_orq,
+                                version=_ver_d,
+                                duracion_objetivo_s=_dur_orq,
+                                num_escenas_esperado=_num_escenas_orq,
+                                max_palabras_dialogo=_max_palabras_orq,
+                                modo=_modo_orq,
+                                planos_originales=_planos_orq,
+                            )
+                            if isinstance(_resp_d2.parsed_json, dict) and _resp_d2.parsed_json.get("scenes"):
+                                _parsed_desg = _resp_d2.parsed_json
+                    except Exception:  # noqa: BLE001
+                        pass
                     return _normalizar_desglose(
-                        _resp.parsed_json,
+                        _parsed_desg,
                         version_elegida=proyecto.get("version_elegida"),
                         duracion_objetivo_s=_dur_orq,
                         idioma=_detectar_idioma(proyecto),
@@ -1868,7 +1893,22 @@ def enriquecer_escenarios_ollama(
                 _req = _build(escenarios_base, estilo_data, idioma, contexto_historia=contexto_historia, personajes_fichas=personajes_fichas, tono=tono)
                 _resp = _orch.call("enriquecer_escenarios", _req, ficha={})
                 if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("escenarios"):
-                    enriquecidos = _resp.parsed_json["escenarios"]
+                    _parsed_esc = _resp.parsed_json
+                    try:
+                        from llm.revisor import revisar
+                        _ctx_rev_e = {
+                            "tesis_central": contexto_historia,
+                            "estilo_nombre": str((estilo_data or {}).get("nombre") or ""),
+                        }
+                        _ok_e, _inst_e = revisar("escenarios", _parsed_esc, _ctx_rev_e, provider_generador=_resp.provider)
+                        if not _ok_e and _inst_e:
+                            from llm.orchestrator import _with_hint as _wh
+                            _resp_e2 = _orch.call("enriquecer_escenarios", _wh(_req, [_inst_e]), ficha={})
+                            if isinstance(_resp_e2.parsed_json, dict) and _resp_e2.parsed_json.get("escenarios"):
+                                _parsed_esc = _resp_e2.parsed_json
+                    except Exception:  # noqa: BLE001
+                        pass
+                    enriquecidos = _parsed_esc["escenarios"]
                     id_map = {e["id"]: e for e in escenarios_base}
                     resultado = []
                     for esc_llm in enriquecidos:

@@ -100,6 +100,34 @@ Responde SOLO con este JSON (sin markdown):
   "problemas": ["problema 1"],
   "instruccion": "Una instrucción corta y concreta para corregir el principal problema."
 }""",
+
+    "desglose": """Evalúa este desglose escena por escena para TikTok. Puntúa 1-5 cada criterio:
+1. coherencia_tesis_y_tono: ¿las escenas mantienen la tesis central y el tono elegido (sin suavizar comedia negra ni thriller)?
+2. especies_y_personajes: ¿todos los personajes conservan su ID, nombre y especie/rol sin mezclarse?
+3. actuacion_fisica: ¿cada escena tiene acciones físicas concretas con utilería (no solo cabezas parlantes)?
+4. dialogo_natural: ¿los diálogos suenan naturales, con subtexto y dentro del límite de palabras?
+5. ritmo_y_hook: ¿el hook de inicio atrapa y la progresión entre escenas escala la tensión?
+
+Responde SOLO con este JSON (sin markdown):
+{
+  "scores": {"coherencia_tesis_y_tono": N, "especies_y_personajes": N, "actuacion_fisica": N, "dialogo_natural": N, "ritmo_y_hook": N},
+  "problemas": ["problema 1"],
+  "instruccion": "Una instrucción corta y concreta para corregir el principal problema."
+}""",
+
+    "escenarios": """Evalúa estos escenarios enriquecidos para un video vertical 9:16. Puntúa 1-5 cada criterio:
+1. fidelidad_personajes_paso4: ¿respeta exactamente las especies, colores y nombres de los personajes sin inventar criaturas nuevas?
+2. fidelidad_accion_escena: ¿mantiene la acción y el lugar reales de cada escena sin sustituirlos?
+3. profundidad_9_16: ¿describe composición vertical 9:16 con primer plano, zona media despejada y fondo?
+4. iluminacion_y_tono: ¿la iluminación y paleta refuerzan el tono de la historia?
+5. estilo_sin_fugas: ¿respeta el estilo visual sin mencionar fondo blanco de hoja de personaje?
+
+Responde SOLO con este JSON (sin markdown):
+{
+  "scores": {"fidelidad_personajes_paso4": N, "fidelidad_accion_escena": N, "profundidad_9_16": N, "iluminacion_y_tono": N, "estilo_sin_fugas": N},
+  "problemas": ["problema 1"],
+  "instruccion": "Una instrucción corta y concreta para corregir el principal problema."
+}""",
 }
 
 
@@ -193,7 +221,7 @@ def revisar(
 
     # Sin GROQ_API_KEY el juez no puede funcionar: devolver "no evaluado" explícito.
     # Devolvemos True para no bloquear el flujo, pero con instrucción visible.
-    if not os.environ.get("GROQ_API_KEY", "").strip():
+    if not any(os.environ.get(k, "").strip() for k in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "COHERE_API_KEY")):
         logger.warning(
             "revisor '%s': GROQ_API_KEY no configurada. "
             "El paso no fue evaluado por el revisor.",

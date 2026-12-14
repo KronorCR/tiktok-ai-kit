@@ -17,6 +17,8 @@ load_dotenv(_ENV_PATH)
 # ---------------------------------------------------------------------------
 GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
+COHERE_API_KEY: str = os.getenv("COHERE_API_KEY", "")
 OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen3:4b")
 
@@ -32,6 +34,8 @@ GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_MODEL_CREATIVE: str = os.getenv("GEMINI_MODEL_CREATIVE", "") or GEMINI_MODEL
 # Respaldo automático dentro de Gemini si el modelo principal devuelve 503/ServerError.
 GEMINI_MODEL_FALLBACK: str = os.getenv("GEMINI_MODEL_FALLBACK", "gemini-2.5-flash")
+OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free")
+COHERE_MODEL: str = os.getenv("COHERE_MODEL", "command-a-03-2025")
 
 GEMINI_MODEL_BY_STEP: dict[str, str] = {
     "historia":              GEMINI_MODEL_CREATIVE,
@@ -66,14 +70,18 @@ OLLAMA_INCLUIR_EN_CADENA: bool = os.getenv("OLLAMA_INCLUIR_EN_CADENA", "0").stri
 # ---------------------------------------------------------------------------
 TIMEOUT_GROQ_S: int = 45
 TIMEOUT_GEMINI_S: int = 45
+TIMEOUT_OPENROUTER_S: int = 45
+TIMEOUT_COHERE_S: int = 45
 TIMEOUT_OLLAMA_S: int = 60       # 60s max; si no responde, cae a plantilla
 GEMINI_IMAGE_TIMEOUT_S: int = 120
 
 # Dict para que el orquestador consulte el timeout de cada proveedor por nombre.
 PROVIDER_TIMEOUT_S: dict[str, int] = {
-    "gemini": TIMEOUT_GEMINI_S,
-    "groq":   TIMEOUT_GROQ_S,
-    "ollama": TIMEOUT_OLLAMA_S,
+    "gemini":     TIMEOUT_GEMINI_S,
+    "groq":       TIMEOUT_GROQ_S,
+    "openrouter": TIMEOUT_OPENROUTER_S,
+    "cohere":     TIMEOUT_COHERE_S,
+    "ollama":     TIMEOUT_OLLAMA_S,
 }
 
 # ---------------------------------------------------------------------------
@@ -109,18 +117,18 @@ PROVIDER_MIN_BUDGET_S: float = float(os.getenv("PROVIDER_MIN_BUDGET_S", "20"))
 # Groq solo en pasos de salida corta: titulos, chat, revisión por parches y clips.
 def construir_cadenas(incluir_ollama: bool | None = None) -> dict[str, list[str]]:
     base: dict[str, list[str]] = {
-        "historia":                ["gemini"],
-        "desglose":                ["gemini"],
-        "personajes":              ["gemini"],
-        "titulos":                 ["gemini", "groq"],
-        "revisar_desglose":        ["gemini", "groq"],  # salida por parches: corta
-        "enriquecer_escenarios":   ["gemini"],
-        "enriquecer_animacion":    ["gemini"],
-        "veo_clips":               ["gemini", "groq"],
-        "chat_asistente":          ["gemini", "groq"],
-        "revisor":                 ["groq", "gemini"],  # juez: familia distinta a Gemini
-        "sugerir_ideas":           ["gemini", "groq"],  # salida corta (300 tokens)
-        "ficha_desde_idea":        ["gemini", "groq"],  # salida media (1200 tokens)
+        "historia":                ["gemini", "openrouter", "cohere"],
+        "desglose":                ["gemini", "openrouter", "cohere"],
+        "personajes":              ["gemini", "openrouter", "cohere"],
+        "titulos":                 ["gemini", "groq", "openrouter", "cohere"],
+        "revisar_desglose":        ["gemini", "groq", "openrouter"],  # salida por parches: corta
+        "enriquecer_escenarios":   ["gemini", "openrouter", "cohere"],
+        "enriquecer_animacion":    ["gemini", "openrouter", "cohere"],
+        "veo_clips":               ["gemini", "groq", "openrouter"],
+        "chat_asistente":          ["gemini", "groq", "openrouter"],
+        "revisor":                 ["groq", "openrouter", "cohere", "gemini"],  # juez: familia distinta a Gemini
+        "sugerir_ideas":           ["gemini", "groq", "openrouter"],  # salida corta (300 tokens)
+        "ficha_desde_idea":        ["gemini", "groq", "openrouter"],  # salida media (1200 tokens)
     }
     con_ollama = OLLAMA_INCLUIR_EN_CADENA if incluir_ollama is None else incluir_ollama
     if con_ollama:
@@ -143,6 +151,14 @@ RATE_LIMITS: dict[str, dict[str, int]] = {
     "gemini": {
         "tokens_per_min":   int(os.getenv("GEMINI_TOKENS_PER_MIN", "1000000")),
         "requests_per_min": int(os.getenv("GEMINI_REQUESTS_PER_MIN", "15")),
+    },
+    "openrouter": {
+        "tokens_per_min":   int(os.getenv("OPENROUTER_TOKENS_PER_MIN", "100000")),
+        "requests_per_min": int(os.getenv("OPENROUTER_REQUESTS_PER_MIN", "20")),
+    },
+    "cohere": {
+        "tokens_per_min":   int(os.getenv("COHERE_TOKENS_PER_MIN", "100000")),
+        "requests_per_min": int(os.getenv("COHERE_REQUESTS_PER_MIN", "20")),
     },
     "ollama": {"tokens_per_min": 999_999, "requests_per_min": 999},
 }

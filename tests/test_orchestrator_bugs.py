@@ -438,15 +438,16 @@ class TestFase1Cadenas:
     def test_chains_sin_ollama_por_defecto(self):
         from llm.config import CHAINS
         assert all("ollama" not in cadena for cadena in CHAINS.values())
-        assert CHAINS["historia"] == ["gemini"]
-        assert CHAINS["revisar_desglose"] == ["gemini", "groq"]
+        assert CHAINS["historia"] == ["gemini", "openrouter", "cohere"]
+        assert CHAINS["revisar_desglose"] == ["gemini", "groq", "openrouter"]
         assert CHAINS["revisor"][0] == "groq"
 
     def test_construir_cadenas_con_ollama(self):
         from llm.config import construir_cadenas
         cadenas = construir_cadenas(incluir_ollama=True)
-        assert cadenas["historia"] == ["gemini", "ollama"]
-        assert construir_cadenas(incluir_ollama=False)["titulos"] == ["gemini", "groq"]
+        assert cadenas["historia"] == ["gemini", "openrouter", "cohere", "ollama"]
+        assert cadenas["revisor"] == ["groq", "openrouter", "cohere", "gemini", "ollama"]
+        assert construir_cadenas(incluir_ollama=False)["titulos"] == ["gemini", "groq", "openrouter", "cohere"]
 
     def test_groq_model_de_produccion_por_defecto(self, monkeypatch):
         import llm.config as cfg
@@ -789,6 +790,23 @@ class TestLLMRequestNoMessages:
         assert llamados == ["gemini-3.5-flash-lite", "gemini-2.5-flash"]
         assert resp.model == "gemini-2.5-flash"
         assert resp.text == "ok"
+
+    def test_openrouter_y_cohere_providers_registrados_y_disponibilidad(self, monkeypatch):
+        """OpenRouterProvider y CohereProvider están registrados en _PROVIDERS y respetan sus API keys."""
+        from llm import orchestrator, config
+        assert "openrouter" in orchestrator._PROVIDERS
+        assert "cohere" in orchestrator._PROVIDERS
+
+        monkeypatch.setattr(config, "OPENROUTER_API_KEY", "")
+        monkeypatch.setattr(config, "COHERE_API_KEY", "")
+        assert not orchestrator._PROVIDERS["openrouter"].is_available()
+        assert not orchestrator._PROVIDERS["cohere"].is_available()
+
+        monkeypatch.setattr(config, "OPENROUTER_API_KEY", "sk-or-v1-test123456")
+        monkeypatch.setattr(config, "COHERE_API_KEY", "cohere-test-123456")
+        assert orchestrator._PROVIDERS["openrouter"].is_available()
+        assert orchestrator._PROVIDERS["cohere"].is_available()
+
 
 
 

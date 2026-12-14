@@ -14,9 +14,11 @@ from typing import Any
 
 from llm import config, telemetry
 from llm.providers.base import BaseProvider
+from llm.providers.cohere import CohereProvider
 from llm.providers.gemini import GeminiProvider
 from llm.providers.groq import GroqProvider
 from llm.providers.ollama import OllamaProvider
+from llm.providers.openrouter import OpenRouterProvider
 from llm.types import (
     AllProvidersFailedError, AuthError, InvalidOutputError,
     LLMRequest, LLMResponse, QuotaExhaustedError, RateLimitError,
@@ -28,9 +30,11 @@ from llm.validators import validar
 # Instancias únicas de cada proveedor
 # ---------------------------------------------------------------------------
 _PROVIDERS: dict[str, BaseProvider] = {
-    "groq":   GroqProvider(),
-    "gemini": GeminiProvider(),
-    "ollama": OllamaProvider(),
+    "groq":       GroqProvider(),
+    "gemini":     GeminiProvider(),
+    "openrouter": OpenRouterProvider(),
+    "cohere":     CohereProvider(),
+    "ollama":     OllamaProvider(),
 }
 
 # ---------------------------------------------------------------------------

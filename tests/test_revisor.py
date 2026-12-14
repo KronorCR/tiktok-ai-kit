@@ -362,3 +362,11 @@ def test_revisar_con_groq_key_no_aborta():
     with _con_groq_key(), patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
         ok, _ = revisar("historia", {})
     assert ok is True
+
+
+def test_revisar_incluye_rubricas_desglose_y_escenarios():
+    """revisor.py tiene rúbricas para historia, personajes, veo_clips, desglose y escenarios."""
+    from llm.revisor import _RUBRICAS
+    for paso in ("historia", "personajes", "veo_clips", "desglose", "escenarios"):
+        assert paso in _RUBRICAS
+
