@@ -203,8 +203,6 @@ REGLAS
 "veo": {
   "timing_seconds": 8,
   "words_per_second": 2.75,
-  "max_words_per_clip": 23,
-  "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
   "performance_note": "describe cómo actúan los personajes: nivel de expresividad, si las emociones son legibles desde lejos, si hay movimiento continuo hasta el último frame",
   "identity_lock_default": "describe en inglés qué material o textura cubre las superficies expuestas del cuerpo (piel, escamas, gemas, pelaje, madera, etc.) y qué rasgos faciales son visibles",
   "keep_base": "describe en inglés qué rasgos visuales deben mantenerse intactos en todo momento: superficies, dedos, caras, ausencia de texto o marca de agua",
