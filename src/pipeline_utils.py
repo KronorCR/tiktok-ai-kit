@@ -145,6 +145,54 @@ def marcar_paso_completo(proyecto: dict[str, Any], paso_id: str) -> None:
 
     proyecto["pasos_completos"] = [pid for pid in PASOS_IDS if pid in completos]
 
+
+# Claves del proyecto que dependen de cada paso.
+# Al invalidar desde un paso, se borran todas las claves de ese paso en adelante.
+_CLAVES_POR_PASO: dict[str, list[str]] = {
+    "inicio":      ["video_referencia", "ficha_maestra", "duracion_s", "total_planos"],
+    "estilo":      ["estilo_data"],
+    "historia":    ["versiones", "version_elegida"],
+    "desglose":    ["breakdown"],
+    "personajes":  ["personajes_enriquecidos"],
+    "escenarios":  ["escenarios_enriquecidos"],
+    "animacion":   ["animacion_data", "veo_clips"],
+    "titulo":      ["titulo_elegido", "portada_data"],
+    "publicacion": [],
+}
+
+
+def invalidar_desde(proyecto: dict[str, Any], desde_paso: str) -> list[str]:
+    """Elimina del proyecto todas las claves downstream del paso indicado.
+
+    Incluye el propio paso y todos los que siguen en PASOS_IDS.
+    Devuelve la lista de claves eliminadas (útil para logging/tests).
+
+    Uso típico: al cambiar el video o el modo, llamar
+        invalidar_desde(proyecto, "inicio")
+    para que el pipeline empiece limpio desde ese punto.
+    """
+    if desde_paso not in PASOS_IDS:
+        return []
+
+    idx = PASOS_IDS.index(desde_paso)
+    pasos_afectados = PASOS_IDS[idx:]
+
+    # Desmarcar pasos downstream
+    completos = set(proyecto.get("pasos_completos") or [])
+    for pid in pasos_afectados:
+        completos.discard(pid)
+    proyecto["pasos_completos"] = [pid for pid in PASOS_IDS if pid in completos]
+
+    # Eliminar claves de datos
+    eliminadas: list[str] = []
+    for pid in pasos_afectados:
+        for clave in _CLAVES_POR_PASO.get(pid, []):
+            if clave in proyecto:
+                del proyecto[clave]
+                eliminadas.append(clave)
+
+    return eliminadas
+
 def paso_desbloqueado(proyecto: dict[str, Any], paso_id: str) -> bool:
 
     """Un paso está desbloqueado solo si todos los pasos anteriores están completos."""

@@ -39,6 +39,7 @@ from pipeline_utils import (  # noqa: E402
     obtener_resultado_bd,
     parsear_linea_pipeline,
     validar_paso_completo,
+    invalidar_desde,
     _entorno_subproceso,
 )
 from constants import (  # noqa: E402
@@ -604,6 +605,10 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 if video_remake:
 
+                    # Limpiar datos del pipeline si cambió el video o el modo
+                    if proyecto.get("video_referencia") != video_remake:
+                        invalidar_desde(proyecto, "inicio")
+
                     proyecto["video_referencia"] = video_remake
 
                     marcar_paso_completo(proyecto, "inicio")
@@ -666,6 +671,10 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 if video_parte2:
 
+                    # Limpiar datos del pipeline si cambió el video o el modo
+                    if proyecto.get("video_referencia") != video_parte2:
+                        invalidar_desde(proyecto, "inicio")
+
                     proyecto["video_referencia"] = video_parte2
 
                     marcar_paso_completo(proyecto, "inicio")
@@ -678,12 +687,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 else:
 
-                    proyecto["video_referencia"] = None
-
-                    marcar_paso_completo(proyecto, "inicio")
-
-                    guardar_sesion_proyecto(proyecto)
-
+                    # Sin video: NO marcar el paso como completo ni borrar el video anterior
                     st.warning("Sube o selecciona el video de la primera parte para avanzar al Paso 1.")
 
     if validar_paso_completo(proyecto, "inicio"):
@@ -1254,6 +1258,8 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
         if proyecto.get("video_referencia") != str(ruta_video):
 
+            invalidar_desde(proyecto, "inicio")
+
             proyecto["video_referencia"] = str(ruta_video)
 
             guardar_sesion_proyecto(proyecto)
@@ -1619,6 +1625,8 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
         )
 
         if proyecto.get("video_referencia") != str(ruta_video):
+
+            invalidar_desde(proyecto, "inicio")
 
             proyecto["video_referencia"] = str(ruta_video)
 
