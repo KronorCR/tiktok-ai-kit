@@ -524,7 +524,7 @@
         ],
         "tipo_personaje": "antropomorfico",
         "style_prompt": "Vibrant underwater CGI world. Anthropomorphic marine animals with expressive faces, smooth rounded bodies and saturated colors. Soft caustic lighting through clear tropical water. Coral reef sets with pastel pinks, teals and yellows. Clean outlines, Pixar-quality shading. Stylized glossy skin and fin textures. No photorealism, no dark water.",
-        "negative_rules": "No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, no translucent or glowing skin, no flat 2D look, no extra characters, no background props. Adult body only.",
+        "negative_rules": "No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, no translucent or glowing skin, no flat 2D look. Adult body only.",
         "iluminacion_escena": "Soft warm studio lighting with a gentle rim light; escenas con luz cálida y rim sutil sobre pieles, escamas o caparazón.",
         "paleta_sugerida": "Colores saturados cálidos según la especie, con acentos de la paleta del personaje.",
         "riesgos": [

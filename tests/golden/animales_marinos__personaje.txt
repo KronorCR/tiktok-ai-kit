@@ -16,4 +16,4 @@ POSE
 Upright, facing the viewer, calm neutral reference pose, feet slightly apart, arms relaxed at the sides. Whole body in frame: head, fins or crest if any, hands, accessory and shoes fully visible, with generous margin above the head and below the feet. Nothing cropped.
 
 AVOID
-No text, no watermark, no deformed hands, no extra fingers. No human head, no land animals, no realistic animal photography, no horror or scary look, no translucent or glowing skin. no flat 2D look, no extra characters, no background props. adult body only. No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, no translucent or glowing skin, no flat 2D look, no extra characters, no background props.
+No text, no watermark, no deformed hands, no extra fingers. No human head, no land animals, no realistic animal photography, no horror or scary look, no translucent or glowing skin. no flat 2D look, no extra characters, no background props. adult body only. No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, no translucent or glowing skin, no flat 2D look.

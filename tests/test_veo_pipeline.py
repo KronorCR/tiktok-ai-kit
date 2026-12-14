@@ -1622,11 +1622,14 @@ def test_paso5_bloque_personajes_no_inyecta_reference_sheet_fondo_blanco():
     assert "pure white background" not in bloque
 
     req = build_escenarios_request(
-        [{"id": "E1", "nombre": "Arrecife", "planos_que_lo_usan": [5], "descripcion_visual": "Arrecife"}],
+        [{"id": "E1", "nombre": "Arrecife", "planos_que_lo_usan": [5], "characters_present": ["P1"], "descripcion_visual": "Arrecife"}],
         {"nombre": "Animales marinos"},
         personajes_fichas=fichas,
     )
     assert "Gray-blue anthropomorphic shark" in req.prompt
+    assert "personajes presentes: Barnaby (protagonista)" in req.prompt
+    assert "PROHIBIDO inventar, sustituir o añadir personajes" in req.system
+    assert req.temperature == 0.40
 
 
 

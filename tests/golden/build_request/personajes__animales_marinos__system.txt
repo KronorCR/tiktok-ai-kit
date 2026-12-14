@@ -4,7 +4,7 @@ Genera fichas de personajes precisas y coherentes en es-419.
 Reglas visuales del estilo: Vibrant underwater CGI world. Anthropomorphic marine animals with expressive faces, smooth rounded bodies and saturated colors. Soft caustic lighting through clear tropical water. Coral reef sets with pastel pinks, teals and yellows. Clean outlines, Pixar-quality shading. Stylized glossy skin and fin textures. No photorealism, no dark water.
 Paleta sugerida del estilo: Colores saturados cálidos según la especie, con acentos de la paleta del personaje.
 Iluminación de referencia: Soft warm studio lighting with a gentle rim light; escenas con luz cálida y rim sutil sobre pieles, escamas o caparazón.
-- PROHIBIDO: No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, no translucent or glowing skin, no flat 2D look, no extra characters, no background props. Adult body only.
+- PROHIBIDO: No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, no translucent or glowing skin, no flat 2D look. Adult body only.
 - PROHIBIDO: No uses estos términos de otros estilos: chrome, fur, gill, robot joints
 REGLAS DE COHERENCIA FAMILIAR (estrictas):
 - Si dos personajes son familia, deben ser de la MISMA especie o tipo y compartir rasgos visibles heredados: misma base de color, mismo tipo de cabeza o material. Solo cambian edad, complexión y ropa.

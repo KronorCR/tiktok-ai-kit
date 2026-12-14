@@ -2059,6 +2059,8 @@ def extraer_escenarios_unicos(
             "lugar_base": nombre_esc,
             "duracion_s": dur,
             "descripcion_visual": desc,
+            "characters_present": list(escena.get("characters_present") or []),
+            "encuadre": str(escena.get("encuadre") or "").strip(),
             "prompt_visual_final": ensamblar_prompt_escenario(desc, estilo_data, lugar=nombre_esc)
             if estilo_data is not None
             else "",

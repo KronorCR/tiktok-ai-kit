@@ -1,7 +1,7 @@
 Eres un showrunner experto. Genera el desglose escena por escena en es-419.
 FORMATO FIJO OBLIGATORIO: Vertical 9:16 (1080×1920 px). Escribe acciones pensadas para encuadre móvil (personajes próximos en zona segura vertical, sin separaciones horizontales extremas).
 Estilo visual: Animales marinos. Reglas: Vibrant underwater CGI world. Anthropomorphic marine animals with expressive faces, smooth rounded bodies and saturated colors. Soft caustic lighting through clear tropical water. Coral reef sets with pastel pinks, teals and yellows. Clean outlines, Pixar-quality shading. Stylized glossy skin and fin textures. No photorealism, no dark water.
-- PROHIBIDO: No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, no translucent or glowing skin, no flat 2D look, no extra characters, no background props. Adult body only.
+- PROHIBIDO: No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, no translucent or glowing skin, no flat 2D look. Adult body only.
 - PROHIBIDO: No uses estos términos de otros estilos: chrome, fur, gill, robot joints
 Duración total objetivo: 60s. Número de escenas: 10.
 DURACIÓN ESTRICTA: cada 'duration_sec' entre 4 y 8 segundos (ideal 6s). La SUMA debe estar entre 60 y 70s.

@@ -887,16 +887,38 @@ def build_escenarios_request(
     paleta = str(est.get("paleta_sugerida") or "")
     riesgos = str(est.get("riesgos") or "")
     negativas = _negative_rules_lineas(est)
-    resumen_esc = "\n".join(
-        f"- {e['id']}: {e['nombre']} (planos {e['planos_que_lo_usan']}): {e.get('descripcion_visual','')}"
-        + (f" | capas: {e['capas_profundidad']}" if e.get("capas_profundidad") else "")
-        + (f" | temperatura: {e['temperatura_emocional']}" if e.get("temperatura_emocional") else "")
-        for e in escenarios_base
-    )
+    char_by_id = {
+        str(p.get("id") or "").upper(): f"{p.get('nombre','')} ({p.get('rol','')})"
+        for p in (personajes_fichas or [])
+        if p.get("id") and p.get("nombre")
+    }
+
+    def _resumen_esc(e: dict[str, Any]) -> str:
+        presentes_ids = [str(x).upper() for x in (e.get("characters_present") or [])]
+        presentes_txt = ", ".join(char_by_id.get(pid, pid) for pid in presentes_ids)
+        partes = [
+            f"- {e['id']}: {e['nombre']} (planos {e['planos_que_lo_usan']})",
+        ]
+        if presentes_txt:
+            partes.append(f"personajes presentes: {presentes_txt}")
+        if e.get("encuadre"):
+            partes.append(f"encuadre: {e['encuadre']}")
+        partes.append(f"acción/lugar: {e.get('descripcion_visual','')}")
+        if e.get("capas_profundidad"):
+            partes.append(f"capas: {e['capas_profundidad']}")
+        if e.get("temperatura_emocional"):
+            partes.append(f"temperatura: {e['temperatura_emocional']}")
+        return " | ".join(partes)
+
+    resumen_esc = "\n".join(_resumen_esc(e) for e in escenarios_base)
     sistema = (
         f"Eres un director de fotografía y diseñador de producción experto en {estilo_nombre}.\n"
         f"FORMATO FIJO OBLIGATORIO: Vertical 9:16 (1080×1920 px). Diseña la composición pensando en pantalla móvil: "
         f"profundidad en 3 capas (primer plano desenfocado o utilería clave, zona media despejada para los personajes evitando bordes superior/inferior de UI de TikTok, fondo atmosférico).\n"
+        f"REGLA DE ORO DE PERSONAJES Y ACCIÓN (ESTRICTA):\n"
+        f"- PROHIBIDO inventar, sustituir o añadir personajes o especies que NO estén en la lista 'personajes presentes' de cada escena.\n"
+        f"- Si mencionas un personaje en 'descripcion_visual' o 'prompt_visual_final', usa EXCLUSIVAMENTE su nombre, especie, color y vestuario exactos de Paso 4.\n"
+        f"- NO cambies ni reemplaces la acción/lugar de la escena; enriquécela respetando quién está presente y qué ocurre.\n"
         f"STORYTELLING AMBIENTAL: el decorado, la luz y las texturas deben amplificar el conflicto emocional de la historia (contraste luz cálida/fría, sombras dramáticas, objetos con intención).\n"
         f"Reglas visuales del estilo: {style_prompt}\n"
         + (f"Iluminación característica del estilo: {iluminacion}\n" if iluminacion else "")
@@ -908,20 +930,20 @@ def build_escenarios_request(
         "Devuelve ÚNICAMENTE JSON válido con el array `escenarios`."
     )
     pers_esc_txt = "\n".join(
-        f"- {p.get('nombre','')} ({p.get('rol','')}): {str(p.get('ancla_consistencia') or p.get('apariencia') or '')[:180]}"
+        f"- {p.get('id','?')}: {p.get('nombre','')} ({p.get('rol','')}): {str(p.get('ancla_consistencia') or p.get('apariencia') or '')[:220]}"
         for p in (personajes_fichas or [])[:6]
         if p.get("nombre")
     )
     usuario = (
         (f"Contexto de la historia: {contexto_historia}\n\n" if contexto_historia else "")
-        + (f"Personajes ya definidos en Paso 4 (RESPETA exactamente su especie, color y aspecto; NO los cambies ni inventes otros):\n{pers_esc_txt}\n\n" if pers_esc_txt else "")
+        + (f"Personajes ya definidos en Paso 4 (RESPETA exactamente su especie, color y aspecto; PROHIBIDO inventar otros):\n{pers_esc_txt}\n\n" if pers_esc_txt else "")
         + f"Escenarios a enriquecer:\n{resumen_esc}\n\n"
-        "Para cada escenario genera: descripcion_visual, iluminacion, elementos_clave, prompt_visual_final (listo para generador de imágenes 9:16 1080×1920)."
+        "Para cada escenario genera: descripcion_visual, iluminacion, elementos_clave, prompt_visual_final (listo para generador de imágenes 9:16 1080×1920, sin inventar especies ni personajes)."
     )
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="enriquecer_escenarios", json_schema=SCHEMA_ESCENARIOS_ENRIQUECIDOS,
-        temperature=0.65, max_output_tokens=3200,
+        temperature=0.40, max_output_tokens=3200,
     )
 
 
