@@ -184,17 +184,17 @@ class TestFaseBGroqFallback(unittest.TestCase):
         })
 
     # B1 - generar_desglose_ollama: orquestador falla + Ollama no disponible -> _llamar_groq
-    def test_B1_generar_desglose_usa_groq_sin_ollama(self):
+    def test_B1_orquestador_falla_lanza_runtime_error(self):
+        """Si el orquestador falla, generar_desglose_ollama lanza RuntimeError legible (sin Groq)."""
         import pasos_llm as pl
         proyecto = self._proyecto_minimo()
         with patch.object(pl, "_ollama_disponible", return_value=False), \
              patch("llm.orchestrator.call", side_effect=RuntimeError("orq falla")), \
-             patch.object(pl, "_llamar_groq", return_value=self._desglose_minimo_json()) as mock_groq, \
-             patch.object(_ollama_mod, "chat") as mock_ollama_chat:
-            resultado = pl.generar_desglose_ollama(proyecto, chat_fn=None)
-        mock_groq.assert_called_once()
-        mock_ollama_chat.assert_not_called()
-        self.assertIn("scenes", resultado)
+             patch.object(pl, "_llamar_groq", side_effect=AssertionError("Groq no debe llamarse")) as mock_groq:
+            with self.assertRaises(RuntimeError) as ctx:
+                pl.generar_desglose_ollama(proyecto, chat_fn=None)
+        self.assertIn("El desglose no pudo generarse", str(ctx.exception))
+        mock_groq.assert_not_called()
 
     # B2 - revisar_desglose_ollama: orquestador falla + Ollama no disponible -> _llamar_groq
     def test_B2_revisar_desglose_aplica_parches_del_orquestador(self):
