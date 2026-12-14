@@ -335,6 +335,47 @@ def _cortar_escenas_en_partes(
     return partes
 
 
+def _detectar_idioma(proyecto: dict[str, Any]) -> str:
+    """Detecta el idioma del proyecto inspeccionando sus campos de texto.
+
+    Heuristica ligera: si cualquier campo de texto contiene caracteres
+    exclusivos del español (tildes, ñ, ¿, ¡) se asume español. En caso
+    contrario se devuelve "en" (inglés) para usar hooks en inglés.
+    Devuelve "es" o "en".
+    """
+    import re
+    _PATRON_ES = re.compile(r"[áéíóúüñÁÉÍÓÚÜÑ¿¡]")
+    campos = []
+    version = proyecto.get("version_elegida") or {}
+    ficha = proyecto.get("ficha_maestra") or {}
+    for src in (version, ficha):
+        for v in src.values():
+            if isinstance(v, str):
+                campos.append(v)
+    texto = " ".join(campos)
+    return "es" if _PATRON_ES.search(texto) else "en"
+
+
+_HOOKS_FALLBACK: dict[str, list[dict]] = {
+    "es": [
+        {"id": "H1", "categoria": "reproche/aviso",
+         "texto_preview": "¿Qué está pasando aquí?"},
+        {"id": "H2", "categoria": "pregunta/amenaza",
+         "texto_preview": "¿Qué harías si te pasara justo hoy?"},
+        {"id": "H3", "categoria": "revelación/cuestión",
+         "texto_preview": "Nadie esperaba lo que ocurrió después."},
+    ],
+    "en": [
+        {"id": "H1", "categoria": "hook/question",
+         "texto_preview": "Wait — what just happened?"},
+        {"id": "H2", "categoria": "challenge/threat",
+         "texto_preview": "What would you do if this happened to you today?"},
+        {"id": "H3", "categoria": "reveal/twist",
+         "texto_preview": "Nobody saw this coming."},
+    ],
+}
+
+
 def _normalizar_desglose(
 
     raw: dict[str, Any],
@@ -344,6 +385,8 @@ def _normalizar_desglose(
     selected_hook_id: Optional[str] = None,
 
     duracion_objetivo_s: Optional[int] = None,
+
+    idioma: str = "es",
 
 ) -> dict[str, Any]:
 
@@ -473,54 +516,20 @@ def _normalizar_desglose(
 
     if not hooks:
 
-        gancho = str((version_elegida or {}).get("gancho_final") or "¿Qué está pasando aquí?")
+        gancho = str((version_elegida or {}).get("gancho_final") or (
+            "¿Qué está pasando aquí?" if idioma == "es" else "Wait — what just happened?"
+        ))
 
+        _base_hooks = _HOOKS_FALLBACK.get(idioma, _HOOKS_FALLBACK["es"])
         hooks = [
-
             {
-
-                "id": "H1",
-
-                "categoria": "reproche/aviso",
-
-                "texto_preview": gancho,
-
-                "dialogues": [{"character_id": char_default_id, "text": gancho}],
-
-            },
-
-            {
-
-                "id": "H2",
-
-                "categoria": "pregunta/amenaza",
-
-                "texto_preview": "¿Qué harías si te pasara justo hoy?",
-
-                "dialogues": [
-
-                    {"character_id": char_default_id, "text": "¿Qué harías si te pasara justo hoy?"}
-
-                ],
-
-            },
-
-            {
-
-                "id": "H3",
-
-                "categoria": "revelación/cuestión",
-
-                "texto_preview": "Nadie esperaba lo que ocurrió después.",
-
-                "dialogues": [
-
-                    {"character_id": char_default_id, "text": "Nadie esperaba lo que ocurrió después."}
-
-                ],
-
-            },
-
+                "id": h["id"],
+                "categoria": h["categoria"],
+                "texto_preview": gancho if h["id"] == "H1" else h["texto_preview"],
+                "dialogues": [{"character_id": char_default_id,
+                                "text": gancho if h["id"] == "H1" else h["texto_preview"]}],
+            }
+            for h in _base_hooks
         ]
 
     hook_ids = [h["id"] for h in hooks]
@@ -790,6 +799,7 @@ def generar_desglose_ollama(
                         _resp.parsed_json,
                         version_elegida=proyecto.get("version_elegida"),
                         duracion_objetivo_s=_dur_orq,
+                        idioma=_detectar_idioma(proyecto),
                     )
 
             else:
@@ -843,6 +853,7 @@ def generar_desglose_ollama(
                                 _resp_i.parsed_json,
                                 version_elegida=proyecto.get("version_elegida"),
                                 duracion_objetivo_s=_dur_orq,
+                                idioma=_detectar_idioma(proyecto),
                             )
                             _partes_breakdown.append(_bd_i)
                         else:
@@ -933,7 +944,7 @@ def generar_desglose_ollama(
 
                 raise ValueError("El desglose devuelto no es un objeto JSON.")
 
-            _bd_norm = _normalizar_desglose(crudo, version_elegida=proyecto.get("version_elegida"), duracion_objetivo_s=proyecto.get("duracion_s"))
+            _bd_norm = _normalizar_desglose(crudo, version_elegida=proyecto.get("version_elegida"), duracion_objetivo_s=proyecto.get("duracion_s"), idioma=_detectar_idioma(proyecto))
 
             # Si el guard de duración dejó el total por debajo del 85% del objetivo,
             # reintentar con instrucción numérica (si quedan intentos).
@@ -1043,6 +1054,7 @@ def revisar_desglose_ollama(
             version_elegida=proyecto.get("version_elegida"),
             selected_hook_id=breakdown_actual.get("selected_hook_id"),
             duracion_objetivo_s=proyecto.get("duracion_s"),
+            idioma=_detectar_idioma(proyecto),
         )
 
     from llm import orchestrator as _orch
@@ -1065,6 +1077,7 @@ def revisar_desglose_ollama(
         version_elegida=proyecto.get("version_elegida"),
         selected_hook_id=breakdown_actual.get("selected_hook_id"),
         duracion_objetivo_s=proyecto.get("duracion_s"),
+        idioma=_detectar_idioma(proyecto),
     )
 
 

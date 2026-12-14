@@ -243,3 +243,70 @@ def test_guard_duracion_no_reintenta_en_ultimo_intento():
     # Debe tener aviso_tope_corto (no lanzar excepcion)
     assert resultado.get("aviso_tope_corto") or resultado.get("total_seconds", 0) < 72 * 0.85, \
         "El guard debe detectar el deficit"
+
+
+# ---------------------------------------------------------------------------
+# F5.4: hooks de respaldo en el idioma del proyecto
+# ---------------------------------------------------------------------------
+
+def test_detectar_idioma_es_detecta_tildes():
+    """Proyecto con texto en español (tildes/ñ) devuelve 'es'."""
+    from pasos_llm import _detectar_idioma
+
+    proyecto = {
+        "version_elegida": {"sinopsis": "Un héroe camina hacia el río"},
+        "ficha_maestra": {},
+    }
+    assert _detectar_idioma(proyecto) == "es"
+
+
+def test_detectar_idioma_en_sin_tildes():
+    """Proyecto sin caracteres españoles devuelve 'en'."""
+    from pasos_llm import _detectar_idioma
+
+    proyecto = {
+        "version_elegida": {"sinopsis": "A hero walks toward the river"},
+        "ficha_maestra": {"tesis_central": "revenge story"},
+    }
+    assert _detectar_idioma(proyecto) == "en"
+
+
+def test_detectar_idioma_proyecto_vacio_devuelve_en():
+    """Proyecto vacío (sin texto) no detecta español: devuelve 'en'."""
+    from pasos_llm import _detectar_idioma
+
+    assert _detectar_idioma({}) == "en"
+
+
+def test_hooks_fallback_en_ingles_cuando_idioma_en():
+    """_normalizar_desglose con idioma='en' genera hooks en inglés."""
+    from pasos_llm import _normalizar_desglose
+
+    bd = _bd_minimo(8, 8)
+    # Forzar ausencia de hooks para activar el fallback
+    bd["hooks"] = []
+
+    resultado = _normalizar_desglose(bd, version_elegida={}, duracion_objetivo_s=64, idioma="en")
+    hooks = resultado.get("hooks", [])
+    assert hooks, "Debe haber hooks de respaldo"
+    textos = [h.get("texto_preview", "") for h in hooks]
+    # Ningún hook de respaldo debe estar en español
+    palabras_es = ["¿Qué", "Nadie", "harías"]
+    for txt in textos:
+        for pal in palabras_es:
+            assert pal not in txt, f"Hook en español encontrado con idioma='en': {txt!r}"
+
+
+def test_hooks_fallback_es_por_defecto():
+    """_normalizar_desglose sin idioma explícito genera hooks en español."""
+    from pasos_llm import _normalizar_desglose
+
+    bd = _bd_minimo(8, 8)
+    bd["hooks"] = []
+
+    resultado = _normalizar_desglose(bd, version_elegida={}, duracion_objetivo_s=64)
+    hooks = resultado.get("hooks", [])
+    textos = " ".join(h.get("texto_preview", "") for h in hooks)
+    # Al menos un hook debe tener texto en español
+    assert any(c in textos for c in "áéíóúñ¿¡"), \
+        f"Hooks por defecto deben estar en español: {textos!r}"
