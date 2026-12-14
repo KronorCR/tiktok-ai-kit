@@ -673,7 +673,7 @@
           "suspense"
         ],
         "tipo_personaje": "cabeza_de_objeto",
-        "style_prompt": "Kawaii 3D characters styled as bubble tea drinks: soft pastel bodies, boba pearl accessories, straw-shaped limbs and transparent cup-like forms. Warm diffuse lighting, gentle rim light, clean white backgrounds. Rounded shapes, no hard edges. Sweet and cheerful atmosphere, no dark tones.",
+        "style_prompt": "Kawaii 3D characters styled as bubble tea drinks: soft pastel bodies, boba pearl accessories, straw-shaped limbs and transparent cup-like forms. Warm diffuse lighting, gentle rim light, clean pastel environments. Rounded shapes, no hard edges. Sweet and cheerful atmosphere, no dark tones.",
         "negative_rules": "No dark themes, no aggressive or violent expressions, no sharp angular shapes, no text or logos on the cup. Mild conflict is allowed through comedic expressions. Adult bodies only. No watermark, no deformed hands.",
         "iluminacion_escena": "Soft bright ambient light with a pastel glow and gentle reflections.",
         "paleta_sugerida": "Pastel pink, taro purple and matcha green with cream.",
