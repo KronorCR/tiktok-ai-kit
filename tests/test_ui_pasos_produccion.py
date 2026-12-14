@@ -116,3 +116,137 @@ def test_aviso_tope_corto_presente_en_ui():
     nearby = code[idx:idx + 300]
     assert 'st.warning' in nearby or 'st.warning' in code[max(0, idx-100):idx+300], \
         "No hay un st.warning cercano a aviso_tope_corto"
+
+
+# ---------------------------------------------------------------------------
+# Botón Regenerar Parte N
+# ---------------------------------------------------------------------------
+
+def test_ui_paso3_muestra_error_en_parte_fallida():
+    """Cuando _estado='fallida', la UI muestra st.error con el mensaje."""
+    code = Path(SRC / "ui" / "pasos_produccion.py").read_text(encoding="utf-8")
+    assert "_estado" in code and "fallida" in code, \
+        "La UI debe comprobar _estado=='fallida'"
+    assert "st.error" in code, \
+        "La UI debe mostrar st.error en parte fallida"
+
+
+def test_ui_paso3_tiene_boton_regenerar_parte():
+    """Debe haber un botón 'Regenerar Parte' en la UI de partes."""
+    code = Path(SRC / "ui" / "pasos_produccion.py").read_text(encoding="utf-8")
+    assert "Regenerar Parte" in code, \
+        "Debe existir un botón 'Regenerar Parte N' en la UI de partes"
+
+
+def test_ui_paso3_llama_regenerar_parte_de_pasos_llm():
+    """El botón debe llamar a regenerar_parte de pasos_llm."""
+    code = Path(SRC / "ui" / "pasos_produccion.py").read_text(encoding="utf-8")
+    assert "regenerar_parte" in code, \
+        "La UI debe importar/llamar regenerar_parte de pasos_llm"
+
+
+def test_regenerar_parte_fuera_de_rango_lanza_valueerror():
+    """regenerar_parte con índice inválido lanza ValueError."""
+    from pasos_llm import regenerar_parte
+
+    proyecto = {
+        "modo": "remake",
+        "duracion_s": 60,
+        "breakdown": {
+            "num_partes": 2,
+            "partes": [
+                {"scenes": [{"id": 1}], "_estado": "ok"},
+                {"scenes": [], "_estado": "fallida"},
+            ],
+        },
+        "ficha_maestra": {"planos": []},
+        "version_elegida": {},
+        "estilo_data": {"veo": {"max_words_per_clip": 22}},
+    }
+    try:
+        regenerar_parte(proyecto, 0)
+        assert False, "Debe lanzar ValueError"
+    except ValueError:
+        pass
+
+    try:
+        regenerar_parte(proyecto, 5)
+        assert False, "Debe lanzar ValueError"
+    except ValueError:
+        pass
+
+
+def test_regenerar_parte_sin_partes_lanza_valueerror():
+    """Sin desglose multipart, regenerar_parte lanza ValueError."""
+    from pasos_llm import regenerar_parte
+
+    proyecto = {
+        "breakdown": {},
+        "ficha_maestra": {},
+        "version_elegida": {},
+        "estilo_data": {},
+    }
+    try:
+        regenerar_parte(proyecto, 1)
+        assert False, "Debe lanzar ValueError"
+    except ValueError as e:
+        assert "multipart" in str(e).lower() or "partes" in str(e).lower()
+
+
+def test_regenerar_parte_llama_orquestador_con_planos_correctos():
+    """regenerar_parte llama al orquestador con los planos de la parte correcta."""
+    import json
+    from unittest.mock import MagicMock, patch
+    from pasos_llm import regenerar_parte
+
+    # 4 planos de 15s cada uno → 2 partes de 30s con objetivo 30s
+    planos = [
+        {"id": i, "inicio": (i-1)*15, "fin": i*15, "descripcion": f"plano {i}"}
+        for i in range(1, 5)
+    ]
+    bd_ok = {
+        "hooks": [{"id": "H1", "categoria": "hook", "texto_preview": "g",
+                   "dialogues": [{"character_id": "P1", "text": "g"}]}],
+        "selected_hook_id": "H1",
+        "characters": [{"id": "P1", "nombre": "P", "ancla_consistencia": "a",
+                         "prompt_visual_final": "b"}],
+        "scenes": [
+            {"id": i, "titulo": f"E{i}", "duration_sec": 8,
+             "characters_present": ["P1"], "action": "act",
+             "encuadre": "medio", "escenario": "sala", "dialogues": []}
+            for i in range(1, 5)
+        ],
+        "has_cta": False,
+        "total_seconds": 32,
+    }
+
+    proyecto = {
+        "modo": "remake",
+        "duracion_s": 30,
+        "breakdown": {
+            "num_partes": 2,
+            "partes": [
+                {"scenes": [{"id": 1}], "_estado": "ok"},
+                {"scenes": [], "_estado": "fallida"},
+            ],
+        },
+        "ficha_maestra": {"planos": planos},
+        "version_elegida": {"gancho_final": "fin", "personajes": [{"id": "P1"}]},
+        "estilo_data": {"veo": {"max_words_per_clip": 22}},
+    }
+
+    mock_resp = MagicMock()
+    mock_resp.parsed_json = bd_ok
+    mock_resp.text = json.dumps(bd_ok)
+
+    captured_kwargs = {}
+
+    def _mock_call(step, req, **kw):
+        captured_kwargs.update(kw)
+        return mock_resp
+
+    with patch("llm.orchestrator.call", side_effect=_mock_call):
+        result = regenerar_parte(proyecto, 2)
+
+    assert result.get("scenes"), "Debe devolver escenas"
+    assert captured_kwargs.get("num_escenas_esperado") is not None
