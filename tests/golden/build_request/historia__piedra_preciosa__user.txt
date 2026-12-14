@@ -1,6 +1,6 @@
 Modo: nueva_historia
 Estilo visual: Piedra preciosa
-Reglas de aspecto: Luxury 3D animated look. Adult human bodies in elegant clothing with a head shaped like a cut gemstone (diamond, emerald, ruby or amethyst) that replaces the human head entirely; the face is softly etched into the front facet with large glossy expressive eyes. Faceted crystalline surfaces that catch and refract light, sparkling highlights, rich jewel tones, polished luxury aesthetic.
+Reglas de aspecto: Anthropomorphic gemstone characters with faceted crystalline skin, translucent depth and prismatic light effects. Rich jewel-tone palette: emerald greens, sapphire blues, ruby reds. Smooth 3D surfaces with sharp specular highlights and internal light scatter. Dark velvety backgrounds to emphasize gem glow. No organic textures, no dirt.
 
 TESIS CENTRAL (copia exacta en tesis_central de las 3 versiones): La amistad vence al miedo
 Arco emocional del protagonista: De la duda al coraje
