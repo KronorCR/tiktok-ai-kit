@@ -336,6 +336,114 @@ div[data-testid="stExpander"]:hover {{
 </style>
 """
 
+
+# ---------------------------------------------------------------------------
+# PARCHE UI V2 (auditoría 2026-12-14): contraste AA, jerarquía, responsive.
+# Va DESPUÉS de _CSS_GLOBAL para ganar la cascada. No es f-string: las llaves
+# son CSS normal.
+# ---------------------------------------------------------------------------
+_CSS_PARCHE_V2: str = """
+<style>
+:root {
+    --k-text-soft:   #A3B1C6;   /* 7.3:1 sobre tarjeta */
+    --k-text-faint:  #8B9AB3;   /* 5.6:1 sobre tarjeta (antes #64748B = 4.0:1) */
+    --k-accent-text: #A5B4FC;   /* texto de acento legible (8:1) */
+    --k-ok:          #4ADE80;
+    --k-grad:        linear-gradient(135deg, #2563EB, #4F46E5); /* blanco encima: 5.2:1 / 6.3:1 */
+}
+
+/* Aire superior: la cabecera fija de Streamlit (~3.75rem) se comía el título */
+section.main .block-container,
+div[data-testid="stMainBlockContainer"] {
+    padding-top: 3.5rem;
+    padding-bottom: 4rem;
+}
+
+/* Escala tipográfica (st.title por defecto es 2.75rem y rompe la jerarquía) */
+h1 { font-size: 1.85rem !important; line-height: 1.15 !important; letter-spacing: -0.01em; padding-bottom: .25rem !important; }
+h2 { font-size: 1.40rem !important; line-height: 1.2 !important; }
+h3 { font-size: 1.10rem !important; line-height: 1.25 !important; }
+
+/* Botón primario: gradiente con contraste AA */
+.stButton > button[kind="primary"],
+.stButton > button[data-testid="baseButton-primary"],
+.stButton > button[data-testid="stBaseButton-primary"] {
+    background: var(--k-grad) !important;
+    box-shadow: 0 4px 16px rgba(79,70,229,0.35) !important;
+}
+/* Secundario: que se note que es clicable */
+.stButton > button[kind="secondary"],
+.stButton > button[data-testid="baseButton-secondary"],
+.stButton > button[data-testid="stBaseButton-secondary"] {
+    cursor: pointer;
+}
+.stButton > button[kind="secondary"]:hover,
+.stButton > button[data-testid="baseButton-secondary"]:hover,
+.stButton > button[data-testid="stBaseButton-secondary"]:hover {
+    border-color: rgba(165,180,252,0.45) !important;
+}
+/* Deshabilitado: nunca debe parecer la acción principal */
+.stButton > button:disabled {
+    opacity: .5 !important; cursor: not-allowed !important;
+    box-shadow: none !important; transform: none !important;
+}
+/* Foco visible para teclado */
+.stButton > button:focus-visible,
+[data-baseweb="tab"]:focus-visible,
+details > summary:focus-visible {
+    outline: 2px solid var(--k-accent-text) !important; outline-offset: 2px !important;
+}
+
+/* Lo que no es clicable no debe brillar al pasar el mouse */
+div[data-testid="stMetric"]:hover { border-color: rgba(148,163,184,0.12); }
+
+/* Banner de paso */
+.k-banner__paso { color: var(--k-accent-text); font-size: 12px; }
+.k-banner__paso::before { background: var(--k-accent-text); }
+.k-banner__fila { font-size: 13.5px; }
+
+/* Barra horizontal de pasos (ahora por clases, no por estilos en línea) */
+.k-nav { margin-bottom: 4px; }
+.k-nav__label  { font-size: 12px; }
+.k-nav__estado { font-size: 10.5px; color: var(--k-text-soft); }
+.k-nav--done   { border-color: rgba(34,197,94,0.35); background: rgba(34,197,94,0.07); }
+.k-nav--pend   { background: rgba(17,24,39,0.40); border-color: rgba(148,163,184,0.10); }
+.k-nav--pend:hover { border-color: rgba(148,163,184,0.10); box-shadow: none; }
+.k-nav--pend .k-nav__label, .k-nav--pend .k-nav__estado, .k-nav--pend .k-nav__num { color: var(--k-text-faint); }
+.k-nav--active .k-nav__estado { color: var(--k-accent-text); }
+.k-nav--done   .k-nav__estado { color: var(--k-ok); }
+
+/* Stepper de la sidebar: más específico porque su CSS se inyecta después */
+section[data-testid="stSidebar"] .k-step-label { color: var(--k-text-faint); font-size: 13px; }
+section[data-testid="stSidebar"] .k-step--active .k-step-label { color: var(--k-accent-text); }
+section[data-testid="stSidebar"] .k-step--done .k-step-label { color: var(--k-ok); }
+section[data-testid="stSidebar"] .k-step--done { opacity: 1; }
+section[data-testid="stSidebar"] .k-step-dot--pend { color: var(--k-text-faint); border-color: rgba(148,163,184,0.25); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+    section.main .block-container,
+    div[data-testid="stMainBlockContainer"] { padding-left: 1rem; padding-right: 1rem; }
+    h1 { font-size: 1.5rem !important; }
+}
+@media (max-width: 640px) {
+    /* 9 tarjetas+botones apiladas = pantallas de scroll antes del contenido.
+       Se convierten en una tira con scroll horizontal. */
+    div[data-testid="stHorizontalBlock"]:has(.k-nav) {
+        flex-wrap: nowrap !important; overflow-x: auto; gap: .5rem !important;
+        padding-bottom: .4rem; scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.k-nav) > div[data-testid="column"],
+    div[data-testid="stHorizontalBlock"]:has(.k-nav) > div[data-testid="stColumn"] {
+        flex: 0 0 96px !important; min-width: 96px !important; width: 96px !important;
+        scroll-snap-align: start;
+    }
+    .stButton > button { min-height: 44px; }   /* objetivo táctil mínimo */
+}
+</style>
+"""
+
 # ---------------------------------------------------------------------------
 # Inyección del CSS maestro (una vez por run)
 # ---------------------------------------------------------------------------
@@ -348,7 +456,7 @@ def inyectar_tema() -> None:
 
         return
 
-    st.markdown(_CSS_GLOBAL, unsafe_allow_html=True)
+    st.markdown(_CSS_GLOBAL + _CSS_PARCHE_V2, unsafe_allow_html=True)
 
     st.session_state["_tema_inyectado"] = True
 

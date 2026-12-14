@@ -347,7 +347,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
     st.write("Elige cómo quieres iniciar tu nuevo video para TikTok:")
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2, col3 = st.columns(3, gap="large")
 
     # Tarjeta 1: Nueva historia
 
@@ -419,7 +419,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 key="btn_modo_nueva_historia",
 
-                type="primary" if es_activo else "secondary",
+                type="primary",
 
                 use_container_width=True,
 
@@ -888,7 +888,7 @@ def _mostrar_modal_estilo(estilos_regulares: list[dict[str, Any]], proyecto: dic
 
             st.markdown("**Ideal para:**")
 
-            st.markdown(_render_chips_html(ideal, acento="#2563EB"), unsafe_allow_html=True)
+            st.markdown(_render_chips_html(ideal), unsafe_allow_html=True)
 
         st.markdown("**Descripción técnica (`style_prompt`)**")
 
@@ -1050,7 +1050,7 @@ def _render_paso_1_estilo(proyecto: dict[str, Any]) -> None:
 
                             st.markdown(
 
-                                _render_chips_html(ideal, acento="#2563EB"),
+                                _render_chips_html(ideal),
 
                                 unsafe_allow_html=True,
 

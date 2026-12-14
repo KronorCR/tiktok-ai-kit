@@ -2727,7 +2727,7 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
 
         guardar_sesion_proyecto(proyecto)
 
-    st.header("Paso 8 → Publicación y Exportación")
+    st.header("Paso 8 · Publicación y exportación")
 
     st.caption("Tu kit de producción completo está listo para copiar o descargar en ZIP.")
 
