@@ -278,3 +278,72 @@ def test_leak_terms_no_contradicen_texto_propio() -> None:
         "(instrucciones contradictorias para el LLM):\n"
         + "\n".join(f"  - {c}" for c in contradicciones)
     )
+
+
+# ---------------------------------------------------------------------------
+# Fase 6: camera_policy, camera_lock limpio, style_prompt en rango
+# ---------------------------------------------------------------------------
+
+VALID_CAMERA_POLICIES = {"locked", "slow_push", "static_panel", "jitter_allowed", "particle_inframe"}
+
+CAMERA_LOCK_FROM_POLICY = {
+    "locked":          "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
+    "slow_push":       "Fixed tripod. Very slow push-in on emotional beats only. No pan, no cuts. End framing near-identical to start framing.",
+    "static_panel":    "Static panel composition, no camera movement. Hard cuts between panels are acceptable. Each clip is one panel.",
+    "jitter_allowed":  "Fixed tripod camera, no zoom, no pan. Slight jitter from stop-motion animation is expected and desired. End framing identical to start framing.",
+    "particle_inframe":"Fixed tripod camera, no zoom, no cuts. Particle effects in-frame only. End framing identical to start framing.",
+}
+
+
+def test_todos_los_estilos_tienen_camera_policy() -> None:
+    """Todos los estilos tienen camera_policy en su bloque veo."""
+    sin_policy = [e["id"] for e in _estilos() if "camera_policy" not in e.get("veo", {})]
+    assert not sin_policy, f"Estilos sin camera_policy: {sin_policy}"
+
+
+def test_camera_policy_valores_validos() -> None:
+    """Todos los camera_policy son uno de los valores permitidos."""
+    invalidos = [
+        f"{e['id']}: {e['veo'].get('camera_policy')!r}"
+        for e in _estilos()
+        if e.get("veo", {}).get("camera_policy") not in VALID_CAMERA_POLICIES
+    ]
+    assert not invalidos, f"camera_policy invalidos: {invalidos}"
+
+
+def test_camera_lock_coherente_con_policy() -> None:
+    """camera_lock de cada estilo coincide con el texto canónico de su camera_policy."""
+    errores = []
+    for e in _estilos():
+        veo = e.get("veo", {})
+        policy = veo.get("camera_policy", "locked")
+        expected = CAMERA_LOCK_FROM_POLICY.get(policy, "")
+        actual = veo.get("camera_lock", "")
+        if actual != expected:
+            errores.append(f"{e['id']!r}: policy={policy!r} expected={expected!r} got={actual!r}")
+    assert not errores, "camera_lock no coincide con camera_policy:\n" + "\n".join(errores)
+
+
+def test_anime_camera_lock_sin_velocidad_numerica() -> None:
+    """anime_dramatico ya no tiene '0.05x' en camera_lock."""
+    for e in _estilos():
+        if e["id"] == "anime_dramatico":
+            cam = e.get("veo", {}).get("camera_lock", "")
+            assert "0.05x" not in cam, f"anime_dramatico camera_lock aun tiene '0.05x': {cam!r}"
+            assert "slow push-in" in cam.lower() or "very slow" in cam.lower(), \
+                f"anime_dramatico camera_lock debe describir push-in lento: {cam!r}"
+
+
+def test_style_prompt_longitud_en_rango() -> None:
+    """Todos los style_prompt no-nulos miden entre 150 y 350 caracteres."""
+    fuera = []
+    for e in _estilos():
+        sp = e.get("style_prompt")
+        if sp is None:
+            continue  # estilo_propio usa prompt extraido de imagen
+        L = len(sp)
+        if L < 150 or L > 350:
+            fuera.append(f"{e['id']!r}: {L} chars")
+    assert not fuera, "style_prompt fuera del rango 150-350:\n" + "\n".join(fuera)
+
+
