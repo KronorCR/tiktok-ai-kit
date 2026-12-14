@@ -139,9 +139,7 @@ def _mock_embeddings(model=None, prompt=None, **kwargs):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.skipif(
-    subprocess.run(
-        ["ffmpeg", "-version"], capture_output=True
-    ).returncode != 0,
+    __import__("shutil").which("ffmpeg") is None,
     reason="FFmpeg no disponible en PATH",
 )
 def test_pipeline_completo(tmp_path):
