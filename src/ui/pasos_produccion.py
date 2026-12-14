@@ -1514,10 +1514,22 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                 if st.button(f"🔄 Regenerar {nombre_esc}", key=f"p5_btn_regen_{sid}_{idx}", use_container_width=True):
                     with st.spinner(f"Regenerando {nombre_esc}..."):
                         try:
+                            # Reconstruir la escena base desde el desglose original para no re-enviar texto contaminado
+                            _esc_id_orig = esc.get("escena_id")
+                            _scene_orig = next(
+                                (sc for sc in scenes if sc.get("id") == _esc_id_orig),
+                                None,
+                            )
+                            _esc_base = (
+                                extraer_escenarios_unicos([_scene_orig], estilo_data=estilo_data)[0]
+                                if _scene_orig is not None
+                                else dict(esc)
+                            )
+                            _esc_base["id"] = esc.get("id") or _esc_base.get("id")
                             _ver_p5i = proyecto.get("version_elegida") or {}
                             _ctx_p5i = f"{_ver_p5i.get('titulo','')}: {_ver_p5i.get('sinopsis','')[:240]}".strip(": ")
                             _esc_lista = enriquecer_escenarios_ollama(
-                                [esc], estilo_data=estilo_data,
+                                [_esc_base], estilo_data=estilo_data,
                                 idioma=str(proyecto.get("idioma") or "es-419"),
                                 contexto_historia=_ctx_p5i,
                                 personajes_fichas=proyecto.get("personajes_completos") or [],
@@ -1530,6 +1542,8 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                                 else:
                                     proyecto["escenarios_borrador"] = _escenarios
                                 guardar_sesion_proyecto(proyecto)
+                                st.session_state.pop(f"p5_desc_{sid}_{idx}", None)
+                                st.session_state.pop(f"p5_prompt_{sid}_{idx}", None)
                                 st.rerun()
                         except Exception as _exc:
                             st.error(f"Error: {_exc}")
