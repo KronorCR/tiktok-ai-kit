@@ -33,48 +33,49 @@ _PASOS_META: list[dict[str, str]] = [
 
 _CSS_SIDEBAR: str = """
 <style>
-/* Stepper AB */
+/* Stepper lateral */
 .k-stepper { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; }
 .k-step {
     display: flex; align-items: center; gap: 10px;
-    padding: 7px 10px; border-radius: 10px; cursor: default;
+    padding: 7px 10px; border-radius: var(--k-radius-sm, 8px); cursor: default;
     border: 1px solid transparent;
-    transition: background 160ms ease, border-color 160ms ease;
+    transition: background var(--k-dur, 160ms) var(--k-ease, ease),
+                border-color var(--k-dur, 160ms) var(--k-ease, ease);
 }
-.k-step--done  { opacity: 0.65; }
+.k-step--done  { opacity: 1; }
 .k-step--active {
     background: rgba(99,102,241,0.12);
-    border-color: rgba(99,102,241,0.3);
-    box-shadow: 0 0 16px rgba(99,102,241,0.08);
+    border-color: rgba(99,102,241,0.32);
+    box-shadow: 0 0 16px rgba(99,102,241,0.10);
 }
 .k-step-dot {
-    width: 25px; height: 25px; border-radius: 7px;
+    width: 25px; height: 25px; border-radius: var(--k-radius-sm, 8px);
     display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 800; flex-shrink: 0;
-    transition: all 160ms ease;
+    font-size: var(--k-fs-xs, 0.71875rem); font-weight: 800; flex-shrink: 0;
+    transition: all var(--k-dur, 160ms) var(--k-ease, ease);
 }
-.k-step-dot--done   { background: rgba(34,197,94,0.15); color: #4ADE80; border: 1px solid rgba(34,197,94,0.25); }
-.k-step-dot--active { background: linear-gradient(135deg,#3B82F6,#8B5CF6); color: #fff; box-shadow: 0 0 10px rgba(99,102,241,0.3); }
-.k-step-dot--pend   { background: rgba(148,163,184,0.06); color: #475569; border: 1px solid rgba(148,163,184,0.1); }
-.k-step-label { font-size: 12.5px; font-weight: 500; color: #64748B; transition: color 160ms ease; }
-.k-step--active .k-step-label { color: #C4B5FD; font-weight: 700; }
-.k-step--done  .k-step-label  { color: rgba(74,222,128,0.65); }
+.k-step-dot--done   { background: rgba(34,197,94,0.15); color: var(--k-ok, #4ADE80); border: 1px solid rgba(34,197,94,0.28); }
+.k-step-dot--active { background: var(--k-grad, linear-gradient(135deg,#2563EB,#4F46E5)); color: #fff; box-shadow: var(--k-shadow-accent, 0 4px 16px rgba(79,70,229,.35)); }
+.k-step-dot--pend   { background: rgba(148,163,184,0.06); color: var(--k-text-faint, #8B9AB3); border: 1px solid var(--k-line-strong, rgba(148,163,184,0.24)); }
+.k-step-label { font-size: var(--k-fs-sm, 0.84375rem); font-weight: 500; color: var(--k-text-faint, #8B9AB3); transition: color var(--k-dur, 160ms) var(--k-ease, ease); }
+.k-step--active .k-step-label { color: var(--k-accent-text, #A5B4FC); font-weight: 700; }
+.k-step--done  .k-step-label  { color: var(--k-ok, #4ADE80); }
 .k-step-conn {
     width: 2px; height: 8px; margin: 0 auto 0 21px;
-    border-radius: 999px; background: rgba(148,163,184,0.08);
+    border-radius: var(--k-radius-pill, 999px); background: rgba(148,163,184,0.12);
 }
-.k-step-conn--done { background: rgba(34,197,94,0.22); }
-/* Logo AB */
+.k-step-conn--done { background: rgba(34,197,94,0.28); }
+/* Logo */
 .k-logo {
-    font-family: 'Archivo', sans-serif;
-    font-size: 15px; font-weight: 800; color: #E2E8F0;
+    font-family: var(--k-font-display, 'Archivo', sans-serif);
+    font-size: var(--k-fs-base, 0.9375rem); font-weight: 800; color: var(--k-text, #E2E8F0);
     display: flex; align-items: center; gap: 9px;
 }
 .k-logo-icon {
-    width: 28px; height: 28px; border-radius: 7px;
-    background: linear-gradient(135deg,#3B82F6,#8B5CF6);
+    width: 28px; height: 28px; border-radius: var(--k-radius-sm, 8px);
+    background: var(--k-grad, linear-gradient(135deg,#2563EB,#4F46E5));
     display: flex; align-items: center; justify-content: center;
-    font-size: 14px; box-shadow: 0 0 10px rgba(99,102,241,0.3);
+    font-size: 14px; box-shadow: var(--k-shadow-accent, 0 4px 16px rgba(79,70,229,.35));
 }
 </style>
 """

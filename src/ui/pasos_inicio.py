@@ -88,7 +88,7 @@ def _render_preview_estilo(estilo: dict[str, Any], altura_px: int = 135) -> None
 
     categoria = str(estilo.get("categoria") or "Realistas")
 
-    c1, c2, icono_cat = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#3B82F6", "🎬"))
+    c1, c2, icono_cat = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#6366F1", "🎬"))
 
     icono = _ESTILO_ICONOS.get(str(estilo.get("id") or ""), icono_cat)
 
@@ -104,7 +104,7 @@ def _render_preview_estilo(estilo: dict[str, Any], altura_px: int = 135) -> None
 
             <div style="font-weight:700;font-size:{15 if altura_px < 180 else 20}px;margin-top:6px;">{nombre}</div>
 
-            <div style="font-size:11px;opacity:0.85;letter-spacing:0.4px;text-transform:uppercase;margin-top:2px;">{cat_esc}</div>
+            <div style="font-size:var(--k-fs-xs);opacity:0.9;letter-spacing:0.4px;text-transform:uppercase;margin-top:2px;">{cat_esc}</div>
 
         </div>
 
@@ -342,8 +342,6 @@ def _seleccionar_video_en_tarjeta(modo: str, key_prefix: str, proyecto: dict[str
     return None
 
 def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
-
-    st.header("Paso 0 · Inicio")
 
     st.write("Elige cómo quieres iniciar tu nuevo video para TikTok:")
 
@@ -728,23 +726,29 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
             elegido = idioma_actual == codigo
 
-            borde = "#2563EB" if elegido else "rgba(156,163,175,0.4)"
+            borde = "var(--k-accent)" if elegido else "var(--k-line-strong)"
 
-            fondo = "rgba(37,99,235,0.1)" if elegido else "transparent"
+            fondo = "rgba(99,102,241,0.12)" if elegido else "var(--k-surface-2)"
+
+            sombra = "0 0 20px rgba(99,102,241,0.16)" if elegido else "none"
 
             with col:
 
-                st.markdown(md_html(f"""<div style="border:2px solid {borde};background:{fondo};border-radius:10px;
+                st.markdown(md_html(f"""<div style="border:1.5px solid {borde};background:{fondo};border-radius:var(--k-radius);
 
-                    padding:10px 6px;text-align:center;margin-bottom:4px;">
+                    padding:12px 8px;text-align:center;margin-bottom:6px;box-shadow:{sombra};
 
-                    <div style="font-size:28px">{bandera}</div>
+                    animation:kFadeInUp 340ms var(--k-ease) both;
 
-                    <div style="font-weight:700;font-size:14px">{nombre}</div>
+                    transition:border-color var(--k-dur) var(--k-ease), box-shadow var(--k-dur) var(--k-ease);">
 
-                    <div style="font-size:11px;opacity:0.75;font-style:italic">{frase}</div>
+                    <div style="font-size:28px;line-height:1.2">{bandera}</div>
 
-                    {"<div style='color:#2563EB;font-weight:700;font-size:12px;margin-top:4px'>✅ ELEGIDO</div>" if elegido else ""}
+                    <div style="font-family:var(--k-font-display);font-weight:700;font-size:var(--k-fs-base);color:var(--k-text);margin-top:4px">{nombre}</div>
+
+                    <div style="font-size:var(--k-fs-xs);color:var(--k-text-soft);font-style:italic;margin-top:3px">{frase}</div>
+
+                    {"<div style='color:var(--k-accent-text);font-weight:700;font-size:var(--k-fs-xs);margin-top:6px'>✓ ELEGIDO</div>" if elegido else ""}
 
                     </div>"""), unsafe_allow_html=True)
 
@@ -768,17 +772,19 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
         with col_d1:
 
-            borde = "#2563EB" if duracion_modo == "largo" else "rgba(156,163,175,0.4)"
+            borde = "var(--k-accent)" if duracion_modo == "largo" else "var(--k-line-strong)"
 
-            fondo = "rgba(37,99,235,0.1)" if duracion_modo == "largo" else "transparent"
+            fondo = "rgba(99,102,241,0.12)" if duracion_modo == "largo" else "var(--k-surface-2)"
 
-            st.markdown(md_html(f"""<div style="border:2px solid {borde};background:{fondo};border-radius:10px;padding:14px;">
+            sombra = "0 0 20px rgba(99,102,241,0.16)" if duracion_modo == "largo" else "none"
 
-                <span style="background:#374151;color:#FFF;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700">MÁS DE 1 MIN</span>
+            st.markdown(md_html(f"""<div style="border:1.5px solid {borde};background:{fondo};border-radius:var(--k-radius);padding:14px 16px;margin-bottom:6px;box-shadow:{sombra};animation:kFadeInUp 340ms var(--k-ease) both;transition:border-color var(--k-dur) var(--k-ease), box-shadow var(--k-dur) var(--k-ease);">
 
-                <div style="font-size:17px;font-weight:700;margin-top:8px">Videos de más de 1 min</div>
+                <span style="background:rgba(99,102,241,0.18);color:var(--k-accent-text);border:1px solid rgba(99,102,241,0.35);border-radius:var(--k-radius-pill);padding:2px 10px;font-size:var(--k-fs-xs);font-weight:700">MÁS DE 1 MIN</span>
 
-                <div style="font-size:13px;margin-top:4px;opacity:0.8">66 a 90 segundos por parte, 8 a 12 escenas. El formato clásico.</div>
+                <div style="font-family:var(--k-font-display);font-size:var(--k-fs-md);font-weight:700;color:var(--k-text);margin-top:8px">Videos de más de 1 min</div>
+
+                <div style="font-size:var(--k-fs-sm);color:var(--k-text-soft);margin-top:4px">66 a 90 segundos por parte, 8 a 12 escenas. El formato clásico.</div>
 
                 </div>"""), unsafe_allow_html=True)
 
@@ -796,17 +802,19 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
         with col_d2:
 
-            borde = "#2563EB" if duracion_modo == "corto" else "rgba(156,163,175,0.4)"
+            borde = "var(--k-accent)" if duracion_modo == "corto" else "var(--k-line-strong)"
 
-            fondo = "rgba(37,99,235,0.1)" if duracion_modo == "corto" else "transparent"
+            fondo = "rgba(99,102,241,0.12)" if duracion_modo == "corto" else "var(--k-surface-2)"
 
-            st.markdown(md_html(f"""<div style="border:2px solid {borde};background:{fondo};border-radius:10px;padding:14px;">
+            sombra = "0 0 20px rgba(99,102,241,0.16)" if duracion_modo == "corto" else "none"
 
-                <span style="background:#92400E;color:#FFF;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700">MENOS DE 10K</span>
+            st.markdown(md_html(f"""<div style="border:1.5px solid {borde};background:{fondo};border-radius:var(--k-radius);padding:14px 16px;margin-bottom:6px;box-shadow:{sombra};animation:kFadeInUp 340ms var(--k-ease) both;transition:border-color var(--k-dur) var(--k-ease), box-shadow var(--k-dur) var(--k-ease);">
 
-                <div style="font-size:17px;font-weight:700;margin-top:8px">Menos de 10K: video de ~40 seg</div>
+                <span style="background:rgba(245,158,11,0.16);color:#FCD34D;border:1px solid rgba(245,158,11,0.35);border-radius:var(--k-radius-pill);padding:2px 10px;font-size:var(--k-fs-xs);font-weight:700">MENOS DE 10K</span>
 
-                <div style="font-size:13px;margin-top:4px;opacity:0.8">Para cuentas de menos de 10 000 seguidores. 4 a 6 escenas.</div>
+                <div style="font-family:var(--k-font-display);font-size:var(--k-fs-md);font-weight:700;color:var(--k-text);margin-top:8px">Menos de 10K: video de ~40 seg</div>
+
+                <div style="font-size:var(--k-fs-sm);color:var(--k-text-soft);margin-top:4px">Para cuentas de menos de 10 000 seguidores. 4 a 6 escenas.</div>
 
                 </div>"""), unsafe_allow_html=True)
 
@@ -971,8 +979,6 @@ def _mostrar_modal_estilo(estilos_regulares: list[dict[str, Any]], proyecto: dic
     _dialog()
 
 def _render_paso_1_estilo(proyecto: dict[str, Any]) -> None:
-
-    st.header("Paso 1 · Estilo visual")
 
     st.write("Explora el catálogo agrupado por categoría, inspecciona cada estilo en detalle o sube el tuyo.")
 
@@ -2338,8 +2344,6 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
                 st.error(f"No se pudieron regenerar 3 versiones nuevas: {exc}")
 
 def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
-
-    st.header("Paso 2 · Historia")
 
     estilo_nombre = (proyecto.get("estilo_data") or {}).get("nombre") or proyecto.get("estilo_id") or "🎬"
 

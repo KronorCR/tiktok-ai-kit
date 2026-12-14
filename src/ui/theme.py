@@ -30,395 +30,484 @@ TEXTO: str = "#E2E8F0"
 TEXTO_SUAVE: str = "#94A3B8"
 BORDE: str = "rgba(148, 163, 184, 0.12)"
 
-_CSS_GLOBAL: str = f"""
+_CSS_GLOBAL: str = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
-/* ---------- Base ---------- */
-html, body, .stApp {{
-    font-family: 'Space Grotesk', system-ui, sans-serif !important;
-    background: {FONDO} !important;
-}}
-section.main .block-container {{
-    padding-top: 1.4rem;
-    max-width: 1280px;
-}}
-h1, h2, h3, h4 {{
-    font-family: 'Archivo', system-ui, sans-serif !important;
-}}
+:root {
+    /* ---------- Superficies ---------- */
+    --k-ink:           #0C1120;
+    --k-ink-deep:      #080C16;
+    --k-surface:       #1A2235;
+    --k-surface-2:     #161E2E;
 
-/* ---------- Sidebar A+B: fondo negro profundo + glow top ---------- */
-section[data-testid="stSidebar"] > div:first-child {{
-    background: rgba(10, 14, 26, 0.96) !important;
-    backdrop-filter: blur(16px);
-    border-right: 1px solid {BORDE} !important;
+    /* ---------- Texto (mínimo 4.5:1 sobre superficie) ---------- */
+    --k-text:          #E2E8F0;   /* 12.9:1 */
+    --k-text-soft:     #A3B1C6;   /* 7.3:1 */
+    --k-text-faint:    #8B9AB3;   /* 5.6:1 */
+
+    /* ---------- Acento: tres roles, un solo índigo ---------- */
+    --k-accent:        #6366F1;
+    --k-accent-text:   #A5B4FC;   /* 8.0:1 */
+    --k-grad:          linear-gradient(135deg, #2563EB, #4F46E5);
+    --k-shadow-accent: 0 4px 16px rgba(79,70,229,.35);
+
+    /* ---------- Estado ---------- */
+    --k-ok:            #4ADE80;
+    --k-ok-fill:       #22C55E;
+    --k-danger:        #FB7185;
+
+    /* ---------- Líneas ---------- */
+    --k-line:          rgba(148,163,184,.14);
+    --k-line-strong:   rgba(148,163,184,.24);
+
+    /* ---------- Tipografía (escala 5 pasos + micro) ---------- */
+    --k-font-display:  'Archivo', system-ui, sans-serif;
+    --k-font-body:     'Space Grotesk', system-ui, sans-serif;
+    --k-fs-xl:         2rem;       /* 32 px · h1 */
+    --k-fs-lg:         1.375rem;   /* 22 px · h2 */
+    --k-fs-md:         1.0625rem;  /* 17 px · h3 y títulos de tarjeta */
+    --k-fs-base:       .9375rem;   /* 15 px · cuerpo y controles */
+    --k-fs-sm:         .84375rem;  /* 13.5 px · texto auxiliar */
+    --k-fs-xs:         .71875rem;  /* 11.5 px · micro, nunca menos */
+
+    /* ---------- Forma ---------- */
+    --k-radius-sm:     8px;
+    --k-radius:        12px;
+    --k-radius-lg:     14px;
+    --k-radius-pill:   999px;
+
+    /* ---------- Movimiento ---------- */
+    --k-ease:          cubic-bezier(.4,0,.2,1);
+    --k-dur:           160ms;
+}
+
+/* ---------- Keyframes (Awwwards motion adaptado a Streamlit) ---------- */
+@keyframes kAmbientBreath {
+    0%   { opacity: 0.72; transform: scale(1) translate3d(0, 0, 0); }
+    100% { opacity: 1;    transform: scale(1.03) translate3d(0, -8px, 0); }
+}
+
+@keyframes kFadeInUp {
+    from { opacity: 0; transform: translate3d(0, 10px, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* ---------- Base y fondo ambiental ---------- */
+html, body, .stApp {
+    font-family: var(--k-font-body) !important;
+    font-size: var(--k-fs-base);
+    color: var(--k-text);
+    background: var(--k-ink) !important;
+}
+[data-testid="stAppViewContainer"] {
     position: relative;
-}}
-section[data-testid="stSidebar"] > div:first-child::before {{
+}
+[data-testid="stAppViewContainer"]::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+        radial-gradient(ellipse 75% 45% at 18% 0%, rgba(99,102,241,0.09) 0%, transparent 62%),
+        radial-gradient(ellipse 60% 40% at 85% 12%, rgba(37,99,235,0.06) 0%, transparent 65%);
+    animation: kAmbientBreath 16s ease-in-out infinite alternate;
+    will-change: opacity, transform;
+}
+section.main .block-container,
+div[data-testid="stMainBlockContainer"] {
+    padding-top: 3.5rem;
+    padding-bottom: 4rem;
+    max-width: 1280px;
+    position: relative;
+    z-index: 1;
+}
+
+/* ---------- Escala tipográfica ---------- */
+h1, h2, h3, h4 {
+    font-family: var(--k-font-display) !important;
+    color: var(--k-text);
+}
+h1 {
+    font-size: var(--k-fs-xl) !important;
+    font-weight: 800 !important;
+    line-height: 1.15 !important;
+    letter-spacing: -0.01em;
+    padding-bottom: .25rem !important;
+}
+h2 {
+    font-size: var(--k-fs-lg) !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+}
+h3 {
+    font-size: var(--k-fs-md) !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+}
+.stMarkdown p {
+    line-height: 1.6;
+}
+
+/* ---------- Sidebar: fondo profundo + borde superior índigo ---------- */
+section[data-testid="stSidebar"] > div:first-child {
+    background: rgba(8, 12, 22, 0.96) !important;
+    backdrop-filter: blur(16px);
+    border-right: 1px solid var(--k-line) !important;
+    position: relative;
+}
+section[data-testid="stSidebar"] > div:first-child::before {
     content: '';
     position: absolute; top: 0; left: 0; right: 0; height: 1px;
-    background: linear-gradient(90deg, transparent, {ACENTO}, transparent);
-    opacity: 0.6;
+    background: linear-gradient(90deg, transparent, var(--k-accent), transparent);
+    opacity: 0.65;
     pointer-events: none;
-}}
+}
 
-/* ---------- Tarjetas AB: sólidas con hover glow ---------- */
-.k-card {{
-    background: {FONDO_TARJETA};
-    border: 1px solid {BORDE};
-    border-radius: 14px;
+/* ---------- Tarjetas con entrada espacial y elevación sutil ---------- */
+.k-card {
+    background: var(--k-surface);
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-lg);
     padding: 16px 18px;
     margin-bottom: 12px;
-    transition: border-color 160ms ease, box-shadow 160ms ease;
-}}
-.k-card:hover {{
-    border-color: rgba(99,102,241,0.25);
-    box-shadow: 0 0 22px rgba(99,102,241,0.07);
-}}
-.k-card--suave {{
-    background: {FONDO_TARJETA_SUAVE};
-}}
-.k-card__titulo {{
-    font-family: 'Archivo', sans-serif;
+    animation: kFadeInUp 340ms var(--k-ease) both;
+    transition:
+        transform 200ms var(--k-ease),
+        border-color var(--k-dur) var(--k-ease),
+        box-shadow 220ms var(--k-ease);
+}
+.k-card:hover {
+    border-color: rgba(99,102,241,0.32);
+    box-shadow: 0 8px 26px rgba(8,12,22,0.45), 0 0 22px rgba(99,102,241,0.08);
+}
+.k-card--suave {
+    background: var(--k-surface-2);
+}
+.k-card__titulo {
+    font-family: var(--k-font-display);
     font-weight: 700;
-    color: {TEXTO};
-    font-size: 15px;
+    color: var(--k-text);
+    font-size: var(--k-fs-md);
     margin-bottom: 6px;
-}}
+}
 
-/* ---------- Banner de paso AB ---------- */
-.k-banner {{
+/* ---------- Banner de paso ---------- */
+.k-banner {
     display: flex;
     gap: 14px;
     align-items: flex-start;
-    background: linear-gradient(135deg, rgba(99,102,241,0.08) 0%, {FONDO_TARJETA_SUAVE} 100%);
-    border: 1px solid {BORDE};
-    border-left: 3px solid {ACENTO};
-    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(99,102,241,0.09) 0%, var(--k-surface-2) 100%);
+    border: 1px solid var(--k-line);
+    border-left: 3px solid var(--k-accent);
+    border-radius: var(--k-radius-lg);
     padding: 14px 18px;
     margin: 4px 0 16px 0;
     position: relative;
     overflow: hidden;
-}}
-.k-banner::after {{
+    animation: kFadeInUp 300ms var(--k-ease) both;
+}
+.k-banner::after {
     content: '';
     position: absolute; top: -40px; right: -40px;
     width: 160px; height: 160px;
     background: radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%);
     pointer-events: none;
-}}
-.k-banner__icono {{
+}
+.k-banner__icono {
     font-size: 26px;
     line-height: 1.2;
-}}
-.k-banner__paso {{
-    font-size: 11px;
+}
+.k-banner__paso {
+    font-size: var(--k-fs-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: {ACENTO};
+    color: var(--k-accent-text);
     margin-bottom: 3px;
     display: flex;
     align-items: center;
     gap: 6px;
-}}
-.k-banner__paso::before {{
+}
+.k-banner__paso::before {
     content: '';
     display: inline-block;
     width: 16px; height: 1.5px;
-    background: {ACENTO};
-    border-radius: 999px;
-}}
-.k-banner__titulo {{
-    font-family: 'Archivo', sans-serif;
-    font-size: 17px;
-    font-weight: 800;
-    color: {TEXTO};
+    background: var(--k-accent-text);
+    border-radius: var(--k-radius-pill);
+}
+.k-banner__titulo {
+    font-family: var(--k-font-display);
+    font-size: var(--k-fs-md);
+    font-weight: 700;
+    color: var(--k-text);
     margin-bottom: 5px;
-}}
-.k-banner__fila {{
-    font-size: 12.5px;
-    color: {TEXTO_SUAVE};
-    line-height: 1.5;
-}}
-.k-banner__fila b {{
-    color: {TEXTO};
+}
+.k-banner__fila {
+    font-size: var(--k-fs-sm);
+    color: var(--k-text-soft);
+    line-height: 1.55;
+}
+.k-banner__fila b {
+    color: var(--k-text);
     font-weight: 600;
-}}
+}
 
-/* ---------- Chips y pills ---------- */
-.k-chip {{
+/* ---------- Chips y pills (mínimo 11.5px AA) ---------- */
+.k-chip {
     display: inline-block;
     padding: 3px 10px;
     margin: 2px 4px 2px 0;
-    border-radius: 999px;
-    font-size: 12px;
+    border-radius: var(--k-radius-pill);
+    font-size: var(--k-fs-xs);
     font-weight: 600;
-    border: 1px solid rgba(99,102,241,0.3);
-    background: rgba(99,102,241,0.1);
-    color: #A5B4FC;
-}}
-.k-pill {{
+    border: 1px solid rgba(99,102,241,0.32);
+    background: rgba(99,102,241,0.12);
+    color: var(--k-accent-text);
+}
+.k-pill {
     display: inline-block;
     padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 11px;
+    border-radius: var(--k-radius-pill);
+    font-size: var(--k-fs-xs);
     font-weight: 700;
     letter-spacing: 0.02em;
-}}
-
-/* ---------- Botones Streamlit AB: gradiente + hover animado ---------- */
-.stButton > button[kind="primary"],
-.stButton > button[data-testid="baseButton-primary"] {{
-    background: linear-gradient(135deg, #3B82F6, {ACENTO}) !important;
-    color: #fff !important;
-    border: none !important;
-    border-radius: 9px !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 700 !important;
-    box-shadow: 0 4px 16px rgba(99,102,241,0.3) !important;
-    transition: all 160ms cubic-bezier(.4,0,.2,1) !important;
-}}
-.stButton > button[kind="primary"]:hover,
-.stButton > button[data-testid="baseButton-primary"]:hover {{
-    box-shadow: 0 4px 24px rgba(99,102,241,0.5) !important;
-    transform: translateY(-1px) !important;
-}}
-.stButton > button[kind="primary"]:active,
-.stButton > button[data-testid="baseButton-primary"]:active {{
-    transform: translateY(0) !important;
-}}
-.stButton > button[kind="primary"]:focus-visible,
-.stButton > button[data-testid="baseButton-primary"]:focus-visible {{
-    outline: 2px solid {ACENTO} !important;
-    outline-offset: 2px !important;
-}}
-.stButton > button[kind="secondary"],
-.stButton > button[data-testid="baseButton-secondary"] {{
-    background: rgba(148,163,184,0.08) !important;
-    color: {TEXTO_SUAVE} !important;
-    border: 1px solid {BORDE} !important;
-    border-radius: 9px !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 600 !important;
-    transition: all 160ms ease !important;
-}}
-.stButton > button[kind="secondary"]:hover,
-.stButton > button[data-testid="baseButton-secondary"]:hover {{
-    background: rgba(148,163,184,0.14) !important;
-    color: {TEXTO} !important;
-}}
-
-/* ---------- Separadores y componentes ---------- */
-hr {{
-    border-color: {BORDE};
-}}
-div[data-testid="stMetric"] {{
-    background: {FONDO_TARJETA};
-    border: 1px solid {BORDE};
-    border-radius: 10px;
-    padding: 10px 12px;
-    transition: border-color 160ms ease;
-}}
-div[data-testid="stMetric"]:hover {{
-    border-color: rgba(99,102,241,0.25);
-}}
-div[data-testid="stExpander"] {{
-    border: 1px solid {BORDE} !important;
-    border-radius: 12px !important;
-    transition: border-color 160ms ease;
-}}
-div[data-testid="stExpander"]:hover {{
-    border-color: rgba(99,102,241,0.2) !important;
-}}
-
-/* ---------- Inputs ---------- */
-.stTextArea > div > div > textarea,
-.stTextInput > div > div > input {{
-    background: {FONDO} !important;
-    border: 1.5px solid {BORDE} !important;
-    border-radius: 9px !important;
-    color: {TEXTO} !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    transition: border-color 160ms ease !important;
-}}
-.stTextArea > div > div > textarea:focus,
-.stTextInput > div > div > input:focus {{
-    border-color: {ACENTO} !important;
-    box-shadow: 0 0 0 2px rgba(99,102,241,0.2) !important;
-}}
-
-/* ---------- File uploader ---------- */
-.stFileUploader {{
-    border: 1.5px dashed rgba(99,102,241,0.25) !important;
-    border-radius: 12px !important;
-    background: rgba(99,102,241,0.03) !important;
-    transition: border-color 160ms ease;
-}}
-.stFileUploader:hover {{
-    border-color: rgba(99,102,241,0.4) !important;
-}}
-
-/* ---------- Selectbox / radio ---------- */
-.stSelectbox > div > div,
-.stRadio > div {{
-    background: {FONDO_TARJETA} !important;
-    border-radius: 9px !important;
-}}
-
-/* ---------- Progress bar ---------- */
-.stProgress > div > div > div {{
-    background: linear-gradient(90deg, #3B82F6, {ACENTO}, #A78BFA) !important;
-    border-radius: 999px !important;
-}}
-
-/* ---------- Barra horizontal de pasos AB ---------- */
-.k-nav {{
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    padding: 9px 4px 7px; border-radius: 12px; text-align: center;
-    border: 1px solid rgba(148, 163, 184, 0.14);
-    background: rgba(17, 24, 39, 0.55);
-    transition: border-color 160ms ease, box-shadow 160ms ease;
-}}
-.k-nav:hover {{
-    border-color: rgba(99, 102, 241, 0.35);
-    box-shadow: 0 0 18px rgba(99, 102, 241, 0.10);
-}}
-.k-nav__num {{
-    width: 26px; height: 26px; border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px;
-    background: rgba(148, 163, 184, 0.10); color: {TEXTO_SUAVE};
-}}
-.k-nav--active {{
-    border-color: rgba(99, 102, 241, 0.55);
-    background: rgba(99, 102, 241, 0.10);
-    box-shadow: 0 0 20px rgba(99, 102, 241, 0.12);
-}}
-.k-nav--active .k-nav__num {{
-    background: linear-gradient(135deg, #3B82F6, #8B5CF6); color: #FFFFFF;
-}}
-.k-nav--done .k-nav__num {{ background: rgba(34, 197, 94, 0.16); color: {EXITO}; }}
-.k-nav__label {{
-    font-size: 11px; font-weight: 700; color: {TEXTO};
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
-}}
-.k-nav--pend .k-nav__label {{ color: rgba(148, 163, 184, 0.55); }}
-.k-nav__estado {{
-    font-size: 9.5px; letter-spacing: 0.3px; text-transform: uppercase;
-    color: rgba(148, 163, 184, 0.55);
-}}
-.k-nav--active .k-nav__estado {{ color: {ACENTO}; }}
-.k-nav--done .k-nav__estado {{ color: {EXITO}; }}
-
-/* ---------- Tabs ---------- */
-.stTabs [data-baseweb="tab-list"] {{
-    border-bottom: 1px solid {BORDE} !important;
-    background: transparent !important;
-}}
-.stTabs [data-baseweb="tab"] {{
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 600 !important;
-    color: {TEXTO_SUAVE} !important;
-    border-radius: 8px 8px 0 0 !important;
-    transition: color 160ms ease !important;
-}}
-.stTabs [aria-selected="true"] {{
-    color: {TEXTO} !important;
-    border-bottom: 2px solid {ACENTO} !important;
-}}
-
-/* ---------- Reduced-motion: quitar transforms ---------- */
-@media (prefers-reduced-motion: reduce) {{
-    .stButton > button, .k-card, .k-banner {{ transition: none !important; }}
-    .stButton > button:hover {{ transform: none !important; }}
-}}
-</style>
-"""
-
-
-# ---------------------------------------------------------------------------
-# PARCHE UI V2 (auditoría 2026-12-14): contraste AA, jerarquía, responsive.
-# Va DESPUÉS de _CSS_GLOBAL para ganar la cascada. No es f-string: las llaves
-# son CSS normal.
-# ---------------------------------------------------------------------------
-_CSS_PARCHE_V2: str = """
-<style>
-:root {
-    --k-text-soft:   #A3B1C6;   /* 7.3:1 sobre tarjeta */
-    --k-text-faint:  #8B9AB3;   /* 5.6:1 sobre tarjeta (antes #64748B = 4.0:1) */
-    --k-accent-text: #A5B4FC;   /* texto de acento legible (8:1) */
-    --k-ok:          #4ADE80;
-    --k-grad:        linear-gradient(135deg, #2563EB, #4F46E5); /* blanco encima: 5.2:1 / 6.3:1 */
 }
 
-/* Aire superior: la cabecera fija de Streamlit (~3.75rem) se comía el título */
-section.main .block-container,
-div[data-testid="stMainBlockContainer"] {
-    padding-top: 3.5rem;
-    padding-bottom: 4rem;
-}
-
-/* Escala tipográfica (st.title por defecto es 2.75rem y rompe la jerarquía) */
-h1 { font-size: 1.85rem !important; line-height: 1.15 !important; letter-spacing: -0.01em; padding-bottom: .25rem !important; }
-h2 { font-size: 1.40rem !important; line-height: 1.2 !important; }
-h3 { font-size: 1.10rem !important; line-height: 1.25 !important; }
-
-/* Botón primario: gradiente con contraste AA */
+/* ---------- Botones Streamlit: gradiente AA + elevación + compresión :active ---------- */
 .stButton > button[kind="primary"],
 .stButton > button[data-testid="baseButton-primary"],
 .stButton > button[data-testid="stBaseButton-primary"] {
     background: var(--k-grad) !important;
-    box-shadow: 0 4px 16px rgba(79,70,229,0.35) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: var(--k-radius-sm) !important;
+    font-family: var(--k-font-body) !important;
+    font-size: var(--k-fs-base) !important;
+    font-weight: 700 !important;
+    box-shadow: var(--k-shadow-accent) !important;
+    transition:
+        transform var(--k-dur) var(--k-ease),
+        box-shadow 200ms var(--k-ease),
+        filter var(--k-dur) var(--k-ease) !important;
 }
-/* Secundario: que se note que es clicable */
+.stButton > button[kind="primary"]:hover,
+.stButton > button[data-testid="baseButton-primary"]:hover,
+.stButton > button[data-testid="stBaseButton-primary"]:hover {
+    box-shadow: 0 8px 26px rgba(79,70,229,0.52) !important;
+    transform: translateY(-2px) !important;
+    filter: brightness(1.06);
+}
+.stButton > button[kind="primary"]:active,
+.stButton > button[data-testid="baseButton-primary"]:active,
+.stButton > button[data-testid="stBaseButton-primary"]:active {
+    transform: translateY(0) scale(0.985) !important;
+}
 .stButton > button[kind="secondary"],
 .stButton > button[data-testid="baseButton-secondary"],
 .stButton > button[data-testid="stBaseButton-secondary"] {
+    background: rgba(148,163,184,0.08) !important;
+    color: var(--k-text-soft) !important;
+    border: 1px solid var(--k-line) !important;
+    border-radius: var(--k-radius-sm) !important;
+    font-family: var(--k-font-body) !important;
+    font-size: var(--k-fs-sm) !important;
+    font-weight: 600 !important;
     cursor: pointer;
+    transition:
+        transform var(--k-dur) var(--k-ease),
+        background var(--k-dur) var(--k-ease),
+        border-color var(--k-dur) var(--k-ease),
+        color var(--k-dur) var(--k-ease) !important;
 }
 .stButton > button[kind="secondary"]:hover,
 .stButton > button[data-testid="baseButton-secondary"]:hover,
 .stButton > button[data-testid="stBaseButton-secondary"]:hover {
+    background: rgba(148,163,184,0.14) !important;
     border-color: rgba(165,180,252,0.45) !important;
+    color: var(--k-text) !important;
+    transform: translateY(-1px) !important;
 }
-/* Deshabilitado: nunca debe parecer la acción principal */
+.stButton > button[kind="secondary"]:active,
+.stButton > button[data-testid="baseButton-secondary"]:active,
+.stButton > button[data-testid="stBaseButton-secondary"]:active {
+    transform: translateY(0) scale(0.985) !important;
+}
 .stButton > button:disabled {
-    opacity: .5 !important; cursor: not-allowed !important;
-    box-shadow: none !important; transform: none !important;
+    opacity: .5 !important;
+    cursor: not-allowed !important;
+    box-shadow: none !important;
+    transform: none !important;
+    filter: none !important;
 }
-/* Foco visible para teclado */
 .stButton > button:focus-visible,
 [data-baseweb="tab"]:focus-visible,
-details > summary:focus-visible {
-    outline: 2px solid var(--k-accent-text) !important; outline-offset: 2px !important;
+details > summary:focus-visible,
+[data-testid="stSelectbox"] [role="combobox"]:focus-visible,
+[data-testid="stFileUploader"] button:focus-visible {
+    outline: 2px solid var(--k-accent-text) !important;
+    outline-offset: 2px !important;
 }
 
-/* Lo que no es clicable no debe brillar al pasar el mouse */
-div[data-testid="stMetric"]:hover { border-color: rgba(148,163,184,0.12); }
+/* ---------- Separadores y componentes ---------- */
+hr {
+    border-color: var(--k-line);
+}
+div[data-testid="stMetric"] {
+    background: var(--k-surface);
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius);
+    padding: 10px 12px;
+    animation: kFadeInUp 360ms var(--k-ease) both;
+}
+/* Lo no clicable no brilla al hover */
+div[data-testid="stMetric"]:hover {
+    border-color: var(--k-line);
+}
+div[data-testid="stExpander"] {
+    border: 1px solid var(--k-line) !important;
+    border-radius: var(--k-radius) !important;
+    animation: kFadeInUp 360ms var(--k-ease) both;
+    transition: border-color var(--k-dur) var(--k-ease);
+}
+div[data-testid="stExpander"]:hover {
+    border-color: rgba(99,102,241,0.28) !important;
+}
 
-/* Banner de paso */
-.k-banner__paso { color: var(--k-accent-text); font-size: 12px; }
-.k-banner__paso::before { background: var(--k-accent-text); }
-.k-banner__fila { font-size: 13.5px; }
+/* ---------- Inputs ---------- */
+.stTextArea > div > div > textarea,
+.stTextInput > div > div > input {
+    background: var(--k-ink) !important;
+    border: 1.5px solid var(--k-line) !important;
+    border-radius: var(--k-radius-sm) !important;
+    color: var(--k-text) !important;
+    font-family: var(--k-font-body) !important;
+    font-size: var(--k-fs-base) !important;
+    transition: border-color var(--k-dur) var(--k-ease), box-shadow var(--k-dur) var(--k-ease) !important;
+}
+.stTextArea > div > div > textarea:focus,
+.stTextInput > div > div > input:focus {
+    border-color: var(--k-accent) !important;
+    box-shadow: 0 0 0 2px rgba(99,102,241,0.25) !important;
+}
 
-/* Barra horizontal de pasos (ahora por clases, no por estilos en línea) */
-.k-nav { margin-bottom: 4px; }
-.k-nav__label  { font-size: 12px; }
-.k-nav__estado { font-size: 10.5px; color: var(--k-text-soft); }
-.k-nav--done   { border-color: rgba(34,197,94,0.35); background: rgba(34,197,94,0.07); }
-.k-nav--pend   { background: rgba(17,24,39,0.40); border-color: rgba(148,163,184,0.10); }
-.k-nav--pend:hover { border-color: rgba(148,163,184,0.10); box-shadow: none; }
-.k-nav--pend .k-nav__label, .k-nav--pend .k-nav__estado, .k-nav--pend .k-nav__num { color: var(--k-text-faint); }
+/* ---------- File uploader ---------- */
+.stFileUploader {
+    border: 1.5px dashed rgba(99,102,241,0.28) !important;
+    border-radius: var(--k-radius) !important;
+    background: rgba(99,102,241,0.03) !important;
+    transition: border-color var(--k-dur) var(--k-ease), background var(--k-dur) var(--k-ease);
+}
+.stFileUploader:hover {
+    border-color: rgba(99,102,241,0.48) !important;
+    background: rgba(99,102,241,0.06) !important;
+}
+
+/* ---------- Selectbox / radio ---------- */
+.stSelectbox > div > div,
+.stRadio > div {
+    background: var(--k-surface) !important;
+    border-radius: var(--k-radius-sm) !important;
+    transition: border-color var(--k-dur) var(--k-ease);
+}
+
+/* ---------- Progress bar ---------- */
+.stProgress > div > div > div {
+    background: var(--k-grad) !important;
+    border-radius: var(--k-radius-pill) !important;
+    transition: width 320ms var(--k-ease);
+}
+
+/* ---------- Barra horizontal de pasos ---------- */
+.k-nav {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 9px 4px 7px; border-radius: var(--k-radius); text-align: center;
+    border: 1px solid var(--k-line);
+    background: rgba(17, 24, 39, 0.55);
+    margin-bottom: 4px;
+    transition:
+        transform var(--k-dur) var(--k-ease),
+        border-color var(--k-dur) var(--k-ease),
+        box-shadow var(--k-dur) var(--k-ease);
+}
+.k-nav:hover {
+    border-color: rgba(99, 102, 241, 0.38);
+    box-shadow: 0 4px 18px rgba(99, 102, 241, 0.12);
+    transform: translateY(-1px);
+}
+.k-nav__num {
+    width: 26px; height: 26px; border-radius: var(--k-radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--k-font-display); font-weight: 700; font-size: var(--k-fs-sm);
+    background: rgba(148, 163, 184, 0.10); color: var(--k-text-soft);
+}
+.k-nav--active {
+    border-color: rgba(99, 102, 241, 0.55);
+    background: rgba(99, 102, 241, 0.12);
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.14);
+}
+.k-nav--active .k-nav__num {
+    background: var(--k-grad); color: #FFFFFF;
+}
+.k-nav--done {
+    border-color: rgba(34,197,94,0.35);
+    background: rgba(34,197,94,0.07);
+}
+.k-nav--done .k-nav__num {
+    background: rgba(34, 197, 94, 0.16); color: var(--k-ok);
+}
+.k-nav--pend {
+    background: rgba(17,24,39,0.40);
+    border-color: rgba(148,163,184,0.10);
+}
+.k-nav--pend:hover {
+    border-color: rgba(148,163,184,0.10);
+    box-shadow: none;
+    transform: none;
+}
+.k-nav__label {
+    font-size: var(--k-fs-xs); font-weight: 700; color: var(--k-text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.k-nav__estado {
+    font-size: var(--k-fs-xs); letter-spacing: 0.25px; text-transform: uppercase;
+    color: var(--k-text-soft);
+}
+.k-nav--pend .k-nav__label,
+.k-nav--pend .k-nav__estado,
+.k-nav--pend .k-nav__num { color: var(--k-text-faint); }
 .k-nav--active .k-nav__estado { color: var(--k-accent-text); }
-.k-nav--done   .k-nav__estado { color: var(--k-ok); }
+.k-nav--done .k-nav__estado   { color: var(--k-ok); }
 
-/* Stepper de la sidebar: más específico porque su CSS se inyecta después */
-section[data-testid="stSidebar"] .k-step-label { color: var(--k-text-faint); font-size: 13px; }
+/* ---------- Stepper de la sidebar ---------- */
+section[data-testid="stSidebar"] .k-step-label { color: var(--k-text-faint); font-size: var(--k-fs-sm); }
 section[data-testid="stSidebar"] .k-step--active .k-step-label { color: var(--k-accent-text); }
 section[data-testid="stSidebar"] .k-step--done .k-step-label { color: var(--k-ok); }
 section[data-testid="stSidebar"] .k-step--done { opacity: 1; }
-section[data-testid="stSidebar"] .k-step-dot--pend { color: var(--k-text-faint); border-color: rgba(148,163,184,0.25); }
+section[data-testid="stSidebar"] .k-step-dot--pend { color: var(--k-text-faint); border-color: var(--k-line-strong); }
+
+/* ---------- Tabs ---------- */
+.stTabs [data-baseweb="tab-list"] {
+    border-bottom: 1px solid var(--k-line) !important;
+    background: transparent !important;
+}
+.stTabs [data-baseweb="tab"] {
+    font-family: var(--k-font-body) !important;
+    font-size: var(--k-fs-sm) !important;
+    font-weight: 600 !important;
+    color: var(--k-text-soft) !important;
+    border-radius: var(--k-radius-sm) var(--k-radius-sm) 0 0 !important;
+    transition: color var(--k-dur) var(--k-ease), background var(--k-dur) var(--k-ease) !important;
+}
+.stTabs [data-baseweb="tab"]:hover {
+    color: var(--k-text) !important;
+    background: rgba(148,163,184,0.06) !important;
+}
+.stTabs [aria-selected="true"] {
+    color: var(--k-text) !important;
+    border-bottom: 2px solid var(--k-accent) !important;
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
@@ -427,8 +516,6 @@ section[data-testid="stSidebar"] .k-step-dot--pend { color: var(--k-text-faint);
     h1 { font-size: 1.5rem !important; }
 }
 @media (max-width: 640px) {
-    /* 9 tarjetas+botones apiladas = pantallas de scroll antes del contenido.
-       Se convierten en una tira con scroll horizontal. */
     div[data-testid="stHorizontalBlock"]:has(.k-nav) {
         flex-wrap: nowrap !important; overflow-x: auto; gap: .5rem !important;
         padding-bottom: .4rem; scroll-snap-type: x proximity;
@@ -439,10 +526,25 @@ section[data-testid="stSidebar"] .k-step-dot--pend { color: var(--k-text-faint);
         flex: 0 0 96px !important; min-width: 96px !important; width: 96px !important;
         scroll-snap-align: start;
     }
-    .stButton > button { min-height: 44px; }   /* objetivo táctil mínimo */
+    .stButton > button { min-height: 44px; }
+}
+
+/* ---------- Accesibilidad: respetar prefers-reduced-motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+    [data-testid="stAppViewContainer"]::before,
+    .k-banner, .k-card, div[data-testid="stMetric"], div[data-testid="stExpander"] {
+        animation: none !important;
+    }
+    .stButton > button, .k-card, .k-banner, .k-nav, .k-step, .k-step-dot {
+        transition: none !important;
+    }
+    .stButton > button:hover, .stButton > button:active, .k-nav:hover {
+        transform: none !important;
+    }
 }
 </style>
 """
+
 
 # ---------------------------------------------------------------------------
 # Inyección del CSS maestro (una vez por run)
@@ -456,7 +558,7 @@ def inyectar_tema() -> None:
 
         return
 
-    st.markdown(_CSS_GLOBAL + _CSS_PARCHE_V2, unsafe_allow_html=True)
+    st.markdown(_CSS_GLOBAL, unsafe_allow_html=True)
 
     st.session_state["_tema_inyectado"] = True
 
@@ -493,7 +595,7 @@ def pill(texto: str, tipo: str = "info") -> str:
 
     estilos = {
 
-        "info": (f"{ACENTO}1A", f"{ACENTO}55", ACENTO),
+        "info": (f"{ACENTO}1A", f"{ACENTO}55", "var(--k-accent-text, #A5B4FC)"),
 
         "exito": ("rgba(22,163,74,0.13)", "rgba(22,163,74,0.45)", EXITO),
 
@@ -689,7 +791,7 @@ def banner_de_paso(pid: str) -> None:
 
     banner_paso(
 
-        numero=int(cfg["numero"]),
+        numero=int(cfg["numero"]) + 1,
 
         titulo=str(cfg["titulo"]),
 
@@ -699,7 +801,7 @@ def banner_de_paso(pid: str) -> None:
 
         icono=str(cfg["icono"]),
 
-        total=8,
+        total=len(BANNERS_PASOS),
 
     )
 

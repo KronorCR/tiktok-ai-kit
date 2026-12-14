@@ -295,8 +295,6 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
     with col_tit:
 
-        st.header("Paso 3 · Desglose")
-
         st.caption("Personajes, selector de hook de Escena 1 y guion escena por escena.")
 
     with col_reg:
@@ -439,9 +437,9 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
             es_hk = hk.get("id") == selected_hook_id
 
-            borde = "#2563EB" if es_hk else "rgba(156, 163, 175, 0.45)"
+            borde = "var(--k-accent)" if es_hk else "var(--k-line-strong)"
 
-            fondo = "rgba(37, 99, 235, 0.10)" if es_hk else "transparent"
+            fondo = "rgba(99, 102, 241, 0.12)" if es_hk else "var(--k-surface-2)"
 
             cat_esc = html.escape(str(hk.get("categoria") or "Hook"))
 
@@ -451,9 +449,9 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                 st.markdown(md_html(f"""
 
-                    <div style="border:2px solid {borde}; background:{fondo}; border-radius:10px; padding:12px; min-height:115px; margin-bottom:6px;">
+                    <div style="border:1.5px solid {borde}; background:{fondo}; border-radius:var(--k-radius); padding:12px; min-height:115px; margin-bottom:6px; animation:kFadeInUp 340ms var(--k-ease) both; transition:border-color var(--k-dur) var(--k-ease);">
 
-                        <div style="font-weight:700;font-size:14px;color:{'#2563EB' if es_hk else 'inherit'};">
+                        <div style="font-weight:700;font-size:var(--k-fs-base);color:{'var(--k-accent-text)' if es_hk else 'var(--k-text)'};">
 
                             {cat_esc} {"✅" if es_hk else ""}
 
@@ -861,7 +859,7 @@ def _render_placeholder_visual(
 
     categoria = str((estilo_data or {}).get("categoria") or "Realistas")
 
-    c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#3B82F6", "🎨"))
+    c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#6366F1", "🎨"))
 
     titulo_esc = html.escape(titulo)
 
@@ -871,13 +869,13 @@ def _render_placeholder_visual(
 
     st.markdown(md_html(f"""
 
-        <div style="height:{altura_px}px; border-radius:12px; background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; text-align:center; padding:12px; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
+        <div style="height:{altura_px}px; border-radius:var(--k-radius); background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; text-align:center; padding:12px; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
 
             <div style="font-size:52px;line-height:1.1;">{icono}</div>
 
-            <div style="font-weight:700;font-size:17px;margin-top:8px;">{titulo_esc}</div>
+            <div style="font-weight:700;font-size:var(--k-fs-md);margin-top:8px;">{titulo_esc}</div>
 
-            <div style="font-size:11px;opacity:0.85;margin-top:2px;">{cat_esc}</div>
+            <div style="font-size:var(--k-fs-xs);opacity:0.9;margin-top:2px;">{cat_esc}</div>
 
         </div>
 
@@ -894,8 +892,6 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
     col_tit, col_reg = st.columns([4, 1])
 
     with col_tit:
-
-        st.header("Paso 4 · Personajes")
 
         st.caption("Biblia visual de personajes con ancla de consistencia y prompt listo para copiar.")
 
@@ -1382,8 +1378,6 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
     with col_tit:
 
-        st.header("Paso 5 · Escenarios")
-
         _n_esc = len(proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or [])
         st.caption(f"{_n_esc} escenas · cada una con su prompt visual individual")
 
@@ -1577,7 +1571,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                 planos_tags = [f"Escena {pid}" for pid in (esc.get("planos_que_lo_usan") or [])]
                 if planos_tags:
                     st.markdown(
-                        _render_chips_html(planos_tags, acento="#2563EB"),
+                        _render_chips_html(planos_tags, acento="#6366F1"),
                         unsafe_allow_html=True,
                     )
                 desc_prev = str(esc.get("descripcion_visual") or "")
@@ -1877,8 +1871,6 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
 
     with col_tit:
 
-        st.header("Paso 6 · Animación")
-
         st.caption("Revisión plano por plano con prompts ensamblados desde personajes, escenario y estilo.")
 
     with col_reg:
@@ -2037,7 +2029,7 @@ def _render_planos_animacion(
                         st.image(str(frame_path), caption=f"🎬 Ref video original · Escena {pid}", use_column_width=True)
                     else:
                         categoria = str(estilo_data.get("categoria") or "Realistas")
-                        c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#3B82F6", "🎨"))
+                        c1, c2, _ = _CATEGORIA_PALETAS.get(categoria, ("#1F2937", "#6366F1", "🎨"))
                         st.markdown(md_html(f"""
                             <div style="height:175px; border-radius:12px; background:linear-gradient(135deg, {c1} 0%, {c2} 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#FFFFFF; margin-bottom:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);">
                                 <div style="font-size:46px;font-weight:800;line-height:1;">#{pid}</div>
@@ -2430,8 +2422,6 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
     with col_tit:
 
-        st.header("Paso 7 · Título y Portada")
-
         st.caption("Elige o edita el título final, descripción de portada, hashtags y vista previa 9:16.")
 
     with col_reg:
@@ -2560,7 +2550,7 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
                     st.markdown(
 
-                        "<div style='border:2px solid #2563EB;border-radius:8px;padding:6px 10px;background:rgba(37,99,235,0.10);margin-bottom:6px;color:#2563EB;font-weight:700;font-size:12px;'>✓ Título seleccionado</div>",
+                        "<div style='border:1.5px solid var(--k-accent);border-radius:var(--k-radius-sm);padding:6px 10px;background:rgba(99,102,241,0.12);margin-bottom:6px;color:var(--k-accent-text);font-weight:700;font-size:var(--k-fs-sm);'>✓ Título seleccionado</div>",
 
                         unsafe_allow_html=True,
 
@@ -2674,9 +2664,9 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
 
                 <div style="color:#fff;font-weight:700;font-size:13px;margin-bottom:6px;line-height:1.3">{titulo_preview}</div>
 
-                <div style="color:#fff;font-size:11px;opacity:0.85">{" ".join(hashtags_preview)}</div>
+                <div style="color:#fff;font-size:var(--k-fs-xs);opacity:0.9">{" ".join(hashtags_preview)}</div>
 
-                <div style="display:flex;justify-content:space-around;margin-top:8px;color:#fff;font-size:11px">
+                <div style="display:flex;justify-content:space-around;margin-top:8px;color:#fff;font-size:var(--k-fs-xs)">
 
                     <span>❤️ 0</span><span>💬 0</span><span>↗️ 0</span>
 
@@ -2763,8 +2753,6 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
         marcar_paso_completo(proyecto, "publicacion")
 
         guardar_sesion_proyecto(proyecto)
-
-    st.header("Paso 8 · Publicación y exportación")
 
     st.caption("Tu kit de producción completo está listo para copiar o descargar en ZIP.")
 
