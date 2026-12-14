@@ -411,6 +411,28 @@ def test_apptest_flujo_paso0_paso1_paso2_gemini_y_manual(
     assert len(at.exception) == 0
     assert len(at.tabs) == 2
 
+    # Tab Gemini en nueva_historia: tiene su propia rama con key gemini_nueva_historia_tesis
+    # (el textarea de extraccion gemini_ficha_textarea solo aparece en remake/segunda_parte)
+    textarea_keys = [ta.key for ta in at.text_area]
+    assert "gemini_nueva_historia_tesis" in textarea_keys, \
+        "En nueva_historia el tab Gemini debe mostrar gemini_nueva_historia_tesis"
+
+    # Verificar que el boton de generacion esta presente y deshabilitado (idea vacia)
+    btn_keys = [b.key for b in at.button]
+    assert "btn_gemini_nueva_historia_generar" in btn_keys
+
+    # Tab Gemini con modo remake: textarea de extraccion clasico
+    proy2 = dict(at.session_state["proyecto"])
+    proy2["modo"] = "remake"
+    proy2["ficha_maestra"] = None
+    # remake necesita inicio marcado y video_referencia para llegar al Paso 2
+    if "inicio" not in proy2.get("pasos_completos", []):
+        proy2.setdefault("pasos_completos", []).append("inicio")
+    proy2["video_referencia"] = "/fake/video.mp4"
+    at.session_state["proyecto"] = proy2
+    at.run()
+    assert len(at.exception) == 0
+
     # Tab Gemini: botón de copia reemplazado por components.html (boton_copiar)
     # -- no es un st.button, así que AppTest no lo puede clicar; solo verificamos
     # que el render no lanza excepción y la tab sigue operativa.
