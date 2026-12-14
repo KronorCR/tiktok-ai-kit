@@ -793,6 +793,8 @@ def generar_desglose_ollama(
                     duracion_objetivo_s=_dur_orq,
                     num_escenas_esperado=_num_escenas_orq,
                     max_palabras_dialogo=_max_palabras_orq,
+                    modo=_modo_orq,
+                    planos_originales=_planos_orq,
                 )
                 if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("scenes"):
                     return _normalizar_desglose(
@@ -847,6 +849,8 @@ def generar_desglose_ollama(
                             duracion_objetivo_s=_dur_orq,
                             num_escenas_esperado=_num_esc_i,
                             max_palabras_dialogo=_max_palabras_orq,
+                            modo=_modo_orq,
+                            planos_originales=_planos_i,
                         )
                         if isinstance(_resp_i.parsed_json, dict) and _resp_i.parsed_json.get("scenes"):
                             _bd_i = _normalizar_desglose(
@@ -1044,6 +1048,8 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
         duracion_objetivo_s=_dur,
         num_escenas_esperado=_num_esc,
         max_palabras_dialogo=_max_palabras,
+        modo=_modo,
+        planos_originales=_planos_parte,
     )
     if not (isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("scenes")):
         raise RuntimeError(

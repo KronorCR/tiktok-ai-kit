@@ -392,7 +392,18 @@ def validar(
         )
         if kwargs.get("max_palabras_dialogo") is not None:
             _kw["max_palabras_dialogo"] = kwargs["max_palabras_dialogo"]
-        return validar_desglose(parsed, ficha, version, **_kw)
+        _modo = kwargs.get("modo") or ""
+        _ok, _errors = validar_desglose(parsed, ficha, version, modo=_modo, **_kw)
+        # Para segunda_parte: validación adicional de no-repetición
+        if _modo == "segunda_parte" and isinstance(parsed, dict):
+            from llm.steps import resolver_cliffhanger as _resolver_cliff
+            _planos_orig = kwargs.get("planos_originales") or (ficha.get("planos") or [])
+            _cliff = _resolver_cliff(ficha)
+            _c_ok, _c_errors = validar_continuacion(parsed, _planos_orig, _cliff)
+            if not _c_ok:
+                _errors = _errors + _c_errors
+                _ok = False
+        return _ok, _errors
     if step_name in ("revisar_desglose",):
         return validar_revisar_patches(parsed)
     if step_name in ("enriquecer_escenarios",):

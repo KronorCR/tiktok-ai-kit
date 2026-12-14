@@ -173,6 +173,8 @@ def call(
     duracion_objetivo_s: int | None = None,
     num_escenas_esperado: int | None = None,
     max_palabras_dialogo: int | None = None,
+    modo: str | None = None,
+    planos_originales: list | None = None,
 ) -> LLMResponse:
     """
     Recorre la cadena de fallback del paso hasta obtener una respuesta válida.
@@ -258,6 +260,10 @@ def call(
                     _validar_kwargs["num_escenas_esperado"] = num_escenas_esperado
                 if max_palabras_dialogo is not None:
                     _validar_kwargs["max_palabras_dialogo"] = max_palabras_dialogo
+                if modo is not None:
+                    _validar_kwargs["modo"] = modo
+                if planos_originales is not None:
+                    _validar_kwargs["planos_originales"] = planos_originales
                 ok, validation_errors_prev = validar(
                     step_name, resp.parsed_json, ficha=ficha, version=version,
                     **_validar_kwargs,

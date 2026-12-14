@@ -219,3 +219,140 @@ def test_continuacion_exportada_desde_validators():
     from llm import validators
     assert hasattr(validators, "validar_continuacion"), "validar_continuacion no exportada"
     assert callable(validators.validar_continuacion)
+
+
+# ---------------------------------------------------------------------------
+# Integración: validar() llama validar_continuacion en segunda_parte
+# ---------------------------------------------------------------------------
+
+def _ficha_con_planos() -> dict:
+    return {
+        "planos": _planos_originales(),
+        "personajes": [{"id": "NEMO", "nombre": "Nemo"}],
+        "estructura_narrativa": {
+            "cliffhanger": "La sombra avanza",
+            "remate": "El pez desaparece en la oscuridad",
+        },
+        "hook_texto": "inicio del video",
+    }
+
+
+def _version_con_personaje() -> dict:
+    return {"personajes": [{"id": "NEMO", "nombre": "Nemo"}]}
+
+
+def _desglose_ok_segunda_parte() -> dict:
+    """Desglose que pasa validar_continuacion: escenas originales + cliffhanger nombrado."""
+    return {
+        "hooks": [{"id": "H1", "categoria": "hook", "texto_preview": "g",
+                   "dialogues": [{"character_id": "NEMO", "text": "g"}]}],
+        "selected_hook_id": "H1",
+        "characters": [{"id": "NEMO", "nombre": "Nemo", "ancla_consistencia": "pez",
+                         "prompt_visual_final": "orange fish"}],
+        "scenes": [
+            {
+                "id": i, "titulo": f"Escena nueva {i}", "duration_sec": 8,
+                "characters_present": ["NEMO"],
+                # Texto completamente distinto al del video original; menciona "sombra" del cliffhanger
+                "action": f"Una criatura nueva enfrenta la sombra avanza en el coral {i}",
+                "encuadre": "plano medio", "escenario": "nuevo lugar",
+                "dialogues": [],
+            }
+            for i in range(1, 9)
+        ],
+        "has_cta": False,
+        "total_seconds": 64,
+    }
+
+
+def _desglose_copia_video_original() -> dict:
+    """Desglose que falla validar_continuacion: copia los planos del video original."""
+    planos = _planos_originales()
+    scenes = []
+    for i, p in enumerate(planos, 1):
+        scenes.append({
+            "id": i, "titulo": f"Escena {i}", "duration_sec": 8,
+            "characters_present": ["NEMO"],
+            "action": p["descripcion"],  # copia exacta del plano original
+            "encuadre": "plano medio", "escenario": "coral",
+            "dialogues": [{"character_id": "NEMO", "text": p.get("dialogo", "")}],
+        })
+    return {
+        "hooks": [{"id": "H1", "categoria": "hook", "texto_preview": "g",
+                   "dialogues": [{"character_id": "NEMO", "text": "g"}]}],
+        "selected_hook_id": "H1",
+        "characters": [{"id": "NEMO", "nombre": "Nemo", "ancla_consistencia": "pez",
+                         "prompt_visual_final": "orange fish"}],
+        "scenes": scenes,
+        "has_cta": False,
+        "total_seconds": len(planos) * 8,
+    }
+
+
+def test_validar_segunda_parte_ok_pasa_ambas_validaciones():
+    """validar('desglose') con modo='segunda_parte' pasa cuando el desglose es nuevo."""
+    from llm.validators import validar
+
+    ok, errors = validar(
+        "desglose",
+        _desglose_ok_segunda_parte(),
+        ficha=_ficha_con_planos(),
+        version=_version_con_personaje(),
+        modo="segunda_parte",
+        duracion_objetivo_s=64,
+        num_escenas_esperado=8,
+    )
+    assert ok, f"Debe pasar; errores: {errors}"
+
+
+def test_validar_segunda_parte_falla_si_copia_video_original():
+    """validar('desglose') con modo='segunda_parte' falla si el desglose copia el video anterior."""
+    from llm.validators import validar
+
+    ok, errors = validar(
+        "desglose",
+        _desglose_copia_video_original(),
+        ficha=_ficha_con_planos(),
+        version=_version_con_personaje(),
+        modo="segunda_parte",
+        duracion_objetivo_s=64,
+    )
+    assert not ok, "Debe fallar porque copia el video original"
+    assert any("repite" in e.lower() or "solapamiento" in e.lower() for e in errors), \
+        f"Debe mencionar solapamiento; errores: {errors}"
+
+
+def test_validar_remake_no_llama_validar_continuacion():
+    """validar('desglose') con modo='remake' no aplica validar_continuacion."""
+    from llm.validators import validar
+
+    # El desglose copia el video original, pero modo='remake' no debe fallar por eso
+    ok, errors = validar(
+        "desglose",
+        _desglose_copia_video_original(),
+        ficha=_ficha_con_planos(),
+        version=_version_con_personaje(),
+        modo="remake",
+        duracion_objetivo_s=64,
+    )
+    # Puede fallar por otras razones (num_escenas, etc.) pero NO por solapamiento
+    overlap_errors = [e for e in errors if "repite" in e.lower() or "solapamiento" in e.lower()]
+    assert not overlap_errors, \
+        f"remake no debe fallar por solapamiento; errores de overlap: {overlap_errors}"
+
+
+def test_validar_segunda_parte_pasa_planos_de_ficha_si_no_se_pasan_explicitamente():
+    """Sin planos_originales explícitos, validar usa ficha['planos'] como fuente."""
+    from llm.validators import validar
+
+    ok, errors = validar(
+        "desglose",
+        _desglose_ok_segunda_parte(),
+        ficha=_ficha_con_planos(),
+        version=_version_con_personaje(),
+        modo="segunda_parte",
+        duracion_objetivo_s=64,
+        num_escenas_esperado=8,
+        # planos_originales NO se pasa; debe caer a ficha["planos"]
+    )
+    assert ok, f"Debe pasar usando ficha['planos'] como fuente; errores: {errors}"
