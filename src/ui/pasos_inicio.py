@@ -2257,6 +2257,40 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
 
     st.caption(f"Modo: **{modo_titulo}** • Estilo visual: **{estilo_nombre}**")
 
+    # ── Botón "Completar final del video" para fichas antiguas (segunda_parte) ────
+    if str(proyecto.get("modo") or "") == "segunda_parte":
+        _ficha_p2 = proyecto.get("ficha_maestra") or {}
+        _en = _ficha_p2.get("estructura_narrativa") or {}
+        _tiene_cliff = bool(str(_en.get("cliffhanger") or "").strip())
+        if not _tiene_cliff and _ficha_p2.get("planos"):
+            st.warning(
+                "⚠️ Esta ficha no tiene **cliffhanger** registrado. "
+                "El prompt de segunda parte necesita el punto exacto donde termina el video anterior."
+            )
+            if st.button(
+                "🔍 Completar final del video",
+                key="btn_completar_final_video",
+                help="Analiza los últimos planos con IA para detectar el cliffhanger y el remate visual.",
+            ):
+                with st.spinner("Analizando los últimos planos del video…"):
+                    try:
+                        from historia import completar_final_video as _completar_final
+                        _ficha_actualizada = _completar_final(dict(_ficha_p2))
+                        _cliff_nuevo = ((_ficha_actualizada.get("estructura_narrativa") or {})
+                                        .get("cliffhanger") or "")
+                        if _cliff_nuevo:
+                            proyecto["ficha_maestra"] = _ficha_actualizada
+                            guardar_sesion_proyecto(proyecto)
+                            st.success(f"✅ Cliffhanger detectado: *{_cliff_nuevo[:120]}*")
+                            st.rerun()
+                        else:
+                            st.error(
+                                "El modelo no pudo detectar el cliffhanger. "
+                                "Puedes escribirlo manualmente en la ficha."
+                            )
+                    except Exception as _e_cf:
+                        st.error(f"Error al completar el final: {_e_cf}")
+
     # Tab default: Gemini solo si ya tiene ficha_maestra de Gemini; si no, siempre Ollama primero.
 
     _tab_default = (

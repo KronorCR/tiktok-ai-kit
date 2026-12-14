@@ -985,6 +985,98 @@ def _llamar_llm_ficha(mensajes: list[dict[str, str]], schema: dict[str, Any]) ->
     return texto
 
 
+def completar_final_video(ficha: dict[str, Any]) -> dict[str, Any]:
+    """Completa los campos de final en ``ficha["estructura_narrativa"]``.
+
+    Hace una llamada barata al LLM (Gemini -> Groq) usando solo los últimos
+    5 planos del video para inferir ``cliffhanger`` y ``remate_visual``.
+    Devuelve la ficha actualizada con los campos completados (o la ficha
+    original si el LLM no responde).
+
+    Se usa cuando la ficha fue extraída antes de que el campo ``cliffhanger``
+    existiera en el prompt de extracción, para que ``resolver_cliffhanger``
+    tenga datos reales.
+    """
+    planos = ficha.get("planos") or []
+    ultimos = planos[-5:] if planos else []
+
+    if not ultimos:
+        return ficha  # sin planos, nada que hacer
+
+    planos_txt = "\n".join(
+        f"- {p.get('descripcion') or p.get('description') or ''} "
+        f"({p.get('dialogo') or p.get('dialogue') or ''})"
+        for p in ultimos
+    )
+
+    _SCHEMA_FINAL = {
+        "type": "object",
+        "required": ["cliffhanger", "remate_visual"],
+        "properties": {
+            "cliffhanger": {
+                "type": "string",
+                "description": (
+                    "Última frase o situación exacta donde termina el video — "
+                    "punto de quiebre para una parte 2 (max 30 palabras)"
+                ),
+            },
+            "remate_visual": {
+                "type": "string",
+                "description": "Golpe visual final del video (max 20 palabras)",
+            },
+        },
+    }
+
+    sistema = (
+        "Eres un analista de guiones. Se te muestran los últimos planos de un video corto. "
+        "Identifica el cliffhanger exacto (la última situación de tensión que deja al espectador "
+        "con ganas de ver más) y el remate visual (lo último que se ve en pantalla). "
+        "Responde SOLO con JSON, sin markdown."
+    )
+    usuario = (
+        f"Últimos planos del video:\n{planos_txt}\n\n"
+        "Devuelve JSON con 'cliffhanger' y 'remate_visual'."
+    )
+
+    texto = _llamar_llm_ficha(
+        [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
+        _SCHEMA_FINAL,
+    )
+
+    if not texto:
+        return ficha
+
+    import json as _json
+    try:
+        datos = _json.loads(texto)
+    except Exception:
+        # Intentar extraer JSON del texto si viene envuelto en markdown
+        import re as _re
+        m = _re.search(r"\{.*\}", texto, _re.DOTALL)
+        if not m:
+            return ficha
+        try:
+            datos = _json.loads(m.group(0))
+        except Exception:
+            return ficha
+
+    cliffhanger = str(datos.get("cliffhanger") or "").strip()
+    remate_visual = str(datos.get("remate_visual") or "").strip()
+
+    if not cliffhanger:
+        return ficha
+
+    # Escribir en estructura_narrativa (crear si no existe)
+    if "estructura_narrativa" not in ficha or not isinstance(ficha["estructura_narrativa"], dict):
+        ficha["estructura_narrativa"] = {}
+    if cliffhanger:
+        ficha["estructura_narrativa"]["cliffhanger"] = cliffhanger
+    if remate_visual:
+        ficha["estructura_narrativa"]["remate_visual"] = remate_visual
+
+    return ficha
+
+
 def generar_ficha_desde_idea(
     idea: str,
     estilo_data: Optional[dict[str, Any]] = None,

@@ -1385,3 +1385,111 @@ def test_generar_ficha_desde_idea_sin_llm_lanza_error():
     with patch.object(historia, "_llamar_llm_ficha", return_value=""):
         with pytest.raises(RuntimeError, match="Gemini y Groq fallaron"):
             historia.generar_ficha_desde_idea(idea="test sin LLM", duracion_s=60)
+
+# ---------------------------------------------------------------------------
+# completar_final_video
+# ---------------------------------------------------------------------------
+
+def test_completar_final_video_escribe_cliffhanger():
+    """Con respuesta LLM valida, escribe cliffhanger en estructura_narrativa."""
+    import json
+    from unittest.mock import patch
+    import historia
+
+    ficha = {
+        "planos": [
+            {"descripcion": f"plano {i}", "dialogo": f"dialogo {i}"}
+            for i in range(1, 7)
+        ],
+    }
+    respuesta_llm = json.dumps({
+        "cliffhanger": "La sombra avanza y el protagonista desaparece",
+        "remate_visual": "Un destello de luz se apaga",
+    })
+
+    with patch.object(historia, "_llamar_llm_ficha", return_value=respuesta_llm):
+        resultado = historia.completar_final_video(ficha)
+
+    en = resultado.get("estructura_narrativa") or {}
+    assert en.get("cliffhanger") == "La sombra avanza y el protagonista desaparece"
+    assert en.get("remate_visual") == "Un destello de luz se apaga"
+
+
+def test_completar_final_video_sin_planos_devuelve_ficha_original():
+    """Sin planos no hay nada que analizar; devuelve la ficha tal cual."""
+    import historia
+
+    ficha = {"tesis_central": "Una idea"}
+    resultado = historia.completar_final_video(ficha)
+    assert resultado == ficha
+    assert "estructura_narrativa" not in resultado
+
+
+def test_completar_final_video_llm_vacio_devuelve_ficha_original():
+    """Si el LLM no responde, la ficha queda sin cambios."""
+    from unittest.mock import patch
+    import historia
+
+    ficha = {"planos": [{"descripcion": "plano 1"}]}
+
+    with patch.object(historia, "_llamar_llm_ficha", return_value=""):
+        resultado = historia.completar_final_video(ficha)
+
+    assert "estructura_narrativa" not in resultado
+
+
+def test_completar_final_video_conserva_campos_previos():
+    """Si estructura_narrativa tiene campos previos, se conservan tras la actualizacion."""
+    import json
+    from unittest.mock import patch
+    import historia
+
+    ficha = {
+        "planos": [{"descripcion": "plano 1"}],
+        "estructura_narrativa": {"cliffhanger": "original", "remate": "remate viejo"},
+    }
+    respuesta_llm = json.dumps({
+        "cliffhanger": "nuevo cliffhanger detectado",
+        "remate_visual": "nuevo remate visual",
+    })
+
+    with patch.object(historia, "_llamar_llm_ficha", return_value=respuesta_llm):
+        resultado = historia.completar_final_video(ficha)
+
+    en = resultado["estructura_narrativa"]
+    assert en["cliffhanger"] == "nuevo cliffhanger detectado"
+    assert en["remate"] == "remate viejo"
+
+
+def test_completar_final_video_usa_ultimos_5_planos():
+    """La llamada al LLM recibe solo los ultimos 5 planos."""
+    import json
+    import historia
+    from unittest.mock import patch
+
+    planos = [{"descripcion": f"plano {i}"} for i in range(1, 11)]
+    ficha = {"planos": planos}
+    respuesta_llm = json.dumps({"cliffhanger": "fin", "remate_visual": "luz"})
+    llamadas = []
+
+    def _mock_llamar(mensajes, schema):
+        llamadas.append(mensajes)
+        return respuesta_llm
+
+    with patch.object(historia, "_llamar_llm_ficha", side_effect=_mock_llamar):
+        historia.completar_final_video(ficha)
+
+    assert llamadas
+    usuario_msg = next(m["content"] for m in llamadas[0] if m["role"] == "user")
+    assert "plano 10" in usuario_msg or "plano 9" in usuario_msg
+    assert "plano 1\n" not in usuario_msg
+
+
+def test_ui_paso2_tiene_boton_completar_final():
+    """El Paso 2 de la UI tiene el boton Completar final del video."""
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[1] / "src"
+    code = (src / "ui" / "pasos_inicio.py").read_text(encoding="utf-8")
+    assert "Completar final del video" in code
+    assert "completar_final_video" in code
+    assert "segunda_parte" in code
