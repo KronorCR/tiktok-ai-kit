@@ -1330,13 +1330,15 @@ def _bloque_personajes_escena(fichas: list[dict[str, Any]]) -> str:
         nombre = str(f.get("nombre") or "")
         pid = str(f.get("id") or "")
         rol = str(f.get("rol") or "")
-        # Prioridad: prompt_visual_final > ancla_consistencia > apariencia
-        pvf = str(f.get("prompt_visual_final") or "").strip()
+        # Prioridad: ancla_consistencia (rasgos puros del personaje, sin marco de fondo blanco/reference sheet) > apariencia > prompt_visual_final
         ancla = str(f.get("ancla_consistencia") or "").strip()
         ap_es = str(f.get("apariencia") or "").strip()
-        desc = pvf or ancla
+        pvf = str(f.get("prompt_visual_final") or "").strip()
+        desc = ancla
         if not desc and ap_es:
             desc = ap_es.encode("utf-8", errors="replace").decode("utf-8")[:200]
+        if not desc:
+            desc = pvf
         linea = f"- {nombre} ({pid}), {rol}"
         if desc:
             # Truncar a 300 chars para no sobrecargar el prompt
@@ -1418,6 +1420,8 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                         idioma=str(proyecto.get("idioma") or "es-419"),
 
                         contexto_historia=_ctx_p5,
+
+                        personajes_fichas=proyecto.get("personajes_completos") or [],
 
                     )
 

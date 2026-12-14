@@ -1603,3 +1603,30 @@ def test_extraction_prompt_y_personajes_villano_enriquecidos():
     assert "LIGHTING\nCaustics rim light." in e_prompt
 
 
+def test_paso5_bloque_personajes_no_inyecta_reference_sheet_fondo_blanco():
+    """_bloque_personajes_escena prioriza ancla_consistencia y no filtra 'pure white background' de Paso 4."""
+    from ui.pasos_produccion import _bloque_personajes_escena
+    from llm.steps import build_escenarios_request
+
+    fichas = [
+        {
+            "id": "P1",
+            "nombre": "Barnaby",
+            "rol": "protagonista",
+            "ancla_consistencia": "Gray-blue anthropomorphic shark in a navy vest and turquoise bow tie.",
+            "prompt_visual_final": "Full-body character reference sheet of a single character, standing on a seamless pure white background.",
+        }
+    ]
+    bloque = _bloque_personajes_escena(fichas)
+    assert "Gray-blue anthropomorphic shark" in bloque
+    assert "pure white background" not in bloque
+
+    req = build_escenarios_request(
+        [{"id": "E1", "nombre": "Arrecife", "planos_que_lo_usan": [5], "descripcion_visual": "Arrecife"}],
+        {"nombre": "Animales marinos"},
+        personajes_fichas=fichas,
+    )
+    assert "Gray-blue anthropomorphic shark" in req.prompt
+
+
+

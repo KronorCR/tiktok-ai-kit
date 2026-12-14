@@ -878,6 +878,7 @@ def build_escenarios_request(
     estilo_data: dict[str, Any] | None,
     idioma: str = "es-419",
     contexto_historia: str = "",
+    personajes_fichas: list[dict[str, Any]] | None = None,
 ) -> LLMRequest:
     est = estilo_data or {}
     estilo_nombre = str(est.get("nombre") or "estilo cinematográfico 3D")
@@ -906,8 +907,14 @@ def build_escenarios_request(
         f"Idioma: {idioma}.\n"
         "Devuelve ÚNICAMENTE JSON válido con el array `escenarios`."
     )
+    pers_esc_txt = "\n".join(
+        f"- {p.get('nombre','')} ({p.get('rol','')}): {str(p.get('ancla_consistencia') or p.get('apariencia') or '')[:180]}"
+        for p in (personajes_fichas or [])[:6]
+        if p.get("nombre")
+    )
     usuario = (
         (f"Contexto de la historia: {contexto_historia}\n\n" if contexto_historia else "")
+        + (f"Personajes ya definidos en Paso 4 (RESPETA exactamente su especie, color y aspecto; NO los cambies ni inventes otros):\n{pers_esc_txt}\n\n" if pers_esc_txt else "")
         + f"Escenarios a enriquecer:\n{resumen_esc}\n\n"
         "Para cada escenario genera: descripcion_visual, iluminacion, elementos_clave, prompt_visual_final (listo para generador de imágenes 9:16 1080×1920)."
     )
