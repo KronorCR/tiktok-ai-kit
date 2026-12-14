@@ -616,6 +616,7 @@ def limpiar_claves_ui_sesion() -> None:
         "gemini_ficha_textarea",
 
         "paso0_idea_inicial",
+        "sugerencias_ideas",
 
         "input_estilo_custom_notas",
 

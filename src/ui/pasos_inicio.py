@@ -406,6 +406,10 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
                     if st.button(idea_s, key=f"btn_idea_{idx_s}", use_container_width=True):
                         proyecto["idea_inicial"] = idea_s
                         st.session_state["sugerencias_ideas"] = []
+                        try:
+                            st.session_state.pop("paso0_idea_inicial", None)
+                        except Exception:  # noqa: BLE001
+                            pass
                         guardar_sesion_proyecto(proyecto)
                         st.rerun()
 
