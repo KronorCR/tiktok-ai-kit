@@ -103,6 +103,8 @@ def construir_cadenas(incluir_ollama: bool | None = None) -> dict[str, list[str]
         "veo_clips":               ["gemini", "groq"],
         "chat_asistente":          ["gemini", "groq"],
         "revisor":                 ["groq", "gemini"],  # juez: familia distinta a Gemini
+        "sugerir_ideas":           ["gemini", "groq"],  # salida corta (300 tokens)
+        "ficha_desde_idea":        ["gemini", "groq"],  # salida media (1200 tokens)
     }
     con_ollama = OLLAMA_INCLUIR_EN_CADENA if incluir_ollama is None else incluir_ollama
     if con_ollama:

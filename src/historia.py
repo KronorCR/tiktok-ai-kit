@@ -913,10 +913,10 @@ def _generar_3_ideas(estilo_nombre: str = "animales marinos") -> list[str]:
                     "ideas": {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 3}
                 },
             },
-            max_output_tokens=300,
+            max_output_tokens=800,
             temperature=0.9,
         )
-        resp = _orch.call(req)
+        resp = _orch.call("sugerir_ideas", req)
         texto = resp.text if resp else ""
     except Exception as _e:
         import logging as _log
@@ -925,9 +925,15 @@ def _generar_3_ideas(estilo_nombre: str = "animales marinos") -> list[str]:
     if not texto:
         raise RuntimeError("No se pudieron generar ideas (Gemini y Groq fallaron)")
 
-    datos = json.loads(texto)
-    ideas = datos.get("ideas") or []
-    return [str(i).strip() for i in ideas[:3] if str(i).strip()]
+    try:
+        datos = json.loads(texto)
+    except (TypeError, ValueError):
+        raise RuntimeError("El modelo respondió sin ideas utilizables.")
+    crudas = datos.get("ideas") if isinstance(datos, dict) else None
+    ideas = [str(i).strip() for i in (crudas if isinstance(crudas, list) else []) if str(i).strip()]
+    if not ideas:
+        raise RuntimeError("El modelo respondió sin ideas utilizables.")
+    return ideas[:3]
 
 
 def _llamar_llm_ficha(mensajes: list[dict[str, str]], schema: dict[str, Any]) -> str:
@@ -948,7 +954,7 @@ def _llamar_llm_ficha(mensajes: list[dict[str, str]], schema: dict[str, Any]) ->
             max_output_tokens=1200,
             temperature=0.4,
         )
-        resp = _orch.call(req)
+        resp = _orch.call("ficha_desde_idea", req)
         texto = resp.text if resp else ""
     except Exception as _e:
         import logging as _log
