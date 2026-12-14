@@ -240,3 +240,64 @@ def test_tab_ollama_caption_diferente_para_nueva_historia() -> None:
         "_render_tab_ollama debe bifurcar caption para nueva_historia"
     assert "opcional" in fn_body.lower(), \
         "_render_tab_ollama debe indicar que el video es opcional en nueva_historia"
+
+
+def test_invalidar_desde_limpia_claves_reales_y_desbloqueo() -> None:
+    """invalidar_desde('inicio') limpia las claves reales de todos los pasos downstream."""
+    import sys
+    if str(SRC) not in sys.path:
+        sys.path.insert(0, str(SRC))
+    if "pipeline_utils" in sys.modules:
+        del sys.modules["pipeline_utils"]
+    import pipeline_utils as pu  # type: ignore
+
+    proyecto = {
+        "modo": "remake",
+        "pasos_completos": [
+            "inicio", "estilo", "historia", "desglose",
+            "personajes", "escenarios", "animacion", "titulo_portada",
+        ],
+        "video_referencia": "/v.mp4",
+        "ficha_maestra": {"t": "x"},
+        "ficha_expandida": {"t": "x"},
+        "estilo_id": "anime",
+        "estilo_data": {"id": "anime"},
+        "versiones_generadas": [{"sinopsis": "s"}],
+        "version_elegida": {"sinopsis": "s"},
+        "tesis_editada": "tesis",
+        "breakdown": {"scenes": [{"id": 1}]},
+        "personajes_borrador": [{"id": "P1"}],
+        "personajes_completos": [{"id": "P1"}],
+        "escenarios_borrador": [{"id": "E1"}],
+        "escenarios": [{"id": "E1"}],
+        "planos_con_prompts": [{"id": 1}],
+        "titulo_elegido": "Mi titulo",
+        "hashtags": ["#a"],
+    }
+    pu.invalidar_desde(proyecto, "inicio")
+    for clave in (
+        "video_referencia", "ficha_maestra", "ficha_expandida",
+        "estilo_id", "estilo_data",
+        "versiones_generadas", "version_elegida", "tesis_editada",
+        "breakdown", "personajes_borrador", "personajes_completos",
+        "escenarios_borrador", "escenarios", "planos_con_prompts",
+        "titulo_elegido", "hashtags",
+    ):
+        assert clave not in proyecto, f"Clave {clave} debió eliminarse al invalidar desde inicio"
+    for pid in ("estilo", "historia", "desglose", "personajes", "escenarios", "animacion", "titulo_portada"):
+        assert not pu.validar_paso_completo(proyecto, pid), f"Paso {pid} debería quedar incompleto"
+
+
+def test_hook_categorias_unificadas() -> None:
+    """constants, llm.validators, historia y pasos_inicio usan las mismas hook_categoria válidas."""
+    import sys
+    if str(SRC) not in sys.path:
+        sys.path.insert(0, str(SRC))
+    from constants import HOOK_CATEGORIAS_VALIDAS
+    from llm.validators import HOOK_CATEGORIAS_VALIDAS as VAL_CATS
+
+    assert set(HOOK_CATEGORIAS_VALIDAS) == set(VAL_CATS)
+    hist_src = (SRC / "historia.py").read_text(encoding="utf-8")
+    assert "list(HOOK_CATEGORIAS_VALIDAS)" in hist_src
+    inicio_src = (SRC / "ui" / "pasos_inicio.py").read_text(encoding="utf-8")
+    assert "list(HOOK_CATEGORIAS_VALIDAS)" in inicio_src

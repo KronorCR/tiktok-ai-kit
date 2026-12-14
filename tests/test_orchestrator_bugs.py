@@ -710,3 +710,52 @@ class TestLLMRequestNoMessages:
         assert "ficha_desde_idea" in CHAINS, "ficha_desde_idea debe estar en CHAINS"
         assert "gemini" in CHAINS["ficha_desde_idea"]
 
+    def test_presupuesto_permite_fallback_y_state_lock(self):
+        """PASO_PRESUPUESTO_S >= 120 permite fallback tras timeout y existe _STATE_LOCK."""
+        from llm import config, orchestrator
+        assert config.PASO_PRESUPUESTO_S >= 120
+        assert hasattr(orchestrator, "_STATE_LOCK")
+
+    def test_llamar_llm_ficha_sin_bypass_groq_directo(self):
+        """_llamar_llm_ficha delega todo al orquestador sin llamar a groq.Groq directo."""
+        import inspect
+        import historia as _hist
+        src = inspect.getsource(_hist._llamar_llm_ficha)
+        assert "groq.Groq" not in src and "_groq_sdk.Groq" not in src
+
+    def test_orchestrator_registra_request_por_cada_intento(self, monkeypatch):
+        """Si hay reintento por validación fallida, ambos intentos se registran en _REQUEST_BUCKET."""
+        from llm import orchestrator, config
+        from llm.types import LLMRequest, LLMResponse
+
+        orchestrator._BREAKER_OPEN_UNTIL.clear()
+        orchestrator._REQUEST_BUCKET.clear()
+        orchestrator._TOKEN_BUCKET.clear()
+
+        llamadas = {"n": 0}
+
+        class _FakeProvider:
+            name = "gemini"
+            def is_available(self) -> bool:
+                return True
+            def generate(self, req: LLMRequest) -> LLMResponse:
+                llamadas["n"] += 1
+                if llamadas["n"] == 1:
+                    return LLMResponse(
+                        text="{}", parsed_json={}, provider="gemini",
+                        model="m", tokens_in=10, tokens_out=10, latency_ms=10,
+                    )
+                return LLMResponse(
+                    text='{"titulo_1":"A","titulo_2":"B","titulo_3":"C","descripcion_portada":"D","hashtags":["#x"]}',
+                    parsed_json={"titulo_1":"A","titulo_2":"B","titulo_3":"C","descripcion_portada":"D","hashtags":["#x"]},
+                    provider="gemini", model="m", tokens_in=10, tokens_out=10, latency_ms=10,
+                )
+
+        monkeypatch.setitem(orchestrator._PROVIDERS, "gemini", _FakeProvider())
+        monkeypatch.setattr(config, "MAX_RETRIES_PER_PROVIDER", 2)
+        req = LLMRequest(system="sys", prompt="usr", step_name="titulos")
+        resp = orchestrator.call("titulos", req, force_provider="gemini")
+        assert resp.attempts == 2
+        assert len(orchestrator._REQUEST_BUCKET.get("gemini", [])) == 2
+
+

@@ -6,6 +6,7 @@ Uso:
 """
 from __future__ import annotations
 
+import threading
 import time
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
@@ -35,6 +36,7 @@ _PROVIDERS: dict[str, BaseProvider] = {
 # ---------------------------------------------------------------------------
 # Circuit breaker: {provider_name: datetime_hasta_que_está_cerrado}
 # ---------------------------------------------------------------------------
+_STATE_LOCK = threading.Lock()
 _BREAKER_OPEN_UNTIL: dict[str, datetime] = {}
 
 # Límite de retry_after_s a partir del cual hacemos break directo (no dormimos)
@@ -42,19 +44,21 @@ _MAX_RETRY_WAIT_S = 10.0
 
 
 def _breaker_is_open(name: str) -> bool:
-    until = _BREAKER_OPEN_UNTIL.get(name)
-    if until is None:
-        return False
-    if datetime.now(timezone.utc) >= until:
-        del _BREAKER_OPEN_UNTIL[name]
-        return False
-    return True
+    with _STATE_LOCK:
+        until = _BREAKER_OPEN_UNTIL.get(name)
+        if until is None:
+            return False
+        if datetime.now(timezone.utc) >= until:
+            del _BREAKER_OPEN_UNTIL[name]
+            return False
+        return True
 
 
 def _open_breaker(name: str, ttl_s: float | None = None) -> None:
-    _BREAKER_OPEN_UNTIL[name] = datetime.now(timezone.utc) + timedelta(
-        seconds=ttl_s if ttl_s is not None else config.CIRCUIT_BREAKER_TTL_S
-    )
+    with _STATE_LOCK:
+        _BREAKER_OPEN_UNTIL[name] = datetime.now(timezone.utc) + timedelta(
+            seconds=ttl_s if ttl_s is not None else config.CIRCUIT_BREAKER_TTL_S
+        )
 
 
 def _adapt_schema_for_provider(req: LLMRequest, provider_name: str) -> LLMRequest:
@@ -98,25 +102,29 @@ def _estimar_tokens(req: LLMRequest) -> int:
 
 def _tokens_en_ventana(provider_name: str) -> int:
     ahora = time.monotonic()
-    entradas = _TOKEN_BUCKET.setdefault(provider_name, [])
-    entradas[:] = [e for e in entradas if ahora - e[0] < _TOKEN_WINDOW_S]
-    return sum(e[1] for e in entradas)
+    with _STATE_LOCK:
+        entradas = _TOKEN_BUCKET.setdefault(provider_name, [])
+        entradas[:] = [e for e in entradas if ahora - e[0] < _TOKEN_WINDOW_S]
+        return sum(e[1] for e in entradas)
 
 
 def _requests_en_ventana(provider_name: str) -> int:
     ahora = time.monotonic()
-    ts = _REQUEST_BUCKET.setdefault(provider_name, [])
-    ts[:] = [t for t in ts if ahora - t < _TOKEN_WINDOW_S]
-    return len(ts)
+    with _STATE_LOCK:
+        ts = _REQUEST_BUCKET.setdefault(provider_name, [])
+        ts[:] = [t for t in ts if ahora - t < _TOKEN_WINDOW_S]
+        return len(ts)
 
 
 def _registrar_tokens(provider_name: str, tokens: int) -> None:
     if tokens > 0:
-        _TOKEN_BUCKET.setdefault(provider_name, []).append((time.monotonic(), tokens))
+        with _STATE_LOCK:
+            _TOKEN_BUCKET.setdefault(provider_name, []).append((time.monotonic(), tokens))
 
 
 def _registrar_request(provider_name: str) -> None:
-    _REQUEST_BUCKET.setdefault(provider_name, []).append(time.monotonic())
+    with _STATE_LOCK:
+        _REQUEST_BUCKET.setdefault(provider_name, []).append(time.monotonic())
 
 
 def _respetar_presupuesto(provider_name: str, req: LLMRequest) -> tuple[bool, str]:
@@ -233,20 +241,29 @@ def call(
         provider_request = _adapt_schema_for_provider(
             _cap_tokens(base_request, provider_name), provider_name
         )
-        cabe, motivo = _respetar_presupuesto(provider_name, provider_request)
-        if not cabe:
-            all_reasons.append(motivo)
-            telemetry.record(_empty_resp(provider_name), step_name, fallback_reason=motivo)
-            continue
-        _registrar_tokens(provider_name, _estimar_tokens(provider_request))
-        _registrar_request(provider_name)
 
+        validation_errors_prev: list[str] = []
         for attempt in range(1, config.MAX_RETRIES_PER_PROVIDER + 1):
+            if time.monotonic() - t_inicio >= config.PASO_PRESUPUESTO_S:
+                all_reasons.append(
+                    f"presupuesto de {config.PASO_PRESUPUESTO_S}s por paso agotado."
+                )
+                break
+
+            cabe, motivo = _respetar_presupuesto(provider_name, provider_request)
+            if not cabe:
+                all_reasons.append(motivo)
+                telemetry.record(_empty_resp(provider_name), step_name, fallback_reason=motivo)
+                break
+
             # active_request puede incluir hint de errores del intento anterior
             active_request = provider_request if attempt == 1 else _with_hint(
-                provider_request, validation_errors_prev  # definido en el intento anterior
+                provider_request, validation_errors_prev
             )
-            validation_errors_prev: list[str] = []
+            validation_errors_prev = []
+
+            _registrar_tokens(provider_name, _estimar_tokens(active_request))
+            _registrar_request(provider_name)
 
             try:
                 resp = provider.generate(active_request)

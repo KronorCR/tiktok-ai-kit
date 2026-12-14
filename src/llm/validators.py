@@ -28,9 +28,9 @@ HISTORIA_MAX_PALABRAS = 90
 HISTORIA_MIN_SINOPSIS = 30   # chars -- conservado como floor de seguridad
 HISTORIA_MAX_SINOPSIS = 800
 
-HOOK_CATEGORIAS_VALIDAS = {
-    "conflicto", "pregunta_retorica", "dato_sorprendente", "promesa", "demostracion",
-}
+from constants import HOOK_CATEGORIAS_VALIDAS as _HOOK_CATS_TUPLE
+
+HOOK_CATEGORIAS_VALIDAS = set(_HOOK_CATS_TUPLE)
 
 def _contar_palabras(texto: str) -> int:
     """Cuenta palabras separadas por espacios, sin puntuación."""
@@ -279,7 +279,12 @@ def validar_desglose(
 PERSONAJE_CAMPOS = ["id", "nombre", "rol", "ancla_consistencia", "prompt_visual_final"]
 ROLES_VALIDOS = {"protagonista", "antagonista", "secundario", "narrador"}
 
-def validar_personajes(parsed: Any, ficha: dict[str, Any], version: dict[str, Any] | None = None) -> tuple[bool, list[str]]:
+def validar_personajes(
+    parsed: Any,
+    ficha: dict[str, Any],
+    version: dict[str, Any] | None = None,
+    modo: str = "",
+) -> tuple[bool, list[str]]:
     errors: list[str] = []
     if not isinstance(parsed, dict):
         return False, ["La respuesta no es un objeto JSON."]
@@ -288,10 +293,14 @@ def validar_personajes(parsed: Any, ficha: dict[str, Any], version: dict[str, An
     if not isinstance(personajes, list) or len(personajes) == 0:
         return False, ["El campo 'personajes' está vacío o ausente."]
 
-    # IDs de referencia: ficha principal, o version_elegida cuando ficha está vacía
+    # IDs de referencia: en nueva_historia / segunda_parte la versión puede añadir
+    # personajes nuevos (o adaptar reparto); en remake manda la ficha.
     ids_ficha = {str(p.get("id", "")) for p in (ficha.get("personajes") or [])}
     ids_version = {str(p.get("id", "")) for p in ((version or {}).get("personajes") or [])}
-    ids_referencia = ids_ficha or ids_version  # usa lo que haya
+    if modo in ("nueva_historia", "segunda_parte"):
+        ids_referencia = ids_version or ids_ficha
+    else:
+        ids_referencia = ids_ficha or ids_version  # usa lo que haya
 
     ids_respuesta = {str(p.get("id", "")) for p in personajes}
 
@@ -413,7 +422,7 @@ def validar(
         ok = isinstance(parsed, dict) and bool((parsed.get("planos") or []))
         return ok, [] if ok else ["planos vacío o ausente"]
     if step_name == "personajes":
-        return validar_personajes(parsed, ficha, version)
+        return validar_personajes(parsed, ficha, version, modo=str(kwargs.get("modo") or ""))
     if step_name == "titulos":
         return validar_titulos(parsed)
     if step_name == "veo_clips":
@@ -514,10 +523,10 @@ def validar_continuacion(
     )
     tokens_desglose = _tokenizar(texto_desglose)
 
-    # Tokens de los planos originales (descripcion + dialogo)
+    # Tokens de los planos originales (accion / descripcion + dialogo)
     texto_planos = " ".join(
         " ".join([
-            str(p.get("descripcion") or p.get("description") or ""),
+            str(p.get("accion") or p.get("descripcion") or p.get("description") or ""),
             str(p.get("dialogo") or p.get("dialogue") or ""),
         ])
         for p in (planos_originales or [])

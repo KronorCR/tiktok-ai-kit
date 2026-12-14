@@ -426,9 +426,23 @@ def generar_3_versiones_ollama(
 
         except Exception as _orch_err:  # noqa: BLE001
 
-            import logging
+            import logging as _log
 
-            raise RuntimeError(f"Orquestador historia: {type(_orch_err).__name__}: {_orch_err}") from _orch_err
+            _usar_ollama_local = False
+            if motor == "ollama" and ollama is not None:
+                try:
+                    import ollama_client as _oc
+                    _usar_ollama_local = _oc.is_available(timeout_s=2.0)
+                except Exception:
+                    _usar_ollama_local = False
+
+            if not _usar_ollama_local:
+                raise RuntimeError(f"Orquestador historia: {type(_orch_err).__name__}: {_orch_err}") from _orch_err
+
+            _log.getLogger(__name__).warning(
+                "Orquestador historia falló (%s); usando Ollama local como respaldo.",
+                _orch_err,
+            )
 
     """
 
@@ -960,24 +974,6 @@ def _llamar_llm_ficha(mensajes: list[dict[str, str]], schema: dict[str, Any]) ->
         import logging as _log
         _log.getLogger(__name__).warning("_llamar_llm_ficha: orquestador fallo: %s", _e)
 
-    # Respaldo: Groq directo
-    if not texto:
-        try:
-            import groq as _groq_sdk
-            from llm import config as _llm_cfg
-            if _llm_cfg.GROQ_API_KEY:
-                client = _groq_sdk.Groq(api_key=_llm_cfg.GROQ_API_KEY)
-                resp_groq = client.chat.completions.create(
-                    model=_llm_cfg.GROQ_MODEL,
-                    messages=mensajes,
-                    temperature=0.4,
-                    max_tokens=1200,
-                    timeout=45,
-                    response_format={"type": "json_object"},
-                )
-                texto = resp_groq.choices[0].message.content or ""
-        except Exception:
-            pass
     return texto
 
 
@@ -1103,7 +1099,7 @@ def generar_ficha_desde_idea(
             "hook_texto": {"type": "string", "description": "Frase hablada de apertura que genera intriga (max 15 palabras)"},
             "hook_categoria": {
                 "type": "string",
-                "enum": ["pregunta_retorica", "conflicto", "sorpresa", "orden_accion", "afirmacion_fuerte"],
+                "enum": list(HOOK_CATEGORIAS_VALIDAS),
             },
             "personajes": {
                 "type": "array",

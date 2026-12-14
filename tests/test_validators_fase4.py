@@ -356,3 +356,47 @@ def test_validar_segunda_parte_pasa_planos_de_ficha_si_no_se_pasan_explicitament
         # planos_originales NO se pasa; debe caer a ficha["planos"]
     )
     assert ok, f"Debe pasar usando ficha['planos'] como fuente; errores: {errors}"
+
+
+def test_validar_continuacion_detecta_solapamiento_con_clave_accion():
+    """validar_continuacion debe detectar copia cuando planos_originales usa 'accion' (formato pipeline/Gemini)."""
+    from llm.validators import validar_continuacion
+
+    planos_accion = [
+        {"accion": "El tiburon gigante persigue al pez payaso entre los corales rojos del arrecife"},
+        {"accion": "La corriente submarina arrastra el cofre brillante hacia la cueva oscura"},
+    ]
+    desglose_copia = {
+        "scenes": [
+            {
+                "id": 1,
+                "action": "El tiburon gigante persigue al pez payaso entre los corales rojos del arrecife",
+                "dialogues": [],
+            },
+            {
+                "id": 2,
+                "action": "La corriente submarina arrastra el cofre brillante hacia la cueva oscura",
+                "dialogues": [],
+            },
+        ]
+    }
+    ok, errors = validar_continuacion(desglose_copia, planos_accion, cliffhanger="cueva oscura")
+    assert not ok
+    assert any("solapamiento" in e.lower() or "repite" in e.lower() for e in errors)
+
+
+def test_validar_personajes_prioriza_version_en_segunda_parte():
+    """En segunda_parte/nueva_historia, validar_personajes prioriza los IDs de version_elegida sobre ficha."""
+    from llm.validators import validar_personajes
+
+    ficha = {"personajes": [{"id": "P1"}, {"id": "P2"}]}
+    version = {"personajes": [{"id": "P1"}, {"id": "P3"}]}  # P2 salió, P3 entró como personaje nuevo
+    parsed = {
+        "personajes": [
+            {"id": "P1", "nombre": "A", "rol": "protagonista", "ancla_consistencia": "x", "prompt_visual_final": "y"},
+            {"id": "P3", "nombre": "B", "rol": "antagonista", "ancla_consistencia": "x", "prompt_visual_final": "y"},
+        ]
+    }
+    ok, errors = validar_personajes(parsed, ficha, version, modo="segunda_parte")
+    assert ok, f"No debe exigir P2 de ficha si version_elegida tiene P1 y P3; errores: {errors}"
+

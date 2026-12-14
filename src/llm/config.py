@@ -39,7 +39,8 @@ GROQ_USAR_JSON_SCHEMA: bool = os.getenv("GROQ_USAR_JSON_SCHEMA", "0").strip().lo
     "1", "true", "yes", "on",
 )
 # Presupuesto total de un paso LLM (segundos) para no congelar Streamlit.
-PASO_PRESUPUESTO_S: int = int(os.getenv("PASO_PRESUPUESTO_S", "90"))
+# 120s permite que si el primer proveedor agota su timeout (45s), el fallback aún tenga margen.
+PASO_PRESUPUESTO_S: int = int(os.getenv("PASO_PRESUPUESTO_S", "120"))
 # Ollama fuera de la cadena en la nube; pon 1 para usarlo en local.
 OLLAMA_INCLUIR_EN_CADENA: bool = os.getenv("OLLAMA_INCLUIR_EN_CADENA", "0").strip().lower() in (
     "1", "true", "yes", "on",

@@ -474,7 +474,6 @@ def build_desglose_request(
             version.get("hook_apertura")
             or ficha.get("hook_apertura")
             or version.get("gancho_final")
-            or ficha.get("hook_texto")
             or ""
         )
         hook_categoria = str(version.get("hook_categoria") or ficha.get("hook_categoria") or "conflicto")

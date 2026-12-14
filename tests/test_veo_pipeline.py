@@ -1493,3 +1493,49 @@ def test_ui_paso2_tiene_boton_completar_final():
     assert "Completar final del video" in code
     assert "completar_final_video" in code
     assert "segunda_parte" in code
+
+
+# ---------------------------------------------------------------------------
+# Bug fix: sugerir_ideas en CHAINS (boton Sugiereme 3 ideas)
+# ---------------------------------------------------------------------------
+
+def test_sugerir_ideas_en_chains():
+    """sugerir_ideas debe estar en CHAINS para que el orquestador lo enrute."""
+    from llm.config import CHAINS
+    assert "sugerir_ideas" in CHAINS, "sugerir_ideas no esta en CHAINS -- el boton siempre falla"
+    assert len(CHAINS["sugerir_ideas"]) >= 1
+
+
+def test_ficha_desde_idea_en_chains():
+    """ficha_desde_idea debe estar en CHAINS."""
+    from llm.config import CHAINS
+    assert "ficha_desde_idea" in CHAINS, "ficha_desde_idea no esta en CHAINS"
+
+
+def test_generar_3_ideas_llama_orquestador():
+    """_generar_3_ideas usa el orquestador, no Groq directo."""
+    import json
+    from unittest.mock import MagicMock, patch
+    import historia
+
+    mock_resp = MagicMock()
+    mock_resp.text = json.dumps({"ideas": ["idea 1", "idea 2", "idea 3"]})
+
+    with patch("llm.orchestrator.call", return_value=mock_resp) as mock_call:
+        result = historia._generar_3_ideas("animales marinos")
+
+    assert mock_call.called, "Debe llamar al orquestador"
+    assert result == ["idea 1", "idea 2", "idea 3"]
+
+
+def test_generar_3_ideas_sin_cadena_lanza_runtime():
+    """Si el orquestador falla, lanza RuntimeError con mensaje legible."""
+    from unittest.mock import patch
+    import historia
+
+    with patch("llm.orchestrator.call", side_effect=Exception("timeout")):
+        try:
+            historia._generar_3_ideas("estilo test")
+            assert False, "Debia lanzar RuntimeError"
+        except RuntimeError as e:
+            assert "Gemini y Groq fallaron" in str(e)

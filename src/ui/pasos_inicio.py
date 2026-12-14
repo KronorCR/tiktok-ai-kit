@@ -431,6 +431,9 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 else:
 
+                    if proyecto.get("modo") != "nueva_historia":
+                        invalidar_desde(proyecto, "inicio")
+
                     proyecto["modo"] = "nueva_historia"
 
                     proyecto["idea_inicial"] = idea.strip()
@@ -497,9 +500,9 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
                     )
 
                 with st.expander("Hook de apertura", expanded=True):
-                    hook_cats = ["pregunta_retorica", "conflicto", "sorpresa", "orden_accion", "afirmacion_fuerte"]
+                    hook_cats = list(HOOK_CATEGORIAS_VALIDAS)
                     cat_actual = str(ficha_exp.get("hook_categoria") or "conflicto")
-                    idx_cat = hook_cats.index(cat_actual) if cat_actual in hook_cats else 1
+                    idx_cat = hook_cats.index(cat_actual) if cat_actual in hook_cats else hook_cats.index("conflicto")
                     hook_cat_e = st.selectbox(
                         "Categoría del hook",
                         options=hook_cats,
@@ -631,12 +634,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 else:
 
-                    proyecto["video_referencia"] = None
-
-                    marcar_paso_completo(proyecto, "inicio")
-
-                    guardar_sesion_proyecto(proyecto)
-
+                    # Sin video: NO marcar el paso como completo ni borrar el video anterior
                     st.warning("Sube o selecciona un video de referencia para avanzar al Paso 1.")
 
     # Tarjeta 3: Segunda parte
@@ -1474,29 +1472,36 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
     if generar_solo_idea and tesis_input.strip():
 
-        ficha_idea = {
+        _ficha_exp = proyecto.get("ficha_expandida")
+        if isinstance(_ficha_exp, dict) and (_ficha_exp.get("personajes") or _ficha_exp.get("planos")):
+            ficha_idea = dict(_ficha_exp)
+            ficha_idea["duracion_s"] = duracion
+            if not ficha_idea.get("tesis_central"):
+                ficha_idea["tesis_central"] = tesis_input.strip()
+        else:
+            ficha_idea = {
 
-            "idioma": "es-419",
+                "idioma": "es-419",
 
-            "duracion_s": duracion,
+                "duracion_s": duracion,
 
-            "total_planos": 0,
+                "total_planos": 0,
 
-            "tesis_central": tesis_input.strip(),
+                "tesis_central": tesis_input.strip(),
 
-            "hook_texto": tesis_input.strip(),
+                "hook_texto": tesis_input.strip(),
 
-            "hook_categoria": "conflicto",
+                "hook_categoria": "conflicto",
 
-            "cta_texto": "Sígueme para la siguiente parte",
+                "cta_texto": "Sígueme para la siguiente parte",
 
-            "personajes": [],
+                "personajes": [],
 
-            "audio_timeline": [],
+                "audio_timeline": [],
 
-            "planos": [],
+                "planos": [],
 
-        }
+            }
 
         proyecto["motor"] = "ollama"
 
@@ -1643,11 +1648,16 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
             with st.spinner("Generando ficha desde tu idea con Gemini…"):
                 try:
                     from historia import generar_ficha_desde_idea, generar_3_versiones_ollama as _gen3
-                    ficha = generar_ficha_desde_idea(
-                        idea=tesis_gemini.strip(),
-                        estilo_data=proyecto.get("estilo_data"),
-                        duracion_s=int(duracion_g),
-                    )
+                    _ficha_exp = proyecto.get("ficha_expandida")
+                    if isinstance(_ficha_exp, dict) and (_ficha_exp.get("personajes") or _ficha_exp.get("planos")):
+                        ficha = dict(_ficha_exp)
+                        ficha["duracion_s"] = int(duracion_g)
+                    else:
+                        ficha = generar_ficha_desde_idea(
+                            idea=tesis_gemini.strip(),
+                            estilo_data=proyecto.get("estilo_data"),
+                            duracion_s=int(duracion_g),
+                        )
                     proyecto["motor"] = "gemini"
                     proyecto["ficha_maestra"] = ficha
                     with st.spinner("Generando 3 versiones de historia…"):
@@ -2367,18 +2377,6 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
                             )
                     except Exception as _e_cf:
                         st.error(f"Error al completar el final: {_e_cf}")
-
-    # Tab default: Gemini solo si ya tiene ficha_maestra de Gemini; si no, siempre Ollama primero.
-
-    _tab_default = (
-
-        1
-
-        if (proyecto.get("motor") == "gemini" and proyecto.get("ficha_maestra"))
-
-        else 0
-
-    )
 
     tab_ollama, tab_gemini = st.tabs(["🦙 Ollama (gratis)", "✨ Gemini (preciso)"])
 

@@ -149,15 +149,15 @@ def marcar_paso_completo(proyecto: dict[str, Any], paso_id: str) -> None:
 # Claves del proyecto que dependen de cada paso.
 # Al invalidar desde un paso, se borran todas las claves de ese paso en adelante.
 _CLAVES_POR_PASO: dict[str, list[str]] = {
-    "inicio":      ["video_referencia", "ficha_maestra", "duracion_s", "total_planos"],
-    "estilo":      ["estilo_data"],
-    "historia":    ["versiones", "version_elegida"],
-    "desglose":    ["breakdown"],
-    "personajes":  ["personajes_enriquecidos"],
-    "escenarios":  ["escenarios_enriquecidos"],
-    "animacion":   ["animacion_data", "veo_clips"],
-    "titulo":      ["titulo_elegido", "portada_data"],
-    "publicacion": [],
+    "inicio":         ["video_referencia", "ficha_maestra", "ficha_expandida", "duracion_s", "total_planos", "run_id", "l7a_titulos"],
+    "estilo":         ["estilo_id", "estilo_data", "estilo_custom_imagen", "estilo_custom_notas"],
+    "historia":       ["versiones", "versiones_generadas", "version_elegida", "excluded_angles", "tesis_editada"],
+    "desglose":       ["breakdown", "breakdown_editado"],
+    "personajes":     ["personajes_borrador", "personajes_completos", "personajes_editados", "personajes_enriquecidos", "nota_coherencia_grupal"],
+    "escenarios":     ["escenarios_borrador", "escenarios", "escenarios_enriquecidos"],
+    "animacion":      ["planos_con_prompts", "animacion_data", "veo_clips"],
+    "titulo_portada": ["titulo_elegido", "descripcion_portada", "hashtags", "titulos_generados", "portada_data"],
+    "publicacion":    [],
 }
 
 

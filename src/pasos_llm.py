@@ -834,6 +834,7 @@ def generar_desglose_ollama(
                 for _i, _planos_i in enumerate(_grupos_planos, start=1):
                     from llm.steps import escenas_esperadas as _escenas_esperadas
                     _num_esc_i = _escenas_esperadas(_modo_orq, _dur_orq or 72, _planos_i)
+                    _dur_parte = max(_num_esc_i * 4, min(_dur_orq or 72, _num_esc_i * 6))
                     _req_i = _build(
                         proyecto,
                         provider="gemini",
@@ -846,7 +847,7 @@ def generar_desglose_ollama(
                             "desglose", _req_i,
                             ficha=_ficha_orq,
                             version=proyecto.get("version_elegida") or {},
-                            duracion_objetivo_s=_dur_orq,
+                            duracion_objetivo_s=_dur_parte,
                             num_escenas_esperado=_num_esc_i,
                             max_palabras_dialogo=_max_palabras_orq,
                             modo=_modo_orq,
@@ -856,7 +857,7 @@ def generar_desglose_ollama(
                             _bd_i = _normalizar_desglose(
                                 _resp_i.parsed_json,
                                 version_elegida=proyecto.get("version_elegida"),
-                                duracion_objetivo_s=_dur_orq,
+                                duracion_objetivo_s=_dur_parte,
                                 idioma=_detectar_idioma(proyecto),
                             )
                             _partes_breakdown.append(_bd_i)
@@ -1033,6 +1034,7 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
 
     _planos_parte = _grupos_planos[num_parte - 1] if _grupos_planos else _planos
     _num_esc = _esc_esp(_modo, _dur or 72, _planos_parte)
+    _dur_parte = max(_num_esc * 4, min(_dur or 72, _num_esc * 6))
 
     _req = _build(
         proyecto,
@@ -1045,7 +1047,7 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
         "desglose", _req,
         ficha=_ficha,
         version=proyecto.get("version_elegida") or {},
-        duracion_objetivo_s=_dur,
+        duracion_objetivo_s=_dur_parte,
         num_escenas_esperado=_num_esc,
         max_palabras_dialogo=_max_palabras,
         modo=_modo,
@@ -1060,7 +1062,7 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
     _bd = _normalizar_desglose(
         _resp.parsed_json,
         version_elegida=proyecto.get("version_elegida"),
-        duracion_objetivo_s=_dur,
+        duracion_objetivo_s=_dur_parte,
         idioma=_detectar_idioma(proyecto),
     )
 
@@ -1555,6 +1557,7 @@ def generar_personajes_ollama(
                 "personajes", _req,
                 ficha=proyecto.get("ficha_maestra") or {},
                 version=proyecto.get("version_elegida") or {},
+                modo=proyecto.get("modo") or None,
             )
 
             if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("personajes"):
@@ -1592,6 +1595,7 @@ def generar_personajes_ollama(
                                 "personajes", _req2,
                                 ficha=proyecto.get("ficha_maestra") or {},
                                 version=proyecto.get("version_elegida") or {},
+                                modo=proyecto.get("modo") or None,
                             )
                             if isinstance(_resp2.parsed_json, dict) and _resp2.parsed_json.get("personajes"):
                                 fichas2, nota2 = _normalizar_personajes_resultado(
