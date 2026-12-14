@@ -87,6 +87,9 @@ class GeminiProvider(BaseProvider):
             gen_config_kwargs["response_mime_type"] = "application/json"
             gen_config_kwargs["response_schema"]    = request.json_schema
 
+        model_name = request.model_override or config.GEMINI_MODEL_BY_STEP.get(
+            request.step_name, config.GEMINI_MODEL
+        )
         resp: Any = None
         # Doble intento: si Gemini corta por MAX_TOKENS, reintentamos con el
         # doble de techo una sola vez antes de dar la salida por inválida.
@@ -97,7 +100,7 @@ class GeminiProvider(BaseProvider):
             )
             try:
                 resp = self._client_instance().models.generate_content(
-                    model=config.GEMINI_MODEL,
+                    model=model_name,
                     contents=request.prompt,
                     config=gen_config,
                 )
@@ -126,7 +129,7 @@ class GeminiProvider(BaseProvider):
             text=content,
             parsed_json=parsed,
             provider="gemini",
-            model=config.GEMINI_MODEL,
+            model=model_name,
             tokens_in=usage.prompt_token_count if usage else 0,
             tokens_out=usage.candidates_token_count if usage else 0,
             latency_ms=latency_ms,

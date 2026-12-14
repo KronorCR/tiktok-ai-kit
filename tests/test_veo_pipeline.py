@@ -1539,3 +1539,23 @@ def test_generar_3_ideas_sin_cadena_lanza_runtime():
             assert False, "Debia lanzar RuntimeError"
         except RuntimeError as e:
             assert "Gemini y Groq fallaron" in str(e)
+
+
+def test_prompt_sistema_veo_respeta_estilo_y_9_16():
+    """_prompt_sistema_veo no hardcodea cabeza de gema e inyecta estilo + 9:16 1080x1920."""
+    import pasos_llm
+
+    estilo = {
+        "nombre": "Animales marinos 3D",
+        "casting_rule": "Todos son peces o crustáceos con ropa ligera.",
+        "style_prompt": "Underwater Pixar look.",
+        "negative_rules": "Sin humanos ni gemas.",
+        "veo": {"camera_policy": "Locked medium shot."},
+    }
+    sys_txt = pasos_llm._prompt_sistema_veo(estilo)
+    assert "cabeza de gema" not in sys_txt.lower()
+    assert "Animales marinos 3D" in sys_txt
+    assert "9:16" in sys_txt and "1080×1920" in sys_txt
+    assert "Locked medium shot." in sys_txt
+    assert "Sin humanos ni gemas." in sys_txt
+

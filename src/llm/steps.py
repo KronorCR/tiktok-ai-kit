@@ -613,7 +613,7 @@ def build_desglose_request(
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="desglose", json_schema=SCHEMA_DESGLOSE,
-        temperature=0.35,
+        temperature=0.65,
         max_output_tokens=4000 if provider == "gemini" else (950 if provider == "groq" else 2500),
     )
 
@@ -721,8 +721,12 @@ def build_titulos_request(
     sinopsis = str(version.get("sinopsis") or "")[:300]
 
     sistema = (
-        f"Eres un especialista en títulos virales y retención para TikTok en {idioma}.\n"
-        "Genera 3 títulos distintos, una descripción de portada llamativa y 4-6 hashtags.\n"
+        f"Eres un estratega creativo de retención viral para TikTok en {idioma} (formato vertical 9:16, 1080×1920).\n"
+        "Genera 3 títulos claramente distintos usando ángulos psicológicos diferentes:\n"
+        "- titulo_1: Curiosity gap o pregunta abierta que obligue a quedarse hasta el remate.\n"
+        "- titulo_2: Conflicto directo o contraste emocional entre lo esperado y lo que ocurre.\n"
+        "- titulo_3: Giro o revelación específica (nombra un detalle concreto de la historia, sin spoiler completo).\n"
+        "Genera además `descripcion_portada` (texto corto de alto impacto pensado para leerse sobre miniatura 9:16) y 4-6 hashtags relevantes.\n"
         "Devuelve ÚNICAMENTE JSON válido."
     )
     usuario = (
@@ -734,7 +738,7 @@ def build_titulos_request(
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="titulos", json_schema=SCHEMA_TITULOS,
-        temperature=0.4, max_output_tokens=512,
+        temperature=0.75, max_output_tokens=512,
     )
 
 # ---------------------------------------------------------------------------
@@ -816,27 +820,38 @@ def build_escenarios_request(
     estilo_data: dict[str, Any] | None,
     idioma: str = "es-419",
 ) -> LLMRequest:
-    estilo_nombre = str((estilo_data or {}).get("nombre") or "estilo cinematográfico 3D")
-    style_prompt = str((estilo_data or {}).get("style_prompt") or "")
+    est = estilo_data or {}
+    estilo_nombre = str(est.get("nombre") or "estilo cinematográfico 3D")
+    style_prompt = str(est.get("style_prompt") or "")
+    iluminacion = str(est.get("iluminacion_escena") or "")
+    paleta = str(est.get("paleta_sugerida") or "")
+    riesgos = str(est.get("riesgos") or "")
+    negativas = _negative_rules_lineas(est)
     resumen_esc = "\n".join(
         f"- {e['id']}: {e['nombre']} (planos {e['planos_que_lo_usan']}): {e.get('descripcion_visual','')}"
         for e in escenarios_base
     )
     sistema = (
-        f"Eres un director de fotografía experto en animación {estilo_nombre}.\n"
-        f"Enriquece cada escenario con descripción visual detallada, iluminación exacta y elementos clave.\n"
+        f"Eres un director de fotografía y diseñador de producción experto en {estilo_nombre}.\n"
+        f"FORMATO FIJO OBLIGATORIO: Vertical 9:16 (1080×1920 px). Diseña la composición pensando en pantalla móvil: "
+        f"profundidad en capas (primer plano, sujeto centrado en zona segura evitando bordes superior/inferior de UI de TikTok, fondo atmosférico).\n"
         f"Reglas visuales del estilo: {style_prompt}\n"
+        + (f"Iluminación característica del estilo: {iluminacion}\n" if iluminacion else "")
+        + (f"Paleta de color sugerida: {paleta}\n" if paleta else "")
+        + (f"Riesgos visuales a evitar: {riesgos}\n" if riesgos else "")
+        + negativas
+        + f"Enriquece cada escenario con descripción visual vívida, iluminación exacta, textura/atmósfera y elementos clave concretos.\n"
         f"Idioma: {idioma}.\n"
         "Devuelve ÚNICAMENTE JSON válido con el array `escenarios`."
     )
     usuario = (
         f"Escenarios a enriquecer:\n{resumen_esc}\n\n"
-        "Para cada escenario genera: descripcion_visual, iluminacion, elementos_clave, prompt_visual_final."
+        "Para cada escenario genera: descripcion_visual, iluminacion, elementos_clave, prompt_visual_final (listo para generador de imágenes 9:16 1080×1920)."
     )
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="enriquecer_escenarios", json_schema=SCHEMA_ESCENARIOS_ENRIQUECIDOS,
-        temperature=0.3, max_output_tokens=2048,
+        temperature=0.60, max_output_tokens=2048,
     )
 
 
@@ -869,17 +884,25 @@ def build_animacion_request(
     estilo_data: dict[str, Any] | None,
     idioma: str = "es-419",
 ) -> LLMRequest:
-    estilo_nombre = str((estilo_data or {}).get("nombre") or "animación 3D")
-    style_prompt = str((estilo_data or {}).get("style_prompt") or "")
+    est = estilo_data or {}
+    estilo_nombre = str(est.get("nombre") or "animación 3D")
+    style_prompt = str(est.get("style_prompt") or "")
+    veo_cfg = est.get("veo") or {}
+    camera_policy = str(veo_cfg.get("camera_policy") or "")
+    negativas = _negative_rules_lineas(est)
     resumen_planos = "\n".join(
         f"- Plano {p['id']} ({p.get('duracion_s', 6)}s): {p.get('prompt_completo', '')[:200]}"
         for p in planos
     )
     sistema = (
-        f"Eres un director de animación experto en {estilo_nombre}.\n"
+        f"Eres un director de animación y cámara experto en {estilo_nombre}.\n"
+        f"FORMATO FIJO OBLIGATORIO: Vertical 9:16 (1080×1920 px). Mantén la acción centrada, expresiones faciales legibles en móvil y sin cortes por bordes.\n"
         f"Reglas visuales del estilo: {style_prompt}\n"
-        f"Idioma: {idioma}.\n"
-        "Para cada plano: reescribe `prompt_completo` (60-100 palabras) y agrega `director_notes` (1-2 líneas).\n"
+        + (f"Política de cámara del estilo: {camera_policy}\n" if camera_policy else "")
+        + negativas
+        + f"Idioma: {idioma}.\n"
+        "Para cada plano: reescribe `prompt_completo` (60-100 palabras, cinematográfico y concreto, con acción física clara, micro-expresión y continuidad de luz/estilo) "
+        "y agrega `director_notes` (1-2 líneas con intención emocional y ritmo).\n"
         "Devuelve ÚNICAMENTE JSON válido."
     )
     usuario = (
@@ -889,5 +912,5 @@ def build_animacion_request(
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="enriquecer_animacion", json_schema=SCHEMA_PROMPTS_ANIMACION,
-        temperature=0.3, max_output_tokens=2048,
+        temperature=0.65, max_output_tokens=2048,
     )

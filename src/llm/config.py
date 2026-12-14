@@ -27,6 +27,19 @@ OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen3:4b")
 # Gemini: gemini-3.5-flash-lite está disponible en la API actual.
 GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+# Modelo Gemini opcional para pasos creativos (ej. gemini-2.5-flash / gemini-3-flash).
+# Si no se define en .env, hereda GEMINI_MODEL.
+GEMINI_MODEL_CREATIVE: str = os.getenv("GEMINI_MODEL_CREATIVE", "") or GEMINI_MODEL
+
+GEMINI_MODEL_BY_STEP: dict[str, str] = {
+    "historia":              GEMINI_MODEL_CREATIVE,
+    "desglose":              GEMINI_MODEL_CREATIVE,
+    "personajes":            GEMINI_MODEL_CREATIVE,
+    "veo_clips":             GEMINI_MODEL_CREATIVE,
+    "titulos":               GEMINI_MODEL_CREATIVE,
+    "enriquecer_escenarios": GEMINI_MODEL_CREATIVE,
+    "enriquecer_animacion":  GEMINI_MODEL_CREATIVE,
+}
 
 # gpt-oss razona: con esfuerzo alto gasta tokens de salida antes de escribir el
 # JSON. Esfuerzo bajo para todos los pasos estructurados.
@@ -97,7 +110,7 @@ def construir_cadenas(incluir_ollama: bool | None = None) -> dict[str, list[str]
         "historia":                ["gemini"],
         "desglose":                ["gemini"],
         "personajes":              ["gemini"],
-        "titulos":                 ["groq", "gemini"],
+        "titulos":                 ["gemini", "groq"],
         "revisar_desglose":        ["gemini", "groq"],  # salida por parches: corta
         "enriquecer_escenarios":   ["gemini"],
         "enriquecer_animacion":    ["gemini"],

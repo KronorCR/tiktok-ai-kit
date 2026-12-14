@@ -2094,22 +2094,39 @@ SCHEMA_CLIPS_VEO: dict[str, Any] = {
 }
 
 
-def _prompt_sistema_veo() -> str:
+def _prompt_sistema_veo(estilo_data: Optional[dict[str, Any]] = None) -> str:
+    est = estilo_data or {}
+    estilo_nombre = str(est.get("nombre") or "el estilo visual elegido").strip()
+    casting_rule = str(est.get("casting_rule") or "").strip()
+    style_prompt = str(est.get("style_prompt") or "").strip()
+    negativas = str(est.get("negative_rules") or "").strip()
+    veo_cfg = est.get("veo") or {}
+    camera_policy = str(veo_cfg.get("camera_policy") or "").strip()
+
+    bloque_estilo = f"Estilo visual activo: {estilo_nombre}."
+    if casting_rule:
+        bloque_estilo += f" Regla de personajes: {casting_rule}"
+    if style_prompt:
+        bloque_estilo += f" Estética: {style_prompt}"
+
     return (
         "Eres director de animación y prompt engineer para Google Flow (Veo). "
-        "Recibes la descripción de una escena de video TikTok en formato 9:16 con "
-        "personajes que tienen cabeza de gema y cuerpo humano vestido (estilo 3D de lujo). "
-        "Tu tarea es generar, para cada clip indicado, los beats de acción con tiempos en "
+        "Recibes la descripción de una escena de video TikTok en FORMATO FIJO VERTICAL 9:16 (1080×1920 px). "
+        f"{bloque_estilo}\n"
+        + (f"Política de cámara del estilo: {camera_policy}\n" if camera_policy else "")
+        + (f"PROHIBIDO en este estilo: {negativas}\n" if negativas else "")
+        + "Tu tarea es generar, para cada clip indicado, los beats de acción con tiempos en "
         "segundos, el gag visual, la reacción del afectado, el audio y la nota de imagen inicial. "
         "REGLAS OBLIGATORIAS:\n"
         "- Cada clip dura máx. 8 s. Distribuye los beats en ese rango (0 s a 8 s).\n"
+        "- Composición 9:16 (1080×1920): acción y rostros centrados en zona segura vertical, nunca acciones separadas horizontalmente.\n"
         "- 3 o 4 beats por clip. Todos los personajes hacen algo en cada beat (quien escucha "
-        "parpadea, respira, reacciona).\n"
+        "parpadea, respira, reacciona con intención emocional clara).\n"
         "- Una acción simple por mano. El objeto clave queda en la misma mano todo el clip.\n"
-        "- El último beat (segundo 7-8) es SIEMPRE la reacción grande del afectado por el chiste.\n"
+        "- El último beat (segundo 7-8) es SIEMPRE la reacción grande y expresiva del afectado.\n"
         "- framing: 'Medium shot' para 1 personaje, 'Medium two-shot' para 2, "
         "'Wide medium shot' para 3+. Siempre especifica quién se ve desde dónde.\n"
-        "- gag_visual: el objeto o situación visible en cuadro que sostiene el chiste.\n"
+        "- gag_visual: el objeto o situación visible en cuadro que sostiene el chiste o tensión.\n"
         "- audio_en: ambiente + efectos de sonido específicos (no música).\n"
         "- nota_imagen_inicial: el frame de arranque ya en acción, objeto clave visible, "
         "personajes mirándose entre sí o al objeto, no a cámara.\n"
@@ -2193,7 +2210,7 @@ def generar_clips_veo(
     if progreso:
         progreso(f"Generando beats para {len(clips_input)} clips…")
 
-    sys_msg = _prompt_sistema_veo()
+    sys_msg = _prompt_sistema_veo(estilo_data)
     usr_msg = _construir_prompt_usuario_veo(
         escenario, personajes_en_escena, clips_input, veo_config
     )
@@ -2206,7 +2223,7 @@ def generar_clips_veo(
         prompt=usr_msg,
         step_name="veo_clips",
         json_schema=SCHEMA_CLIPS_VEO,
-        temperature=0.4,
+        temperature=0.70,
         max_output_tokens=4096,
     )
     try:

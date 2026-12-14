@@ -446,7 +446,7 @@ class TestFase1Cadenas:
         from llm.config import construir_cadenas
         cadenas = construir_cadenas(incluir_ollama=True)
         assert cadenas["historia"] == ["gemini", "ollama"]
-        assert construir_cadenas(incluir_ollama=False)["titulos"] == ["groq", "gemini"]
+        assert construir_cadenas(incluir_ollama=False)["titulos"] == ["gemini", "groq"]
 
     def test_groq_model_de_produccion_por_defecto(self, monkeypatch):
         import llm.config as cfg

@@ -1,4 +1,4 @@
-﻿"""
+"""
 llm/types.py -- Contratos comunes del módulo de orquestación LLM.
 Todos los proveedores y el orquestador hablan en estos tipos.
 """
@@ -21,6 +21,7 @@ class LLMRequest:
     json_schema: Optional[dict[str, Any]] = None   # JSON Schema para structured output
     temperature: float = 0.4
     max_output_tokens: int = 2048
+    model_override: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------
