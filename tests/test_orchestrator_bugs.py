@@ -660,3 +660,53 @@ class TestNormalizarVersionDictCamposExtendidos:
         for campo in ("hook_apertura", "ambientacion", "que_cambia", "como_sirve_a_la_tesis"):
             assert result[campo] == "", f"{campo} deber\u00eda ser '' por defecto"
 
+
+# ---------------------------------------------------------------------------
+# Regresión: LLMRequest no acepta 'messages' -- Bug 3 de _generar_3_ideas
+# ---------------------------------------------------------------------------
+
+class TestLLMRequestNoMessages:
+    """LLMRequest tiene 'system' y 'prompt', nunca 'messages'."""
+
+    def test_llmrequest_no_acepta_messages(self):
+        import pytest
+        with pytest.raises(TypeError):
+            LLMRequest(
+                step_name="sugerir_ideas",
+                messages=[{"role": "user", "content": "hola"}],
+                system="sys",
+                prompt="pmt",
+            )
+
+    def test_generar_3_ideas_construye_llmrequest_correctamente(self):
+        """El code path de _generar_3_ideas crea LLMRequest sin 'messages'."""
+        import inspect
+        import historia as _hist
+        src = inspect.getsource(_hist._generar_3_ideas)
+        assert "messages=" not in src, \
+            "_generar_3_ideas no debe pasar 'messages=' a LLMRequest"
+        assert "system=" in src and "prompt=" in src, \
+            "_generar_3_ideas debe pasar 'system=' y 'prompt=' a LLMRequest"
+
+    def test_llamar_llm_ficha_construye_llmrequest_correctamente(self):
+        """El code path de _llamar_llm_ficha también usa system/prompt."""
+        import inspect
+        import historia as _hist
+        src = inspect.getsource(_hist._llamar_llm_ficha)
+        # La llamada a LLMRequest no debe usar 'messages='
+        import re
+        llmrequest_calls = re.findall(r'LLMRequest\([^)]*\)', src, re.DOTALL)
+        for call in llmrequest_calls:
+            assert "messages=" not in call, \
+                f"_llamar_llm_ficha pasa 'messages=' a LLMRequest: {call[:80]}"
+
+    def test_sugerir_ideas_en_chains(self):
+        from llm.config import CHAINS
+        assert "sugerir_ideas" in CHAINS, "sugerir_ideas debe estar en CHAINS"
+        assert "gemini" in CHAINS["sugerir_ideas"]
+
+    def test_ficha_desde_idea_en_chains(self):
+        from llm.config import CHAINS
+        assert "ficha_desde_idea" in CHAINS, "ficha_desde_idea debe estar en CHAINS"
+        assert "gemini" in CHAINS["ficha_desde_idea"]
+

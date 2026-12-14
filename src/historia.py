@@ -900,9 +900,12 @@ def _generar_3_ideas(estilo_nombre: str = "animales marinos") -> list[str]:
     try:
         from llm import orchestrator as _orch
         from llm.types import LLMRequest
+        _sys_msg = next((m["content"] for m in mensajes if m["role"] == "system"), "")
+        _usr_msg = next((m["content"] for m in mensajes if m["role"] == "user"), "")
         req = LLMRequest(
             step_name="sugerir_ideas",
-            messages=mensajes,
+            system=_sys_msg,
+            prompt=_usr_msg,
             json_schema={
                 "type": "object",
                 "required": ["ideas"],
@@ -915,26 +918,9 @@ def _generar_3_ideas(estilo_nombre: str = "animales marinos") -> list[str]:
         )
         resp = _orch.call(req)
         texto = resp.text if resp else ""
-    except Exception:
-        pass
-
-    if not texto:
-        try:
-            import groq as _groq_sdk
-            from llm import config as _llm_cfg
-            if _llm_cfg.GROQ_API_KEY:
-                client = _groq_sdk.Groq(api_key=_llm_cfg.GROQ_API_KEY)
-                r = client.chat.completions.create(
-                    model=_llm_cfg.GROQ_MODEL,
-                    messages=mensajes,
-                    temperature=0.9,
-                    max_tokens=300,
-                    timeout=20,
-                    response_format={"type": "json_object"},
-                )
-                texto = r.choices[0].message.content or ""
-        except Exception:
-            pass
+    except Exception as _e:
+        import logging as _log
+        _log.getLogger(__name__).warning("_generar_3_ideas: orquestador fallo: %s", _e)
 
     if not texto:
         raise RuntimeError("No se pudieron generar ideas (Gemini y Groq fallaron)")
@@ -952,17 +938,21 @@ def _llamar_llm_ficha(mensajes: list[dict[str, str]], schema: dict[str, Any]) ->
         from llm import orchestrator as _orch
         from llm.types import LLMRequest
 
+        _sys = next((m["content"] for m in mensajes if m["role"] == "system"), "")
+        _usr = next((m["content"] for m in mensajes if m["role"] == "user"), "")
         req = LLMRequest(
             step_name="ficha_desde_idea",
-            messages=mensajes,
+            system=_sys,
+            prompt=_usr,
             json_schema=schema,
             max_output_tokens=1200,
             temperature=0.4,
         )
         resp = _orch.call(req)
         texto = resp.text if resp else ""
-    except Exception:
-        pass
+    except Exception as _e:
+        import logging as _log
+        _log.getLogger(__name__).warning("_llamar_llm_ficha: orquestador fallo: %s", _e)
 
     # Respaldo: Groq directo
     if not texto:
