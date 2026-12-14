@@ -1,6 +1,7 @@
 # nixpacks.toml -- Railway build configuration
-# Instala ffmpeg para extracción de frames y procesamiento de video
-# libgl1 y libglib2 son requeridas por opencv-python-headless en Ubuntu
+# ffmpeg: extraccion de frames y procesamiento de video
+# libglib2.0-0: requerida por opencv-python-headless en Ubuntu
+# Nota: libgl1 no es necesaria con opencv-python-headless (usa Mesa GL via libglib)
 
 [phases.setup]
 aptPkgs = ["ffmpeg", "libglib2.0-0"]
