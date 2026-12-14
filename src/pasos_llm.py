@@ -850,11 +850,13 @@ def generar_desglose_ollama(
                             _log2.getLogger(__name__).warning(
                                 "generar_desglose_ollama parte %d/%d: LLM no devolvió scenes.", _i, _num_partes
                             )
+                            _partes_breakdown.append({"scenes": [], "_estado": "fallida", "_parte": _i})
                     except Exception as _err_i:  # noqa: BLE001
                         import logging as _log3
                         _log3.getLogger(__name__).warning(
                             "generar_desglose_ollama parte %d/%d falló: %s", _i, _num_partes, _err_i
                         )
+                        _partes_breakdown.append({"scenes": [], "_estado": "fallida", "_parte": _i, "_error": str(_err_i)})
 
                 if _partes_breakdown:
                     # Re-numerar IDs de escena con offset acumulado para que sean únicos
@@ -866,30 +868,31 @@ def generar_desglose_ollama(
                             _sc["id"] = _id_offset + int(_sc.get("id") or 1)
                         _id_offset += len(_bd.get("scenes") or [])
 
-                    # Fusionar: la parte activa es la 1; las demás se guardan en "partes"
-                    _resultado = _partes_breakdown[0]
+                    # Primera parte con escenas válidas = parte activa
+                    _primera_ok = next(
+                        (idx + 1 for idx, bd in enumerate(_partes_breakdown) if bd.get("scenes")),
+                        1,
+                    )
+                    # Fusionar: la parte activa es la primera exitosa; las demás en "partes"
+                    _resultado = _partes_breakdown[_primera_ok - 1]
                     _resultado["partes"] = _partes_breakdown
                     _resultado["num_partes"] = _num_partes
-                    _resultado["parte_activa"] = 1
+                    _resultado["parte_activa"] = _primera_ok
                     return _resultado
 
         except Exception as _orch_err:  # noqa: BLE001
 
             import logging as _log
             _log.getLogger(__name__).warning(
-                "generar_desglose_ollama: orquestador falló (%s: %s), intentando Groq directo.",
+                "generar_desglose_ollama: orquestador falló (%s: %s).",
                 type(_orch_err).__name__, _orch_err,
             )
+            raise RuntimeError(
+                f"El desglose no pudo generarse: {type(_orch_err).__name__}: {_orch_err}. "
+                "Revisa la conexión con el modelo y vuelve a intentarlo."
+            ) from _orch_err
 
-    # Guard: si Ollama no está disponible, intentar con Groq directamente
-    if not _ollama_disponible():
-        mensajes_desglose = _construir_prompt_desglose(proyecto)
-        contenido = _llamar_groq(mensajes_desglose)
-        crudo = json.loads(contenido)
-        if not isinstance(crudo, dict):
-            raise ValueError("Groq: El desglose devuelto no es un objeto JSON.")
-        return _normalizar_desglose(crudo, version_elegida=proyecto.get("version_elegida"), duracion_objetivo_s=proyecto.get("duracion_s"))
-
+    # Generar sin orquestador (Ollama local)
     mensajes = _construir_prompt_desglose(proyecto)
 
     ultimo_error: Optional[Exception] = None
@@ -930,7 +933,21 @@ def generar_desglose_ollama(
 
                 raise ValueError("El desglose devuelto no es un objeto JSON.")
 
-            return _normalizar_desglose(crudo, version_elegida=proyecto.get("version_elegida"), duracion_objetivo_s=proyecto.get("duracion_s"))
+            _bd_norm = _normalizar_desglose(crudo, version_elegida=proyecto.get("version_elegida"), duracion_objetivo_s=proyecto.get("duracion_s"))
+
+            # Si el guard de duración dejó el total por debajo del 85% del objetivo,
+            # reintentar con instrucción numérica (si quedan intentos).
+            if _bd_norm.get("aviso_tope_corto") and intento < OLLAMA_MAX_RETRIES:
+                _obj = int(proyecto.get("duracion_s") or 0)
+                _total = int(_bd_norm.get("total_seconds") or 0)
+                _deficit = _obj - _total
+                _n_escenas_extra = max(1, (_deficit + 7) // 8)
+                raise ValueError(
+                    f"Desglose corto: suma {_total}s de objetivo {_obj}s. "
+                    f"Faltan {_deficit}s: añade {_n_escenas_extra} escena(s) más."
+                )
+
+            return _bd_norm
 
         except Exception as exc:  # noqa: BLE001
 
