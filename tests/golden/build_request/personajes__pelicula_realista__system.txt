@@ -9,6 +9,8 @@ Iluminación de referencia: Low-key motivated light with soft shadows; warm prac
 REGLAS DE COHERENCIA FAMILIAR (estrictas):
 - Si dos personajes son familia, deben compartir rasgos físicos visibles: misma base de tono de piel, estructura facial, estilo de ropa. Solo cambian edad y complexión.
 - Regla de casting del estilo: Actores ficticios hiperdetallados; pide textura de piel real con poros y luz motivada, y repite rostro y ropa en cada escena.
+ESPECIE Y CONTINUIDAD (estricto):
+- Respeta EXACTAMENTE la especie/tipo asignada a cada ID en la lista de personajes. PROHIBIDO intercambiar especies entre personajes.
 DISEÑO CREATIVO POR ROL EN ESTA HISTORIA (obligatorio):
 - ANTAGONISTA / VILLANO: diséñalo con lenguaje visual de villano memorable adaptado a ESTA historia y al estilo elegido — silueta más imponente o angular, paleta de contraste dominante o acento oscuro/llamativo, mirada calculada/entrecerrada o sonrisa ladina/arrogante, postura segura o invasiva, y 1 accesorio o marca simbólica ligada a su trampa o poder en la trama.
 - PROTAGONISTA: silueta abierta y expresiva, ojos grandes donde se lea vulnerabilidad o determinación, detalle de vestuario/utilería conectado con su conflicto.

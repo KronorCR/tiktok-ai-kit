@@ -1069,6 +1069,20 @@ def completar_final_video(ficha: dict[str, Any]) -> dict[str, Any]:
     return ficha
 
 
+def _resumir_tesis_corta(texto: str, max_chars: int = 200) -> str:
+    """Devuelve una tesis corta (1 oración, <= max_chars) aunque el usuario pegue un brief largo."""
+    limpio = " ".join(str(texto or "").split()).strip()
+    if len(limpio) <= max_chars:
+        return limpio
+    # Tomar la primera oración significativa que no sea solo un encabezado corto
+    for seg in limpio.replace("\n", ". ").split("."):
+        cand = seg.strip(" :-•#")
+        if len(cand) >= 25 and not cand[:2].isdigit():
+            return cand[:max_chars].rstrip(" ,;") + ("." if not cand.endswith(".") else "")
+    corte = limpio[:max_chars].rsplit(" ", 1)[0].rstrip(" ,;.")
+    return f"{corte}." if corte else limpio[:max_chars]
+
+
 def generar_ficha_desde_idea(
     idea: str,
     estilo_data: Optional[dict[str, Any]] = None,
@@ -1177,7 +1191,7 @@ def generar_ficha_desde_idea(
         "idioma": "es-419",
         "duracion_s": duracion_s,
         "total_planos": len(planos),
-        "tesis_central": datos.get("tesis_central") or idea,
+        "tesis_central": _resumir_tesis_corta(str(datos.get("tesis_central") or idea)),
         "arco_emocional": datos.get("arco_emocional") or "",
         "mecanismo": datos.get("mecanismo") or "",
         "regla_central": datos.get("regla_central") or "",

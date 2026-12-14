@@ -1479,6 +1479,7 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
             if not ficha_idea.get("tesis_central"):
                 ficha_idea["tesis_central"] = tesis_input.strip()
         else:
+            from historia import _resumir_tesis_corta
             ficha_idea = {
 
                 "idioma": "es-419",
@@ -1487,9 +1488,9 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
                 "total_planos": 0,
 
-                "tesis_central": tesis_input.strip(),
+                "tesis_central": _resumir_tesis_corta(tesis_input.strip()),
 
-                "hook_texto": tesis_input.strip(),
+                "hook_texto": _resumir_tesis_corta(tesis_input.strip(), max_chars=100),
 
                 "hook_categoria": "conflicto",
 
@@ -2179,7 +2180,9 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
 
                 )
 
-                st.caption(f"🎯 Ángulo: **{v['angulo']}** · Hook: `{v.get('hook_categoria', 'conflicto')}`")
+                _tono_v = str(v.get("tono") or "").strip()
+                _tono_txt = f" · Tono: `{_tono_v}`" if _tono_v else ""
+                st.caption(f"🎯 Ángulo: **{v['angulo']}** · Hook: `{v.get('hook_categoria', 'conflicto')}`{_tono_txt}")
 
                 # Campos nuevos: qué cambia y ambientación
                 if v.get("que_cambia"):

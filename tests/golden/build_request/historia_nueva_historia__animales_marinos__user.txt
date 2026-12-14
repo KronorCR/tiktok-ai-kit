@@ -9,8 +9,8 @@ Regla original: Los peces no hablan entre bancos rivales
 Hook original del video: ¿Por qué mi vecino nunca duerme? (categoría: pregunta_retorica)
 
 Personajes (mismos id en las 3 versiones):
-- P1: Nemo (protagonista): Pez naranja con rayas blancas, ojos grandes y expresivos
-- P2: Sombra (antagonista): Pez oscuro con luz bioluminiscente en la frente
+- P1: Nemo (protagonista): Pez naranja con rayas blancas, ojos grandes y expresivos | especie=pez payaso
+- P2: Sombra (antagonista): Pez oscuro con luz bioluminiscente en la frente | especie=pez linterna
 
 Eventos clave del video:
 - 0.0-6.0: Nemo ve luz extraña en el coral del vecino

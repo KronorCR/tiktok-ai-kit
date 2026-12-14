@@ -46,10 +46,11 @@ _VERSION_ITEM: dict[str, Any] = {
         "hook_apertura": {"type": "string"},
         "gancho_final":  {"type": "string"},
         "tesis_central": {"type": "string"},
+        "tono":          {"type": "string"},
     },
     "required": [
         "titulo", "angulo", "que_cambia", "como_sirve_a_la_tesis", "ambientacion",
-        "personajes", "sinopsis", "hook_categoria", "hook_apertura", "gancho_final", "tesis_central",
+        "personajes", "sinopsis", "hook_categoria", "hook_apertura", "gancho_final", "tesis_central", "tono",
     ],
 }
 
@@ -185,7 +186,9 @@ def build_historia_request(
     regla = str(ficha.get("regla_original") or ficha.get("regla_central") or estructura.get("regla_del_mundo") or "")
 
     def _linea_pers_hist(p: dict[str, Any]) -> str:
+        esp_p = str(p.get("especie") or p.get("especie_o_tipo") or p.get("tipo") or "").strip()
         extras = [
+            f"especie={esp_p}" if esp_p else "",
             f"arquetipo={p['arquetipo']}" if p.get("arquetipo") else "",
             f"motivación={p['motivacion_y_miedo']}" if p.get("motivacion_y_miedo") else "",
             f"contraste={p['contraste_visual_rol']}" if p.get("contraste_visual_rol") else "",
@@ -300,6 +303,8 @@ def build_historia_request(
         "REGLAS DE CALIDAD\n"
         "- FORMATO VERTICAL 9:16 (1080×1920 px): diseña situaciones cercanas, visuales y legibles en móvil (máximo 2-3 personajes interactuando en cuadro).\n"
         "- CONTRASTE DE PERSONAJES Y VILLANO: si hay antagonista/villano, dale un objetivo opuesto claro, una táctica o trampa concreta y un rasgo de ego o falla que provoque tensión real.\n"
+        "- RESPETO DE TONO Y BRIEF: mantén el tono adecuado al estilo visual (sin mutilación ni gore en estilos familiares/estilizados) y conserva los mecanismos psicológicos distintivos de la idea original (vacíos legales, consecuencias acumuladas, ironía). Cuida la concordancia gramatical.\n"
+        "- EJE DE TONO NARRATIVO: cada versión debe declarar explícitamente su `tono` (comedia_negra | thriller_psicologico | drama_tenso | satira | aventura). Si la idea sugiere distintos tonos, úsalos para diferenciar las 3 versiones (ej. V1 comedia negra con gags crueles y humor ácido; V2 thriller psicológico con luz fría/tensión creciente; V3 drama tenso/irónico), ajustando `ambientacion`, `hook_apertura` y `sinopsis` a ese tono.\n"
         "- RITMO VIRAL: hook visual y verbal en los primeros 2 segundos, escalada concreta con objetos nombrados y remate con impacto emocional.\n"
         "- Las 3 versiones deben ser claramente distintas: títulos, sinopsis y ganchos sin frases repetidas, y 3 categorías de hook diferentes.\n"
         "- Prohibido el lenguaje genérico: 'un objeto imprevisto', 'una revelación inesperada', 'se invierte la regla'. Nombra el objeto, la regla o la revelación concretos.\n"
@@ -315,7 +320,7 @@ def build_historia_request(
         "titulo (máx 8 palabras), angulo (1 frase), que_cambia, como_sirve_a_la_tesis (1 frase), "
         "ambientacion (máx 25 palabras), personajes (array con id/nombre/rol/especie/rasgo_visual≤12palabras/descripcion_completa 30-45 palabras), "
         "sinopsis (MÍNIMO 70 palabras, MÁXIMO 90, 3 momentos obligatorios con objetos nombrados), hook_categoria (conflicto|pregunta_retorica|dato_sorprendente|promesa|demostracion), "
-        "hook_apertura (máx 15 palabras), gancho_final (1 frase específica), tesis_central (copia EXACTA)."
+        "hook_apertura (máx 15 palabras), gancho_final (1 frase específica), tesis_central (copia EXACTA), tono (comedia_negra|thriller_psicologico|drama_tenso|satira|aventura)."
         f"{excluidos_txt}"
     )
 
@@ -468,6 +473,7 @@ def build_desglose_request(
 
     tesis = str(version.get("tesis_central") or ficha.get("tesis_central") or "Historia viral")
     sinopsis = str(version.get("sinopsis") or "")
+    tono_ver = str(version.get("tono") or "").strip()
     estilo_nombre = estilo_data.get("nombre") or "Estilo elegido"
     estilo_prompt = estilo_data.get("style_prompt") or ""
 
@@ -497,13 +503,17 @@ def build_desglose_request(
         hook_texto = str(ficha.get("hook_texto") or version.get("gancho_final") or "")
         hook_categoria = str(ficha.get("hook_categoria") or "conflicto")
 
-    # Personajes: preferir los de la ficha (tienen especie_o_tipo, character_concept_en)
+    # Personajes: en nueva_historia / segunda_parte priorizar version_elegida (trae las especies del Paso 2);
+    # en remake preferir ficha (trae especie_o_tipo, character_concept_en).
     personajes_ficha = ficha.get("personajes") or []
     personajes_version = version.get("personajes") or []
-    personajes_base = personajes_ficha if personajes_ficha else personajes_version
+    if es_nueva_historia or es_segunda_parte:
+        personajes_base = personajes_version if personajes_version else personajes_ficha
+    else:
+        personajes_base = personajes_ficha if personajes_ficha else personajes_version
     personajes_txt = "\n".join(
         f"- {p.get('id','P?')}: {p.get('nombre','')} ({p.get('rol','personaje')})"
-        f" — tipo: {str(p.get('especie_o_tipo', p.get('tipo_personaje', p.get('descripcion_visual',''))))[:80]}"
+        f" — tipo: {str(p.get('especie_o_tipo') or p.get('especie') or p.get('tipo_personaje') or p.get('descripcion_visual',''))[:80]}"
         f" — descripción: {str(p.get('descripcion_visual', p.get('character_concept_en', p.get('rasgo_visual',''))))[:200]}"
         + (f" — arquetipo/tics: {p.get('arquetipo','')}; {p.get('tics_o_gestos_clave','')}"
            if (p.get("arquetipo") or p.get("tics_o_gestos_clave")) else "")
@@ -584,6 +594,7 @@ def build_desglose_request(
         f"FORMATO FIJO OBLIGATORIO: Vertical 9:16 (1080×1920 px). Escribe acciones pensadas para encuadre móvil "
         f"(personajes próximos en zona segura vertical, sin separaciones horizontales extremas).\n"
         f"Estilo visual: {estilo_nombre}. Reglas: {estilo_prompt}\n"
+        + (f"TONO NARRATIVO OBLIGATORIO: {tono_ver}. Modula el ritmo, las expresiones, los gags físicos o la tensión psicológica según este tono — no lo suavices.\n" if tono_ver else "")
         + negativas_desglose
         + f"Duración total objetivo: {duracion_s}s. Número de escenas: {num_escenas}.\n"
         f"DURACIÓN ESTRICTA: cada 'duration_sec' entre 4 y 8 segundos (ideal 6s). "
@@ -662,6 +673,7 @@ def build_personajes_request(
     tesis = str(version.get("tesis_central") or ficha.get("tesis_central") or "")
     sinopsis_char = str(version.get("sinopsis") or "").strip()
     ambientacion_char = str(version.get("ambientacion") or "").strip()
+    tono_char = str(version.get("tono") or "").strip()
 
     personajes_base = (
         breakdown.get("characters")
@@ -682,10 +694,13 @@ def build_personajes_request(
         f"FORMATO FIJO VERTICAL 9:16 (1080×1920 px): diseña siluetas, rasgos faciales y detalles de vestuario que se lean con claridad en plano medio móvil.\n"
         f"Genera fichas de personajes precisas y coherentes en {idioma}.\n"
         f"Reglas visuales del estilo: {estilo_prompt}\n"
+        + (f"Tono narrativo de la historia: {tono_char}. Modula la expresión base, mirada y vibra de cada personaje acorde a este tono.\n" if tono_char else "")
         + (f"Paleta sugerida del estilo: {paleta_char}\n" if paleta_char else "")
         + (f"Iluminación de referencia: {ilum_char}\n" if ilum_char else "")
         + negativas_char
         + f"{_casting_rule_char(estilo_data)}"
+        "ESPECIE Y CONTINUIDAD (estricto):\n"
+        "- Respeta EXACTAMENTE la especie/tipo asignada a cada ID en la lista de personajes. PROHIBIDO intercambiar especies entre personajes.\n"
         "DISEÑO CREATIVO POR ROL EN ESTA HISTORIA (obligatorio):\n"
         "- ANTAGONISTA / VILLANO: diséñalo con lenguaje visual de villano memorable adaptado a ESTA historia y al estilo elegido — "
         "silueta más imponente o angular, paleta de contraste dominante o acento oscuro/llamativo, mirada calculada/entrecerrada o sonrisa ladina/arrogante, "
@@ -714,7 +729,9 @@ def build_personajes_request(
             or p.get("descripcion_visual")
             or ""
         )[:260]
+        esp_p = str(p.get("especie") or p.get("especie_o_tipo") or p.get("tipo") or "").strip()
         extras = [
+            f"especie={esp_p}" if esp_p else "",
             f"arquetipo={p['arquetipo']}" if p.get("arquetipo") else "",
             f"personalidad={p['personalidad']}" if p.get("personalidad") else "",
             f"motivación/miedo={p['motivacion_y_miedo']}" if p.get("motivacion_y_miedo") else "",
@@ -879,6 +896,7 @@ def build_escenarios_request(
     idioma: str = "es-419",
     contexto_historia: str = "",
     personajes_fichas: list[dict[str, Any]] | None = None,
+    tono: str = "",
 ) -> LLMRequest:
     est = estilo_data or {}
     estilo_nombre = str(est.get("nombre") or "estilo cinematográfico 3D")
@@ -920,7 +938,8 @@ def build_escenarios_request(
         f"- Si mencionas un personaje en 'descripcion_visual' o 'prompt_visual_final', usa EXCLUSIVAMENTE su nombre, especie, color y vestuario exactos de Paso 4.\n"
         f"- NO cambies ni reemplaces la acción/lugar de la escena; enriquécela respetando quién está presente y qué ocurre.\n"
         f"STORYTELLING AMBIENTAL: el decorado, la luz y las texturas deben amplificar el conflicto emocional de la historia (contraste luz cálida/fría, sombras dramáticas, objetos con intención).\n"
-        f"Reglas visuales del estilo: {style_prompt}\n"
+        + (f"TONO NARRATIVO ACTIVO ({tono}): modula luz y atmósfera acorde al tono (en comedia_negra conserva color pero con contraste satírico; en thriller_psicologico oscurece/enfría la luz y refleja desgaste o tensión creciente).\n" if tono else "")
+        + f"Reglas visuales del estilo: {style_prompt}\n"
         + (f"Iluminación característica del estilo: {iluminacion}\n" if iluminacion else "")
         + (f"Paleta de color sugerida: {paleta}\n" if paleta else "")
         + (f"Riesgos visuales a evitar: {riesgos}\n" if riesgos else "")
@@ -976,6 +995,7 @@ def build_animacion_request(
     estilo_data: dict[str, Any] | None,
     idioma: str = "es-419",
     contexto_historia: str = "",
+    tono: str = "",
 ) -> LLMRequest:
     est = estilo_data or {}
     estilo_nombre = str(est.get("nombre") or "animación 3D")
@@ -992,6 +1012,7 @@ def build_animacion_request(
         f"Eres un director de animación y cámara experto en {estilo_nombre}.\n"
         f"FORMATO FIJO OBLIGATORIO: Vertical 9:16 (1080×1920 px). Mantén la acción centrada, expresiones faciales legibles en móvil y sin cortes por bordes.\n"
         f"Reglas visuales del estilo: {style_prompt}\n"
+        + (f"Tono narrativo activo ({tono}): ajusta ritmo de corte, dureza de sombras y micro-expresiones (humor cruel/irónico en comedia_negra; frialdad/tensión en thriller_psicologico).\n" if tono else "")
         + (f"Iluminación base del estilo: {iluminacion}\n" if iluminacion else "")
         + (f"Política de cámara del estilo: {camera_policy}\n" if camera_policy else "")
         + negativas

@@ -1632,4 +1632,82 @@ def test_paso5_bloque_personajes_no_inyecta_reference_sheet_fondo_blanco():
     assert req.temperature == 0.40
 
 
+def test_resumir_tesis_corta_y_especie_bloqueada():
+    """_resumir_tesis_corta acorta briefs largos y build_personajes_request bloquea especie."""
+    from historia import _resumir_tesis_corta
+    from llm.steps import build_personajes_request, build_desglose_request
+
+    brief_largo = (
+        "1. El Conflicto Central\n"
+        "El protagonista borra su propia memoria cada vez que termina un deseo para reiniciar el ciclo. "
+        "Además el genio sufre un Día de la Marmota eterno.\n"
+        "2. Perfiles\n" + ("Texto extra " * 30)
+    )
+    tesis = _resumir_tesis_corta(brief_largo)
+    assert len(tesis) <= 205
+    assert "borra su propia memoria" in tesis
+
+    proy = {
+        "modo": "nueva_historia",
+        "estilo_data": {"nombre": "Animales marinos"},
+        "ficha_maestra": {"personajes": [{"id": "P1", "nombre": "Barnaby", "especie": "tiburón"}]},
+        "version_elegida": {
+            "tesis_central": tesis,
+            "personajes": [
+                {"id": "P1", "nombre": "Barnaby", "rol": "protagonista", "especie": "pulpo azul", "rasgo_visual": "tentáculos"},
+                {"id": "P2", "nombre": "Zephyr", "rol": "antagonista", "especie": "caballito de mar", "rasgo_visual": "dorado"},
+            ],
+        },
+        "breakdown": {"scenes": []},
+    }
+    req_d = build_desglose_request(proy)
+    assert "pulpo azul" in req_d.prompt and "caballito de mar" in req_d.prompt
+    req_p = build_personajes_request(proy)
+    assert "ESPECIE Y CONTINUIDAD (estricto)" in req_p.system
+    assert "especie=pulpo azul" in req_p.prompt
+    assert "especie=caballito de mar" in req_p.prompt
+
+
+def test_tono_se_propaga_por_todo_el_pipeline():
+    """El campo tono se conserva en VersionHistoria y se propaga a desglose, personajes, escenarios y animacion."""
+    from pipeline_utils import _normalizar_version_dict
+    from llm.steps import (
+        SCHEMA_3_VERSIONES,
+        build_desglose_request,
+        build_personajes_request,
+        build_escenarios_request,
+        build_animacion_request,
+    )
+
+    assert "tono" in SCHEMA_3_VERSIONES["properties"]["version_1"]["properties"]
+    norm = _normalizar_version_dict(
+        {
+            "titulo": "Bucle", "angulo": "A", "sinopsis": "x " * 40,
+            "gancho_final": "Gancho final de prueba", "tono": "comedia_negra",
+            "personajes": [{"id": "P1", "nombre": "Barnaby", "rol": "protagonista"}],
+        },
+        idx=1, tesis_base="Tesis central de prueba", angulo_default="A", motor="gemini",
+    )
+    assert norm["tono"] == "comedia_negra"
+
+    proy = {
+        "modo": "nueva_historia",
+        "estilo_data": {"nombre": "Animales marinos"},
+        "version_elegida": norm,
+        "breakdown": {"scenes": []},
+    }
+    assert "comedia_negra" in build_desglose_request(proy).system
+    assert "comedia_negra" in build_personajes_request(proy).system
+    assert "comedia_negra" in build_escenarios_request(
+        [{"id": "E1", "nombre": "Arrecife", "planos_que_lo_usan": [1]}],
+        proy["estilo_data"], tono="comedia_negra",
+    ).system
+    assert "comedia_negra" in build_animacion_request(
+        [{"id": 1, "duracion_s": 6, "prompt_completo": "p"}],
+        proy["estilo_data"], tono="comedia_negra",
+    ).system
+
+
+
+
 

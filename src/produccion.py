@@ -62,6 +62,8 @@ def enriquecer_prompts_animacion_ollama(
 
     contexto_historia: str = "",
 
+    tono: str = "",
+
 ) -> list[dict[str, Any]]:
 
     """
@@ -78,7 +80,7 @@ def enriquecer_prompts_animacion_ollama(
 
         from llm.steps import build_animacion_request as _build
 
-        _req = _build(planos, estilo_data, idioma, contexto_historia=contexto_historia)
+        _req = _build(planos, estilo_data, idioma, contexto_historia=contexto_historia, tono=tono)
 
         _resp = _orch.call("enriquecer_animacion", _req, ficha={})
 

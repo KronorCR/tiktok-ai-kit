@@ -158,6 +158,7 @@ class VersionHistoria(BaseModel):
     ambientacion: str = ""        # lugar/mundo donde ocurre la historia
     que_cambia: str = ""          # qué cambia respecto al video original
     como_sirve_a_la_tesis: str = ""  # cómo este ángulo refuerza la tesis
+    tono: str = ""                # tono narrativo elegido (comedia_negra, thriller_psicologico, etc.)
 
 
 def _build_version_item_schema() -> dict[str, Any]:

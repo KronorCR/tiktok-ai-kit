@@ -2,8 +2,8 @@ Tesis central: Un pez descubre que la confianza se gana bajo el agua
 Sinopsis de la versión elegida: Nemo descubre que su vecino nunca duerme y lo sigue hasta una cueva donde encuentra un paquete sellado. Sombra lo atrapa, pero revelan que ambos trabajan para el mismo equipo secreto. Sellan una alianza. Una tercera sombra aparece.
 
 Personajes (usa exactamente estos IDs, nombres y tipo visual):
-- P1: Nemo (protagonista) — tipo: Pez naranja con rayas blancas, ojos grandes y expresivos — descripción: Pez naranja con rayas blancas, ojos grandes y expresivos
-- P2: Sombra (antagonista) — tipo: Pez oscuro con luz bioluminiscente en la frente — descripción: Pez oscuro con luz bioluminiscente en la frente
+- P1: Nemo (protagonista) — tipo: pez payaso — descripción: Pez naranja con rayas blancas, ojos grandes y expresivos
+- P2: Sombra (antagonista) — tipo: pez linterna — descripción: Pez oscuro con luz bioluminiscente en la frente
 
 Hook de apertura (usa este, categoría=pregunta_retorica): ¿Por qué mi vecino nunca duerme?
 

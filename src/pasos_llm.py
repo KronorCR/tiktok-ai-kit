@@ -1852,6 +1852,8 @@ def enriquecer_escenarios_ollama(
 
     personajes_fichas: Optional[list[dict[str, Any]]] = None,
 
+    tono: str = "",
+
 ) -> list[dict[str, Any]]:
 
     """Enriquece cada escenario con Ollama: iluminación detallada, elementos clave y prompt visual completo."""
@@ -1863,7 +1865,7 @@ def enriquecer_escenarios_ollama(
             try:
                 from llm import orchestrator as _orch
                 from llm.steps import build_escenarios_request as _build
-                _req = _build(escenarios_base, estilo_data, idioma, contexto_historia=contexto_historia, personajes_fichas=personajes_fichas)
+                _req = _build(escenarios_base, estilo_data, idioma, contexto_historia=contexto_historia, personajes_fichas=personajes_fichas, tono=tono)
                 _resp = _orch.call("enriquecer_escenarios", _req, ficha={})
                 if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("escenarios"):
                     enriquecidos = _resp.parsed_json["escenarios"]
@@ -1887,7 +1889,7 @@ def enriquecer_escenarios_ollama(
 
         from llm.steps import build_escenarios_request as _build
 
-        _req = _build(escenarios_base, estilo_data, idioma, contexto_historia=contexto_historia, personajes_fichas=personajes_fichas)
+        _req = _build(escenarios_base, estilo_data, idioma, contexto_historia=contexto_historia, personajes_fichas=personajes_fichas, tono=tono)
 
         _resp = _orch.call("enriquecer_escenarios", _req, ficha={})
 

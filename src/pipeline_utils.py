@@ -1564,6 +1564,8 @@ def _normalizar_version_dict(
 
         "como_sirve_a_la_tesis": str(raw.get("como_sirve_a_la_tesis") or "").strip(),
 
+        "tono": str(raw.get("tono") or "").strip(),
+
     }
 
     validado = VersionHistoria.model_validate(candidato)

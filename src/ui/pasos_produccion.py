@@ -1425,6 +1425,8 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
                         personajes_fichas=proyecto.get("personajes_completos") or [],
 
+                        tono=str(_ver_p5.get("tono") or ""),
+
                     )
 
                     status_esc.update(label="✨ Escenarios enriquecidos", state="complete", expanded=False)
@@ -1533,6 +1535,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                                 idioma=str(proyecto.get("idioma") or "es-419"),
                                 contexto_historia=_ctx_p5i,
                                 personajes_fichas=proyecto.get("personajes_completos") or [],
+                                tono=str(_ver_p5i.get("tono") or ""),
                             )
                             if _esc_lista:
                                 _escenarios = list(proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or [])
@@ -1930,6 +1933,8 @@ def _render_planos_animacion(
                         idioma=str(proyecto.get("idioma") or "es-419"),
 
                         contexto_historia=_ctx_p6,
+
+                        tono=str(_ver_p6.get("tono") or ""),
 
                     )
 

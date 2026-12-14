@@ -26,6 +26,8 @@ ESTILO VISUAL
 REGLAS DE CALIDAD
 - FORMATO VERTICAL 9:16 (1080×1920 px): diseña situaciones cercanas, visuales y legibles en móvil (máximo 2-3 personajes interactuando en cuadro).
 - CONTRASTE DE PERSONAJES Y VILLANO: si hay antagonista/villano, dale un objetivo opuesto claro, una táctica o trampa concreta y un rasgo de ego o falla que provoque tensión real.
+- RESPETO DE TONO Y BRIEF: mantén el tono adecuado al estilo visual (sin mutilación ni gore en estilos familiares/estilizados) y conserva los mecanismos psicológicos distintivos de la idea original (vacíos legales, consecuencias acumuladas, ironía). Cuida la concordancia gramatical.
+- EJE DE TONO NARRATIVO: cada versión debe declarar explícitamente su `tono` (comedia_negra | thriller_psicologico | drama_tenso | satira | aventura). Si la idea sugiere distintos tonos, úsalos para diferenciar las 3 versiones (ej. V1 comedia negra con gags crueles y humor ácido; V2 thriller psicológico con luz fría/tensión creciente; V3 drama tenso/irónico), ajustando `ambientacion`, `hook_apertura` y `sinopsis` a ese tono.
 - RITMO VIRAL: hook visual y verbal en los primeros 2 segundos, escalada concreta con objetos nombrados y remate con impacto emocional.
 - Las 3 versiones deben ser claramente distintas: títulos, sinopsis y ganchos sin frases repetidas, y 3 categorías de hook diferentes.
 - Prohibido el lenguaje genérico: 'un objeto imprevisto', 'una revelación inesperada', 'se invierte la regla'. Nombra el objeto, la regla o la revelación concretos.
@@ -37,4 +39,4 @@ REGLAS DE CALIDAD
 FORMATO
 Devuelve ÚNICAMENTE JSON válido en UTF-8, sin markdown ni texto antes o después, conservando tildes y signos ¿ ¡.
 Claves exactas: version_1, version_2, version_3. Cada una con EXACTAMENTE estos campos obligatorios:
-titulo (máx 8 palabras), angulo (1 frase), que_cambia, como_sirve_a_la_tesis (1 frase), ambientacion (máx 25 palabras), personajes (array con id/nombre/rol/especie/rasgo_visual≤12palabras/descripcion_completa 30-45 palabras), sinopsis (MÍNIMO 70 palabras, MÁXIMO 90, 3 momentos obligatorios con objetos nombrados), hook_categoria (conflicto|pregunta_retorica|dato_sorprendente|promesa|demostracion), hook_apertura (máx 15 palabras), gancho_final (1 frase específica), tesis_central (copia EXACTA).
+titulo (máx 8 palabras), angulo (1 frase), que_cambia, como_sirve_a_la_tesis (1 frase), ambientacion (máx 25 palabras), personajes (array con id/nombre/rol/especie/rasgo_visual≤12palabras/descripcion_completa 30-45 palabras), sinopsis (MÍNIMO 70 palabras, MÁXIMO 90, 3 momentos obligatorios con objetos nombrados), hook_categoria (conflicto|pregunta_retorica|dato_sorprendente|promesa|demostracion), hook_apertura (máx 15 palabras), gancho_final (1 frase específica), tesis_central (copia EXACTA), tono (comedia_negra|thriller_psicologico|drama_tenso|satira|aventura).
