@@ -865,7 +865,9 @@ def _render_placeholder_visual(
 
     titulo_esc = html.escape(titulo)
 
-    cat_esc = html.escape(categoria)
+    subtitulo = str((estilo_data or {}).get("nombre") or categoria)
+
+    cat_esc = html.escape(subtitulo)
 
     st.markdown(md_html(f"""
 
@@ -1512,9 +1514,13 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                 if st.button(f"🔄 Regenerar {nombre_esc}", key=f"p5_btn_regen_{sid}_{idx}", use_container_width=True):
                     with st.spinner(f"Regenerando {nombre_esc}..."):
                         try:
+                            _ver_p5i = proyecto.get("version_elegida") or {}
+                            _ctx_p5i = f"{_ver_p5i.get('titulo','')}: {_ver_p5i.get('sinopsis','')[:240]}".strip(": ")
                             _esc_lista = enriquecer_escenarios_ollama(
                                 [esc], estilo_data=estilo_data,
                                 idioma=str(proyecto.get("idioma") or "es-419"),
+                                contexto_historia=_ctx_p5i,
+                                personajes_fichas=proyecto.get("personajes_completos") or [],
                             )
                             if _esc_lista:
                                 _escenarios = list(proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or [])
