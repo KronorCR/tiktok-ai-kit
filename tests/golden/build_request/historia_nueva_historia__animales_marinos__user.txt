@@ -4,8 +4,8 @@ Reglas de aspecto: Vibrant underwater CGI world. Anthropomorphic marine animals 
 
 TESIS CENTRAL (copia exacta en tesis_central de las 3 versiones): Un pez descubre que la confianza se gana bajo el agua
 Arco emocional del protagonista: Desconfianza → confirmación → alianza inesperada
-Mecanismo original: Infiere desde los eventos clave
-Regla original: Infiere desde los eventos clave
+Mecanismo original: Un paquete sellado bajo el coral
+Regla original: Los peces no hablan entre bancos rivales
 Hook original del video: ¿Por qué mi vecino nunca duerme? (categoría: pregunta_retorica)
 
 Personajes (mismos id en las 3 versiones):

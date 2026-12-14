@@ -50,6 +50,9 @@ class FichaPersonajeGemini(BaseModel):
     postura_y_gestos: str = ""
     rasgo_memorable: str = ""
     personalidad: str = ""
+    motivacion_y_miedo: str = ""
+    contraste_visual_rol: str = ""
+    tics_o_gestos_clave: str = ""
     voz: str = ""
     relacion_con_otros: str = ""
     character_concept_en: str = ""
@@ -85,6 +88,7 @@ class FichaPlanoGemini(BaseModel):
     utileria_en_foco: str = ""
     transicion_al_siguiente: str = ""
     proposito_narrativo: str = ""
+    expresion_clave: str = ""
 
 
 class FichaEscenarioGemini(BaseModel):
@@ -97,6 +101,8 @@ class FichaEscenarioGemini(BaseModel):
     paleta: str = ""
     momento_del_dia: str = ""
     atmosfera: str = ""
+    capas_profundidad: str = ""
+    temperatura_emocional: str = ""
     scene_prompt_en: str = ""
 
 

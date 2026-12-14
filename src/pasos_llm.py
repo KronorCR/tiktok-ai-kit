@@ -1345,12 +1345,21 @@ def ensamblar_prompt_personaje(
         rol = str(p.get("rol") or "").strip()
         desc = str(p.get("descripcion_visual") or p.get("descripcion") or "").strip()
         vestuario = str(p.get("vestuario") or "").strip()
+        paleta_col = str(p.get("paleta_colores") or "").strip()
+        expresiones_p = str(p.get("expresiones") or "").strip()
+        resumen_nar = str(p.get("resumen_narrativo") or "").strip()
         if nombre:
             who_lines.append(f"Name: {nombre}.")
         if rol:
             who_lines.append(f"Story role: {rol}.")
         if desc:
             who_lines.append(desc)
+        if resumen_nar:
+            who_lines.append(f"Character essence: {resumen_nar}")
+        if paleta_col:
+            who_lines.append(f"Color palette: {paleta_col}")
+        if expresiones_p:
+            who_lines.append(f"Signature expressions: {expresiones_p}")
         if vestuario:
             who_lines.append(f"Outfit: {vestuario}")
 
@@ -1441,6 +1450,9 @@ def ensamblar_prompt_escena(
     # Bloque de formato fijo TikTok — solo dimensiones, el STYLE del catálogo ya tiene la calidad
     formato = "Vertical 9:16 format, 1080x1920 px."
 
+    # Iluminación del estilo (si existe)
+    ilum_block = f"\n\nLIGHTING\n{iluminacion}" if iluminacion else ""
+
     # AVOID del estilo (si existe)
     negative = str(ed.get("negative_rules") or "").strip()
     avoid = f"\n\nAVOID\n{negative}" if negative else ""
@@ -1448,7 +1460,7 @@ def ensamblar_prompt_escena(
     style_prompt = str(ed.get("style_prompt") or "").strip()
     style_block = f"STYLE\n{style_prompt}\n\n" if style_prompt else ""
 
-    return f"{style_block}{ref_line}\n\n{prompt}\n\n{formato}{avoid}"
+    return f"{style_block}{ref_line}\n\n{prompt}{ilum_block}\n\n{formato}{avoid}"
 
 
 def _normalizar_personajes_resultado(
@@ -1836,6 +1848,8 @@ def enriquecer_escenarios_ollama(
 
     chat_fn: Optional[Callable[..., Any]] = None,
 
+    contexto_historia: str = "",
+
 ) -> list[dict[str, Any]]:
 
     """Enriquece cada escenario con Ollama: iluminación detallada, elementos clave y prompt visual completo."""
@@ -1847,7 +1861,7 @@ def enriquecer_escenarios_ollama(
             try:
                 from llm import orchestrator as _orch
                 from llm.steps import build_escenarios_request as _build
-                _req = _build(escenarios_base, estilo_data, idioma)
+                _req = _build(escenarios_base, estilo_data, idioma, contexto_historia=contexto_historia)
                 _resp = _orch.call("enriquecer_escenarios", _req, ficha={})
                 if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("escenarios"):
                     enriquecidos = _resp.parsed_json["escenarios"]
@@ -1871,7 +1885,7 @@ def enriquecer_escenarios_ollama(
 
         from llm.steps import build_escenarios_request as _build
 
-        _req = _build(escenarios_base, estilo_data, idioma)
+        _req = _build(escenarios_base, estilo_data, idioma, contexto_historia=contexto_historia)
 
         _resp = _orch.call("enriquecer_escenarios", _req, ficha={})
 
@@ -2146,14 +2160,19 @@ def _construir_prompt_usuario_veo(
     max_words = veo_config.get("max_words_per_clip", 23)
 
     pers_txt = "\n".join(
-        f"- {p.get('nombre') or p.get('nombre_en', '')}: "
-        f"{p.get('ancla_consistencia') or p.get('descripcion_en', '')}"
+        f"- {p.get('nombre') or p.get('nombre_en', '')}"
+        + (f" ({p.get('rol')})" if p.get("rol") else "")
+        + f": {p.get('ancla_consistencia') or p.get('descripcion_en', '')}"
+        + (f" | expresiones: {p['expresiones']}" if p.get("expresiones") else "")
+        + (f" | paleta: {p['paleta_colores']}" if p.get("paleta_colores") else "")
         for p in personajes_en_escena
     )
     esc_txt = (
         f"Escenario: {escenario.get('nombre', '')}. "
         f"{escenario.get('atmosfera') or escenario.get('descripcion_visual', '')} "
-        f"Objeto clave visible: {escenario.get('objeto_clave_visible') or 'ninguno especificado'}."
+        + (f"Iluminación: {escenario['iluminacion']}. " if escenario.get("iluminacion") else "")
+        + (f"Paleta: {escenario['paleta']}. " if escenario.get("paleta") else "")
+        + f"Objeto clave visible: {escenario.get('objeto_clave_visible') or 'ninguno especificado'}."
     )
 
     clips_desc = []

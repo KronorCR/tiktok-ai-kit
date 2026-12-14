@@ -1409,11 +1409,15 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
                 try:
 
+                    _ver_p5 = proyecto.get("version_elegida") or {}
+                    _ctx_p5 = f"{_ver_p5.get('titulo','')}: {_ver_p5.get('sinopsis','')[:240]}".strip(": ")
                     extraidos = enriquecer_escenarios_ollama(
 
                         extraidos, estilo_data=estilo_data,
 
                         idioma=str(proyecto.get("idioma") or "es-419"),
+
+                        contexto_historia=_ctx_p5,
 
                     )
 
@@ -1893,11 +1897,15 @@ def _render_planos_animacion(
 
                 try:
 
+                    _ver_p6 = proyecto.get("version_elegida") or {}
+                    _ctx_p6 = f"{_ver_p6.get('titulo','')}: {_ver_p6.get('sinopsis','')[:240]}".strip(": ")
                     planos_base = enriquecer_prompts_animacion_ollama(
 
                         planos_base, estilo_data=estilo_data,
 
                         idioma=str(proyecto.get("idioma") or "es-419"),
+
+                        contexto_historia=_ctx_p6,
 
                     )
 

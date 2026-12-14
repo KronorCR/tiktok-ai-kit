@@ -179,14 +179,27 @@ def build_historia_request(
     estilo_prompt = estilo_data.get("style_prompt") or ""
 
     # Inferir arco, mecanismo y regla desde la ficha si no vienen explícitos
-    arco = str(ficha.get("arco_emocional") or ficha.get("estructura_narrativa", {}).get("planteamiento") or "")
-    mecanismo = str(ficha.get("mecanismo_original") or "")
-    regla = str(ficha.get("regla_original") or "")
+    estructura = ficha.get("estructura_narrativa") or {}
+    arco = str(ficha.get("arco_emocional") or estructura.get("arco_emocional") or estructura.get("planteamiento") or "")
+    mecanismo = str(ficha.get("mecanismo_original") or ficha.get("mecanismo") or estructura.get("mecanismo_conflicto") or "")
+    regla = str(ficha.get("regla_original") or ficha.get("regla_central") or estructura.get("regla_del_mundo") or "")
+
+    def _linea_pers_hist(p: dict[str, Any]) -> str:
+        extras = [
+            f"arquetipo={p['arquetipo']}" if p.get("arquetipo") else "",
+            f"motivación={p['motivacion_y_miedo']}" if p.get("motivacion_y_miedo") else "",
+            f"contraste={p['contraste_visual_rol']}" if p.get("contraste_visual_rol") else "",
+            f"rasgo={p['rasgo_memorable']}" if p.get("rasgo_memorable") else "",
+        ]
+        extras_txt = " | " + "; ".join(x for x in extras if x) if any(extras) else ""
+        return (
+            f"- {p.get('id','P?')}: {p.get('nombre','')} ({p.get('rol','personaje')}"
+            f"{', ' + str(p.get('edad_aparente','')) if p.get('edad_aparente') else ''}): "
+            f"{str(p.get('descripcion_visual', p.get('descripcion','')))[:180]}{extras_txt}"
+        )
 
     personajes_resumen = "\n".join(
-        f"- {p.get('id','P?')}: {p.get('nombre','')} ({p.get('rol','personaje')}"
-        f"{', ' + str(p.get('edad_aparente','')) if p.get('edad_aparente') else ''}): "
-        f"{str(p.get('descripcion_visual', p.get('descripcion','')))[:160]}"
+        _linea_pers_hist(p)
         for p in (ficha.get("personajes") or [])[:6]
     )
     planos_resumen = "\n".join(
@@ -286,6 +299,8 @@ def build_historia_request(
         "\n"
         "REGLAS DE CALIDAD\n"
         "- FORMATO VERTICAL 9:16 (1080×1920 px): diseña situaciones cercanas, visuales y legibles en móvil (máximo 2-3 personajes interactuando en cuadro).\n"
+        "- CONTRASTE DE PERSONAJES Y VILLANO: si hay antagonista/villano, dale un objetivo opuesto claro, una táctica o trampa concreta y un rasgo de ego o falla que provoque tensión real.\n"
+        "- RITMO VIRAL: hook visual y verbal en los primeros 2 segundos, escalada concreta con objetos nombrados y remate con impacto emocional.\n"
         "- Las 3 versiones deben ser claramente distintas: títulos, sinopsis y ganchos sin frases repetidas, y 3 categorías de hook diferentes.\n"
         "- Prohibido el lenguaje genérico: 'un objeto imprevisto', 'una revelación inesperada', 'se invierte la regla'. Nombra el objeto, la regla o la revelación concretos.\n"
         "- La sinopsis cuenta acciones filmables (quién hace qué, con qué objeto), en 3 momentos: planteamiento, giro, remate. Sin instrucciones de cámara. MÍNIMO 70 palabras, MÁXIMO 90 palabras. Cuenta las palabras antes de responder.\n"
@@ -490,6 +505,8 @@ def build_desglose_request(
         f"- {p.get('id','P?')}: {p.get('nombre','')} ({p.get('rol','personaje')})"
         f" — tipo: {str(p.get('especie_o_tipo', p.get('tipo_personaje', p.get('descripcion_visual',''))))[:80]}"
         f" — descripción: {str(p.get('descripcion_visual', p.get('character_concept_en', p.get('rasgo_visual',''))))[:200]}"
+        + (f" — arquetipo/tics: {p.get('arquetipo','')}; {p.get('tics_o_gestos_clave','')}"
+           if (p.get("arquetipo") or p.get("tics_o_gestos_clave")) else "")
         for p in personajes_base[:8]
     )
 
@@ -574,6 +591,7 @@ def build_desglose_request(
         f"PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. "
         f"NO inventes edades ni cambies el tipo visual (usa el campo tipo).\n"
         f"DIÁLOGOS: réplicas habladas naturales, con subtexto, tensión o humor; evita frases robóticas o explicativas.\n"
+        f"ACTUACIÓN FÍSICA: cada escena debe incluir una acción concreta con utilería, gesto o reacción corporal (nunca cabezas parlantes estáticas); el antagonista impone presión física o verbal acorde a su rol.\n"
         f"HOOK: usa el texto y categoría dados; no cambies la categoría ni inventes uno genérico.\n"
         f"{regla_planos}\n"
         + (f"{continuidad_sistema}\n" if continuidad_sistema else "")
@@ -642,6 +660,8 @@ def build_personajes_request(
     estilo_nombre = estilo_data.get("nombre") or "Estilo elegido"
     estilo_prompt = estilo_data.get("style_prompt") or ""
     tesis = str(version.get("tesis_central") or ficha.get("tesis_central") or "")
+    sinopsis_char = str(version.get("sinopsis") or "").strip()
+    ambientacion_char = str(version.get("ambientacion") or "").strip()
 
     personajes_base = (
         breakdown.get("characters")
@@ -666,6 +686,12 @@ def build_personajes_request(
         + (f"Iluminación de referencia: {ilum_char}\n" if ilum_char else "")
         + negativas_char
         + f"{_casting_rule_char(estilo_data)}"
+        "DISEÑO CREATIVO POR ROL EN ESTA HISTORIA (obligatorio):\n"
+        "- ANTAGONISTA / VILLANO: diséñalo con lenguaje visual de villano memorable adaptado a ESTA historia y al estilo elegido — "
+        "silueta más imponente o angular, paleta de contraste dominante o acento oscuro/llamativo, mirada calculada/entrecerrada o sonrisa ladina/arrogante, "
+        "postura segura o invasiva, y 1 accesorio o marca simbólica ligada a su trampa o poder en la trama.\n"
+        "- PROTAGONISTA: silueta abierta y expresiva, ojos grandes donde se lea vulnerabilidad o determinación, detalle de vestuario/utilería conectado con su conflicto.\n"
+        "- SECUNDARIO / NARRADOR: contraste inmediato de estatura, color o textura frente a P1 y P2 para que sea inconfundible en pantalla móvil 9:16.\n"
         "REGLAS DE EXPRESIVIDAD (estrictas):\n"
         "- Cada personaje debe tener una personalidad legible en la cara: expresión concreta "
         "(sonrisa ladina, ceño aburrido, entusiasmo glamoroso), cejas gruesas, ojos grandes y expresivos.\n"
@@ -680,23 +706,41 @@ def build_personajes_request(
             "del personaje. Puede cambiar la especie, el cuerpo o cualquier rasgo):\n"
             f"{_instr}\n"
         )
+
+    def _linea_char_req(p: dict[str, Any]) -> str:
+        base_desc = str(
+            p.get("descripcion_completa")
+            or p.get("rasgo_visual")
+            or p.get("descripcion_visual")
+            or ""
+        )[:260]
+        extras = [
+            f"arquetipo={p['arquetipo']}" if p.get("arquetipo") else "",
+            f"personalidad={p['personalidad']}" if p.get("personalidad") else "",
+            f"motivación/miedo={p['motivacion_y_miedo']}" if p.get("motivacion_y_miedo") else "",
+            f"contraste={p['contraste_visual_rol']}" if p.get("contraste_visual_rol") else "",
+            f"tics={p['tics_o_gestos_clave']}" if p.get("tics_o_gestos_clave") else "",
+            f"rasgo_memorable={p['rasgo_memorable']}" if p.get("rasgo_memorable") else "",
+        ]
+        extras_txt = " | " + "; ".join(x for x in extras if x) if any(extras) else ""
+        return f"- {p.get('id','?')}: {p.get('nombre','')} ({p.get('rol','')}) — {base_desc}{extras_txt}"
+
     usuario = (
-        f"Historia: {tesis}\n\n"
-        f"Personajes a fichar (usa exactamente estos IDs):\n"
-        + "\n".join(
-            f"- {p.get('id','?')}: {p.get('nombre','')} ({p.get('rol','')}) — "
-            f"{str(p.get('descripcion_completa', p.get('rasgo_visual', p.get('descripcion_visual',''))))[:200]}"
-            for p in personajes_base[:6]
-        )
+        f"Historia (tesis): {tesis}\n"
+        + (f"Sinopsis: {sinopsis_char}\n" if sinopsis_char else "")
+        + (f"Ambientación: {ambientacion_char}\n" if ambientacion_char else "")
+        + "\nPersonajes a fichar (usa exactamente estos IDs):\n"
+        + "\n".join(_linea_char_req(p) for p in personajes_base[:6])
         + f"\n\nEscenas donde aparecen:\n{escenas_txt}\n\n"
-        "Genera la ficha completa de cada personaje con ancla_consistencia (35-60 palabras) "
-        "y prompt_visual_final listo para generador de imágenes."
+        "Genera la ficha completa de cada personaje con paleta_colores específica, expresiones detalladas, "
+        "ancla_consistencia (45-70 palabras con materiales, colores, silueta y rasgo único del rol) "
+        "y prompt_visual_final listo para generador de imágenes 9:16 (1080×1920)."
     )
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="personajes", json_schema=SCHEMA_PERSONAJES,
-        temperature=0.55,
-        max_output_tokens=950 if provider == "groq" else 2000,  # Groq free: 1000 output/min
+        temperature=0.60,
+        max_output_tokens=950 if provider == "groq" else 3200,  # Groq free: 1000 output/min
     )
 
 
@@ -833,6 +877,7 @@ def build_escenarios_request(
     escenarios_base: list[dict[str, Any]],
     estilo_data: dict[str, Any] | None,
     idioma: str = "es-419",
+    contexto_historia: str = "",
 ) -> LLMRequest:
     est = estilo_data or {}
     estilo_nombre = str(est.get("nombre") or "estilo cinematográfico 3D")
@@ -843,29 +888,33 @@ def build_escenarios_request(
     negativas = _negative_rules_lineas(est)
     resumen_esc = "\n".join(
         f"- {e['id']}: {e['nombre']} (planos {e['planos_que_lo_usan']}): {e.get('descripcion_visual','')}"
+        + (f" | capas: {e['capas_profundidad']}" if e.get("capas_profundidad") else "")
+        + (f" | temperatura: {e['temperatura_emocional']}" if e.get("temperatura_emocional") else "")
         for e in escenarios_base
     )
     sistema = (
         f"Eres un director de fotografía y diseñador de producción experto en {estilo_nombre}.\n"
         f"FORMATO FIJO OBLIGATORIO: Vertical 9:16 (1080×1920 px). Diseña la composición pensando en pantalla móvil: "
-        f"profundidad en capas (primer plano, sujeto centrado en zona segura evitando bordes superior/inferior de UI de TikTok, fondo atmosférico).\n"
+        f"profundidad en 3 capas (primer plano desenfocado o utilería clave, zona media despejada para los personajes evitando bordes superior/inferior de UI de TikTok, fondo atmosférico).\n"
+        f"STORYTELLING AMBIENTAL: el decorado, la luz y las texturas deben amplificar el conflicto emocional de la historia (contraste luz cálida/fría, sombras dramáticas, objetos con intención).\n"
         f"Reglas visuales del estilo: {style_prompt}\n"
         + (f"Iluminación característica del estilo: {iluminacion}\n" if iluminacion else "")
         + (f"Paleta de color sugerida: {paleta}\n" if paleta else "")
         + (f"Riesgos visuales a evitar: {riesgos}\n" if riesgos else "")
         + negativas
-        + f"Enriquece cada escenario con descripción visual vívida, iluminación exacta, textura/atmósfera y elementos clave concretos.\n"
+        + f"Enriquece cada escenario con descripción visual vívida, iluminación exacta (key light, rim light, temperatura), textura/atmósfera y elementos clave concretos.\n"
         f"Idioma: {idioma}.\n"
         "Devuelve ÚNICAMENTE JSON válido con el array `escenarios`."
     )
     usuario = (
-        f"Escenarios a enriquecer:\n{resumen_esc}\n\n"
+        (f"Contexto de la historia: {contexto_historia}\n\n" if contexto_historia else "")
+        + f"Escenarios a enriquecer:\n{resumen_esc}\n\n"
         "Para cada escenario genera: descripcion_visual, iluminacion, elementos_clave, prompt_visual_final (listo para generador de imágenes 9:16 1080×1920)."
     )
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="enriquecer_escenarios", json_schema=SCHEMA_ESCENARIOS_ENRIQUECIDOS,
-        temperature=0.60, max_output_tokens=2048,
+        temperature=0.65, max_output_tokens=3200,
     )
 
 
@@ -897,34 +946,39 @@ def build_animacion_request(
     planos: list[dict[str, Any]],
     estilo_data: dict[str, Any] | None,
     idioma: str = "es-419",
+    contexto_historia: str = "",
 ) -> LLMRequest:
     est = estilo_data or {}
     estilo_nombre = str(est.get("nombre") or "animación 3D")
     style_prompt = str(est.get("style_prompt") or "")
     veo_cfg = est.get("veo") or {}
     camera_policy = str(veo_cfg.get("camera_policy") or "")
+    iluminacion = str(est.get("iluminacion_escena") or "")
     negativas = _negative_rules_lineas(est)
     resumen_planos = "\n".join(
-        f"- Plano {p['id']} ({p.get('duracion_s', 6)}s): {p.get('prompt_completo', '')[:200]}"
+        f"- Plano {p['id']} ({p.get('duracion_s', 6)}s): {p.get('prompt_completo', '')[:280]}"
         for p in planos
     )
     sistema = (
         f"Eres un director de animación y cámara experto en {estilo_nombre}.\n"
         f"FORMATO FIJO OBLIGATORIO: Vertical 9:16 (1080×1920 px). Mantén la acción centrada, expresiones faciales legibles en móvil y sin cortes por bordes.\n"
         f"Reglas visuales del estilo: {style_prompt}\n"
+        + (f"Iluminación base del estilo: {iluminacion}\n" if iluminacion else "")
         + (f"Política de cámara del estilo: {camera_policy}\n" if camera_policy else "")
         + negativas
         + f"Idioma: {idioma}.\n"
-        "Para cada plano: reescribe `prompt_completo` (60-100 palabras, cinematográfico y concreto, con acción física clara, micro-expresión y continuidad de luz/estilo) "
-        "y agrega `director_notes` (1-2 líneas con intención emocional y ritmo).\n"
+        "Para cada plano:\n"
+        "- Reescribe `prompt_completo` (75-110 palabras): acción física concreta de manos/postura, micro-expresión facial coherente con el rol (mirada calculadora del villano, tensión o giro del protagonista), profundidad 9:16, luz y continuidad del estilo.\n"
+        "- Agrega `director_notes` (1-2 líneas): intención emocional, ritmo de corte y transición visual.\n"
         "Devuelve ÚNICAMENTE JSON válido."
     )
     usuario = (
-        f"Planos a enriquecer:\n{resumen_planos}\n\n"
+        (f"Contexto de la historia y personajes: {contexto_historia}\n\n" if contexto_historia else "")
+        + f"Planos a enriquecer:\n{resumen_planos}\n\n"
         "Genera prompt_completo mejorado y director_notes para cada plano."
     )
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="enriquecer_animacion", json_schema=SCHEMA_PROMPTS_ANIMACION,
-        temperature=0.65, max_output_tokens=2048,
+        temperature=0.70, max_output_tokens=3500,
     )

@@ -213,6 +213,9 @@ REGLAS
   "planteamiento": "",
   "giro": "",
   "remate": "",
+  "mecanismo_conflicto": "objeto, trato o situación concreta que dispara el conflicto",
+  "regla_del_mundo": "condición, plazo o regla que gobierna el conflicto y quién decide",
+  "arco_emocional": "cambio emocional del protagonista de principio a fin",
   "cliffhanger": "última frase o situación exacta donde termina el video — punto de quiebre para una parte 2",
   "hook_visual": "qué se ve en los primeros 1-2s antes de hablar",
   "remate_visual": "golpe visual final"
@@ -237,6 +240,9 @@ REGLAS
     "postura_y_gestos": "cómo se para, se mueve y gesticula",
     "rasgo_memorable": "el detalle que lo haría reconocible solo por la silueta",
     "personalidad": "",
+    "motivacion_y_miedo": "qué quiere conseguir a toda costa y qué teme perder",
+    "contraste_visual_rol": "si es antagonista/villano o rival, cómo contrasta en silueta, paleta, postura o mirada frente al protagonista",
+    "tics_o_gestos_clave": "1 o 2 manías físicas repetitivas al hablar, mentir o reaccionar",
     "voz": "género aparente, edad, timbre, ritmo, acento",
     "relacion_con_otros": "",
     "identity_parts": {
@@ -273,6 +279,8 @@ REGLAS
     "momento_del_dia": "",
     "iluminacion": "fuente, dirección, dureza o suavidad, temperatura de color, sombras, contraluces",
     "atmosfera": "",
+    "capas_profundidad": "qué hay en primer plano, plano medio y fondo para dar profundidad vertical 9:16",
+    "temperatura_emocional": "sensación visual del lugar (ej: lujo frío intimidante, tensión cálida)",
     "objeto_clave_visible": "objeto del gag que debe verse en cuadro, ej: control remoto, tijeras, espejo",
     "planos_en_que_aparece": [1, 2],
     "scene_prompt_en": "párrafo en inglés de 50-80 palabras del lugar y la luz, sin personajes, listo para un prompt de imagen"
@@ -307,6 +315,7 @@ REGLAS
     "utileria_en_foco": "objeto protagonista del plano o 'ninguno'",
     "transicion_al_siguiente": "corte directo, fundido, whip pan...",
     "proposito_narrativo": "para qué sirve este plano en la historia",
+    "expresion_clave": "gesto facial exacto del personaje dominante y reacción corporal del receptor",
     "gag_visual": "objeto o acción visible en cuadro que sostiene el chiste, ej: pantalla negra de la TV",
     "clips_ids": ["C1", "C2"]
   }

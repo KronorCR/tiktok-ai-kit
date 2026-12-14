@@ -1559,3 +1559,47 @@ def test_prompt_sistema_veo_respeta_estilo_y_9_16():
     assert "Locked medium shot." in sys_txt
     assert "Sin humanos ni gemas." in sys_txt
 
+
+def test_extraction_prompt_y_personajes_villano_enriquecidos():
+    """GEMINI_EXTRACTION_PROMPT y build_personajes_request incluyen contraste de villano y detalle visual."""
+    from constants import GEMINI_EXTRACTION_PROMPT
+    from llm.steps import build_personajes_request
+    from pasos_llm import ensamblar_prompt_personaje, ensamblar_prompt_escena
+
+    for campo in (
+        "mecanismo_conflicto", "regla_del_mundo", "arco_emocional",
+        "motivacion_y_miedo", "contraste_visual_rol", "tics_o_gestos_clave",
+        "capas_profundidad", "expresion_clave",
+    ):
+        assert campo in GEMINI_EXTRACTION_PROMPT, f"Falta {campo} en GEMINI_EXTRACTION_PROMPT"
+
+    proy = {
+        "estilo_data": {"nombre": "Animales marinos 3D", "style_prompt": "Pixar underwater.", "iluminacion_escena": "Caustics rim light."},
+        "version_elegida": {
+            "tesis_central": "La codicia ciega al estafador",
+            "sinopsis": "Un pulpo estafador intenta cobrar peaje falso por el coral hasta que el pez pequeño lo expone.",
+            "ambientacion": "Mercado de coral al atardecer",
+            "personajes": [
+                {"id": "P1", "nombre": "Nemo", "rol": "protagonista", "rasgo_visual": "aleta pequeña"},
+                {"id": "P2", "nombre": "Octavio", "rol": "antagonista", "arquetipo": "estafador elegante", "contraste_visual_rol": "tentáculos oscuros y monóculo dorado"},
+            ],
+        },
+        "breakdown": {"scenes": [{"id": 1, "titulo": "Peaje", "action": "Octavio exige monedas."}]},
+    }
+    req = build_personajes_request(proy)
+    assert "ANTAGONISTA / VILLANO" in req.system
+    assert "Sinopsis:" in req.prompt and "Mercado de coral" in req.prompt
+    assert "tentáculos oscuros y monóculo dorado" in req.prompt
+
+    p_prompt = ensamblar_prompt_personaje(
+        "Octopus villain in dark violet suit",
+        proy["estilo_data"],
+        {"nombre": "Octavio", "rol": "antagonista", "paleta_colores": "deep purple and gold", "expresiones": "smug narrowed eyes"},
+    )
+    assert "Color palette: deep purple and gold" in p_prompt
+    assert "Signature expressions: smug narrowed eyes" in p_prompt
+
+    e_prompt = ensamblar_prompt_escena("Coral market plaza", ["Octavio"], proy["estilo_data"])
+    assert "LIGHTING\nCaustics rim light." in e_prompt
+
+
