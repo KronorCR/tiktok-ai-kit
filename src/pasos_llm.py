@@ -971,6 +971,115 @@ def generar_desglose_ollama(
     raise RuntimeError(f"No se pudo generar el desglose con Ollama: {ultimo_error}")
 
 
+def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
+    """Regenera una sola parte del desglose multipart y la devuelve normalizada.
+
+    Llama al orquestador con los planos que corresponden a ``num_parte``,
+    preservando los mismos argumentos que ``generar_desglose_ollama`` usa
+    en el flujo multipart.  El caller es responsable de escribir el resultado
+    en ``proyecto["breakdown"]["partes"][num_parte - 1]`` y persistir la sesión.
+
+    Args:
+        proyecto: diccionario de sesión con ``breakdown``, ``ficha_maestra``,
+                  ``version_elegida``, ``estilo_data`` y ``duracion_s``.
+        num_parte: índice 1-based de la parte a regenerar (1 = primera parte).
+
+    Returns:
+        Breakdown normalizado de la parte regenerada.
+
+    Raises:
+        ValueError: si ``num_parte`` está fuera de rango o no hay partes.
+        RuntimeError: si el orquestador falla o el LLM no devuelve escenas.
+    """
+    from llm import orchestrator as _orch
+    from llm.steps import build_desglose_request as _build, escenas_esperadas as _esc_esp
+
+    breakdown = proyecto.get("breakdown") or {}
+    partes = breakdown.get("partes") or []
+    num_partes = int(breakdown.get("num_partes") or len(partes))
+
+    if not partes:
+        raise ValueError("El proyecto no tiene desglose multipart.")
+    if num_parte < 1 or num_parte > num_partes:
+        raise ValueError(f"num_parte={num_parte} fuera de rango (1–{num_partes}).")
+
+    _ficha = proyecto.get("ficha_maestra") or {}
+    _planos = _ficha.get("planos") or []
+    _dur = int(proyecto.get("duracion_s") or 0) or None
+    _modo = str(proyecto.get("modo") or "")
+    _estilo_veo = (proyecto.get("estilo_data") or {}).get("veo") or {}
+    _max_palabras = _estilo_veo.get("max_words_per_clip") or None
+
+    # Recortar los planos que corresponden a esta parte usando el mismo
+    # algoritmo de _cortar_escenas_en_partes que el flujo original.
+    _escenas_proxy = [
+        {"id": p.get("id", i), "duration_sec": max(4, int(
+            (float(p.get("fin") or 6) - float(p.get("inicio") or 0)) or 6
+        ))}
+        for i, p in enumerate(_planos)
+    ]
+    _grupos_escenas = _cortar_escenas_en_partes(
+        _escenas_proxy, num_partes, planos_ficha=_planos
+    )
+    _grupos_planos: list[list[dict]] = []
+    _idx = 0
+    for grupo in _grupos_escenas:
+        _grupos_planos.append(_planos[_idx: _idx + len(grupo)])
+        _idx += len(grupo)
+
+    _planos_parte = _grupos_planos[num_parte - 1] if _grupos_planos else _planos
+    _num_esc = _esc_esp(_modo, _dur or 72, _planos_parte)
+
+    _req = _build(
+        proyecto,
+        provider="gemini",
+        planos_parte=_planos_parte,
+        num_parte=num_parte,
+        total_partes=num_partes,
+    )
+    _resp = _orch.call(
+        "desglose", _req,
+        ficha=_ficha,
+        version=proyecto.get("version_elegida") or {},
+        duracion_objetivo_s=_dur,
+        num_escenas_esperado=_num_esc,
+        max_palabras_dialogo=_max_palabras,
+    )
+    if not (isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("scenes")):
+        raise RuntimeError(
+            f"El LLM no devolvió escenas válidas para la Parte {num_parte}. "
+            "Vuelve a intentarlo."
+        )
+
+    _bd = _normalizar_desglose(
+        _resp.parsed_json,
+        version_elegida=proyecto.get("version_elegida"),
+        duracion_objetivo_s=_dur,
+        idioma=_detectar_idioma(proyecto),
+    )
+
+    # Reasignar IDs con el mismo offset que tenía esta parte originalmente
+    _id_offset = sum(
+        len((partes[i].get("scenes") or []))
+        for i in range(num_parte - 1)
+        if partes[i].get("_estado") != "fallida"
+    )
+    # Para partes fallidas el offset se calcula desde las partes anteriores exitosas.
+    # Usamos el id mínimo de la parte anterior exitosa más su tamaño como referencia.
+    _prev_ok = [p for p in partes[:num_parte - 1] if p.get("scenes")]
+    if _prev_ok:
+        _last_prev = _prev_ok[-1]
+        _last_id = max((int(s.get("id") or 1) for s in _last_prev["scenes"]), default=0)
+        _id_offset = _last_id
+    else:
+        _id_offset = 0
+
+    for _sc in (_bd.get("scenes") or []):
+        _sc["id"] = _id_offset + int(_sc.get("id") or 1)
+
+    return _bd
+
+
 def _aplicar_patches_desglose(
     breakdown: dict[str, Any],
     cambios: list[dict[str, Any]],
