@@ -106,7 +106,22 @@ class GeminiProvider(BaseProvider):
                 )
             except Exception as exc:  # noqa: BLE001
                 msg = str(exc).lower()
-                self._raise_typed(exc, msg)
+                try:
+                    self._raise_typed(exc, msg)
+                except ServerError:
+                    fallback_model = getattr(config, "GEMINI_MODEL_FALLBACK", "")
+                    if fallback_model and fallback_model != model_name:
+                        model_name = fallback_model
+                        try:
+                            resp = self._client_instance().models.generate_content(
+                                model=model_name,
+                                contents=request.prompt,
+                                config=gen_config,
+                            )
+                        except Exception as exc2:  # noqa: BLE001
+                            self._raise_typed(exc2, str(exc2).lower())
+                    else:
+                        raise
             if not _truncado_por_max_tokens(resp):
                 break
 

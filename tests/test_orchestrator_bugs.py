@@ -758,4 +758,37 @@ class TestLLMRequestNoMessages:
         assert resp.attempts == 2
         assert len(orchestrator._REQUEST_BUCKET.get("gemini", [])) == 2
 
+    def test_gemini_503_hace_fallback_a_modelo_alternativo(self, monkeypatch):
+        """Si el modelo principal de Gemini responde 503, GeminiProvider intenta GEMINI_MODEL_FALLBACK."""
+        from types import SimpleNamespace
+        from llm import config
+        from llm.providers.gemini import GeminiProvider
+        from llm.types import LLMRequest
+
+        prov = GeminiProvider()
+        llamados = []
+
+        class _FakeModels:
+            def generate_content(self, model, contents, config):
+                llamados.append(model)
+                if len(llamados) == 1:
+                    err = Exception("503 UNAVAILABLE. high demand")
+                    err.code = 503
+                    raise err
+                return SimpleNamespace(
+                    text="ok",
+                    candidates=[SimpleNamespace(finish_reason="STOP")],
+                    usage_metadata=SimpleNamespace(prompt_token_count=5, candidates_token_count=5),
+                )
+
+        monkeypatch.setattr(prov, "_client_instance", lambda: SimpleNamespace(models=_FakeModels()))
+        monkeypatch.setattr(config, "GEMINI_MODEL", "gemini-3.5-flash-lite")
+        monkeypatch.setattr(config, "GEMINI_MODEL_FALLBACK", "gemini-2.5-flash")
+
+        resp = prov.generate(LLMRequest(system="s", prompt="p", step_name="titulos"))
+        assert llamados == ["gemini-3.5-flash-lite", "gemini-2.5-flash"]
+        assert resp.model == "gemini-2.5-flash"
+        assert resp.text == "ok"
+
+
 
