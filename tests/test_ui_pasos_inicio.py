@@ -189,3 +189,54 @@ def test_invalidar_desde_paso_invalido_no_falla() -> None:
     result = pu.invalidar_desde(proyecto, "paso_inexistente")
     assert result == []
     assert "video_referencia" in proyecto  # sin cambios
+
+
+# ---------------------------------------------------------------------------
+# Bug: "Elegir Nueva historia" sin idea saltaba a Estilo sin validar
+# ---------------------------------------------------------------------------
+
+def test_elegir_nueva_historia_sin_idea_no_avanza() -> None:
+    """El botón no debe llamar marcar_paso_completo ni cambiar paso_actual si idea está vacía."""
+    src_text = (SRC / "ui" / "pasos_inicio.py").read_text(encoding="utf-8")
+    tree = ast.parse(src_text)
+
+    # Localiza el handler del botón btn_modo_nueva_historia
+    # Busca que haya una condición sobre idea.strip() ANTES de marcar_paso_completo
+    # Estrategia: el source del bloque if debe contener "idea.strip()" antes de "marcar_paso_completo"
+    btn_idx = src_text.find("btn_modo_nueva_historia")
+    assert btn_idx != -1, "No se encontró btn_modo_nueva_historia"
+    # El bloque hasta el siguiente botón
+    bloque = src_text[btn_idx: btn_idx + 600]
+    pos_guard = bloque.find("idea.strip()")
+    pos_marcar = bloque.find("marcar_paso_completo")
+    assert pos_guard != -1, "Falta guard de idea.strip() en btn_modo_nueva_historia"
+    assert pos_guard < pos_marcar, \
+        "El guard de idea.strip() debe aparecer ANTES de marcar_paso_completo"
+
+
+def test_tab_gemini_bifurca_por_modo_nueva_historia() -> None:
+    """_render_tab_gemini debe tener una rama para nueva_historia que haga return pronto."""
+    src_text = (SRC / "ui" / "pasos_inicio.py").read_text(encoding="utf-8")
+    # La función debe contener la condición de modo antes del subheader de Gemini estándar
+    fn_start = src_text.find("def _render_tab_gemini(")
+    assert fn_start != -1
+    fn_body = src_text[fn_start: fn_start + 4000]
+    assert "nueva_historia" in fn_body, \
+        "_render_tab_gemini debe tener rama para nueva_historia"
+    pos_modo = fn_body.find("nueva_historia")
+    pos_extraction_header = fn_body.find("visual por frames")
+    assert pos_extraction_header != -1, "No se encontró el encabezado del modo estándar Gemini"
+    assert pos_modo < pos_extraction_header, \
+        "La rama nueva_historia debe preceder al flujo de extracción estándar"
+
+
+def test_tab_ollama_caption_diferente_para_nueva_historia() -> None:
+    """_render_tab_ollama debe tener texto contextual distinto para nueva_historia."""
+    src_text = (SRC / "ui" / "pasos_inicio.py").read_text(encoding="utf-8")
+    fn_start = src_text.find("def _render_tab_ollama(")
+    assert fn_start != -1
+    fn_body = src_text[fn_start: fn_start + 1500]
+    assert "nueva_historia" in fn_body, \
+        "_render_tab_ollama debe bifurcar caption para nueva_historia"
+    assert "opcional" in fn_body.lower(), \
+        "_render_tab_ollama debe indicar que el video es opcional en nueva_historia"

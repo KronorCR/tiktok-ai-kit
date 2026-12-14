@@ -421,17 +421,23 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
             ):
 
-                proyecto["modo"] = "nueva_historia"
+                if not idea.strip():
 
-                proyecto["idea_inicial"] = idea.strip()
+                    st.warning("⚠️ Escribe una idea antes de continuar. Sin idea no hay historia.")
 
-                marcar_paso_completo(proyecto, "inicio")
+                else:
 
-                proyecto["paso_actual"] = "estilo"
+                    proyecto["modo"] = "nueva_historia"
 
-                guardar_sesion_proyecto(proyecto)
+                    proyecto["idea_inicial"] = idea.strip()
 
-                st.rerun()
+                    marcar_paso_completo(proyecto, "inicio")
+
+                    proyecto["paso_actual"] = "estilo"
+
+                    guardar_sesion_proyecto(proyecto)
+
+                    st.rerun()
 
             # --- Botón Expandir idea (solo en modo nueva_historia con idea escrita) ---
             if es_activo and idea.strip():
@@ -1222,19 +1228,27 @@ def _elegir_estilo_narrativo_default(proyecto: dict[str, Any]) -> int:
 
 def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
+    _modo = str(proyecto.get("modo") or "")
+
     st.subheader("Modo Ollama (gratis, local)")
 
-    st.caption(
+    if _modo == "nueva_historia":
+        st.caption(
+            "Para **Nueva historia** el video es **opcional**. "
+            "Si lo subes, el pipeline extrae contexto visual; si no, usa solo tu idea."
+        )
+    else:
+        st.caption(
 
-        "Ejecuta el pipeline local (`main.py run`) para extraer contexto y luego genera "
+            "Ejecuta el pipeline local (`main.py run`) para extraer contexto y luego genera "
 
-        "3 versiones con distintos ángulos en un único llamado JSON a `qwen3:4b`."
+            "3 versiones con distintos ángulos en un único llamado JSON a `qwen3:4b`."
 
-    )
+        )
 
     video_subido = st.file_uploader(
 
-        "Sube un video (.mp4, .mov, .webm)",
+        "Sube un video (.mp4, .mov, .webm)" if _modo != "nueva_historia" else "Video de referencia (opcional)",
 
         type=VIDEO_EXTENSIONS,
 
@@ -1589,6 +1603,65 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
                         st.error(f"Error al generar versiones: {exc}")
 
 def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
+
+    # ── Rama exclusiva para nueva_historia: no hay video que extraer ──────────
+    if str(proyecto.get("modo") or "") == "nueva_historia":
+        st.subheader("Modo Gemini (preciso) · Nueva historia")
+        st.caption(
+            "No necesitas un video. Escribe tu idea y Gemini genera los personajes, "
+            "el arco y los beats de tu historia original."
+        )
+        idea_actual = str(proyecto.get("idea_inicial") or "")
+        tesis_gemini = st.text_area(
+            "Tu idea o premisa",
+            value=idea_actual,
+            placeholder="Ej. Una zanahoria descubre que su vecino es espía...",
+            height=100,
+            key="gemini_nueva_historia_tesis",
+        )
+        duracion_g = st.slider(
+            "Duración objetivo (s)",
+            min_value=DURACION_MIN_S,
+            max_value=DURACION_MAX_S,
+            value=int(proyecto.get("duracion_s") or DURACION_DEFAULT_S),
+            key="gemini_nueva_historia_duracion",
+        )
+        if st.button(
+            "✨ Generar ficha y 3 versiones con Gemini",
+            type="primary",
+            disabled=not tesis_gemini.strip(),
+            key="btn_gemini_nueva_historia_generar",
+            use_container_width=True,
+        ):
+            proyecto["idea_inicial"] = tesis_gemini.strip()
+            proyecto["duracion_s"] = duracion_g
+            guardar_sesion_proyecto(proyecto)
+            with st.spinner("Generando ficha desde tu idea con Gemini…"):
+                try:
+                    from historia import generar_ficha_desde_idea, generar_3_versiones_ollama as _gen3
+                    ficha = generar_ficha_desde_idea(
+                        idea=tesis_gemini.strip(),
+                        estilo_data=proyecto.get("estilo_data"),
+                        duracion_s=int(duracion_g),
+                    )
+                    proyecto["motor"] = "gemini"
+                    proyecto["ficha_maestra"] = ficha
+                    with st.spinner("Generando 3 versiones de historia…"):
+                        versiones = _gen3(
+                            ficha_maestra=ficha,
+                            estilo_data=proyecto.get("estilo_data"),
+                            excluded_angles=proyecto.get("excluded_angles") or [],
+                            motor="gemini",
+                            modo="nueva_historia",
+                            version=None,
+                        )
+                    proyecto["versiones_generadas"] = versiones
+                    guardar_sesion_proyecto(proyecto)
+                    st.success("¡Ficha y 3 versiones generadas!")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Error al generar con Gemini: {exc}")
+        return
 
     st.subheader("Modo Gemini (más preciso, anélisis visual por frames)")
 
