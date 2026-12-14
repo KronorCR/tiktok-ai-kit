@@ -285,6 +285,7 @@ def build_historia_request(
         f"{_negative_rules_lineas(estilo_data)}"
         "\n"
         "REGLAS DE CALIDAD\n"
+        "- FORMATO VERTICAL 9:16 (1080×1920 px): diseña situaciones cercanas, visuales y legibles en móvil (máximo 2-3 personajes interactuando en cuadro).\n"
         "- Las 3 versiones deben ser claramente distintas: títulos, sinopsis y ganchos sin frases repetidas, y 3 categorías de hook diferentes.\n"
         "- Prohibido el lenguaje genérico: 'un objeto imprevisto', 'una revelación inesperada', 'se invierte la regla'. Nombra el objeto, la regla o la revelación concretos.\n"
         "- La sinopsis cuenta acciones filmables (quién hace qué, con qué objeto), en 3 momentos: planteamiento, giro, remate. Sin instrucciones de cámara. MÍNIMO 70 palabras, MÁXIMO 90 palabras. Cuenta las palabras antes de responder.\n"
@@ -560,14 +561,19 @@ def build_desglose_request(
                 f"Los personajes y el escenario son los mismos que en la parte anterior.\n"
             )
 
+    negativas_desglose = _negative_rules_lineas(estilo_data)
     sistema = (
         f"Eres un showrunner experto. Genera el desglose escena por escena en {idioma}.\n"
+        f"FORMATO FIJO OBLIGATORIO: Vertical 9:16 (1080×1920 px). Escribe acciones pensadas para encuadre móvil "
+        f"(personajes próximos en zona segura vertical, sin separaciones horizontales extremas).\n"
         f"Estilo visual: {estilo_nombre}. Reglas: {estilo_prompt}\n"
-        f"Duración total objetivo: {duracion_s}s. Número de escenas: {num_escenas}.\n"
+        + negativas_desglose
+        + f"Duración total objetivo: {duracion_s}s. Número de escenas: {num_escenas}.\n"
         f"DURACIÓN ESTRICTA: cada 'duration_sec' entre 4 y 8 segundos (ideal 6s). "
         f"La SUMA debe estar entre {duracion_s} y {duracion_s + 10}s.\n"
         f"PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. "
         f"NO inventes edades ni cambies el tipo visual (usa el campo tipo).\n"
+        f"DIÁLOGOS: réplicas habladas naturales, con subtexto, tensión o humor; evita frases robóticas o explicativas.\n"
         f"HOOK: usa el texto y categoría dados; no cambies la categoría ni inventes uno genérico.\n"
         f"{regla_planos}\n"
         + (f"{continuidad_sistema}\n" if continuidad_sistema else "")
@@ -647,11 +653,19 @@ def build_personajes_request(
         for s in (breakdown.get("scenes") or [])[:10]
     )
 
+    paleta_char = str(estilo_data.get("paleta_sugerida") or "").strip()
+    ilum_char = str(estilo_data.get("iluminacion_escena") or "").strip()
+    negativas_char = _negative_rules_lineas(estilo_data)
+
     sistema = (
         f"Eres un Director de Arte y Character Designer para videos cortos con IA ({estilo_nombre}).\n"
+        f"FORMATO FIJO VERTICAL 9:16 (1080×1920 px): diseña siluetas, rasgos faciales y detalles de vestuario que se lean con claridad en plano medio móvil.\n"
         f"Genera fichas de personajes precisas y coherentes en {idioma}.\n"
         f"Reglas visuales del estilo: {estilo_prompt}\n"
-        f"{_casting_rule_char(estilo_data)}"
+        + (f"Paleta sugerida del estilo: {paleta_char}\n" if paleta_char else "")
+        + (f"Iluminación de referencia: {ilum_char}\n" if ilum_char else "")
+        + negativas_char
+        + f"{_casting_rule_char(estilo_data)}"
         "REGLAS DE EXPRESIVIDAD (estrictas):\n"
         "- Cada personaje debe tener una personalidad legible en la cara: expresión concreta "
         "(sonrisa ladina, ceño aburrido, entusiasmo glamoroso), cejas gruesas, ojos grandes y expresivos.\n"
@@ -681,7 +695,7 @@ def build_personajes_request(
     return LLMRequest(
         system=sistema, prompt=usuario,
         step_name="personajes", json_schema=SCHEMA_PERSONAJES,
-        temperature=0.3,
+        temperature=0.55,
         max_output_tokens=950 if provider == "groq" else 2000,  # Groq free: 1000 output/min
     )
 
