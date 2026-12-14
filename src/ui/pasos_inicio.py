@@ -2453,7 +2453,7 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
 
         elegida = proyecto["version_elegida"]
 
-        st.success(f"Historia seleccionada: **{elegida['titulo']}** (tesis: {proyecto.get('tesis_editada', '')})")
+        st.success(f"Historia seleccionada: **{elegida.get('titulo') or 'Sin título'}** (tesis: {proyecto.get('tesis_editada', '')})")
 
         if st.button("Continuar a Paso 3: Desglose →", type="primary", key="paso2_continuar"):
 

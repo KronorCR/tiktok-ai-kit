@@ -162,7 +162,9 @@ def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, 
     aplicados: list[str] = []
 
     if paso_id == "historia":
-        v = proyecto.get("version_elegida") or {}
+        v = proyecto.get("version_elegida")
+        if not isinstance(v, dict) or not v.get("titulo"):
+            return [], list(_INVALIDA.get(paso_id, []))
         for campo, valor in cambios.items():
             if campo in _CAMPOS_PASO["historia"]:
                 v[campo] = valor

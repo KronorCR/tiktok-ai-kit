@@ -288,6 +288,22 @@ def test_invalidar_desde_limpia_claves_reales_y_desbloqueo() -> None:
         assert not pu.validar_paso_completo(proyecto, pid), f"Paso {pid} debería quedar incompleto"
 
 
+def test_chat_asistente_sin_version_elegida_no_crea_historia_sin_titulo() -> None:
+    """Si no hay version_elegida con titulo, _aplicar_cambios no crea un dict huérfano que rompa Paso 2."""
+    import sys
+    if str(SRC) not in sys.path:
+        sys.path.insert(0, str(SRC))
+    import pipeline_utils as pu  # type: ignore
+    from ui.chat_asistente import _aplicar_cambios
+
+    proyecto: dict = {"version_elegida": None}
+    aplicados, _ = _aplicar_cambios(proyecto, "historia", {"sinopsis": "Nueva sinopsis"})
+    assert aplicados == []
+    assert proyecto["version_elegida"] is None
+    assert not pu.validar_paso_completo({"version_elegida": {"sinopsis": "Solo sinopsis"}}, "historia")
+
+
+
 def test_hook_categorias_unificadas() -> None:
     """constants, llm.validators, historia y pasos_inicio usan las mismas hook_categoria válidas."""
     import sys

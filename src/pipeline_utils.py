@@ -93,7 +93,7 @@ def validar_paso_completo(proyecto: dict[str, Any], paso_id: str) -> bool:
 
         elegida = proyecto.get("version_elegida")
 
-        return isinstance(elegida, dict) and bool(elegida.get("sinopsis"))
+        return isinstance(elegida, dict) and bool(elegida.get("sinopsis")) and bool(elegida.get("titulo"))
 
     if paso_id == "desglose":
 
