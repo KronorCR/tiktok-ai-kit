@@ -136,6 +136,7 @@ def validar_desglose(
     duracion_objetivo_s: int | None = None,
     num_escenas_esperado: int | None = None,
     max_palabras_dialogo: int = DESGLOSE_MAX_PALABRAS_DIALOGO,
+    modo: str = "remake",
 ) -> tuple[bool, list[str]]:
     errors: list[str] = []
     if not isinstance(parsed, dict):
@@ -230,13 +231,20 @@ def validar_desglose(
                 f"Ajusta el número de escenas."
             )
 
-    # Check 2: cada personaje de la ficha aparece en al menos una escena
-    if ids_personajes_ficha:
+    # Check 2: personajes que deben aparecer en al menos una escena.
+    # En remake: todos los personajes de la ficha.
+    # En nueva_historia / segunda_parte: solo los personajes de la versión elegida.
+    if modo in ("nueva_historia", "segunda_parte"):
+        ids_requeridos = ids_personajes_version
+    else:
+        ids_requeridos = ids_personajes_ficha
+
+    if ids_requeridos:
         ids_en_escenas: set[str] = set()
         for s in scenes:
             for pid in (s.get("characters_present") or []):
                 ids_en_escenas.add(str(pid).upper())
-        for pid in sorted(ids_personajes_ficha):
+        for pid in sorted(ids_requeridos):
             if pid not in ids_en_escenas:
                 errors.append(
                     f"El personaje '{pid}' de la ficha no aparece en ninguna escena."
@@ -435,6 +443,97 @@ def validar_veo_clips(parsed: Any) -> tuple[bool, list[str]]:
             errors.append(
                 f"clip[{i}]: {total_palabras} palabras de diálogo superan el límite "
                 f"de {VEO_MAX_PALABRAS_CLIP}. Recorta el diálogo de este clip."
+            )
+
+    return len(errors) == 0, errors
+
+
+# ---------------------------------------------------------------------------
+# Continuación (segunda_parte): validación determinista sin LLM
+# ---------------------------------------------------------------------------
+
+# Umbral de solapamiento de tokens permitido (Jaccard sobre palabras).
+# Si el desglose repite más del 30 % de los tokens de los planos originales,
+# probablemente copió el video anterior en lugar de continuarlo.
+_OVERLAP_MAX: float = 0.30
+
+# Número mínimo de palabras del cliffhanger que deben aparecer en el desglose.
+_CLIFFHANGER_MIN_TOKENS: int = 2
+
+
+def _tokenizar(texto: str) -> set[str]:
+    """Tokens: minúsculas, solo letras y dígitos, largo >= 3."""
+    import re
+    return {t for t in re.findall(r"[a-z\xc0-\xff0-9]+", texto.lower()) if len(t) >= 3}
+
+
+def validar_continuacion(
+    desglose: dict,
+    planos_originales: list,
+    cliffhanger: str,
+) -> tuple[bool, list[str]]:
+    """Validacion determinista para desglose de segunda_parte.
+
+    Verifica dos condiciones:
+    1. El desglose no repite demasiados tokens de los planos del video anterior
+       (solapamiento Jaccard <= _OVERLAP_MAX).
+    2. El desglose nombra al menos _CLIFFHANGER_MIN_TOKENS palabras del cliffhanger.
+
+    Args:
+        desglose:          Dict con 'scenes' (output del LLM).
+        planos_originales: Lista de planos de la ficha.
+        cliffhanger:       Texto del cliffhanger (de resolver_cliffhanger).
+
+    Returns:
+        (ok, lista_de_errores)
+    """
+    errors: list[str] = []
+
+    scenes = desglose.get("scenes") or []
+    if not scenes:
+        return False, ["El desglose no tiene escenas para validar."]
+
+    # Tokens del desglose (acciones + dialogos)
+    texto_desglose = " ".join(
+        " ".join([
+            str(s.get("action") or ""),
+            " ".join(str(d.get("text") or "") for d in (s.get("dialogues") or [])),
+        ])
+        for s in scenes
+    )
+    tokens_desglose = _tokenizar(texto_desglose)
+
+    # Tokens de los planos originales (descripcion + dialogo)
+    texto_planos = " ".join(
+        " ".join([
+            str(p.get("descripcion") or p.get("description") or ""),
+            str(p.get("dialogo") or p.get("dialogue") or ""),
+        ])
+        for p in (planos_originales or [])
+    )
+    tokens_planos = _tokenizar(texto_planos)
+
+    # Jaccard
+    if tokens_planos and tokens_desglose:
+        interseccion = tokens_desglose & tokens_planos
+        union = tokens_desglose | tokens_planos
+        jaccard = len(interseccion) / len(union) if union else 0.0
+        if jaccard > _OVERLAP_MAX:
+            errors.append(
+                f"El desglose repite demasiados tokens del video original "
+                f"(solapamiento={jaccard:.0%}, max={_OVERLAP_MAX:.0%}). "
+                "Crea escenas nuevas en lugar de copiar el video anterior."
+            )
+
+    # El cliffhanger debe estar referenciado
+    if cliffhanger and cliffhanger.strip():
+        tokens_cliff = _tokenizar(cliffhanger)
+        tokens_cliff_en_desglose = tokens_cliff & tokens_desglose
+        if len(tokens_cliff_en_desglose) < _CLIFFHANGER_MIN_TOKENS:
+            errors.append(
+                f"El desglose no menciona el cliffhanger del video anterior "
+                f"({len(tokens_cliff_en_desglose)}/{_CLIFFHANGER_MIN_TOKENS} tokens minimos). "
+                "La primera escena debe partir del punto exacto donde termino el video anterior."
             )
 
     return len(errors) == 0, errors

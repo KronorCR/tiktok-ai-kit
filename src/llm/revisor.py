@@ -184,10 +184,22 @@ def revisar(
         - aprobado=True  → el score promedio ≥ UMBRAL_MINIMO
         - instruccion     → string para pasar a _with_hint en la regeneración
     """
+    import os
+
     rubrica = _RUBRICAS.get(paso_id)
     if rubrica is None:
         # Paso sin rúbrica: aprueba siempre
         return True, ""
+
+    # Sin GROQ_API_KEY el juez no puede funcionar: devolver "no evaluado" explícito.
+    # Devolvemos True para no bloquear el flujo, pero con instrucción visible.
+    if not os.environ.get("GROQ_API_KEY", "").strip():
+        logger.warning(
+            "revisor '%s': GROQ_API_KEY no configurada. "
+            "El paso no fue evaluado por el revisor.",
+            paso_id,
+        )
+        return True, "⚠️ Revisor no disponible (sin GROQ_API_KEY). El paso no fue evaluado."
 
     # Serializar el contenido generado de forma compacta
     try:

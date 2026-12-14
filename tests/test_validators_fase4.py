@@ -1,0 +1,221 @@
+"""tests/test_validators_fase4.py -- Regresion Fase 4.
+
+Verifica:
+- validar_desglose con modo nueva_historia/segunda_parte usa solo personajes de la version.
+- validar_continuacion: solapamiento Jaccard y referencia al cliffhanger.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _escena(sid: str, action: str = "algo pasa", personajes: list | None = None, dialogos: list | None = None) -> dict:
+    return {
+        "id": sid,
+        "titulo": f"Escena {sid}",
+        "duration_sec": 8,
+        "action": action,
+        "characters_present": personajes or [],
+        "dialogues": dialogos or [],
+        "escenario": "coral reef",
+        "camara": "wide shot",
+    }
+
+
+_FICHA = {
+    "personajes": [
+        {"id": "NEMO", "nombre": "Nemo"},
+        {"id": "DORY", "nombre": "Dory"},
+        {"id": "MARLINO", "nombre": "Marlino"},
+    ],
+    "planos": [
+        {"descripcion": "Nemo nada hacia la cueva misteriosa", "dialogo": "Voy a explorar"},
+        {"descripcion": "Dory sigue a Nemo sin que el note", "dialogo": "Espera Nemo!"},
+    ],
+    "estructura_narrativa": {
+        "remate": "La ballena resulta ser guardiana del coral",
+        "cliffhanger": "La sombra gigante bloquea la salida",
+    },
+}
+
+_VERSION = {
+    "personajes": [
+        {"id": "NEMO", "nombre": "Nemo"},
+        {"id": "DORY", "nombre": "Dory"},
+    ],
+}
+
+
+# ---------------------------------------------------------------------------
+# validar_desglose: personajes por modo
+# ---------------------------------------------------------------------------
+
+def test_remake_exige_todos_los_personajes_de_la_ficha():
+    """En remake, todos los personajes de la ficha deben aparecer."""
+    from llm.validators import validar_desglose
+
+    # Solo NEMO y DORY aparecen; MARLINO esta en la ficha pero no en la version
+    desglose = {
+        "scenes": [
+            _escena("1", personajes=["NEMO"]),
+            _escena("2", personajes=["NEMO", "DORY"]),
+        ]
+    }
+    ok, errors = validar_desglose(desglose, _FICHA, _VERSION, modo="remake")
+    # MARLINO no aparece -> error en remake
+    assert not ok
+    assert any("MARLINO" in e for e in errors)
+
+
+def test_nueva_historia_solo_exige_personajes_de_la_version():
+    """En nueva_historia, solo se exigen los personajes de la version (no todos los de la ficha)."""
+    from llm.validators import validar_desglose
+
+    # NEMO y DORY estan en la version; MARLINO no -> no deberia fallar
+    desglose = {
+        "scenes": [
+            _escena("1", personajes=["NEMO"]),
+            _escena("2", personajes=["NEMO", "DORY"]),
+        ]
+    }
+    ok, errors = validar_desglose(desglose, _FICHA, _VERSION, modo="nueva_historia")
+    personaje_errors = [e for e in errors if "MARLINO" in e]
+    assert not personaje_errors, f"nueva_historia no deberia exigir MARLINO: {personaje_errors}"
+
+
+def test_segunda_parte_solo_exige_personajes_de_la_version():
+    """En segunda_parte, igual que nueva_historia: solo personajes de la version."""
+    from llm.validators import validar_desglose
+
+    desglose = {
+        "scenes": [
+            _escena("1", personajes=["NEMO"]),
+            _escena("2", personajes=["NEMO", "DORY"]),
+        ]
+    }
+    ok, errors = validar_desglose(desglose, _FICHA, _VERSION, modo="segunda_parte")
+    personaje_errors = [e for e in errors if "MARLINO" in e]
+    assert not personaje_errors, f"segunda_parte no deberia exigir MARLINO: {personaje_errors}"
+
+
+def test_nueva_historia_falla_si_falta_personaje_de_la_version():
+    """En nueva_historia, si falta un personaje de la version si debe fallar."""
+    from llm.validators import validar_desglose
+
+    # DORY no aparece en ninguna escena
+    desglose = {
+        "scenes": [
+            _escena("1", personajes=["NEMO"]),
+            _escena("2", personajes=["NEMO"]),
+        ]
+    }
+    ok, errors = validar_desglose(desglose, _FICHA, _VERSION, modo="nueva_historia")
+    assert any("DORY" in e for e in errors)
+
+
+# ---------------------------------------------------------------------------
+# validar_continuacion
+# ---------------------------------------------------------------------------
+
+def _planos_originales() -> list:
+    return [
+        {"descripcion": "Nemo nada hacia la cueva misteriosa azul", "dialogo": "Voy a explorar el coral"},
+        {"descripcion": "Dory sigue a Nemo sin que el note la presencia", "dialogo": "Espera Nemo por favor"},
+        {"descripcion": "Una ballena antigua aparece bloqueando la salida del arrecife", "dialogo": ""},
+    ]
+
+
+def test_continuacion_ok_con_cliffhanger_y_sin_overlap():
+    """Desglose original que menciona el cliffhanger y no repite el video anterior."""
+    from llm.validators import validar_continuacion
+
+    desglose = {
+        "scenes": [
+            _escena("1", action="La sombra gigante retrocede y la luz llena el coral",
+                    dialogos=[{"character_id": "NEMO", "text": "La sombra se alejo"}]),
+            _escena("2", action="Nemo encuentra el tesoro escondido del arrecife",
+                    dialogos=[{"character_id": "DORY", "text": "Lo encontramos por fin"}]),
+        ]
+    }
+    cliffhanger = "La sombra gigante bloquea la salida del arrecife"
+    ok, errors = validar_continuacion(desglose, _planos_originales(), cliffhanger)
+    assert ok, f"Desglose valido fallo: {errors}"
+
+
+def test_continuacion_falla_si_copia_video_anterior():
+    """Desglose que copia literalmente los planos del video anterior falla por overlap."""
+    from llm.validators import validar_continuacion
+
+    # Las escenas repiten exactamente el texto de los planos originales
+    desglose = {
+        "scenes": [
+            _escena("1", action="Nemo nada hacia la cueva misteriosa azul explorando el coral",
+                    dialogos=[{"character_id": "NEMO", "text": "Voy a explorar el coral"}]),
+            _escena("2", action="Dory sigue a Nemo sin que el note la presencia en el arrecife",
+                    dialogos=[{"character_id": "DORY", "text": "Espera Nemo por favor cueva"}]),
+            _escena("3", action="Una ballena antigua aparece bloqueando la salida del arrecife coral",
+                    dialogos=[]),
+        ]
+    }
+    cliffhanger = "La sombra gigante bloquea la salida"
+    ok, errors = validar_continuacion(desglose, _planos_originales(), cliffhanger)
+    assert not ok
+    assert any("solapamiento" in e.lower() or "tokens" in e.lower() for e in errors)
+
+
+def test_continuacion_falla_si_no_menciona_cliffhanger():
+    """Desglose que no menciona el cliffhanger falla."""
+    from llm.validators import validar_continuacion
+
+    desglose = {
+        "scenes": [
+            _escena("1", action="El pez dorado nada hacia el horizonte brillante",
+                    dialogos=[{"character_id": "NEMO", "text": "Que hermoso dia hace hoy"}]),
+            _escena("2", action="La estrella de mar descansa sobre la roca calida",
+                    dialogos=[{"character_id": "DORY", "text": "Mira esa estrella tan bonita"}]),
+        ]
+    }
+    cliffhanger = "La sombra gigante bloquea la salida"
+    ok, errors = validar_continuacion(desglose, _planos_originales(), cliffhanger)
+    assert not ok
+    assert any("cliffhanger" in e.lower() for e in errors)
+
+
+def test_continuacion_cliffhanger_vacio_no_exige_referencia():
+    """Si el cliffhanger esta vacio, no se exige referencia en el desglose."""
+    from llm.validators import validar_continuacion
+
+    desglose = {
+        "scenes": [
+            _escena("1", action="El pez dorado nada hacia el horizonte brillante"),
+            _escena("2", action="La estrella de mar descansa sobre la roca"),
+        ]
+    }
+    ok, errors = validar_continuacion(desglose, [], cliffhanger="")
+    # Sin planos ni cliffhanger solo se verifica que haya escenas
+    assert ok, f"No deberia fallar con cliffhanger vacio: {errors}"
+
+
+def test_continuacion_sin_escenas_falla():
+    """Un desglose sin escenas siempre falla."""
+    from llm.validators import validar_continuacion
+
+    ok, errors = validar_continuacion({"scenes": []}, _planos_originales(), "sombra gigante")
+    assert not ok
+    assert errors
+
+
+def test_continuacion_exportada_desde_validators():
+    """validar_continuacion es exportable desde llm.validators."""
+    from llm import validators
+    assert hasattr(validators, "validar_continuacion"), "validar_continuacion no exportada"
+    assert callable(validators.validar_continuacion)

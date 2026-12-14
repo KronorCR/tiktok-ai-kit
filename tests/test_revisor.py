@@ -9,7 +9,36 @@ Verifica:
 """
 from __future__ import annotations
 
+import os
+from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _mock_resp(text: str, provider: str = "groq") -> MagicMock:
+    """Simula un LLMResponse del orquestador."""
+    r = MagicMock()
+    r.text = text
+    r.parsed_json = None
+    r.provider = provider
+    return r
+
+
+@contextmanager
+def _con_groq_key():
+    """Context manager: setea GROQ_API_KEY para que el revisor no aborte por falta de clave."""
+    old = os.environ.get("GROQ_API_KEY")
+    os.environ["GROQ_API_KEY"] = "test-key-fake"
+    try:
+        yield
+    finally:
+        if old is None:
+            os.environ.pop("GROQ_API_KEY", None)
+        else:
+            os.environ["GROQ_API_KEY"] = old
 
 
 # ---------------------------------------------------------------------------
@@ -46,7 +75,7 @@ def test_revisar_paso_sin_rubrica_aprueba():
 def test_revisar_fallo_del_llm_aprueba_por_defecto():
     """Si el revisor no puede llamar al LLM, aprueba para no bloquear el flujo."""
     from llm.revisor import revisar
-    with patch("llm.revisor._llamar_revisor", return_value=(None, "")):
+    with _con_groq_key(), patch("llm.revisor._llamar_revisor", return_value=(None, "")):
         ok, instruccion = revisar("historia", {"version_1": {}, "version_2": {}, "version_3": {}})
     assert ok is True
 
@@ -55,7 +84,7 @@ def test_revisar_scores_invalidos_aprueba_por_defecto():
     """Si la rúbrica llega sin scores válidos, aprueba por defecto."""
     from llm.revisor import revisar
     resultado_sin_scores = {"problemas": ["algo salió mal"], "instruccion": "intenta de nuevo"}
-    with patch("llm.revisor._llamar_revisor", return_value=(resultado_sin_scores, "groq")):
+    with _con_groq_key(), patch("llm.revisor._llamar_revisor", return_value=(resultado_sin_scores, "groq")):
         ok, instruccion = revisar("historia", {"version_1": {}})
     assert ok is True
 
@@ -68,7 +97,7 @@ def test_revisar_score_alto_aprueba():
         "problemas": [],
         "instruccion": "",
     }
-    with patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
+    with _con_groq_key(), patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
         ok, instruccion = revisar("historia", {"version_1": {}})
     assert ok is True
 
@@ -81,7 +110,7 @@ def test_revisar_score_bajo_rechaza_con_instruccion():
         "problemas": ["Sinopsis genérica"],
         "instruccion": "Especifica objetos concretos en cada escena.",
     }
-    with patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
+    with _con_groq_key(), patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
         ok, instruccion = revisar("historia", {"version_1": {}})
     assert ok is False
     assert "Especifica" in instruccion
@@ -95,7 +124,7 @@ def test_revisar_score_bajo_sin_instruccion_usa_problemas():
         "problemas": ["Falta concreción", "Sinopsis genérica"],
         "instruccion": "",
     }
-    with patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
+    with _con_groq_key(), patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
         ok, instruccion = revisar("historia", {"version_1": {}})
     assert ok is False
     assert len(instruccion) > 0
@@ -111,7 +140,7 @@ def test_revisar_contexto_enriquece_rubrica():
         llamadas["rubrica"] = rubrica
         return (None, "")  # aprueba por defecto
 
-    with patch("llm.revisor._llamar_revisor", side_effect=mock_llamar):
+    with _con_groq_key(), patch("llm.revisor._llamar_revisor", side_effect=mock_llamar):
         revisar(
             "historia",
             {},
@@ -241,7 +270,7 @@ def test_revisar_emite_warning_cuando_juez_igual_a_generador(caplog):
         "problemas": [],
         "instruccion": "",
     }
-    with patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
+    with _con_groq_key(), patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
         with caplog.at_level(logging.WARNING, logger="llm.revisor"):
             revisar("historia", {}, provider_generador="groq")
 
@@ -297,3 +326,39 @@ def test_llamar_revisor_devuelve_proveedor_del_llm_response():
 
     assert proveedor == "gemini"
     assert resultado is not None
+
+
+# ---------------------------------------------------------------------------
+# Fase 4: revisor sin GROQ_API_KEY devuelve "no evaluado"
+# ---------------------------------------------------------------------------
+
+def test_revisar_sin_groq_key_devuelve_no_evaluado():
+    """Sin GROQ_API_KEY revisar devuelve True con mensaje de no evaluado visible."""
+    import os
+    from llm.revisor import revisar
+
+    # Asegurarse de que NO hay clave
+    old = os.environ.pop("GROQ_API_KEY", None)
+    try:
+        ok, instruccion = revisar("historia", {"version_1": {}})
+        assert ok is True
+        assert "no evaluado" in instruccion.lower() or "revisor" in instruccion.lower()
+        assert instruccion != ""  # no aprobado en silencio
+    finally:
+        if old is not None:
+            os.environ["GROQ_API_KEY"] = old
+
+
+def test_revisar_con_groq_key_no_aborta():
+    """Con GROQ_API_KEY presente la función llega al flujo normal."""
+    from llm.revisor import revisar
+
+    resultado = {
+        "scores": {"coherencia_tesis": 4, "concrecion": 4, "distincion": 4,
+                   "longitud_sinopsis": 4, "gancho_especifico": 4},
+        "problemas": [],
+        "instruccion": "",
+    }
+    with _con_groq_key(), patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
+        ok, _ = revisar("historia", {})
+    assert ok is True
