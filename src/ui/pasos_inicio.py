@@ -1621,6 +1621,28 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
                         st.error(f"Error al generar versiones: {exc}")
 
+def _generar_3_versiones_con_reintento(
+    ficha: dict[str, Any],
+    estilo_data: Optional[dict[str, Any]],
+    excluded_angles: list[str],
+    motor: str = "gemini",
+    modo: str = "nueva_historia",
+) -> list[dict[str, Any]]:
+    """Genera 3 versiones con un reintento breve ante rate-limit/503 transitorio."""
+    try:
+        return generar_3_versiones_ollama(
+            ficha_maestra=ficha, estilo_data=estilo_data,
+            excluded_angles=excluded_angles, motor=motor, modo=modo, version=None,
+        )
+    except Exception:
+        import time as _time
+        _time.sleep(1.5)
+        return generar_3_versiones_ollama(
+            ficha_maestra=ficha, estilo_data=estilo_data,
+            excluded_angles=excluded_angles, motor=motor, modo=modo, version=None,
+        )
+
+
 def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
 
     # ── Rama exclusiva para nueva_historia: no hay video que extraer ──────────
@@ -1657,7 +1679,7 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
             guardar_sesion_proyecto(proyecto)
             with st.spinner("Generando ficha desde tu idea con Gemini…"):
                 try:
-                    from historia import generar_ficha_desde_idea, generar_3_versiones_ollama as _gen3
+                    from historia import generar_ficha_desde_idea
                     _ficha_exp = proyecto.get("ficha_expandida")
                     if isinstance(_ficha_exp, dict) and (_ficha_exp.get("personajes") or _ficha_exp.get("planos")):
                         ficha = dict(_ficha_exp)
@@ -1669,15 +1691,15 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
                             duracion_s=int(duracion_g),
                         )
                     proyecto["motor"] = "gemini"
+                    if isinstance(ficha, dict) and not ficha.get("idea_inicial") and tesis_gemini.strip():
+                        ficha["idea_inicial"] = tesis_gemini.strip()
                     proyecto["ficha_maestra"] = ficha
+                    guardar_sesion_proyecto(proyecto)
                     with st.spinner("Generando 3 versiones de historia…"):
-                        versiones = _gen3(
-                            ficha_maestra=ficha,
-                            estilo_data=proyecto.get("estilo_data"),
-                            excluded_angles=proyecto.get("excluded_angles") or [],
-                            motor="gemini",
-                            modo="nueva_historia",
-                            version=None,
+                        versiones = _generar_3_versiones_con_reintento(
+                            ficha,
+                            proyecto.get("estilo_data"),
+                            proyecto.get("excluded_angles") or [],
                         )
                     proyecto["versiones_generadas"] = versiones
                     guardar_sesion_proyecto(proyecto)

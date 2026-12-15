@@ -304,6 +304,8 @@ def build_historia_request(
         "- FORMATO VERTICAL 9:16 (1080×1920 px): diseña situaciones cercanas, visuales y legibles en móvil (máximo 2-3 personajes interactuando en cuadro).\n"
         "- CONTRASTE DE PERSONAJES Y VILLANO: si hay antagonista/villano, dale un objetivo opuesto claro, una táctica o trampa concreta y un rasgo de ego o falla que provoque tensión real.\n"
         "- RESPETO DE TONO Y BRIEF: mantén el tono adecuado al estilo visual (sin mutilación ni gore en estilos familiares/estilizados) y conserva los mecanismos psicológicos distintivos de la idea original (vacíos legales, consecuencias acumuladas, ironía). Cuida la concordancia gramatical.\n"
+        "- APEGO A LA IDEA Y FIDELIDAD DE REPARTO: las 3 versiones deben respetar el dilema central de la idea original sin desviarse a tramas genéricas, manteniendo exactamente la misma `especie` y `rol` de cada personaje en todas las versiones (nunca intercambies protagonista/antagonista).\n"
+        "- COHERENCIA CAUSAL INTERNA: dentro de cada versión, `hook_apertura` → `sinopsis` (planteamiento → giro → remate) → `gancho_final` deben usar exactamente los mismos objetos, reglas y consecuencias de ESA versión, sin mezclar elementos de las otras.\n"
         "- EJE DE TONO NARRATIVO: cada versión debe declarar explícitamente su `tono` (comedia_negra | thriller_psicologico | drama_tenso | satira | aventura). Si la idea sugiere distintos tonos, úsalos para diferenciar las 3 versiones (ej. V1 comedia negra con gags crueles y humor ácido; V2 thriller psicológico con luz fría/tensión creciente; V3 drama tenso/irónico), ajustando `ambientacion`, `hook_apertura` y `sinopsis` a ese tono.\n"
         "- RITMO VIRAL: hook visual y verbal en los primeros 2 segundos, escalada concreta con objetos nombrados y remate con impacto emocional.\n"
         "- Las 3 versiones deben ser claramente distintas: títulos, sinopsis y ganchos sin frases repetidas, y 3 categorías de hook diferentes.\n"
@@ -324,11 +326,26 @@ def build_historia_request(
         f"{excluidos_txt}"
     )
 
+    instruccion_usuario = str(ficha.get("instruccion_usuario") or "").strip()[:700]
+    instruccion_bloque = (
+        f"INSTRUCCIÓN PRIORITARIA DEL CREADOR PARA ESTAS 3 VERSIONES (cúmplela obligatoriamente en V1, V2 y V3):\n"
+        f"{instruccion_usuario}\n\n"
+        if instruccion_usuario else ""
+    )
+
+    idea_original = str(ficha.get("idea_inicial") or ficha.get("premisa_original") or "").strip()[:900]
+    idea_bloque = (
+        f"IDEA ORIGINAL DEL CREADOR (respeta su premisa, reglas y conflicto central):\n{idea_original}\n\n"
+        if (modo == "nueva_historia" and idea_original) else ""
+    )
+
     usuario = (
         f"Modo: {modo}\n"
         f"Estilo visual: {estilo_nombre}\n"
         f"Reglas de aspecto: {estilo_prompt}\n\n"
-        f"TESIS CENTRAL (copia exacta en tesis_central de las 3 versiones): {tesis}\n"
+        + instruccion_bloque
+        + idea_bloque
+        + f"TESIS CENTRAL (copia exacta en tesis_central de las 3 versiones): {tesis}\n"
         f"Arco emocional del protagonista: {arco if arco else 'Infiere desde los eventos clave'}\n"
         f"Mecanismo original: {mecanismo if mecanismo else 'Infiere desde los eventos clave'}\n"
         f"Regla original: {regla if regla else 'Infiere desde los eventos clave'}\n"

@@ -23,8 +23,8 @@ def _field(d: Any, *keys: str) -> Any:
 # ---------------------------------------------------------------------------
 
 HISTORIA_CAMPOS = ["titulo", "angulo", "personajes", "sinopsis", "gancho_final", "tesis_central"]
-HISTORIA_MIN_PALABRAS = 70
-HISTORIA_MAX_PALABRAS = 90
+HISTORIA_MIN_PALABRAS = 50
+HISTORIA_MAX_PALABRAS = 120
 HISTORIA_MIN_SINOPSIS = 30   # chars -- conservado como floor de seguridad
 HISTORIA_MAX_SINOPSIS = 800
 

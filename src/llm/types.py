@@ -86,11 +86,11 @@ class InvalidOutputError(LLMError):
 class AllProvidersFailedError(LLMError):
     """Toda la cadena falló. La UI decide qué mostrar."""
     def __init__(self, step: str, reasons: list[str]):
-        # Mensaje corto: solo la primera línea del último error
-        last_short = str(reasons[-1] if reasons else "sin detalle").splitlines()[0][:120]
+        # Resumen compacto de los proveedores que fallaron (evita ocultar el fallo real tras "sin API key")
+        resumen = " | ".join(str(r).splitlines()[0][:90] for r in reasons[:3]) if reasons else "sin detalle"
         super().__init__(
             f"No se pudo completar '{step}'. "
-            f"Todos los proveedores fallaron. Último error: {last_short}"
+            f"Todos los proveedores fallaron: {resumen}"
         )
         self.step = step
         self.reasons = reasons

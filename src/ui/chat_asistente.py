@@ -89,16 +89,29 @@ _MAX_CHARS_ENTRADA = 600
 def _build_system(paso_id: str, contexto_json: str) -> str:
     campos = _CAMPOS_PASO.get(paso_id, {})
     campos_txt = "\n".join(f"  - {k}: {v}" for k, v in campos.items())
+    extra_historia = ""
+    acciones_validas = '"modificar" | "responder"'
+    if paso_id == "historia":
+        acciones_validas = '"modificar" | "regenerar_versiones" | "responder"'
+        extra_historia = (
+            "1b. REGENERACIÓN DE LAS 3 VERSIONES: Si el usuario pide (con cualquier sinónimo o frase, "
+            "como 'genera de nuevo las 3 versiones', 'dame otras 3 opciones', 'haz nuevas versiones', "
+            "'regenera las historias', 'vuelve a crear las propuestas', 'cambia las tres versiones') "
+            "volver a generar las 3 versiones con condiciones o ideas específicas, usa:\n"
+            '    accion="regenerar_versiones", cambios={"instruccion": "resumen claro y completo de las condiciones pedidas"}, '
+            'mensaje="explicación breve de las nuevas 3 versiones que se van a generar".\n'
+        )
     return (
         f"Eres el asistente de edición del Paso '{_NOMBRES_PASO.get(paso_id, paso_id)}' "
         f"de un generador de videos TikTok.\n\n"
         f"REGLAS ABSOLUTAS:\n"
-        f"1. Solo puedes modificar estos campos:\n{campos_txt}\n"
+        f"1. Para editar la versión/elemento actual, solo puedes modificar estos campos:\n{campos_txt}\n"
+        f"{extra_historia}"
         f"2. NUNCA cambies: idioma, duración, estilo visual, modo, ni ningún campo "
         f"que no esté en la lista anterior. Si el usuario lo pide, respóndele que "
         f"esos campos los controla el usuario manualmente.\n"
         f"3. Devuelve SIEMPRE un JSON con exactamente esta estructura:\n"
-        f'   {{"accion": "modificar" | "responder", '
+        f'   {{"accion": {acciones_validas}, '
         f'"cambios": {{"campo": "valor nuevo"}}, '
         f'"mensaje": "explicación breve de lo que hiciste"}}\n'
         f"   Si no hay nada que cambiar (pregunta, duda, campo prohibido), "
@@ -419,10 +432,16 @@ def render_chat_asistente(proyecto: dict[str, Any], paso_id: str) -> None:
     campos_txt = ", ".join(_CAMPOS_PASO[paso_id].keys())
 
     with st.expander(f"💬 Asistente — {_NOMBRES_PASO.get(paso_id, paso_id)}", expanded=False):
-        st.caption(
-            f"Puedo modificar: **{campos_txt}**. "
-            f"Idioma, duración y estilo los controlas tú manualmente."
-        )
+        if paso_id == "historia":
+            st.caption(
+                f"Puedo modificar **{campos_txt}** de la versión elegida, o **regenerar las 3 versiones** "
+                "si me pides nuevas opciones con tus condiciones. Idioma, duración y estilo los controlas tú."
+            )
+        else:
+            st.caption(
+                f"Puedo modificar: **{campos_txt}**. "
+                f"Idioma, duración y estilo los controlas tú manualmente."
+            )
 
         # --- Botón de deshacer (solo si hay snapshot guardado) ---
         snapshot = st.session_state.get(snapshot_key)
@@ -543,7 +562,43 @@ def render_chat_asistente(proyecto: dict[str, Any], paso_id: str) -> None:
                 cambios = resultado.get("cambios") or {}
                 mensaje_resp = resultado.get("mensaje", "")
 
-                if accion == "modificar" and cambios:
+                if accion == "regenerar_versiones" and paso_id == "historia":
+                    instruccion = str((cambios or {}).get("instruccion") or entrada).strip()
+                    ficha = dict(proyecto.get("ficha_maestra") or {})
+                    if not ficha:
+                        respuesta = "⚠️ Aún no hay una ficha maestra generada para regenerar las 3 versiones."
+                    else:
+                        ficha["instruccion_usuario"] = instruccion
+                        if proyecto.get("idea_inicial") and not ficha.get("idea_inicial"):
+                            ficha["idea_inicial"] = str(proyecto["idea_inicial"])
+                        proyecto["ficha_maestra"] = ficha
+                        try:
+                            with st.spinner("Regenerando las 3 versiones con tus condiciones…"):
+                                from historia import generar_3_versiones_ollama as _gen3_chat
+                                nuevas = _gen3_chat(
+                                    ficha_maestra=ficha,
+                                    estilo_data=proyecto.get("estilo_data"),
+                                    excluded_angles=proyecto.get("excluded_angles") or [],
+                                    motor=str(proyecto.get("motor") or "gemini"),
+                                    modo=str(proyecto.get("modo") or "nueva_historia"),
+                                    version=proyecto.get("version_elegida"),
+                                )
+                            proyecto["versiones_generadas"] = nuevas
+                            proyecto["version_elegida"] = None
+                            _invalidar_dependientes(proyecto, "historia")
+                            from session_store import guardar_sesion_proyecto
+                            guardar_sesion_proyecto(proyecto)
+                            respuesta = (
+                                f"🔄 Regeneré las **3 versiones** con tus condiciones: _{instruccion}_."
+                            )
+                            st.write(respuesta)
+                            historial.append({"role": "assistant", "content": respuesta})
+                            st.session_state[hist_key] = historial
+                            st.rerun()
+                        except Exception as exc_reg:  # noqa: BLE001
+                            respuesta = f"⚠️ No se pudieron regenerar las 3 versiones: {exc_reg}"
+
+                elif accion == "modificar" and cambios:
                     # Guardar para vista previa en vez de aplicar directo
                     st.session_state[preview_key] = {
                         "cambios": cambios,
