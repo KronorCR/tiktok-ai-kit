@@ -187,6 +187,7 @@ REGLAS
 - Tiempos en formato MM:SS.d (un decimal). "total_planos" debe ser igual al número de objetos en "planos".
 - Un plano nuevo = cambio real de encuadre, ángulo, escenario o sujeto principal.
 - Cada "dialogo" debe ser el texto exacto, con su hablante.
+- NUNCA abrevies con "...", "// resto igual" ni omitas planos finales; si el video es largo, usa frases densas y concretas (1-2 líneas por campo) pero incluye TODOS los planos del 1 al final.
 
 {
 "idioma": "código de idioma (ej: es-419)",
@@ -218,7 +219,9 @@ REGLAS
   "arco_emocional": "cambio emocional del protagonista de principio a fin",
   "cliffhanger": "última frase o situación exacta donde termina el video — punto de quiebre para una parte 2",
   "hook_visual": "qué se ve en los primeros 1-2s antes de hablar",
-  "remate_visual": "golpe visual final"
+  "remate_visual": "golpe visual final",
+  "tono_narrativo": "comedia_negra | thriller_psicologico | drama_tenso | satira | aventura | inspiracional",
+  "ritmo_de_cortes": "frecuencia de corte, pausas dramáticas y velocidad de escalada"
 },
 "hook_texto": "primeras 1-2 oraciones exactas del audio",
 "hook_categoria": "pregunta_retorica | dato_sorprendente | conflicto | promesa | demostracion",
@@ -309,9 +312,11 @@ REGLAS
     "angulo": "frontal, picado, contrapicado, hombro...",
     "lente_y_profundidad": "gran angular/normal/tele; fondo nítido o desenfocado",
     "composicion": "dónde está el sujeto, hacia dónde mira, qué se enfoca",
+    "posicion_y_mirada": "posición en cuadro (izq/centro/der) y dirección de mirada (eyeline / eje 180°) para mantener continuidad",
     "movimiento": "fija, zoom in, travelling, paneo...",
     "iluminacion": "particularidades de la luz en este plano",
     "dialogo_asociado": "texto o 'ninguno'",
+    "sfx_y_ritmo": "corte de música, efecto de sonido o silencio dramático que refuerza este plano",
     "utileria_en_foco": "objeto protagonista del plano o 'ninguno'",
     "transicion_al_siguiente": "corte directo, fundido, whip pan...",
     "proposito_narrativo": "para qué sirve este plano en la historia",
