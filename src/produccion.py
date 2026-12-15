@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import json
 import time
-from typing import Any, Callable, Optional
+from pathlib import Path
+from typing import Any, Callable, Optional, Union
 
 from constants import (
     OLLAMA_MODEL_MAIN, OLLAMA_MAX_RETRIES, OLLAMA_KEEPALIVE_S,
@@ -288,15 +289,11 @@ def ensamblar_prompt_plano(
     if action:
         secciones.append(f"ACTION\n{action}")
 
-    # MOTION: acción animada + lip-sync del diálogo (formato Kling/Runway)
+    # MOTION: lip-sync del diálogo (ACTION ya describe el movimiento físico)
     motion_parts: list[str] = []
-    if action:
-        motion_parts.append(action)
     if dialog_lines:
         # Convierte el diálogo en instrucción de lip-sync explícita para Kling
         for line in dialog_lines:
-            # Formato: 'Character opens mouth and says: "..."'
-            # Separar nombre del texto
             if ': "' in line:
                 speaker_part, text_part = line.split(': "', 1)
                 text_part = text_part.rstrip('"')
@@ -306,6 +303,8 @@ def ensamblar_prompt_plano(
                 )
             else:
                 motion_parts.append(line)
+    elif action:
+        motion_parts.append(action)
     if motion_parts:
         secciones.append("MOTION\n" + "\n".join(motion_parts))
 
@@ -318,6 +317,69 @@ def ensamblar_prompt_plano(
     secciones.append(formato)
 
     return "\n\n".join(secciones) + avoid
+
+
+def verificar_coherencia_imagen(
+    ruta_imagen: Union[str, Path],
+    tipo: str,
+    descripcion_esperada: str,
+    estilo_nombre: str = "",
+) -> dict[str, Any]:
+    """Verifica con Gemini Vision si la imagen pegada coincide con la ficha y estilo.
+
+    Devuelve {"coherente": bool, "resumen": str, "problemas": list[str]}.
+    """
+    ruta = Path(ruta_imagen)
+    if not ruta.is_file():
+        return {"coherente": False, "resumen": "No se encontró el archivo de imagen.", "problemas": ["Archivo inexistente"]}
+
+    from llm import config as _llm_cfg
+    api_key = (_llm_cfg.GEMINI_API_KEY or "").strip()
+    if not api_key:
+        return {"coherente": False, "resumen": "Falta GEMINI_API_KEY para verificar imágenes.", "problemas": ["Sin GEMINI_API_KEY"]}
+
+    ext = ruta.suffix.lower()
+    mime = "image/jpeg" if ext in (".jpg", ".jpeg") else ("image/webp" if ext == ".webp" else "image/png")
+    img_bytes = ruta.read_bytes()
+
+    prompt = (
+        f"Eres supervisor de continuidad visual para animación 9:16.\n"
+        f"Evalúa si esta imagen de {tipo} coincide con la descripción esperada y el estilo '{estilo_nombre or 'elegido'}'.\n"
+        f"DESCRIPCIÓN ESPERADA:\n{descripcion_esperada[:1200]}\n\n"
+        f"Revisa especialmente: especie/sujeto correcto, vestuario/colores exactos, expresión y estilo visual.\n"
+        f"Devuelve ÚNICAMENTE JSON válido con esta forma exacta:\n"
+        f'{{"coherente": true | false, "resumen": "1 frase breve en español", "problemas": ["lista de fallos concretos o vacía"]}}'
+    )
+
+    try:
+        from google import genai
+        from google.genai import types
+        client = genai.Client(api_key=api_key)
+        resp = client.models.generate_content(
+            model=_llm_cfg.GEMINI_MODEL,
+            contents=[
+                types.Part.from_bytes(data=img_bytes, mime_type=mime),
+                prompt,
+            ],
+            config=types.GenerateContentConfig(
+                temperature=0.1,
+                max_output_tokens=400,
+                response_mime_type="application/json",
+            ),
+        )
+        raw_txt = (resp.text or "").strip()
+        parsed = json.loads(raw_txt)
+        return {
+            "coherente": bool(parsed.get("coherente", False)),
+            "resumen": str(parsed.get("resumen") or "").strip(),
+            "problemas": [str(x).strip() for x in (parsed.get("problemas") or []) if str(x).strip()],
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "coherente": False,
+            "resumen": f"No se pudo verificar con Gemini Vision: {exc}",
+            "problemas": [str(exc)],
+        }
 
 
 def construir_planos_con_prompts(proyecto: dict[str, Any]) -> list[dict[str, Any]]:

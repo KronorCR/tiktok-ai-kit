@@ -1054,6 +1054,23 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
             with col_img:
                 if img_ref_previa is not None:
                     st.image(str(img_ref_previa), use_column_width=True)
+                    _vis_k4 = f"p4_vis_{sid}_{idx}"
+                    if st.button("🔍 Verificar coherencia", key=f"p4_verif_{sid}_{idx}", use_container_width=True):
+                        with st.spinner("Verificando imagen con Gemini…"):
+                            from produccion import verificar_coherencia_imagen
+                            st.session_state[_vis_k4] = verificar_coherencia_imagen(
+                                img_ref_previa,
+                                "personaje",
+                                f"{nombre} ({rol}) — {prompt_ref}",
+                                str(estilo_data.get("nombre") or ""),
+                            )
+                    _res_v4 = st.session_state.get(_vis_k4)
+                    if isinstance(_res_v4, dict):
+                        if _res_v4.get("coherente"):
+                            st.success(f"✅ {_res_v4.get('resumen') or 'Coherente con la ficha.'}")
+                        else:
+                            _probs4 = "; ".join(_res_v4.get("problemas") or [])
+                            st.warning(f"⚠️ {_res_v4.get('resumen') or 'Posible incoherencia'}" + (f": {_probs4}" if _probs4 else ""))
                 else:
                     _render_placeholder_visual(nombre, estilo_data, icono=icono_estilo, altura_px=210)
                 st.caption(franja_ok_g(img_ref_previa is not None))
@@ -1529,6 +1546,23 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
             with col_img:
                 if img_esc_previa is not None:
                     st.image(str(img_esc_previa), use_column_width=True)
+                    _vis_k5 = f"p5_vis_{sid}_{idx}"
+                    if st.button("🔍 Verificar coherencia", key=f"p5_verif_{sid}_{idx}", use_container_width=True):
+                        with st.spinner("Verificando escenario con Gemini…"):
+                            from produccion import verificar_coherencia_imagen
+                            st.session_state[_vis_k5] = verificar_coherencia_imagen(
+                                img_esc_previa,
+                                "escenario",
+                                f"{nombre_esc} — {prompt_esc_ref}",
+                                str(estilo_data.get("nombre") or ""),
+                            )
+                    _res_v5 = st.session_state.get(_vis_k5)
+                    if isinstance(_res_v5, dict):
+                        if _res_v5.get("coherente"):
+                            st.success(f"✅ {_res_v5.get('resumen') or 'Coherente con el escenario.'}")
+                        else:
+                            _probs5 = "; ".join(_res_v5.get("problemas") or [])
+                            st.warning(f"⚠️ {_res_v5.get('resumen') or 'Posible incoherencia'}" + (f": {_probs5}" if _probs5 else ""))
                 else:
                     _render_placeholder_visual(nombre_esc, estilo_data, icono="🎬", altura_px=195)
                 st.caption(franja_ok_g(img_esc_previa is not None))

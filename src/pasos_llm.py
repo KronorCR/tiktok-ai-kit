@@ -1494,6 +1494,9 @@ def ensamblar_prompt_escena(
     avoid = f"\n\nAVOID\n{negative}" if negative else ""
 
     style_prompt = str(ed.get("style_prompt") or "").strip()
+    # Evitar doble envoltura si el prompt ya trae STYLE/AVOID/formato ensamblados
+    if "STYLE\n" in prompt or "AVOID\n" in prompt or formato in prompt:
+        return prompt
     style_block = f"STYLE\n{style_prompt}\n\n" if style_prompt else ""
 
     return f"{style_block}{ref_line}\n\n{prompt}{ilum_block}\n\n{formato}{avoid}"
