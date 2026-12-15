@@ -239,11 +239,14 @@ def listar_sesiones_guardadas(sessions_dir: Optional[Path] = None) -> list[dict[
     sesiones: list[dict[str, Any]] = []
 
     if _store.is_cloud_mode():
-        keys = _store.list_files("sessions/")
-        for key in keys:
-            if not key.endswith(".json") or key.endswith(".json.tmp"):
-                continue
-            texto = _store.read_text(key)
+        keys = [k for k in _store.list_files("sessions/") if k.endswith(".json") and not k.endswith(".json.tmp")]
+        if len(keys) > 1:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                textos = list(pool.map(_store.read_text, keys))
+        else:
+            textos = [_store.read_text(k) for k in keys]
+        for texto in textos:
             if not texto:
                 continue
             try:

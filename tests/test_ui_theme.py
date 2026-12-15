@@ -89,8 +89,8 @@ def test_banner_de_paso_desconocido_no_explota() -> None:
     theme.banner_de_paso("paso_fantasma")  # no-op
 
 
-def test_inyectar_tema_idempotente() -> None:
-    """La segunda llamada no re-inyecta el CSS."""
+def test_inyectar_tema_reinyecta_en_cada_run() -> None:
+    """Cada rerun de Streamlit re-inyecta el CSS para no perder estilos tras st.rerun()."""
 
     llamadas: list[str] = []
 
@@ -112,5 +112,6 @@ def test_inyectar_tema_idempotente() -> None:
     finally:
         theme.st = st_orig  # type: ignore[assignment]
 
-    assert len(llamadas) == 1
+    assert len(llamadas) == 2
     assert "k-banner" in llamadas[0]
+    assert ":root" in llamadas[0]

@@ -229,7 +229,7 @@ def _render_barra_progreso(proyecto: dict[str, Any]) -> None:
 
     completos = set(proyecto.get("pasos_completos") or [])
 
-    cols = st.columns(len(PASOS_FLUJO))
+    cols = st.columns(len(PASOS_FLUJO), gap="small")
 
     for col, paso in zip(cols, PASOS_FLUJO):
 

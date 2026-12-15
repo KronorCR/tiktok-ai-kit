@@ -70,6 +70,7 @@ from ui.theme import (  # noqa: E402
     md_html,
     limpiar_claves_ui_sesion as _limpiar_claves_ui_sesion,
     render_chips_html as _render_chips_html,
+    render_hero_inicio,
 )
 from ui.chat_asistente import render_chat_asistente  # noqa: E402
 
@@ -342,6 +343,8 @@ def _seleccionar_video_en_tarjeta(modo: str, key_prefix: str, proyecto: dict[str
     return None
 
 def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
+
+    render_hero_inicio()
 
     st.write("Elige cómo quieres iniciar tu nuevo video para TikTok:")
 

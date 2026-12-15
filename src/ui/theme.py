@@ -12,6 +12,7 @@ import textwrap
 from typing import Any
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 # ---------------------------------------------------------------------------
 # Paleta del estudio A+B (una sola fuente de verdad visual)
@@ -93,35 +94,37 @@ _CSS_GLOBAL: str = """
     to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-/* ---------- Base y fondo ambiental ---------- */
+@keyframes kSvgPulse {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50%      { transform: scale(1.08); opacity: 1; }
+}
+
+@keyframes kSvgOrbit {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+@keyframes kSheen {
+    0%   { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
+    35%  { opacity: 0.35; }
+    100% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
+}
+
+/* ---------- Base y fondo ambiental ligero (sin bloquear scroll) ---------- */
 html, body, .stApp {
     font-family: var(--k-font-body) !important;
     font-size: var(--k-fs-base);
     color: var(--k-text);
-    background: var(--k-ink) !important;
-}
-[data-testid="stAppViewContainer"] {
-    position: relative;
-}
-[data-testid="stAppViewContainer"]::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background:
+    background-color: var(--k-ink) !important;
+    background-image:
         radial-gradient(ellipse 75% 45% at 18% 0%, rgba(99,102,241,0.09) 0%, transparent 62%),
-        radial-gradient(ellipse 60% 40% at 85% 12%, rgba(37,99,235,0.06) 0%, transparent 65%);
-    animation: kAmbientBreath 16s ease-in-out infinite alternate;
-    will-change: opacity, transform;
+        radial-gradient(ellipse 60% 40% at 85% 12%, rgba(37,99,235,0.06) 0%, transparent 65%) !important;
 }
 section.main .block-container,
 div[data-testid="stMainBlockContainer"] {
     padding-top: 3.5rem;
-    padding-bottom: 4rem;
+    padding-bottom: 3rem;
     max-width: 1280px;
-    position: relative;
-    z-index: 1;
 }
 
 /* ---------- Escala tipográfica ---------- */
@@ -165,25 +168,29 @@ section[data-testid="stSidebar"] > div:first-child::before {
     pointer-events: none;
 }
 
-/* ---------- Tarjetas con entrada espacial y elevación sutil ---------- */
+/* ---------- Tarjetas Glassmorphism + glow de borde ---------- */
 .k-card {
-    background: var(--k-surface);
-    border: 1px solid var(--k-line);
-    border-radius: var(--k-radius-lg);
+    background: rgba(26, 34, 53, 0.62) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(148, 163, 184, 0.18) !important;
+    border-radius: var(--k-radius-lg) !important;
     padding: 16px 18px;
     margin-bottom: 12px;
-    animation: kFadeInUp 340ms var(--k-ease) both;
+    position: relative;
+    animation: kFadeInUp 280ms var(--k-ease) both;
     transition:
-        transform 200ms var(--k-ease),
-        border-color var(--k-dur) var(--k-ease),
-        box-shadow 220ms var(--k-ease);
+        transform 180ms var(--k-ease),
+        border-color 180ms var(--k-ease),
+        box-shadow 200ms var(--k-ease);
 }
 .k-card:hover {
-    border-color: rgba(99,102,241,0.32);
-    box-shadow: 0 8px 26px rgba(8,12,22,0.45), 0 0 22px rgba(99,102,241,0.08);
+    border-color: rgba(165, 180, 252, 0.38) !important;
+    box-shadow: 0 10px 28px rgba(8, 12, 22, 0.48), 0 0 22px rgba(99, 102, 241, 0.12);
+    transform: translateY(-2px);
 }
 .k-card--suave {
-    background: var(--k-surface-2);
+    background: rgba(22, 30, 46, 0.62) !important;
 }
 .k-card__titulo {
     font-family: var(--k-font-display);
@@ -196,16 +203,17 @@ section[data-testid="stSidebar"] > div:first-child::before {
 /* ---------- Banner de paso ---------- */
 .k-banner {
     display: flex;
-    gap: 14px;
-    align-items: flex-start;
-    background: linear-gradient(135deg, rgba(99,102,241,0.09) 0%, var(--k-surface-2) 100%);
-    border: 1px solid var(--k-line);
+    gap: 16px;
+    align-items: center;
+    background: linear-gradient(135deg, rgba(99,102,241,0.12) 0%, rgba(22,30,46,0.92) 65%, rgba(37,99,235,0.08) 100%);
+    border: 1px solid rgba(165,180,252,0.22);
     border-left: 3px solid var(--k-accent);
     border-radius: var(--k-radius-lg);
-    padding: 14px 18px;
-    margin: 4px 0 16px 0;
+    padding: 16px 20px;
+    margin: 4px 0 14px 0;
     position: relative;
     overflow: hidden;
+    box-shadow: 0 8px 28px rgba(8,12,22,0.38);
     animation: kFadeInUp 300ms var(--k-ease) both;
 }
 .k-banner::after {
@@ -216,8 +224,25 @@ section[data-testid="stSidebar"] > div:first-child::before {
     pointer-events: none;
 }
 .k-banner__icono {
-    font-size: 26px;
-    line-height: 1.2;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--k-radius);
+    background: rgba(99, 102, 241, 0.14);
+    border: 1px solid rgba(165, 180, 252, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.k-banner__svg {
+    width: 24px;
+    height: 24px;
+    animation: kSvgPulse 3.2s ease-in-out infinite;
+    transform-origin: center;
+}
+.k-banner__svg-orbit {
+    animation: kSvgOrbit 10s linear infinite;
+    transform-origin: 12px 12px;
 }
 .k-banner__paso {
     font-size: var(--k-fs-xs);
@@ -353,6 +378,7 @@ details > summary:focus-visible,
 /* ---------- Separadores y componentes ---------- */
 hr {
     border-color: var(--k-line);
+    margin: 0.75rem 0 !important;
 }
 div[data-testid="stMetric"] {
     background: var(--k-surface);
@@ -392,7 +418,7 @@ div[data-testid="stExpander"]:hover {
     box-shadow: 0 0 0 2px rgba(99,102,241,0.25) !important;
 }
 
-/* ---------- File uploader ---------- */
+/* ---------- File uploader (evitar texto apretado en 3 columnas) ---------- */
 .stFileUploader {
     border: 1.5px dashed rgba(99,102,241,0.28) !important;
     border-radius: var(--k-radius) !important;
@@ -402,6 +428,15 @@ div[data-testid="stExpander"]:hover {
 .stFileUploader:hover {
     border-color: rgba(99,102,241,0.48) !important;
     background: rgba(99,102,241,0.06) !important;
+}
+[data-testid="stFileUploaderDropzone"] {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+}
+[data-testid="stFileUploaderDropzoneInstructions"] {
+    min-width: 0 !important;
+    font-size: var(--k-fs-xs) !important;
 }
 
 /* ---------- Selectbox / radio ---------- */
@@ -421,10 +456,10 @@ div[data-testid="stExpander"]:hover {
 
 /* ---------- Barra horizontal de pasos ---------- */
 .k-nav {
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    padding: 9px 4px 7px; border-radius: var(--k-radius); text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    padding: 9px 6px 8px; min-height: 76px; border-radius: var(--k-radius); text-align: center;
     border: 1px solid var(--k-line);
-    background: rgba(17, 24, 39, 0.55);
+    background: rgba(17, 24, 39, 0.58);
     margin-bottom: 4px;
     transition:
         transform var(--k-dur) var(--k-ease),
@@ -467,8 +502,9 @@ div[data-testid="stExpander"]:hover {
     transform: none;
 }
 .k-nav__label {
-    font-size: var(--k-fs-xs); font-weight: 700; color: var(--k-text);
+    font-size: var(--k-fs-xs); font-weight: 700; line-height: 1.2; color: var(--k-text);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    padding: 0 2px;
 }
 .k-nav__estado {
     font-size: var(--k-fs-xs); letter-spacing: 0.25px; text-transform: uppercase;
@@ -531,14 +567,14 @@ section[data-testid="stSidebar"] .k-step-dot--pend { color: var(--k-text-faint);
 
 /* ---------- Accesibilidad: respetar prefers-reduced-motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-    [data-testid="stAppViewContainer"]::before,
-    .k-banner, .k-card, div[data-testid="stMetric"], div[data-testid="stExpander"] {
+    .k-banner, .k-card, div[data-testid="stMetric"], div[data-testid="stExpander"],
+    .k-banner__svg, .k-banner__svg-orbit {
         animation: none !important;
     }
     .stButton > button, .k-card, .k-banner, .k-nav, .k-step, .k-step-dot {
         transition: none !important;
     }
-    .stButton > button:hover, .stButton > button:active, .k-nav:hover {
+    .stButton > button:hover, .stButton > button:active, .k-nav:hover, .k-card:hover {
         transform: none !important;
     }
 }
@@ -552,15 +588,13 @@ section[data-testid="stSidebar"] .k-step-dot--pend { color: var(--k-text-faint);
 
 
 def inyectar_tema() -> None:
-    """Inyecta el CSS global del estudio (idempotente por run de Streamlit)."""
+    """Inyecta el CSS global del estudio en cada run de Streamlit.
 
-    if st.session_state.get("_tema_inyectado"):
-
-        return
+    Streamlit elimina en cada rerun los ``st.markdown`` que no se vuelven a
+    emitir, por lo que no debe cachearse en ``st.session_state``.
+    """
 
     st.markdown(_CSS_GLOBAL, unsafe_allow_html=True)
-
-    st.session_state["_tema_inyectado"] = True
 
 
 # ---------------------------------------------------------------------------
@@ -657,6 +691,16 @@ def banner_paso(
 
     obtienes_txt = html.escape(que_obtienes)
 
+    svg_animado = (
+        '<svg class="k-banner__svg" width="24" height="24" viewBox="0 0 24 24" fill="none" '
+        'xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+        '<circle class="k-banner__svg-orbit" cx="12" cy="12" r="9" '
+        'stroke="#A5B4FC" stroke-width="1.5" stroke-dasharray="14 6" stroke-linecap="round"/>'
+        '<path d="M12 6.5L13.6 10.4L17.5 12L13.6 13.6L12 17.5L10.4 13.6L6.5 12L10.4 10.4L12 6.5Z" '
+        'fill="#A5B4FC" fill-opacity="0.9"/>'
+        '</svg>'
+    )
+
     st.markdown(
 
         md_html(
@@ -665,7 +709,7 @@ def banner_paso(
 
         <div class="k-banner">
 
-            <div class="k-banner__icono">{html.escape(icono)}</div>
+            <div class="k-banner__icono" title="{html.escape(icono)}">{svg_animado}</div>
 
             <div style="flex:1;">
 
@@ -688,6 +732,154 @@ def banner_paso(
         unsafe_allow_html=True,
 
     )
+
+
+def render_hero_inicio() -> None:
+    """Renderiza un Hero Section aislado en iframe (fondo animado + partículas + glow)."""
+
+    hero_html = """<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: transparent;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    color: #E2E8F0;
+  }
+  .hero {
+    position: relative;
+    width: 100%; height: 152px;
+    border-radius: 14px;
+    border: 1px solid rgba(165, 180, 252, 0.22);
+    background: linear-gradient(125deg, #0C1120 0%, #141D33 48%, #0E1528 100%);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 20px 26px;
+  }
+  .hero__mesh {
+    position: absolute; inset: -40%;
+    background:
+      radial-gradient(circle at 22% 30%, rgba(99, 102, 241, 0.24), transparent 46%),
+      radial-gradient(circle at 78% 70%, rgba(37, 99, 235, 0.20), transparent 48%);
+    animation: meshShift 14s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  .hero__glow {
+    position: absolute; inset: 0;
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(165, 180, 252, 0.16), transparent 65%);
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+  canvas#hero-particles {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none;
+  }
+  .hero__content {
+    position: relative; z-index: 2; max-width: 760px;
+  }
+  .hero__eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: #A5B4FC; margin-bottom: 8px;
+  }
+  .hero__dot {
+    width: 7px; height: 7px; border-radius: 999px;
+    background: #4ADE80; box-shadow: 0 0 10px rgba(74, 222, 128, 0.75);
+  }
+  .hero__title {
+    font-family: 'Archivo', system-ui, sans-serif;
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 800; line-height: 1.12;
+    letter-spacing: -0.015em; color: #F8FAFC;
+    margin-bottom: 8px;
+  }
+  .hero__sub {
+    font-size: 14.5px; line-height: 1.5; color: #A3B1C6;
+  }
+  @keyframes meshShift {
+    0%   { transform: translate3d(-2%, -2%, 0) scale(1); }
+    100% { transform: translate3d(2%, 2%, 0) scale(1.06); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__mesh { animation: none; }
+    .hero__glow { display: none; }
+  }
+</style>
+</head>
+<body>
+  <section class="hero" id="hero">
+    <div class="hero__mesh" aria-hidden="true"></div>
+    <div class="hero__glow" id="glow" aria-hidden="true"></div>
+    <canvas id="hero-particles" aria-hidden="true"></canvas>
+    <div class="hero__content">
+      <div class="hero__eyebrow"><span class="hero__dot" aria-hidden="true"></span> Estudio de Producción Vertical · 9:16</div>
+      <h1 class="hero__title">De una idea a tu próximo TikTok viral, escena por escena</h1>
+      <p class="hero__sub">Elige tu punto de partida abajo. La IA mantiene coherencia visual, personajes y ritmo listos para producir.</p>
+    </div>
+  </section>
+<script>
+(function() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hero = document.getElementById('hero');
+  if (!reduced && hero) {
+    hero.addEventListener('pointermove', function(e) {
+      const r = hero.getBoundingClientRect();
+      hero.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      hero.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  }
+  const canvas = document.getElementById('hero-particles');
+  if (!canvas || reduced) return;
+  const ctx = canvas.getContext('2d');
+  let w = 0, h = 0, raf = 0;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  const pts = Array.from({ length: 24 }, function() {
+    return {
+      x: Math.random() * (w || 800),
+      y: Math.random() * (h || 186),
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: (Math.random() - 0.5) * 0.25,
+      r: 1 + Math.random() * 1.6,
+      a: 0.25 + Math.random() * 0.45
+    };
+  });
+  function tick() {
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
+      if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(165, 180, 252, ' + p.a + ')';
+      ctx.fill();
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  tick();
+  window.addEventListener('unload', function() { cancelAnimationFrame(raf); });
+})();
+</script>
+</body>
+</html>"""
+    components.html(hero_html, height=160, scrolling=False)
 
 
 # ---------------------------------------------------------------------------

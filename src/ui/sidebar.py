@@ -65,6 +65,27 @@ _CSS_SIDEBAR: str = """
     border-radius: var(--k-radius-pill, 999px); background: rgba(148,163,184,0.12);
 }
 .k-step-conn--done { background: rgba(34,197,94,0.28); }
+/* Sidebar Header */
+.k-sb-header {
+    background: rgba(26, 34, 53, 0.65);
+    border: 1px solid var(--k-line, rgba(148,163,184,0.14));
+    border-top: 2px solid var(--k-accent, #6366F1);
+    border-radius: var(--k-radius, 12px);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+}
+.k-sb-meta {
+    font-size: var(--k-fs-sm, 0.84375rem);
+    color: var(--k-text-soft, #A3B1C6);
+    margin-top: 6px;
+}
+.k-sb-meta b { color: var(--k-text, #E2E8F0); }
+.k-sb-status {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: var(--k-fs-xs, 0.71875rem);
+    font-weight: 600;
+}
 /* Logo */
 .k-logo {
     font-family: var(--k-font-display, 'Archivo', sans-serif);
@@ -141,19 +162,10 @@ def render_sidebar(
 
     with st.sidebar:
 
-        # CSS del stepper (inyección única por run)
-        if not st.session_state.get("_sidebar_css_ok"):
-            st.markdown(_CSS_SIDEBAR, unsafe_allow_html=True)
-            st.session_state["_sidebar_css_ok"] = True
+        # CSS del stepper (emitido en cada run para no perderse en st.rerun())
+        st.markdown(_CSS_SIDEBAR, unsafe_allow_html=True)
 
-        # --- Logo AB ---
-        st.markdown(
-            '<div class="k-logo"><div class="k-logo-icon">🎬</div>TikTok AI Kit</div>',
-            unsafe_allow_html=True,
-        )
-        st.caption(f"Proyecto: **{proyecto.get('modo') or 'nuevo'}**")
-
-        # --- Indicador modo nube / local ---
+        # --- Sidebar Header ---
         try:
             import storage as _st
             import db_cloud as _dbc
@@ -163,23 +175,29 @@ def render_sidebar(
             _turso = _r2 = False
 
         if _turso and _r2:
-            st.markdown(
-                '<span style="font-size:11px;color:#4ADE80">☁️ Nube activa (Turso + R2)</span>',
-                unsafe_allow_html=True,
-            )
+            _estado_nube = '<span class="k-sb-status" style="color:var(--k-ok,#4ADE80)">☁️ Nube activa</span>'
         elif _turso or _r2:
-            partes = ("Turso" if _turso else "") + (" R2" if _r2 else "")
-            st.markdown(
-                f'<span style="font-size:11px;color:#FCD34D">⚡ Nube parcial ({partes.strip()})</span>',
-                unsafe_allow_html=True,
-            )
+            _partes = ("Turso" if _turso else "") + (" R2" if _r2 else "")
+            _estado_nube = f'<span class="k-sb-status" style="color:#FCD34D">⚡ Nube parcial ({_partes.strip()})</span>'
         else:
-            st.markdown(
-                '<span style="font-size:11px;color:#94A3B8">💾 Modo local</span>',
-                unsafe_allow_html=True,
-            )
+            _estado_nube = '<span class="k-sb-status" style="color:var(--k-text-soft,#A3B1C6)">💾 Modo local</span>'
 
-        st.divider()
+        _modos_legibles = {
+            "nueva_historia": "Nueva historia",
+            "remake": "Remake",
+            "segunda_parte": "Segunda parte",
+        }
+        _modo_raw = str(proyecto.get("modo") or "")
+        _modo_txt = _modos_legibles.get(_modo_raw, "Nuevo")
+
+        st.markdown(
+            f'<div class="k-sb-header">'
+            f'  <div class="k-logo"><div class="k-logo-icon">🎬</div>TikTok AI Kit</div>'
+            f'  <div class="k-sb-meta">Modo: <b>{_modo_txt}</b></div>'
+            f'  {_estado_nube}'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
         # --- Stepper vertical AB ---
         paso_actual  = str(proyecto.get("paso_actual") or "inicio")
