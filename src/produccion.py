@@ -105,7 +105,7 @@ def enriquecer_prompts_animacion_ollama(
 
                 if pl_llm.get("prompt_completo"):
 
-                    resultado[idx]["prompt_completo"] = str(pl_llm["prompt_completo"])
+                    resultado[idx]["prompt_completo"] = _deduplicar_bloques_prompt(str(pl_llm["prompt_completo"]))
 
                 if pl_llm.get("director_notes"):
 
@@ -212,6 +212,30 @@ def enriquecer_prompts_animacion_ollama(
     raise RuntimeError(f"No se pudieron enriquecer los prompts de animación con Ollama: {ultimo_error}")
 
 
+def _deduplicar_bloques_prompt(texto: str) -> str:
+    """Elimina bloques STYLE, AVOID o formato 9:16 duplicados manteniendo el orden."""
+    partes = [p.strip() for p in str(texto or "").split("\n\n") if p.strip()]
+    vistos: set[str] = set()
+    limpias: list[str] = []
+    vio_style = False
+    vio_avoid = False
+    for bloque in partes:
+        if bloque.startswith("STYLE\n"):
+            if vio_style:
+                continue
+            vio_style = True
+        elif bloque.startswith("AVOID\n"):
+            if vio_avoid:
+                continue
+            vio_avoid = True
+        clave = bloque.lower()
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        limpias.append(bloque)
+    return "\n\n".join(limpias)
+
+
 def ensamblar_prompt_plano(
 
     escena: dict[str, Any],
@@ -316,7 +340,7 @@ def ensamblar_prompt_plano(
 
     secciones.append(formato)
 
-    return "\n\n".join(secciones) + avoid
+    return _deduplicar_bloques_prompt("\n\n".join(secciones) + avoid)
 
 
 def verificar_coherencia_imagen(

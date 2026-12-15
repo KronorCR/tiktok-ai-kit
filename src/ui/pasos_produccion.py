@@ -1055,16 +1055,21 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                 if img_ref_previa is not None:
                     st.image(str(img_ref_previa), use_column_width=True)
                     _vis_k4 = f"p4_vis_{sid}_{idx}"
+                    _vval_map = proyecto.setdefault("validaciones_visuales", {})
+                    _p4_id = f"pers_{p.get('id') or idx}"
                     if st.button("🔍 Verificar coherencia", key=f"p4_verif_{sid}_{idx}", use_container_width=True):
                         with st.spinner("Verificando imagen con Gemini…"):
                             from produccion import verificar_coherencia_imagen
-                            st.session_state[_vis_k4] = verificar_coherencia_imagen(
+                            _res4 = verificar_coherencia_imagen(
                                 img_ref_previa,
                                 "personaje",
                                 f"{nombre} ({rol}) — {prompt_ref}",
                                 str(estilo_data.get("nombre") or ""),
                             )
-                    _res_v4 = st.session_state.get(_vis_k4)
+                            st.session_state[_vis_k4] = _res4
+                            _vval_map[_p4_id] = _res4
+                            guardar_sesion_proyecto(proyecto)
+                    _res_v4 = st.session_state.get(_vis_k4) or _vval_map.get(_p4_id)
                     if isinstance(_res_v4, dict):
                         if _res_v4.get("coherente"):
                             st.success(f"✅ {_res_v4.get('resumen') or 'Coherente con la ficha.'}")
@@ -1547,16 +1552,21 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                 if img_esc_previa is not None:
                     st.image(str(img_esc_previa), use_column_width=True)
                     _vis_k5 = f"p5_vis_{sid}_{idx}"
+                    _vval_map5 = proyecto.setdefault("validaciones_visuales", {})
+                    _p5_id = f"esc_{esc.get('id') or idx}"
                     if st.button("🔍 Verificar coherencia", key=f"p5_verif_{sid}_{idx}", use_container_width=True):
                         with st.spinner("Verificando escenario con Gemini…"):
                             from produccion import verificar_coherencia_imagen
-                            st.session_state[_vis_k5] = verificar_coherencia_imagen(
+                            _res5 = verificar_coherencia_imagen(
                                 img_esc_previa,
                                 "escenario",
                                 f"{nombre_esc} — {prompt_esc_ref}",
                                 str(estilo_data.get("nombre") or ""),
                             )
-                    _res_v5 = st.session_state.get(_vis_k5)
+                            st.session_state[_vis_k5] = _res5
+                            _vval_map5[_p5_id] = _res5
+                            guardar_sesion_proyecto(proyecto)
+                    _res_v5 = st.session_state.get(_vis_k5) or _vval_map5.get(_p5_id)
                     if isinstance(_res_v5, dict):
                         if _res_v5.get("coherente"):
                             st.success(f"✅ {_res_v5.get('resumen') or 'Coherente con el escenario.'}")
@@ -1947,6 +1957,51 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
             use_container_width=True,
 
         )
+
+    # Resumen de coherencia visual de Paso 4 y Paso 5 + verificación en 1 clic
+    _imgs_pers = proyecto.get("imagenes_personaje") or {}
+    _imgs_escs = proyecto.get("imagenes_escenario") or {}
+    _vvals = proyecto.setdefault("validaciones_visuales", {})
+    _items_verif: list[tuple[str, str, str, str, str]] = []
+    for _ip_i, _cp in enumerate(personajes):
+        _pid_v = str(_cp.get("id") or _ip_i)
+        _nom_v = str(_cp.get("nombre") or f"Personaje {_ip_i + 1}")
+        _ruta_v = _imgs_pers.get(_pid_v) or _imgs_pers.get(_nom_v.lower().replace(" ", "_"))
+        if _ruta_v and Path(str(_ruta_v)).is_file():
+            _desc_v = str(_cp.get("prompt_visual_final") or _cp.get("ancla_consistencia") or _nom_v)
+            _items_verif.append((f"pers_{_pid_v}", "personaje", _nom_v, str(_ruta_v), _desc_v))
+    for _ie_i, _ce in enumerate(proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or []):
+        _eid_v = str(_ce.get("id") or _ie_i)
+        _enom_v = str(_ce.get("nombre") or f"Escenario {_ie_i + 1}")
+        _eruta_v = _imgs_escs.get(_eid_v) or _imgs_escs.get(_eid_v.lower().replace(" ", "_"))
+        if _eruta_v and Path(str(_eruta_v)).is_file():
+            _edesc_v = str(_ce.get("prompt_visual_final") or _ce.get("descripcion_visual") or _enom_v)
+            _items_verif.append((f"esc_{_eid_v}", "escenario", _enom_v, str(_eruta_v), _edesc_v))
+
+    if _items_verif:
+        _fallos_v = [
+            f"{_nom}: {_vvals[_vk].get('resumen') or 'incoherencia'}"
+            for _vk, _, _nom, _, _ in _items_verif
+            if isinstance(_vvals.get(_vk), dict) and not _vvals[_vk].get("coherente")
+        ]
+        _ok_v = sum(1 for _vk, *_ in _items_verif if isinstance(_vvals.get(_vk), dict) and _vvals[_vk].get("coherente"))
+        _cv1, _cv2 = st.columns([3, 1])
+        with _cv1:
+            if _fallos_v:
+                st.warning("⚠️ Incoherencias visuales detectadas: " + " | ".join(_fallos_v))
+            elif _ok_v == len(_items_verif):
+                st.success(f"✅ Coherencia visual verificada en las {len(_items_verif)} imágenes de personajes y escenarios.")
+            else:
+                st.info(f"ℹ️ Validación visual: {_ok_v}/{len(_items_verif)} imágenes verificadas.")
+        with _cv2:
+            if st.button("🔍 Verificar imágenes", key=f"p6_verif_todo_{sid}", use_container_width=True):
+                with st.spinner("Verificando imágenes con Gemini Vision…"):
+                    from produccion import verificar_coherencia_imagen
+                    _est_nom = str(estilo_data.get("nombre") or "")
+                    for _vk, _vtipo, _vnom, _vruta, _vdesc in _items_verif:
+                        _vvals[_vk] = verificar_coherencia_imagen(_vruta, _vtipo, f"{_vnom} — {_vdesc}", _est_nom)
+                    guardar_sesion_proyecto(proyecto)
+                st.rerun()
 
     # Pestañas: planos clásicos + prompts Veo/Flow
     _tab_anim, _tab_veo = st.tabs(["🎬 Planos", "⚡ Veo / Flow"])
