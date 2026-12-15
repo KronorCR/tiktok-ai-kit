@@ -568,8 +568,12 @@ def render_chat_asistente(proyecto: dict[str, Any], paso_id: str) -> None:
                     if not ficha:
                         respuesta = "⚠️ Aún no hay una ficha maestra generada para regenerar las 3 versiones."
                     else:
-                        ficha["instruccion_usuario"] = instruccion
-                        if proyecto.get("idea_inicial") and not ficha.get("idea_inicial"):
+                        prev_inst = str(ficha.get("instruccion_usuario") or "").strip()
+                        if prev_inst and instruccion.lower() not in prev_inst.lower():
+                            ficha["instruccion_usuario"] = f"{prev_inst}\n- {instruccion}"[-1800:]
+                        else:
+                            ficha["instruccion_usuario"] = instruccion[:1800]
+                        if proyecto.get("idea_inicial"):
                             ficha["idea_inicial"] = str(proyecto["idea_inicial"])
                         proyecto["ficha_maestra"] = ficha
                         try:

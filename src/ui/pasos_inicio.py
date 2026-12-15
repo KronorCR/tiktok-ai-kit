@@ -2212,6 +2212,9 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
 
                 )
 
+                if v.get("id") == 1 and str(proyecto.get("modo") or "") != "segunda_parte":
+                    st.caption("📌 **Base fiel · tal cual tu historia** (referencia para comparar con V2 y V3)")
+
                 _tono_v = str(v.get("tono") or "").strip()
                 _tono_txt = f" · Tono: `{_tono_v}`" if _tono_v else ""
                 st.caption(f"🎯 Ángulo: **{v['angulo']}** · Hook: `{v.get('hook_categoria', 'conflicto')}`{_tono_txt}")

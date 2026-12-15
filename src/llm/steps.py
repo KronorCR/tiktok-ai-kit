@@ -241,6 +241,9 @@ def build_historia_request(
             "Las 3 comparten tesis, reparto y arco emocional; cambian el camino para llegar a él."
         )
 
+    idea_original = str(ficha.get("idea_inicial") or ficha.get("premisa_original") or "").strip()[:4500]
+    tiene_brief_detallado = (modo == "nueva_historia" and len(idea_original) >= 250)
+
     if es_segunda_parte:
         angulos_bloque = (
             "ÁNGULOS (para segunda parte — cada versión parte del mismo cliffhanger)\n"
@@ -251,10 +254,21 @@ def build_historia_request(
             "- version_3 = Giro de expectativa: lo que el protagonista (y el espectador) creía sobre el cliffhanger "
             "resulta ser incorrecto. El giro nombra específicamente qué creencia se invierte y por qué.\n"
         )
+    elif tiene_brief_detallado:
+        angulos_bloque = (
+            "ÁNGULOS (el creador dio reglas fijas en su IDEA ORIGINAL: NINGUNA versión puede romper esas reglas fijas)\n"
+            "- version_1 = Base fiel (tal cual tu historia): respeta al 100% la premisa, el tono exacto, los ejemplos, el objeto clave, "
+            "el perfil de los personajes y las reglas fijas del brief sin añadir giros externos ni suavizar nada. "
+            "En 'que_cambia' escribe: 'Ninguno — adaptación fiel directa de tu historia.'\n"
+            "- version_2 = Variación (Thriller psicológico): respeta las MISMAS reglas fijas y objeto clave (NO cambies el objeto clave ni inventes castigos morales si el brief los prohíbe), "
+            "cambiando escenario, víctimas secundarias y enfocando la tensión psicológica o el desgaste de los personajes.\n"
+            "- version_3 = Variación (Sátira ácida / giro situacional): respeta las MISMAS reglas fijas y objeto clave, "
+            "cambiando el entorno, las víctimas con contexto claro y cargando el foco hacia el absurdo situacional y humor ácido.\n"
+        )
     else:
         angulos_bloque = (
             "ÁNGULOS\n"
-            "- version_1 = Adaptación fiel/dramática: conserva mecanismo, regla y secuencia de eventos clave del video.\n"
+            "- version_1 = Base fiel (tal cual tu historia / video): conserva al 100% el mecanismo, regla, tono y secuencia de eventos clave sin inventar giros ajenos.\n"
             "- version_2 = Giro del mecanismo: reemplaza el mecanismo original por otro objeto o acción CONCRETO, con nombre. Conserva la regla.\n"
             "- version_3 = Cambio de regla: conserva el mecanismo, pero invierte o cambia la regla o prueba central. Dices cuál era y cuál es ahora.\n"
         )
@@ -335,16 +349,15 @@ def build_historia_request(
         f"{excluidos_txt}"
     )
 
-    instruccion_usuario = str(ficha.get("instruccion_usuario") or "").strip()[:700]
+    instruccion_usuario = str(ficha.get("instruccion_usuario") or "").strip()[:1800]
     instruccion_bloque = (
         f"INSTRUCCIÓN PRIORITARIA DEL CREADOR PARA ESTAS 3 VERSIONES (cúmplela obligatoriamente en V1, V2 y V3):\n"
         f"{instruccion_usuario}\n\n"
         if instruccion_usuario else ""
     )
 
-    idea_original = str(ficha.get("idea_inicial") or ficha.get("premisa_original") or "").strip()[:900]
     idea_bloque = (
-        f"IDEA ORIGINAL DEL CREADOR (respeta su premisa, reglas y conflicto central):\n{idea_original}\n\n"
+        f"IDEA ORIGINAL COMPLETA DEL CREADOR (respeta TODAS sus reglas fijas, tono, perfil del protagonista, ejemplos y restricciones):\n{idea_original}\n\n"
         if (modo == "nueva_historia" and idea_original) else ""
     )
 
