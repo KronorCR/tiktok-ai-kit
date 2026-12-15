@@ -49,10 +49,8 @@ _CSS_G = """
 
 
 def inyectar_css_g() -> None:
-    """Inyecta el CSS del estilo G (idempotente por run)."""
-    if not st.session_state.get("_css_g_inyectado"):
-        st.markdown(_CSS_G, unsafe_allow_html=True)
-        st.session_state["_css_g_inyectado"] = True
+    """Inyecta el CSS del estilo G en cada run de Streamlit (evita perder estilos tras st.rerun)."""
+    st.markdown(_CSS_G, unsafe_allow_html=True)
 
 
 def _b64_thumb(ruta: Optional[Path]) -> Optional[str]:

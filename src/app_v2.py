@@ -408,45 +408,28 @@ def main() -> None:
     banner_de_paso(paso_actual)
 
 
-    if paso_actual == "inicio":
-
-        _render_paso_0_inicio(proyecto)
-
-    elif paso_actual == "estilo":
-
-        _render_paso_1_estilo(proyecto)
-
-    elif paso_actual == "historia":
-
-        _render_paso_2_historia(proyecto)
-
-    elif paso_actual == "desglose":
-
-        _render_paso_3_desglose(proyecto)
-
-    elif paso_actual == "personajes":
-
-        _render_paso_4_personajes(proyecto)
-
-    elif paso_actual == "escenarios":
-
-        _render_paso_5_escenarios(proyecto)
-
-    elif paso_actual == "animacion":
-
-        _render_paso_6_animacion(proyecto)
-
-    elif paso_actual == "titulo_portada":
-
-        _render_paso_7_titulo_portada(proyecto)
-
-    elif paso_actual == "publicacion":
-
-        _render_paso_8_publicacion(proyecto)
-
-    else:
-
-        _render_paso_pendiente(proyecto)
+    _sid_cont = str(proyecto.get("session_id") or "default")
+    with st.container(key=f"paso_container_{_sid_cont}_{paso_actual}"):
+        if paso_actual == "inicio":
+            _render_paso_0_inicio(proyecto)
+        elif paso_actual == "estilo":
+            _render_paso_1_estilo(proyecto)
+        elif paso_actual == "historia":
+            _render_paso_2_historia(proyecto)
+        elif paso_actual == "desglose":
+            _render_paso_3_desglose(proyecto)
+        elif paso_actual == "personajes":
+            _render_paso_4_personajes(proyecto)
+        elif paso_actual == "escenarios":
+            _render_paso_5_escenarios(proyecto)
+        elif paso_actual == "animacion":
+            _render_paso_6_animacion(proyecto)
+        elif paso_actual == "titulo_portada":
+            _render_paso_7_titulo_portada(proyecto)
+        elif paso_actual == "publicacion":
+            _render_paso_8_publicacion(proyecto)
+        else:
+            _render_paso_pendiente(proyecto)
 
 if __name__ == "__main__":
 

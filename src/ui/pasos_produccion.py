@@ -1016,7 +1016,7 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
         img_ref_previa = _img_p4(p, idx)
         prompt_ref = str(p.get("prompt_visual_final") or p.get("ancla_consistencia") or "").strip()
 
-        with st.container(border=True):
+        with st.container(border=True, key=f"p4_card_{sid}_{idx}"):
             render_strip_g(
                 nombre, rol,
                 spec=f"{idx + 1}/{len(lista)} · {icono_estilo}",
@@ -1490,7 +1490,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
             str(esc.get("escena_id") or esc.get("id") or ""), []
         )
 
-        with st.container(border=True):
+        with st.container(border=True, key=f"p5_card_{sid}_{idx}"):
             render_strip_g(
                 f"{esc.get('id', f'E{idx + 1}')} · {nombre_esc}",
                 str(esc.get("lugar_base") or ""),
@@ -2010,7 +2010,7 @@ def _render_planos_animacion(
         dur_s = int(pl.get("duracion_s") or 6)
         inicio_plano_s = inicio_por_plano.get(str(pid), 0.0)
 
-        with st.container(border=True):
+        with st.container(border=True, key=f"p6_card_{sid}_{idx}"):
             render_strip_g(
                 f"ESCENA {pid}",
                 str(pl.get("titulo") or ""),
