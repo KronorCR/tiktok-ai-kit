@@ -398,6 +398,11 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
                 breakdown["_duracion_sugerida_resuelta"] = True
                 guardar_sesion_proyecto(proyecto)
                 st.rerun()
+    else:
+        _total_real_p3 = sum(int(s.get("duration_sec") or 0) for s in (breakdown.get("scenes") or []))
+        st.caption(
+            f"⏱️ Duración evaluada: **{_obj_dur_p3}s** objetivo · suma real del desglose: **{_total_real_p3}s** (ritmo adecuado)."
+        )
 
     # --- Bloque 1: Tus personajes ---
 

@@ -2227,6 +2227,12 @@ def _render_grid_versiones_historia(proyecto: dict[str, Any]) -> None:
                 if v.get("como_sirve_a_la_tesis"):
                     st.caption(f"💡 {v['como_sirve_a_la_tesis']}")
 
+                _obj_card = int(proyecto.get("duracion_s") or DURACION_DEFAULT_S)
+                _sug_card = calcular_sugerencia_duracion(_obj_card, v.get("duracion_sugerida_s"))
+                if _sug_card is not None:
+                    _mot_card = str(v.get("duracion_motivo") or "mejor ritmo").strip()
+                    st.caption(f"⏱️ **Ritmo sugerido:** {_sug_card}s ({_mot_card})")
+
                 # Personajes: una sola vez, con especie si existe
                 personajes_v = v.get("personajes") or []
                 if personajes_v:
@@ -2508,6 +2514,8 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
                     elegida["_duracion_sugerida_resuelta"] = True
                     guardar_sesion_proyecto(proyecto)
                     st.rerun()
+        else:
+            st.caption(f"⏱️ Duración evaluada: **{_obj_dur}s** es adecuada para el ritmo de esta historia.")
 
         if st.button("Continuar a Paso 3: Desglose →", type="primary", key="paso2_continuar"):
 
