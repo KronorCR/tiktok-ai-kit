@@ -29,6 +29,7 @@ from pipeline_utils import (  # noqa: E402
     asegurar_imagen_local,
     boton_copiar,
     boton_copiar_imagen,
+    calcular_sugerencia_duracion,
     imagen_uri,
     leer_checkpoint,
     marcar_paso_completo,
@@ -376,6 +377,27 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
     if st.session_state.get(err_key):
 
         st.error(f"Error al regenerar: {st.session_state.pop(err_key)}")
+
+    _obj_dur_p3 = int(proyecto.get("duracion_s") or 60)
+    _sug_dur_p3 = calcular_sugerencia_duracion(_obj_dur_p3, breakdown.get("duracion_sugerida_s"))
+    if _sug_dur_p3 is not None and not breakdown.get("_duracion_sugerida_resuelta"):
+        _motivo_p3 = str(breakdown.get("duracion_motivo") or "diálogos y pausas más naturales").strip()
+        st.info(
+            f"⏱️ **Ajuste de duración sugerido:** Tu objetivo actual es **{_obj_dur_p3}s**, pero al armar los "
+            f"diálogos reales la IA recomienda **{_sug_dur_p3}s** ({_motivo_p3})."
+        )
+        _c3d1, _c3d2 = st.columns(2)
+        with _c3d1:
+            if st.button(f"✅ Usar {_sug_dur_p3}s y reajustar desglose", key=f"p3_aceptar_dur_{sid}", use_container_width=True):
+                proyecto["duracion_s"] = _sug_dur_p3
+                proyecto["breakdown"] = None
+                guardar_sesion_proyecto(proyecto)
+                st.rerun()
+        with _c3d2:
+            if st.button(f"Mantener {_obj_dur_p3}s", key=f"p3_mantener_dur_{sid}", use_container_width=True):
+                breakdown["_duracion_sugerida_resuelta"] = True
+                guardar_sesion_proyecto(proyecto)
+                st.rerun()
 
     # --- Bloque 1: Tus personajes ---
 

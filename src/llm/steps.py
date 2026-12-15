@@ -47,6 +47,8 @@ _VERSION_ITEM: dict[str, Any] = {
         "gancho_final":  {"type": "string"},
         "tesis_central": {"type": "string"},
         "tono":          {"type": "string"},
+        "duracion_sugerida_s": {"type": "integer"},
+        "duracion_motivo":     {"type": "string"},
     },
     "required": [
         "titulo", "angulo", "que_cambia", "como_sirve_a_la_tesis", "ambientacion",
@@ -283,6 +285,10 @@ def build_historia_request(
         contexto_previo_bloque = ""
         eventos_clave_bloque = f"Eventos clave del video:\n{planos_resumen}\n"
 
+    duracion_s = int(ficha.get("duracion_s") or 60)
+    dur_min_flex = max(20, duracion_s - 10)
+    dur_max_flex = duracion_s + 15
+
     sistema = (
         "Eres un showrunner experto en guiones virales para TikTok en español.\n\n"
         "TAREA\n"
@@ -315,7 +321,10 @@ def build_historia_request(
         "- Mismos id y nombres de personajes en las 3 versiones. No inventes personajes nuevos salvo que el ángulo lo exija (máximo 1, rol 'nuevo').\n"
         + ("- NO menciones los eventos del video anterior como si fueran nuevos. La historia continúa, no reinicia.\n"
            if es_segunda_parte else "")
-        + "- Respeta los límites de palabras. Oraciones completas, sin cortar y sin puntos dobles.\n\n"
+        + "- Respeta los límites de palabras. Oraciones completas, sin cortar y sin puntos dobles.\n"
+        f"- DURACIÓN FLEXIBLE (estimación rápida): optimiza cada versión para acercarte lo más posible a {duracion_s}s. "
+        f"Solo si el ritmo o la claridad realmente necesitan un poco más o menos (rango {dur_min_flex}–{dur_max_flex}s), "
+        f"devuelve 'duracion_sugerida_s' (entero) y 'duracion_motivo' (máx 15 palabras). Si {duracion_s}s es adecuado, pon duracion_sugerida_s={duracion_s} y duracion_motivo=''.\n\n"
         "FORMATO\n"
         "Devuelve ÚNICAMENTE JSON válido en UTF-8, sin markdown ni texto antes o después, conservando tildes y signos ¿ ¡.\n"
         "Claves exactas: version_1, version_2, version_3. Cada una con EXACTAMENTE estos campos obligatorios:\n"
@@ -341,6 +350,7 @@ def build_historia_request(
 
     usuario = (
         f"Modo: {modo}\n"
+        f"Duración objetivo del usuario: {duracion_s}s\n"
         f"Estilo visual: {estilo_nombre}\n"
         f"Reglas de aspecto: {estilo_prompt}\n\n"
         + instruccion_bloque
@@ -616,6 +626,9 @@ def build_desglose_request(
         + f"Duración total objetivo: {duracion_s}s. Número de escenas: {num_escenas}.\n"
         f"DURACIÓN ESTRICTA: cada 'duration_sec' entre 4 y 8 segundos (ideal 6s). "
         f"La SUMA debe estar entre {duracion_s} y {duracion_s + 10}s.\n"
+        f"SUGERENCIA DE DURACIÓN REAL: además de cumplir la suma objetivo ({duracion_s}s), si al escribir los diálogos reales "
+        f"notas que el guion respiraría mucho mejor con un ajuste moderado (entre {max(20, duracion_s - 10)}s y {duracion_s + 15}s), "
+        f"devuelve opcionalmente 'duracion_sugerida_s' (entero) y 'duracion_motivo' (máx 15 palabras).\n"
         f"PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. "
         f"NO inventes edades ni cambies el tipo visual (usa el campo tipo).\n"
         f"DIÁLOGOS: réplicas habladas naturales, con subtexto, tensión o humor; evita frases robóticas o explicativas.\n"

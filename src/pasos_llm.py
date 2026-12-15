@@ -212,6 +212,10 @@ SCHEMA_DESGLOSE: dict[str, Any] = {
 
         "total_seconds": {"type": "integer"},
 
+        "duracion_sugerida_s": {"type": "integer"},
+
+        "duracion_motivo": {"type": "string"},
+
     },
 
     "required": ["characters", "hooks", "scenes", "selected_hook_id", "has_cta", "total_seconds"],
@@ -716,6 +720,13 @@ def _normalizar_desglose(
 
         "aviso_multipart": aviso_multipart,
         "aviso_tope_corto": aviso_tope_corto,
+        "duracion_sugerida_s": (
+            int(raw["duracion_sugerida_s"])
+            if str(raw.get("duracion_sugerida_s") or "").strip().isdigit()
+            and int(raw["duracion_sugerida_s"]) > 0
+            else None
+        ),
+        "duracion_motivo": str(raw.get("duracion_motivo") or "").strip(),
 
     }
 

@@ -1443,6 +1443,26 @@ def construir_ficha_desde_pipeline(
 
     }
 
+def calcular_sugerencia_duracion(objetivo_s: int, sugerida_s: Any) -> Optional[int]:
+    """Valida una duración sugerida por la IA dentro del margen [-10s, +15s].
+
+    Solo devuelve el entero sugerido si difiere en al menos 4s del objetivo.
+    """
+    try:
+        sug = int(sugerida_s)
+    except (TypeError, ValueError):
+        return None
+    if sug <= 0:
+        return None
+    min_ok = max(20, int(objetivo_s) - 10)
+    max_ok = int(objetivo_s) + 15
+    if not (min_ok <= sug <= max_ok):
+        return None
+    if abs(sug - int(objetivo_s)) < 4:
+        return None
+    return sug
+
+
 def _normalizar_version_dict(
 
     raw: dict[str, Any],
@@ -1565,6 +1585,15 @@ def _normalizar_version_dict(
         "como_sirve_a_la_tesis": str(raw.get("como_sirve_a_la_tesis") or "").strip(),
 
         "tono": str(raw.get("tono") or "").strip(),
+
+        "duracion_sugerida_s": (
+            int(raw["duracion_sugerida_s"])
+            if str(raw.get("duracion_sugerida_s") or "").strip().isdigit()
+            and int(raw["duracion_sugerida_s"]) > 0
+            else None
+        ),
+
+        "duracion_motivo": str(raw.get("duracion_motivo") or "").strip(),
 
     }
 

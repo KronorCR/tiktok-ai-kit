@@ -27,6 +27,7 @@ from pipeline_utils import (  # noqa: E402
     asociar_encuadre_a_frame,
     aplanar_estilos_regulares,
     buscar_imagen_estilo,
+    calcular_sugerencia_duracion,
     construir_comando_run,
     construir_ficha_desde_pipeline,
     boton_copiar,
@@ -2483,6 +2484,27 @@ def _render_paso_2_historia(proyecto: dict[str, Any]) -> None:
         elegida = proyecto["version_elegida"]
 
         st.success(f"Historia seleccionada: **{elegida.get('titulo') or 'Sin título'}** (tesis: {proyecto.get('tesis_editada', '')})")
+
+        _obj_dur = int(proyecto.get("duracion_s") or DURACION_DEFAULT_S)
+        _sug_dur = calcular_sugerencia_duracion(_obj_dur, elegida.get("duracion_sugerida_s"))
+        if _sug_dur is not None and not elegida.get("_duracion_sugerida_resuelta"):
+            _motivo_dur = str(elegida.get("duracion_motivo") or "mejor ritmo y claridad narrativa").strip()
+            st.info(
+                f"⏱️ **Sugerencia de duración:** Pediste **{_obj_dur}s**, pero la IA estima que esta historia "
+                f"se entiende mejor en **{_sug_dur}s** ({_motivo_dur})."
+            )
+            _cd1, _cd2 = st.columns(2)
+            with _cd1:
+                if st.button(f"✅ Usar {_sug_dur}s sugeridos", key="paso2_aceptar_duracion", use_container_width=True):
+                    proyecto["duracion_s"] = _sug_dur
+                    elegida["_duracion_sugerida_resuelta"] = True
+                    guardar_sesion_proyecto(proyecto)
+                    st.rerun()
+            with _cd2:
+                if st.button(f"Mantener {_obj_dur}s", key="paso2_mantener_duracion", use_container_width=True):
+                    elegida["_duracion_sugerida_resuelta"] = True
+                    guardar_sesion_proyecto(proyecto)
+                    st.rerun()
 
         if st.button("Continuar a Paso 3: Desglose →", type="primary", key="paso2_continuar"):
 

@@ -159,6 +159,8 @@ class VersionHistoria(BaseModel):
     que_cambia: str = ""          # qué cambia respecto al video original
     como_sirve_a_la_tesis: str = ""  # cómo este ángulo refuerza la tesis
     tono: str = ""                # tono narrativo elegido (comedia_negra, thriller_psicologico, etc.)
+    duracion_sugerida_s: int | None = None  # estimación IA dentro de [-10s, +15s]
+    duracion_motivo: str = ""     # razón breve si difiere del objetivo
 
 
 def _build_version_item_schema() -> dict[str, Any]:
