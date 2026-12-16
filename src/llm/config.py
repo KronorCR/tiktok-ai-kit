@@ -33,7 +33,7 @@ GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # Si no se define en .env, hereda GEMINI_MODEL.
 GEMINI_MODEL_CREATIVE: str = os.getenv("GEMINI_MODEL_CREATIVE", "") or GEMINI_MODEL
 # Respaldo automático dentro de Gemini si el modelo principal devuelve 503/ServerError.
-GEMINI_MODEL_FALLBACK: str = os.getenv("GEMINI_MODEL_FALLBACK", "gemini-2.5-flash")
+GEMINI_MODEL_FALLBACK: str = os.getenv("GEMINI_MODEL_FALLBACK", "gemini-3.5-flash")
 OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "openrouter/free")
 COHERE_MODEL: str = os.getenv("COHERE_MODEL", "command-a-03-2025")
 

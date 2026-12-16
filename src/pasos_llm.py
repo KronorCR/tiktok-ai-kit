@@ -950,9 +950,13 @@ def generar_desglose_ollama(
                         (idx + 1 for idx, bd in enumerate(_partes_breakdown) if bd.get("scenes")),
                         1,
                     )
-                    # Fusionar: la parte activa es la primera exitosa; las demás en "partes"
-                    _resultado = _partes_breakdown[_primera_ok - 1]
-                    _resultado["partes"] = _partes_breakdown
+                    # Copiar la parte activa sin referencias circulares hacia _partes_breakdown
+                    _partes_limpias = [
+                        {k: v for k, v in bd.items() if k not in ("partes", "num_partes", "parte_activa")}
+                        for bd in _partes_breakdown
+                    ]
+                    _resultado = copy.deepcopy(_partes_limpias[_primera_ok - 1])
+                    _resultado["partes"] = _partes_limpias
                     _resultado["num_partes"] = _num_partes
                     _resultado["parte_activa"] = _primera_ok
                     return _resultado

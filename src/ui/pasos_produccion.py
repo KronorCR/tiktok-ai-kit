@@ -242,10 +242,13 @@ def _sincronizar_raiz_a_parte_activa(proyecto: dict[str, Any]) -> None:
         return
     p_idx = int(bd.get("parte_activa", 1)) - 1
     p_idx = max(0, min(p_idx, len(partes) - 1))
+    # Si partes[p_idx] apuntaba al mismo dict raíz (sesiones antiguas), clonar para evitar ciclos
+    if partes[p_idx] is bd:
+        partes[p_idx] = {k: v for k, v in bd.items() if k not in ("partes", "num_partes", "parte_activa")}
     for _k in ("scenes", "hooks", "selected_hook_id", "has_cta",
                "characters", "total_seconds", "sequence_summary"):
         if _k in bd:
-            partes[p_idx][_k] = bd[_k]
+            partes[p_idx][_k] = copy.deepcopy(bd[_k])
 
 
 def _seleccionar_hook_p3(proyecto: dict[str, Any], hk: dict[str, Any], sid: str) -> None:

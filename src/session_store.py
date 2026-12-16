@@ -167,7 +167,39 @@ def guardar_sesion_proyecto(
     proyecto["updated_at"] = datetime.now().isoformat(timespec="seconds")
     sid = re.sub(r"[^A-Za-z0-9_-]", "_", str(proyecto.get("session_id") or "default"))
     key = f"sessions/{sid}.json"
-    texto = json.dumps(proyecto, indent=2, ensure_ascii=False)
+    try:
+        texto = json.dumps(proyecto, indent=2, ensure_ascii=False)
+    except ValueError:
+        # Romper ciclos accidentales (ej. breakdown['partes'] apuntando al propio breakdown)
+        def _romper_ciclos(obj: Any, activos: set[int]) -> Any:
+            oid = id(obj)
+            if isinstance(obj, dict):
+                if oid in activos:
+                    return None
+                activos.add(oid)
+                res: dict[str, Any] = {}
+                for k, v in obj.items():
+                    if k == "partes" and isinstance(v, list):
+                        limpia = []
+                        for el in v:
+                            if el is obj:
+                                el = {ek: ev for ek, ev in el.items() if ek not in ("partes", "num_partes", "parte_activa")}
+                            limpia.append(_romper_ciclos(el, activos))
+                        res[k] = limpia
+                    else:
+                        res[k] = _romper_ciclos(v, activos)
+                activos.remove(oid)
+                return res
+            if isinstance(obj, list):
+                if oid in activos:
+                    return []
+                activos.add(oid)
+                res = [_romper_ciclos(x, activos) for x in obj]
+                activos.remove(oid)
+                return res
+            return obj
+
+        texto = json.dumps(_romper_ciclos(proyecto, set()), indent=2, ensure_ascii=False)
 
     if _store.is_cloud_mode():
         # Guardar en R2 con fallback a local si falla la red
