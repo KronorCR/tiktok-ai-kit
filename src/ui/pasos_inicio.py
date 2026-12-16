@@ -850,137 +850,139 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
 # ---------------------------------------------------------------------------
 
+@st.dialog("Detalle del estilo visual", width="large")
+def _dialog_estilo(estilos_regulares: list[dict[str, Any]], proyecto: dict[str, Any]) -> None:
+
+    """Diálogo de nivel de módulo para mantener estable el fragment_id en Streamlit."""
+
+    total = len(estilos_regulares)
+
+    if total == 0:
+
+        st.warning("No hay estilos disponibles en el catálogo.")
+
+        return
+
+    idx = int(st.session_state.get("estilo_modal_idx", 0)) % total
+
+    estilo = estilos_regulares[idx]
+
+    col_head, col_pos = st.columns([4, 1])
+
+    with col_head:
+
+        st.subheader(estilo["nombre"])
+
+        st.caption(f"Categoría: **{estilo.get('categoria', '')}**")
+
+    with col_pos:
+
+        st.markdown(
+
+            f"<div style='text-align:right;font-weight:700;padding-top:12px;'>{idx + 1} / {total}</div>",
+
+            unsafe_allow_html=True,
+
+        )
+
+    _render_preview_estilo(estilo, altura_px=250)
+
+    st.markdown("**Descripción**")
+
+    st.write(estilo.get("descripcion") or "—")
+
+    ideal = estilo.get("ideal_para") or []
+
+    if ideal:
+
+        st.markdown("**Ideal para:**")
+
+        st.markdown(_render_chips_html(ideal), unsafe_allow_html=True)
+
+    st.markdown("**Descripción técnica (`style_prompt`)**")
+
+    st.code(str(estilo.get("style_prompt") or "—"), language="text")
+
+    if estilo.get("negative_rules"):
+
+        st.markdown("**Reglas negativas (`negative_rules`)**")
+
+        st.code(str(estilo["negative_rules"]), language="text")
+
+    st.divider()
+
+    col_prev, col_choose, col_next = st.columns([1, 2, 1])
+
+    def _anterior() -> None:
+
+        st.session_state["estilo_modal_idx"] = (idx - 1) % total
+
+    def _siguiente() -> None:
+
+        st.session_state["estilo_modal_idx"] = (idx + 1) % total
+
+    with col_prev:
+
+        st.button(
+
+            "⬅ Anterior",
+
+            key="modal_estilo_anterior",
+
+            on_click=_anterior,
+
+            use_container_width=True,
+
+        )
+
+    with col_next:
+
+        st.button(
+
+            "Siguiente ➡",
+
+            key="modal_estilo_siguiente",
+
+            on_click=_siguiente,
+
+            use_container_width=True,
+
+        )
+
+    with col_choose:
+
+        if st.button(
+
+            "✓ Elegir este estilo",
+
+            key="modal_estilo_elegir",
+
+            type="primary",
+
+            use_container_width=True,
+
+        ):
+
+            proyecto["estilo_id"] = estilo["id"]
+
+            proyecto["estilo_custom_imagen"] = None
+
+            proyecto["estilo_data"] = estilo
+
+            marcar_paso_completo(proyecto, "estilo")
+
+            proyecto["paso_actual"] = "historia"
+
+            guardar_sesion_proyecto(proyecto)
+
+            st.rerun()
+
+
 def _mostrar_modal_estilo(estilos_regulares: list[dict[str, Any]], proyecto: dict[str, Any]) -> None:
 
     """Modal interactivo con imagen grande, descripción técnica, chips y Anterior/Siguiente."""
 
-    @st.dialog("Detalle del estilo visual", width="large")
-
-    def _dialog() -> None:
-
-        total = len(estilos_regulares)
-
-        if total == 0:
-
-            st.warning("No hay estilos disponibles en el catálogo.")
-
-            return
-
-        idx = int(st.session_state.get("estilo_modal_idx", 0)) % total
-
-        estilo = estilos_regulares[idx]
-
-        col_head, col_pos = st.columns([4, 1])
-
-        with col_head:
-
-            st.subheader(estilo["nombre"])
-
-            st.caption(f"Categoría: **{estilo.get('categoria', '')}**")
-
-        with col_pos:
-
-            st.markdown(
-
-                f"<div style='text-align:right;font-weight:700;padding-top:12px;'>{idx + 1} / {total}</div>",
-
-                unsafe_allow_html=True,
-
-            )
-
-        _render_preview_estilo(estilo, altura_px=250)
-
-        st.markdown("**Descripción**")
-
-        st.write(estilo.get("descripcion") or "—")
-
-        ideal = estilo.get("ideal_para") or []
-
-        if ideal:
-
-            st.markdown("**Ideal para:**")
-
-            st.markdown(_render_chips_html(ideal), unsafe_allow_html=True)
-
-        st.markdown("**Descripción técnica (`style_prompt`)**")
-
-        st.code(str(estilo.get("style_prompt") or "—"), language="text")
-
-        if estilo.get("negative_rules"):
-
-            st.markdown("**Reglas negativas (`negative_rules`)**")
-
-            st.code(str(estilo["negative_rules"]), language="text")
-
-        st.divider()
-
-        col_prev, col_choose, col_next = st.columns([1, 2, 1])
-
-        def _anterior() -> None:
-
-            st.session_state["estilo_modal_idx"] = (idx - 1) % total
-
-        def _siguiente() -> None:
-
-            st.session_state["estilo_modal_idx"] = (idx + 1) % total
-
-        with col_prev:
-
-            st.button(
-
-                "⬅ Anterior",
-
-                key="modal_estilo_anterior",
-
-                on_click=_anterior,
-
-                use_container_width=True,
-
-            )
-
-        with col_next:
-
-            st.button(
-
-                "Siguiente ➡",
-
-                key="modal_estilo_siguiente",
-
-                on_click=_siguiente,
-
-                use_container_width=True,
-
-            )
-
-        with col_choose:
-
-            if st.button(
-
-                "✓ Elegir este estilo",
-
-                key="modal_estilo_elegir",
-
-                type="primary",
-
-                use_container_width=True,
-
-            ):
-
-                proyecto["estilo_id"] = estilo["id"]
-
-                proyecto["estilo_custom_imagen"] = None
-
-                proyecto["estilo_data"] = estilo
-
-                marcar_paso_completo(proyecto, "estilo")
-
-                proyecto["paso_actual"] = "historia"
-
-                guardar_sesion_proyecto(proyecto)
-
-                st.rerun()
-
-    _dialog()
+    _dialog_estilo(estilos_regulares, proyecto)
 
 def _render_paso_1_estilo(proyecto: dict[str, Any]) -> None:
 

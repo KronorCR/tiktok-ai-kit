@@ -265,6 +265,31 @@ def _calcular_partes(
     return int(-(-material_s // objetivo_s))
 
 
+def _tiempo_a_segundos(valor: Any, default: float = 0.0) -> float:
+    """Convierte segundos numéricos o timestamps 'MM:SS.d' / 'HH:MM:SS.d' a float."""
+    if valor is None or valor == "":
+        return default
+    if isinstance(valor, (int, float)):
+        return float(valor)
+    txt = str(valor).strip()
+    if not txt:
+        return default
+    try:
+        return float(txt)
+    except ValueError:
+        pass
+    partes = txt.split(":")
+    try:
+        nums = [float(p.strip()) for p in partes]
+    except ValueError:
+        return default
+    if len(nums) == 2:
+        return nums[0] * 60.0 + nums[1]
+    if len(nums) == 3:
+        return nums[0] * 3600.0 + nums[1] * 60.0 + nums[2]
+    return default
+
+
 def _cortar_escenas_en_partes(
     scenes: list[dict],
     num_partes: int,
@@ -301,7 +326,7 @@ def _cortar_escenas_en_partes(
             fin = p.get("fin") or p.get("end")
             ini = p.get("inicio") or p.get("start") or 0
             if fin is not None:
-                tiempos.append(float(fin) - float(ini))
+                tiempos.append(_tiempo_a_segundos(fin) - _tiempo_a_segundos(ini))
         if tiempos and len(tiempos) == len(scenes):
             durs = [max(1.0, t) for t in tiempos]
             total = sum(durs) or 1
@@ -783,8 +808,8 @@ def generar_desglose_ollama(
                 # sinopsis (no desde los planos del video original), por lo que el material
                 # del video anterior nunca determina el numero de partes.
                 _material_s = sum(
-                    float(p.get("fin") or p.get("duracion_s") or 6) -
-                    float(p.get("inicio") or 0)
+                    _tiempo_a_segundos(p.get("fin") or p.get("duracion_s"), 6.0) -
+                    _tiempo_a_segundos(p.get("inicio"), 0.0)
                     for p in _planos_orq
                 )
                 if _material_s <= 0:
@@ -852,7 +877,7 @@ def generar_desglose_ollama(
                 # pueda usar los timestamps de los planos.
                 _escenas_proxy = [
                     {"id": p.get("id", i), "duration_sec": max(4, int(
-                        (float(p.get("fin") or 6) - float(p.get("inicio") or 0)) or 6
+                        (_tiempo_a_segundos(p.get("fin"), 6.0) - _tiempo_a_segundos(p.get("inicio"), 0.0)) or 6
                     ))}
                     for i, p in enumerate(_planos_orq)
                 ]
@@ -1055,7 +1080,7 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
     # algoritmo de _cortar_escenas_en_partes que el flujo original.
     _escenas_proxy = [
         {"id": p.get("id", i), "duration_sec": max(4, int(
-            (float(p.get("fin") or 6) - float(p.get("inicio") or 0)) or 6
+            (_tiempo_a_segundos(p.get("fin"), 6.0) - _tiempo_a_segundos(p.get("inicio"), 0.0)) or 6
         ))}
         for i, p in enumerate(_planos)
     ]
