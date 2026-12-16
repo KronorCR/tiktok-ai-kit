@@ -45,6 +45,22 @@ def _parse_json(content: str) -> Any:
     return result
 
 
+def _build_schema_hint(schema: dict[str, Any]) -> str:
+    """Construye un hint compacto del schema JSON para modelos que solo soportan json_object."""
+    if not isinstance(schema, dict):
+        return ""
+    props = schema.get("properties", {})
+    required = schema.get("required", [])
+    if not props:
+        return ""
+    lines = ["Devuelve JSON con estas claves:"]
+    for key in props:
+        req_mark = " (required)" if key in required else ""
+        type_info = props[key].get("type", "")
+        lines.append(f"- {key}{req_mark}: {type_info}")
+    return "\n".join(lines)
+
+
 class GroqProvider(BaseProvider):
     name = "groq"
 
@@ -88,6 +104,10 @@ class GroqProvider(BaseProvider):
                 }
             else:
                 kwargs["response_format"] = {"type": "json_object"}
+                # Inyectar schema hint en el prompt
+                schema_hint = _build_schema_hint(request.json_schema)
+                if schema_hint:
+                    messages[1]["content"] = f"{request.prompt}\n\n{schema_hint}"
 
         try:
             resp = self._client_instance().chat.completions.create(**kwargs)

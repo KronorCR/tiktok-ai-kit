@@ -131,24 +131,29 @@ def _registrar_request(provider_name: str) -> None:
         _REQUEST_BUCKET.setdefault(provider_name, []).append(time.monotonic())
 
 
-def _respetar_presupuesto(provider_name: str, req: LLMRequest) -> tuple[bool, str]:
+def _respetar_presupuesto(provider_name: str, req: LLMRequest, remaining_s: float) -> tuple[bool, str]:
     """Deja pasar la llamada si cabe en los topes de tokens/min y requests/min.
 
-    Si no cabe pero la ventana avanza <=20 s, espera; si ni con eso alcanza,
-    devuelve False para saltar al siguiente proveedor en lugar de estrellarse
-    contra un 429 seguro.
+    Si no cabe pero la ventana avanza en un margen corto, espera hasta 2s;
+    si ni con eso alcanza o no hay tiempo, devuelve False para saltar al
+    siguiente proveedor en lugar de estrellarse contra un 429 seguro.
     """
     limites = config.RATE_LIMITS.get(provider_name) or {}
     tpm = int(limites.get("tokens_per_min", 0))
     rpm = int(limites.get("requests_per_min", 0))
     estimado = _estimar_tokens(req)
 
-    for _ in range(2):
+    # Intentar hasta 2 veces con espera corta (max 2s total)
+    for i in range(2):
         tokens_ok = (tpm <= 0) or (_tokens_en_ventana(provider_name) + estimado <= tpm)
         reqs_ok   = (rpm <= 0) or (_requests_en_ventana(provider_name) < rpm)
         if tokens_ok and reqs_ok:
             return True, ""
-        time.sleep(10.0)
+        # Solo esperar si hay tiempo restante y no es el último intento
+        if i == 0 and remaining_s > 2.0:
+            time.sleep(1.0)
+        else:
+            break
 
     usado_t = _tokens_en_ventana(provider_name)
     usado_r = _requests_en_ventana(provider_name)
@@ -222,13 +227,14 @@ def call(
                 f"presupuesto de {config.PASO_PRESUPUESTO_S}s por paso agotado."
             )
             break
-        # Saltar el proveedor si el tiempo restante es menor que su timeout
-        # configurado: no tiene sentido intentarlo si no puede completarse.
+        # Saltar el proveedor si el tiempo restante es menor que el margen mínimo.
+        # Usamos min() para permitir proveedores más rápidos cuando el presupuesto baja.
         provider_timeout = config.PROVIDER_TIMEOUT_S.get(provider_name, 45)
-        if remaining < max(provider_timeout, config.PROVIDER_MIN_BUDGET_S):
+        min_required = min(provider_timeout, config.PROVIDER_MIN_BUDGET_S)
+        if remaining < min_required:
             all_reasons.append(
                 f"{provider_name}: tiempo restante ({remaining:.0f}s) insuficiente "
-                f"para su timeout ({provider_timeout}s)."
+                f"(mínimo {min_required:.0f}s)."
             )
             continue
         provider = _PROVIDERS.get(provider_name)
@@ -248,13 +254,21 @@ def call(
 
         validation_errors_prev: list[str] = []
         for attempt in range(1, config.MAX_RETRIES_PER_PROVIDER + 1):
-            if time.monotonic() - t_inicio >= config.PASO_PRESUPUESTO_S:
+            remaining = config.PASO_PRESUPUESTO_S - (time.monotonic() - t_inicio)
+            if remaining <= 0:
                 all_reasons.append(
                     f"presupuesto de {config.PASO_PRESUPUESTO_S}s por paso agotado."
                 )
                 break
+            # Verificar que el intento cabe en el tiempo restante
+            if remaining < provider_timeout:
+                all_reasons.append(
+                    f"{provider_name}: tiempo restante ({remaining:.0f}s) insuficiente "
+                    f"para intento {attempt} (timeout {provider_timeout}s)."
+                )
+                break
 
-            cabe, motivo = _respetar_presupuesto(provider_name, provider_request)
+            cabe, motivo = _respetar_presupuesto(provider_name, provider_request, remaining)
             if not cabe:
                 all_reasons.append(motivo)
                 telemetry.record(_empty_resp(provider_name), step_name, fallback_reason=motivo)
@@ -266,12 +280,15 @@ def call(
             )
             validation_errors_prev = []
 
-            _registrar_tokens(provider_name, _estimar_tokens(active_request))
             _registrar_request(provider_name)
 
             try:
+                t_call = time.monotonic()
                 resp = provider.generate(active_request)
                 resp.attempts = attempt
+                # Registrar tokens reales después de la llamada exitosa
+                tokens_reales = resp.tokens_in + resp.tokens_out
+                _registrar_tokens(provider_name, tokens_reales)
 
                 # Validación en código (sin LLM)
                 _validar_kwargs: dict[str, Any] = dict(

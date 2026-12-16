@@ -25,6 +25,22 @@ from llm.types import (
 _COHERE_URL = "https://api.cohere.com/v2/chat"
 
 
+def _build_schema_hint(schema: dict[str, Any]) -> str:
+    """Construye un hint compacto del schema JSON para modelos que solo soportan json_object."""
+    if not isinstance(schema, dict):
+        return ""
+    props = schema.get("properties", {})
+    required = schema.get("required", [])
+    if not props:
+        return ""
+    lines = ["Devuelve JSON con estas claves:"]
+    for key in props:
+        req_mark = " (required)" if key in required else ""
+        type_info = props[key].get("type", "")
+        lines.append(f"- {key}{req_mark}: {type_info}")
+    return "\n".join(lines)
+
+
 def _parse_json(content: str) -> Any:
     """Limpia fences markdown y parsea JSON; lanza InvalidOutputError si falla."""
     text = content.strip()
@@ -52,8 +68,16 @@ def _parse_json(content: str) -> Any:
 class CohereProvider(BaseProvider):
     name = "cohere"
 
+    def __init__(self) -> None:
+        self._client: httpx.Client | None = None
+
     def is_available(self) -> bool:
         return bool(config.COHERE_API_KEY and len(config.COHERE_API_KEY.strip()) >= 10)
+
+    def _client_instance(self) -> httpx.Client:
+        if self._client is None:
+            self._client = httpx.Client(timeout=config.TIMEOUT_COHERE_S)
+        return self._client
 
     def generate(self, request: LLMRequest) -> LLMResponse:
         t0 = time.monotonic()
@@ -70,6 +94,9 @@ class CohereProvider(BaseProvider):
         }
         if request.json_schema is not None:
             payload["response_format"] = {"type": "json_object"}
+            schema_hint = _build_schema_hint(request.json_schema)
+            if schema_hint:
+                payload["messages"][1]["content"] = f"{request.prompt}\n\n{schema_hint}"
 
         headers = {
             "Authorization": f"Bearer {config.COHERE_API_KEY.strip()}",
@@ -77,8 +104,7 @@ class CohereProvider(BaseProvider):
         }
 
         try:
-            with httpx.Client(timeout=config.TIMEOUT_COHERE_S) as client:
-                resp = client.post(_COHERE_URL, headers=headers, json=payload)
+            resp = self._client_instance().post(_COHERE_URL, headers=headers, json=payload)
         except httpx.TimeoutException as exc:
             raise TimeoutError(str(exc)) from exc
         except httpx.HTTPError as exc:

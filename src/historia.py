@@ -396,26 +396,28 @@ def generar_3_versiones_ollama(
                         _vraw2 = [_p2.get(f"version_{i}") for i in (1, 2, 3)]
 
                         if all(isinstance(v, dict) for v in _vraw2):
+                            # Re-evaluar para confirmar que mejoró
+                            _ok_rev2, _ = revisar("historia", _p2, _ctx_rev, provider_generador=_resp2.provider)
+                            if _ok_rev2:
+                                versiones = [
 
-                            versiones = [
+                                    _normalizar_version_dict(
 
-                                _normalizar_version_dict(
+                                        item, idx=i,
 
-                                    item, idx=i,
+                                        tesis_base=tesis_base,
 
-                                    tesis_base=tesis_base,
+                                        angulo_default=angulos_default[i - 1],
 
-                                    angulo_default=angulos_default[i - 1],
+                                        motor=_resp2.provider,
 
-                                    motor=_resp2.provider,
+                                    )
 
-                                )
+                                    for i, item in enumerate(_vraw2, start=1)
 
-                                for i, item in enumerate(_vraw2, start=1)
+                                    if isinstance(item, dict)
 
-                                if isinstance(item, dict)
-
-                            ]
+                                ]
 
                 except Exception as _rev_err:  # noqa: BLE001
 
