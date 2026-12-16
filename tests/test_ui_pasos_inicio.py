@@ -297,8 +297,8 @@ def test_chat_asistente_sin_version_elegida_no_crea_historia_sin_titulo() -> Non
     from ui.chat_asistente import _aplicar_cambios
 
     proyecto: dict = {"version_elegida": None}
-    aplicados, _ = _aplicar_cambios(proyecto, "historia", {"sinopsis": "Nueva sinopsis"})
-    assert aplicados == []
+    aplicados = _aplicar_cambios(proyecto, "historia", {"sinopsis": "Nueva sinopsis"})
+    assert aplicados == ""
     assert proyecto["version_elegida"] is None
     assert not pu.validar_paso_completo({"version_elegida": {"sinopsis": "Solo sinopsis"}}, "historia")
 

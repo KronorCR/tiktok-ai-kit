@@ -160,7 +160,19 @@ def guardar_sesion_proyecto(
       - omitido   → resuelve get_db_path() y guarda en SQLite
       - None      → omite SQLite (útil en tests)
       - Path      → usa esa ruta explícita
+    
+    Invalida el caché de _listar_sesiones_cacheado si está cargado.
     """
+    # Invalidar caché de listado de sesiones si existe (app_v2._listar_sesiones_cacheado)
+    try:
+        import sys
+        if "app_v2" in sys.modules:
+            app = sys.modules["app_v2"]
+            if hasattr(app, "_listar_sesiones_cacheado"):
+                app._listar_sesiones_cacheado.clear()
+    except Exception:
+        pass  # en tests o si cache no existe, seguir normalmente
+    
     sessions_dir = sessions_dir or get_sessions_dir()
     if db_path is _UNSET:
         db_path = get_db_path()
@@ -268,6 +280,7 @@ def cargar_sesion_proyecto(
 
 def listar_sesiones_guardadas(sessions_dir: Optional[Path] = None) -> list[dict[str, Any]]:
     """Lista sesiones desde R2 o local, ordenadas por actualización."""
+    sesiones: list[dict[str, Any]] = []
     sesiones: list[dict[str, Any]] = []
 
     if _store.is_cloud_mode():
