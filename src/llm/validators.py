@@ -482,9 +482,18 @@ _CLIFFHANGER_MIN_TOKENS: int = 2
 
 
 def _tokenizar(texto: str) -> set[str]:
-    """Tokens: minúsculas, solo letras y dígitos, largo >= 3."""
+    """Tokens: minúsculas, solo letras y dígitos, largo >= 3, sin stopwords."""
     import re
-    return {t for t in re.findall(r"[a-z\xc0-\xff0-9]+", texto.lower()) if len(t) >= 3}
+    # Stopwords comunes en español para evitar falsos positivos en Jaccard
+    _STOPWORDS = {
+        "que", "del", "las", "los", "una", "para", "por", "con", "está", "son",
+        "pero", "como", "más", "sin", "sus", "sobre", "tras", "donde", "cual",
+        "cuando", "muy", "todo", "todos", "esta", "este", "ese", "esa", "estos",
+        "esos", "aquí", "ahora", "después", "antes", "desde", "hasta", "entre",
+        "mientras", "durante", "aunque", "porque", "sido", "está", "han", "hay",
+    }
+    tokens = {t for t in re.findall(r"[a-z\xc0-\xff0-9]+", texto.lower()) if len(t) >= 3}
+    return tokens - _STOPWORDS
 
 
 def validar_continuacion(
@@ -523,11 +532,12 @@ def validar_continuacion(
     )
     tokens_desglose = _tokenizar(texto_desglose)
 
-    # Tokens de los planos originales (accion / descripcion + dialogo)
+    # Tokens de los planos originales (accion / descripcion + dialogo + dialogo_asociado)
     texto_planos = " ".join(
         " ".join([
             str(p.get("accion") or p.get("descripcion") or p.get("description") or ""),
             str(p.get("dialogo") or p.get("dialogue") or ""),
+            str(p.get("dialogo_asociado") or ""),
         ])
         for p in (planos_originales or [])
     )

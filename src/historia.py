@@ -333,15 +333,18 @@ def generar_3_versiones_ollama(
 
                 tesis_base = str(ficha_maestra.get("tesis_central") or "")
 
-                angulos_default = [
-
-                    "Adaptación fiel/dramática",
-
-                    "Giro del mecanismo",
-
-                    "Cambio de regla central",
-
-                ]
+                if str(modo or "") == "segunda_parte":
+                    angulos_default = [
+                        "Consecuencia directa del cliffhanger",
+                        "Escalada inesperada con elemento nuevo",
+                        "Giro de expectativa: el cliffhanger era engañoso",
+                    ]
+                else:
+                    angulos_default = [
+                        "Adaptación fiel/dramática",
+                        "Giro del mecanismo",
+                        "Cambio de regla central",
+                    ]
 
                 versiones = [
 
@@ -563,6 +566,8 @@ def sintetizar_versiones_base_desde_ficha(
 
     motor: str = "gemini",
 
+    modo: Optional[str] = None,
+
 ) -> list[dict[str, Any]]:
 
     """
@@ -641,51 +646,54 @@ def sintetizar_versiones_base_desde_ficha(
 
         resumen_accion = str(ficha_maestra.get("hook_texto") or tesis)
 
-    plantillas = [
-
-        (
-
-            1,
-
-            f"Adaptación fiel → {estilo_nombre}",
-
-            "Adaptación fiel al video original con el estilo elegido",
-
-            f"En estética {estilo_nombre}, la historia sigue fielmente el conflicto central: {resumen_accion}. Todo escala hacia una revelación inesperada ligada a la idea central.",
-
-            "¿Podrán enfrentar la verdad antes de que termine el tiempo?",
-
-        ),
-
-        (
-
-            2,
-
-            f"Giro del mecanismo → {estilo_nombre}",
-
-            "Giro del mecanismo: cambia el objeto o detonante clave de la trama",
-
-            f"Con estética {estilo_nombre}, el detonante de '{tesis}' cambia por un objeto imprevisto que obliga a los personajes a improvisar sobre la marcha.",
-
-            "¿Y si ese cambio revela un secreto mucho mayor?",
-
-        ),
-
-        (
-
-            3,
-
-            f"Cambio de regla → {estilo_nombre}",
-
-            "Cambio de regla o prueba central: ¿qué pasa si se invierte la situación?",
-
-            f"En el universo de {estilo_nombre}, se invierte la regla principal: ahora quien tenía el control queda en evidencia frente a todos.",
-
-            "¿Qué harías tú si las reglas cambiaran en el último segundo?",
-
-        ),
-
-    ]
+    if str(modo or "") == "segunda_parte":
+        plantillas = [
+            (
+                1,
+                f"Consecuencia directa → {estilo_nombre}",
+                "Consecuencia directa del cliffhanger",
+                f"En estética {estilo_nombre}, la historia continúa exactamente desde donde terminó: {resumen_accion}. La amenaza escala inmediatamente.",
+                "¿Podrán enfrentar lo que viene sin tiempo para prepararse?",
+            ),
+            (
+                2,
+                f"Escalada inesperada → {estilo_nombre}",
+                "Escalada inesperada con elemento nuevo",
+                f"Con estética {estilo_nombre}, un elemento completamente nuevo aparece después del cliffhanger y reencuadra la amenaza: {resumen_accion}.",
+                "¿Y si lo que creían entender era solo el principio?",
+            ),
+            (
+                3,
+                f"Giro de expectativa → {estilo_nombre}",
+                "Giro de expectativa: el cliffhanger era engañoso",
+                f"En el universo de {estilo_nombre}, lo que parecía el final verdadero era una ilusión. La historia toma otra dirección completamente distinta.",
+                "¿Qué harías si descubrieras que todo lo anterior era una trampa?",
+            ),
+        ]
+    else:
+        plantillas = [
+            (
+                1,
+                f"Adaptación fiel → {estilo_nombre}",
+                "Adaptación fiel al video original con el estilo elegido",
+                f"En estética {estilo_nombre}, la historia sigue fielmente el conflicto central: {resumen_accion}. Todo escala hacia una revelación inesperada ligada a la idea central.",
+                "¿Podrán enfrentar la verdad antes de que termine el tiempo?",
+            ),
+            (
+                2,
+                f"Giro del mecanismo → {estilo_nombre}",
+                "Giro del mecanismo: cambia el objeto o detonante clave de la trama",
+                f"Con estética {estilo_nombre}, el detonante de '{tesis}' cambia por un objeto imprevisto que obliga a los personajes a improvisar sobre la marcha.",
+                "¿Y si ese cambio revela un secreto mucho mayor?",
+            ),
+            (
+                3,
+                f"Cambio de regla → {estilo_nombre}",
+                "Cambio de regla o prueba central: ¿qué pasa si se invierte la situación?",
+                f"En el universo de {estilo_nombre}, se invierte la regla principal: ahora quien tenía el control queda en evidencia frente a todos.",
+                "¿Qué harías tú si las reglas cambiaran en el último segundo?",
+            ),
+        ]
 
     return [
 
@@ -1124,7 +1132,7 @@ def generar_ficha_desde_idea(
                         "id": {"type": "string", "pattern": "^P[0-9]+$"},
                         "nombre": {"type": "string"},
                         "especie": {"type": "string", "description": "Especie/tipo según el estilo elegido"},
-                        "rol": {"type": "string", "enum": ["protagonista", "antagonista", "apoyo", "neutro"]},
+                        "rol": {"type": "string", "enum": list(ROLES_VALIDOS)},
                         "descripcion_visual": {"type": "string", "description": "Apariencia en 1-2 oraciones según el estilo"},
                     },
                 },

@@ -623,8 +623,8 @@ def test_historia_segunda_parte_no_usa_version_gancho_final() -> None:
 def test_historia_remake_angulos_no_cambian() -> None:
     """Los angulos de remake siguen siendo los originales (no se rompieron)."""
     req = build_historia_request(_FICHA_SEGUNDA_PARTE, _ESTILO_SEGUNDA_PARTE, [], "remake")
-    assert "Adaptaci" in req.system and "fiel" in req.system, \
-        "El angulo version_1 de remake (Adaptacion fiel) desaparecio"
+    assert "Base fiel" in req.system, \
+        "El angulo version_1 de remake (Base fiel) desaparecio"
     assert "Giro del mecanismo" in req.system, "El angulo version_2 de remake desaparecio"
     assert "Cambio de regla" in req.system, "El angulo version_3 de remake desaparecio"
 
@@ -788,11 +788,10 @@ def test_resolver_cliffhanger_usa_ultimo_dialogo() -> None:
     assert resolver_cliffhanger(ficha) == "ULTIMO_DIALOGO"
 
 
-def test_resolver_cliffhanger_fallback_nunca_vacio() -> None:
-    """Sin ningún dato, devuelve el texto genérico (nunca cadena vacía)."""
+def test_resolver_cliffhanger_fallback_sin_fuente_devuelve_vacio() -> None:
+    """Sin ningún dato estructural, devuelve '' para que validar_continuacion lo omita."""
     resultado = resolver_cliffhanger({})
-    assert resultado  # no vacío
-    assert "final no determinado" in resultado
+    assert resultado == ""  # vacío indica que no hay fuente real
 
 
 def test_resolver_cliffhanger_nunca_usa_hook_texto() -> None:

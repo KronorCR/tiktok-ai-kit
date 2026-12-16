@@ -417,9 +417,16 @@ def _normalizar_desglose(
 
     idioma: str = "es",
 
+    preserve_from: Optional[dict[str, Any]] = None,
+
 ) -> dict[str, Any]:
 
-    """Normaliza la respuesta del LLM al contrato de `breakdown` del SPEC UI V2."""
+    """Normaliza la respuesta del LLM al contrato de `breakdown` del SPEC UI V2.
+    
+    Args:
+        preserve_from: breakdown original del que preservar campos multipart
+                       (partes, num_partes, parte_activa).
+    """
 
     chars_raw = raw.get("characters") or []
 
@@ -725,7 +732,7 @@ def _normalizar_desglose(
                 f"para mantener escenas de 6-8s."
             )
 
-    return {
+    result = {
 
         "characters": characters,
 
@@ -754,6 +761,14 @@ def _normalizar_desglose(
         "duracion_motivo": str(raw.get("duracion_motivo") or "").strip(),
 
     }
+
+    # Preservar estado multipart del breakdown original si existe
+    if preserve_from:
+        for key in ("partes", "num_partes", "parte_activa"):
+            if key in preserve_from:
+                result[key] = preserve_from[key]
+
+    return result
 
 
 def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]:
@@ -894,8 +909,9 @@ def generar_desglose_ollama(
                 _partes_breakdown: list[dict[str, Any]] = []
                 for _i, _planos_i in enumerate(_grupos_planos, start=1):
                     from llm.steps import escenas_esperadas as _escenas_esperadas
-                    _num_esc_i = _escenas_esperadas(_modo_orq, _dur_orq or 72, _planos_i)
-                    _dur_parte = max(_num_esc_i * 4, min(_dur_orq or 72, _num_esc_i * 6))
+                    _dur_por_parte = (_dur_orq or 72) // _num_partes
+                    _num_esc_i = _escenas_esperadas(_modo_orq, _dur_por_parte, _planos_i)
+                    _dur_parte = max(_num_esc_i * 4, min(_dur_por_parte, _num_esc_i * 6))
                     _req_i = _build(
                         proyecto,
                         provider="gemini",
@@ -1098,8 +1114,9 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
         _idx += len(grupo)
 
     _planos_parte = _grupos_planos[num_parte - 1] if _grupos_planos else _planos
-    _num_esc = _esc_esp(_modo, _dur or 72, _planos_parte)
-    _dur_parte = max(_num_esc * 4, min(_dur or 72, _num_esc * 6))
+    _dur_por_parte = (_dur or 72) // num_partes
+    _num_esc = _esc_esp(_modo, _dur_por_parte, _planos_parte)
+    _dur_parte = max(_num_esc * 4, min(_dur_por_parte, _num_esc * 6))
 
     _req = _build(
         proyecto,
@@ -1237,6 +1254,7 @@ def revisar_desglose_ollama(
             selected_hook_id=breakdown_actual.get("selected_hook_id"),
             duracion_objetivo_s=proyecto.get("duracion_s"),
             idioma=_detectar_idioma(proyecto),
+            preserve_from=breakdown_actual,
         )
 
     from llm import orchestrator as _orch
@@ -1260,6 +1278,7 @@ def revisar_desglose_ollama(
         selected_hook_id=breakdown_actual.get("selected_hook_id"),
         duracion_objetivo_s=proyecto.get("duracion_s"),
         idioma=_detectar_idioma(proyecto),
+        preserve_from=breakdown_actual,
     )
 
 
@@ -1586,7 +1605,11 @@ def _normalizar_personajes_resultado(
 
                 "nombre": str(p.get("nombre") or ref.get("nombre") or f"Personaje {idx}").strip(),
 
-                "rol": str(p.get("rol") or ref.get("rol") or "protagonista").strip(),
+                "rol": (
+                    str(p.get("rol") or ref.get("rol") or "protagonista").strip()
+                    if str(p.get("rol") or ref.get("rol") or "protagonista").strip() in ROLES_VALIDOS
+                    else ("protagonista" if idx == 1 else "secundario")
+                ),
 
                 "resumen_narrativo": _valor_a_texto(p.get("resumen_narrativo")),
 

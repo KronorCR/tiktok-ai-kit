@@ -616,13 +616,13 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
             ):
 
-                proyecto["modo"] = "remake"
-
                 if video_remake:
 
                     # Limpiar datos del pipeline si cambió el video o el modo
-                    if proyecto.get("video_referencia") != video_remake:
+                    if proyecto.get("video_referencia") != video_remake or proyecto.get("modo") != "remake":
                         invalidar_desde(proyecto, "inicio")
+
+                    proyecto["modo"] = "remake"
 
                     proyecto["video_referencia"] = video_remake
 
@@ -677,13 +677,13 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
             ):
 
-                proyecto["modo"] = "segunda_parte"
-
                 if video_parte2:
 
                     # Limpiar datos del pipeline si cambió el video o el modo
-                    if proyecto.get("video_referencia") != video_parte2:
+                    if proyecto.get("video_referencia") != video_parte2 or proyecto.get("modo") != "segunda_parte":
                         invalidar_desde(proyecto, "inicio")
+
+                    proyecto["modo"] = "segunda_parte"
 
                     proyecto["video_referencia"] = video_parte2
 
@@ -1316,7 +1316,7 @@ def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
 
             max_value=DURACION_MAX_S,
 
-            value=int(proyecto.get("duracion_s") or DURACION_DEFAULT_S),
+            value=max(DURACION_MIN_S, min(DURACION_MAX_S, int(proyecto.get("duracion_s") or DURACION_DEFAULT_S))),
 
             key="ollama_duracion_slider",
 
@@ -1667,7 +1667,7 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
             "Duración objetivo (s)",
             min_value=DURACION_MIN_S,
             max_value=DURACION_MAX_S,
-            value=int(proyecto.get("duracion_s") or DURACION_DEFAULT_S),
+            value=max(DURACION_MIN_S, min(DURACION_MAX_S, int(proyecto.get("duracion_s") or DURACION_DEFAULT_S))),
             key="gemini_nueva_historia_duracion",
         )
         if st.button(
@@ -1913,6 +1913,8 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
                     proyecto.get("estilo_data"),
 
                     motor="gemini",
+
+                    modo=proyecto.get("modo"),
 
                 )
 

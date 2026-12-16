@@ -1,4 +1,5 @@
 Modo: nueva_historia
+Duración objetivo del usuario: 60s
 Estilo visual: Animales marinos
 Reglas de aspecto: Vibrant underwater CGI world. Anthropomorphic marine animals with expressive faces, smooth rounded bodies and saturated colors. Soft caustic lighting through clear tropical water. Coral reef sets with pastel pinks, teals and yellows. Clean outlines, Pixar-quality shading. Stylized glossy skin and fin textures. No photorealism, no dark water.
 

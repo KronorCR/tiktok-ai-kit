@@ -698,6 +698,9 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
                                 proyecto["breakdown"][_k] = bd_act[_k]
                         proyecto["breakdown_editado"] = True
                         guardar_sesion_proyecto(proyecto)
+                        # Limpiar widgets de diálogos y toggles antes de cambiar de parte
+                        _limpiar_claves_widgets_prefijo(f"p3_dlg_{sid}_")
+                        _limpiar_claves_widgets_prefijo(f"p3_cta_toggle_{sid}")
                         st.rerun()
                 else:
                     st.success(f"✅ Parte {t_idx + 1} activa en el pipeline")
@@ -1587,7 +1590,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                             # Reconstruir la escena base desde el desglose original para no re-enviar texto contaminado
                             _esc_id_orig = esc.get("escena_id")
                             _scene_orig = next(
-                                (sc for sc in scenes if sc.get("id") == _esc_id_orig),
+                                (sc for sc in scenes if str(sc.get("id")) == str(_esc_id_orig)),
                                 None,
                             )
                             _esc_base = (
