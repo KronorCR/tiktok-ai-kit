@@ -958,7 +958,7 @@ def build_escenarios_request(
         presentes_ids = [str(x).upper() for x in (e.get("characters_present") or [])]
         presentes_txt = ", ".join(char_by_id.get(pid, pid) for pid in presentes_ids)
         partes = [
-            f"- {e['id']}: {e['nombre']} (planos {e['planos_que_lo_usan']})",
+            f"- {e['id']}: {e.get('nombre', e.get('descripcion', 'sin nombre'))} (planos {e.get('planos_que_lo_usan', '?')})",
         ]
         if presentes_txt:
             partes.append(f"personajes presentes: {presentes_txt}")
