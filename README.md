@@ -1,6 +1,13 @@
 # TikTok AI Kit
 
-Genera guiones virales para TikTok con IA (Gemini + Groq + Ollama). Flujo completo de 8 pasos: idea → guion → desglose → personajes → escenarios → animación → título → publicación.
+Genera guiones virales para TikTok con IA. Flujo completo de 8 pasos: idea → guion → desglose → personajes → escenarios → animación → título → publicación.
+
+**Orquestador LLM multi-provider** con fallback automático (Gemini → Groq → OpenRouter → Cohere), rate limiting, validación y revisor independiente.
+
+📖 **Documentación**
+- [Arquitectura del orquestador](docs/ORCHESTRATOR.md)
+- [Guía completa del sistema](docs/ARCHITECTURE.md)
+- [Configuración de providers](docs/PROVIDERS.md)
 
 ---
 
@@ -31,9 +38,14 @@ pip install -r requirements.txt
 Crea un archivo `.env` en la raíz del proyecto:
 
 ```env
-# --- LLM (obligatorias) ---
-GROQ_API_KEY=gsk_...
-GEMINI_API_KEY=AIza...
+# --- LLM (al menos una obligatoria) ---
+GEMINI_API_KEY=AIza...           # Gratuita: https://aistudio.google.com/apikey
+GROQ_API_KEY=gsk_...             # Gratuita: https://console.groq.com/keys
+OPENROUTER_API_KEY=sk-or-v1-... # De pago: https://openrouter.ai/settings/keys
+COHERE_API_KEY=...               # Gratuita con límites: https://dashboard.cohere.com/api-keys
+
+# El orquestador usa fallback automático: Gemini → Groq → OpenRouter → Cohere
+# Con solo Gemini + Groq funciona perfectamente
 
 # --- Ollama (opcional, por defecto localhost) ---
 OLLAMA_HOST=http://localhost:11434
