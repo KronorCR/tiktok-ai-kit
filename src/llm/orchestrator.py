@@ -15,6 +15,7 @@ from typing import Any
 from llm import config, telemetry
 from llm.providers.base import BaseProvider
 from llm.providers.cohere import CohereProvider
+from llm.providers.deepseek import DeepSeekProvider  # Fase 7
 from llm.providers.gemini import GeminiProvider
 from llm.providers.groq import GroqProvider
 from llm.providers.ollama import OllamaProvider
@@ -34,6 +35,7 @@ _PROVIDERS: dict[str, BaseProvider] = {
     "gemini":     GeminiProvider(),
     "openrouter": OpenRouterProvider(),
     "cohere":     CohereProvider(),
+    "deepseek":   DeepSeekProvider(),  # Fase 7
     "ollama":     OllamaProvider(),
 }
 

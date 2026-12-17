@@ -218,7 +218,8 @@ def test_enriquecer_escenarios_usa_orquestador(monkeypatch):
     monkeypatch.setattr(_orch, "call", lambda step, req, **kw: (calls.append(step), _resp)[1])
 
     result = pasos_llm.enriquecer_escenarios_ollama(escenarios_base, estilo_data={})
-    assert calls == ["enriquecer_escenarios"]
+    # Fase 7: revisor se activa automáticamente
+    assert "enriquecer_escenarios" in calls
     assert len(result) == 1
     assert result[0]["iluminacion"] == "luz cÃ¡lida"
 

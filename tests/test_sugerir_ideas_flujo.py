@@ -57,10 +57,11 @@ def _orquestador_limpio(monkeypatch):
     monkeypatch.setattr(orch, "_REQUEST_BUCKET", {})
 
 
-def _instalar(monkeypatch, gemini, groq=None, openrouter=None):
+def _instalar(monkeypatch, gemini, deepseek=None, cohere=None):
+    """Fase 7: instala mocks para gemini, deepseek, cohere"""
     monkeypatch.setitem(orch._PROVIDERS, "gemini", gemini)
-    monkeypatch.setitem(orch._PROVIDERS, "groq", groq or _Proveedor(disponible=False))
-    monkeypatch.setitem(orch._PROVIDERS, "openrouter", openrouter or _Proveedor(disponible=False))
+    monkeypatch.setitem(orch._PROVIDERS, "deepseek", deepseek or _Proveedor(disponible=False))
+    monkeypatch.setitem(orch._PROVIDERS, "cohere", cohere or _Proveedor(disponible=False))
 
 
 def test_devuelve_tres_ideas_usa_paso_correcto(monkeypatch):
@@ -77,11 +78,12 @@ def test_respaldo_por_texto_si_parsed_json_es_none(monkeypatch):
     assert historia._generar_3_ideas() == IDEAS_OK
 
 
-def test_cae_a_groq_si_gemini_no_disponible(monkeypatch):
-    groq = _Proveedor({"ideas": IDEAS_OK})
-    _instalar(monkeypatch, _Proveedor(disponible=False), groq)
+def test_cae_a_deepseek_si_gemini_no_disponible(monkeypatch):
+    """Fase 7: DeepSeek es el fallback primario (reemplaza a Groq)"""
+    deepseek = _Proveedor({"ideas": IDEAS_OK})
+    _instalar(monkeypatch, _Proveedor(disponible=False), deepseek)
     assert historia._generar_3_ideas() == IDEAS_OK
-    assert len(groq.requests) == 1
+    assert len(deepseek.requests) == 1
 
 
 def test_sin_proveedores_lanza_runtimeerror(monkeypatch):

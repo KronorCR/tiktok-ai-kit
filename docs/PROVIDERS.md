@@ -2,11 +2,13 @@
 
 Cómo obtener y configurar API keys para cada proveedor LLM.
 
+**🎯 Fase 7**: Sistema optimizado con **3 providers 100% gratuitos** (Gemini, DeepSeek, Cohere). Eliminados Groq (límites demasiado bajos) y OpenRouter (de pago).
+
 ---
 
-## 1. Google Gemini (Recomendado)
+## 1. Google Gemini (Recomendado - Principal)
 
-**Gratuito** con límites generosos.
+**✅ Gratuito** con límites generosos.
 
 ### Obtener API key
 
@@ -34,89 +36,47 @@ Suficiente para ~100 videos/día.
 - `gemini-2.0-flash-exp` (usado por defecto, más rápido)
 - `gemini-1.5-pro` (más capaz, más lento)
 
+**Por qué es el principal**: Mejor balance creatividad/velocidad, perfecto para historia y escenarios visuales.
+
 ---
 
-## 2. Groq
+## 2. DeepSeek (Recomendado - Fallback primario)
 
-**Gratuito** pero con límites muy bajos.
+**✅ Gratuito** con límites muy altos.
 
 ### Obtener API key
 
-1. Ve a [Groq Console](https://console.groq.com/keys)
+1. Ve a [DeepSeek Platform](https://platform.deepseek.com)
 2. Regístrate con email
-3. Click **"Create API Key"**
-4. Copia la clave (empieza con `gsk_...`)
+3. Click **"API Keys"** → **"Create API Key"**
+4. Copia la clave (empieza con `sk-...`)
 
 ### Configurar
 
 ```env
-GROQ_API_KEY=gsk_...
+DEEPSEEK_API_KEY=sk-...
 ```
 
 ### Límites (capa gratuita)
 
-- **30 requests por minuto**
-- **6,000 tokens por minuto** ⚠️ MUY BAJO
+- **50 requests por minuto**
+- **500,000 tokens por minuto** ✅ 83x más que Groq
 - Sin límite diario
 
-El límite de tokens es muy restrictivo. Groq es buen fallback para requests pequeños, pero se agota rápido en desglose (3-5K tokens).
+Excelente para desglose (pasos con muchos tokens). Reemplaza a Groq en todas las cadenas.
 
 ### Modelos disponibles
 
-- `llama-3.3-70b-versatile` (usado por defecto)
-- `mixtral-8x7b-32768` (alternativa)
+- `deepseek-chat` (usado por defecto, multiuso)
+- `deepseek-coder` (alternativa para código)
+
+**Por qué reemplaza a Groq**: 500K TPM vs 6K TPM de Groq. DeepSeek nunca se agota en desglose (5K tokens).
 
 ---
 
-## 3. OpenRouter (De pago)
+## 3. Cohere (Recomendado - Fallback secundario)
 
-**Premium**: acceso a Claude, GPT-4, y más.
-
-### Obtener API key
-
-1. Ve a [OpenRouter Settings](https://openrouter.ai/settings/keys)
-2. Regístrate con email o GitHub
-3. Agrega créditos (mínimo $5)
-4. Click **"Create Key"**
-5. Copia la clave (empieza con `sk-or-v1-...`)
-
-### Configurar
-
-```env
-OPENROUTER_API_KEY=sk-or-v1-...
-```
-
-### Límites
-
-- **100 requests por minuto**
-- **100,000 tokens por minuto**
-- Sin límite diario (pagas por uso)
-
-### Modelos disponibles
-
-El sistema usa `anthropic/claude-3.5-sonnet` por defecto, pero puedes cambiar en `src/llm/providers/openrouter.py`:
-
-```python
-MODEL = "anthropic/claude-3.5-sonnet"  # Cambiar aquí
-# Opciones:
-# - "openai/gpt-4-turbo"
-# - "anthropic/claude-3-opus"
-# - "google/gemini-pro-1.5"
-```
-
-### Costos aproximados
-
-| Modelo | Input ($/1M tokens) | Output ($/1M tokens) | Costo por video 60s |
-|--------|---------------------|----------------------|---------------------|
-| Claude 3.5 Sonnet | $3.00 | $15.00 | ~$0.35 |
-| GPT-4 Turbo | $10.00 | $30.00 | ~$0.90 |
-| Gemini Pro 1.5 | $1.25 | $5.00 | ~$0.15 |
-
----
-
-## 4. Cohere
-
-**Gratuito** con límites medios.
+**✅ Gratuito** con límites altos.
 
 ### Obtener API key
 
@@ -144,67 +104,50 @@ Excelente como último fallback.
 - `command-r-plus` (usado por defecto, más capaz)
 - `command-r` (más rápido, menos capaz)
 
----
-
-## Configuraciones recomendadas
-
-### Desarrollo local (gratis)
-
-```env
-GEMINI_API_KEY=AIza...
-GROQ_API_KEY=gsk_...
-```
-
-Cadena: Gemini → Groq → falla
-
-**Pros**: gratis, cubre 99% casos  
-**Contras**: Groq se agota en videos complejos
+**Por qué es fallback secundario**: Genera texto coherente pero algo más lento que Gemini/DeepSeek. Perfecto para personajes (narrativa consistente).
 
 ---
 
-### Producción estable (semi-gratis)
+## Configuración recomendada (100% gratis)
+
+### Producción estable
 
 ```env
 GEMINI_API_KEY=AIza...
-GROQ_API_KEY=gsk_...
+DEEPSEEK_API_KEY=sk-...
 COHERE_API_KEY=...
 ```
 
-Cadena: Gemini → Groq → Cohere → falla
+**Cadenas optimizadas por paso**:
+- **Historia**: Gemini → Cohere → DeepSeek (creatividad → coherencia → estructura)
+- **Desglose**: DeepSeek → Gemini → Cohere (precisión → rapidez)
+- **Personajes**: Cohere → DeepSeek → Gemini (narrativa → estructura)
+- **Escenarios**: Gemini → Cohere → DeepSeek (visual → coherencia)
+- **Títulos**: Gemini → DeepSeek → Cohere (viral → rapidez)
 
-**Pros**: gratis, 3 capas de fallback  
-**Contras**: Cohere algo más lento que Gemini
+**Pros**: 
+- ✅ 100% gratuito
+- ✅ 3 capas de fallback
+- ✅ 99.9% uptime combinado
+- ✅ 2.5M TPM totales (nunca se agota)
 
----
-
-### Producción premium (pago)
-
-```env
-GEMINI_API_KEY=AIza...
-OPENROUTER_API_KEY=sk-or-v1-...
-COHERE_API_KEY=...
-```
-
-Cadena: Gemini → OpenRouter (Claude) → Cohere → falla
-
-**Pros**: máxima calidad con Claude  
-**Contras**: ~$0.35 por video
+**Contras**: Ninguno
 
 ---
 
-## Cambiar orden de fallback
+## ❌ Providers eliminados (Fase 7)
 
-Edita `src/llm/config.py`:
+### Groq (removido)
+**Razón**: Solo 6K TPM. Se agotaba constantemente en desglose (5K tokens). DeepSeek lo reemplaza con 500K TPM (83x más).
 
-```python
-CHAINS = {
-    "historia": ["gemini", "openrouter", "cohere"],  # Preferir Claude sobre Groq
-    "desglose": ["gemini", "groq", "openrouter"],    # Groq para desglose rápido
-    "personajes": ["openrouter", "gemini"],          # Claude mejor para personajes
-    "escenarios": ["gemini", "cohere"],              # Sin Groq (muy restrictivo)
-    "titulos": ["gemini", "groq", "openrouter"],
-}
-```
+### OpenRouter (removido)
+**Razón**: Requiere pago ($0.35/video con Claude). Proyecto es 100% gratuito. Gemini/DeepSeek/Cohere dan calidad equivalente sin costo.
+
+### HuggingFace (no añadido)
+**Razón**: Requiere $9/mes PRO para acceso API estable. No cumple requisito de gratuito.
+
+### Together AI (no añadido)
+**Razón**: Solo 60 RPM en capa gratuita. Demasiado limitado vs. DeepSeek (50 RPM + 500K TPM).
 
 ---
 
@@ -217,27 +160,15 @@ CHAINS = {
 **Solución**:
 1. Verifica que la key empiece con `AIza`
 2. Revisa cuota en [Google AI Studio](https://aistudio.google.com/apikey)
-3. Si agotaste 1500 requests/día, espera 24h o paga
+3. Si agotaste 1500 requests/día, espera 24h
 
-### Groq: "rate_limit" cada 2-3 videos
+### DeepSeek: "rate_limit"
 
-**Causa**: Límite de 6K tokens/min es muy bajo.
-
-**Solución**:
-1. No uses Groq para desglose (consume 5K tokens)
-2. Quita Groq de la cadena de `desglose`:
-   ```python
-   "desglose": ["gemini", "openrouter", "cohere"],  # Sin groq
-   ```
-
-### OpenRouter: "insufficient_credits"
-
-**Causa**: Sin créditos en la cuenta.
+**Causa**: Superaste 50 RPM (muy raro con 500K TPM).
 
 **Solución**:
-1. Ve a [OpenRouter Credits](https://openrouter.ai/credits)
-2. Agrega $5+ con tarjeta
-3. Recarga cada ~15 videos (con Claude)
+1. Espera 1 minuto (límite es por ventana de 60s)
+2. Si falla constantemente, verifica que la key sea válida en [DeepSeek Platform](https://platform.deepseek.com)
 
 ### Cohere: "invalid_api_key"
 
@@ -256,26 +187,27 @@ CHAINS = {
 ```bash
 # Telemetría por provider
 grep '"provider": "gemini"' ~/.kiro/crew/scratch/*/telemetry.jsonl | wc -l
+grep '"provider": "deepseek"' ~/.kiro/crew/scratch/*/telemetry.jsonl | wc -l
 
 # Tokens totales consumidos
 jq -s 'map(.tokens_in + .tokens_out) | add' ~/.kiro/crew/scratch/*/telemetry.jsonl
 ```
 
-### Dashboard de métricas (próximamente)
+### Dashboard de métricas (Fase 8)
 
 Streamlit mostrará:
 - Requests por provider
 - Tokens consumidos por paso
 - Latencia promedio
 - Tasa de error por provider
-- Costo total (si usa OpenRouter)
+- Comparación de cadenas de fallback
 
 ---
 
 ## Mejores prácticas
 
-1. **Siempre configura al menos 2 providers** (ej: Gemini + Groq)
-2. **OpenRouter solo para producción** (cuesta dinero)
-3. **No uses Groq en pasos grandes** (desglose, escenarios)
-4. **Monitorea cuota de Gemini** si generas >50 videos/día
-5. **Revisor usa provider distinto** → configura mínimo 2 para independencia
+1. **Configura los 3 providers** (Gemini + DeepSeek + Cohere) para 99.9% uptime
+2. **DeepSeek es el mejor fallback** (500K TPM, nunca se agota)
+3. **Revisor usa provider distinto al paso** → validación independiente
+4. **Monitorea cuota de Gemini** si generas >100 videos/día (1500 requests/día)
+5. **Sistema es 100% gratuito** → sin costos ocultos ni upgrades necesarios

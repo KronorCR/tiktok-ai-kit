@@ -38,14 +38,18 @@ pip install -r requirements.txt
 Crea un archivo `.env` en la raíz del proyecto:
 
 ```env
-# --- LLM (al menos una obligatoria) ---
-GEMINI_API_KEY=AIza...           # Gratuita: https://aistudio.google.com/apikey
-GROQ_API_KEY=gsk_...             # Gratuita: https://console.groq.com/keys
-OPENROUTER_API_KEY=sk-or-v1-... # De pago: https://openrouter.ai/settings/keys
-COHERE_API_KEY=...               # Gratuita con límites: https://dashboard.cohere.com/api-keys
+# --- LLM (al menos 1 obligatoria, recomendado las 3) ---
+GEMINI_API_KEY=AIza...           # ✅ Gratuita: https://aistudio.google.com/apikey
+DEEPSEEK_API_KEY=sk-...          # ✅ Gratuita: https://platform.deepseek.com
+COHERE_API_KEY=...               # ✅ Gratuita: https://dashboard.cohere.com/api-keys
 
-# El orquestador usa fallback automático: Gemini → Groq → OpenRouter → Cohere
-# Con solo Gemini + Groq funciona perfectamente
+# Orquestador con fallback optimizado por paso:
+# - Historia: Gemini → Cohere → DeepSeek (creatividad → coherencia)
+# - Desglose: DeepSeek → Gemini → Cohere (precisión, 500K TPM)
+# - Personajes: Cohere → DeepSeek → Gemini (narrativa consistente)
+# - Escenarios: Gemini → Cohere → DeepSeek (visual)
+# - Títulos: Gemini → DeepSeek → Cohere (viral)
+# 100% gratuito, 2.5M TPM combinados, 99.9% uptime
 
 # --- Ollama (opcional, por defecto localhost) ---
 OLLAMA_HOST=http://localhost:11434

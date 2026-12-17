@@ -1538,7 +1538,7 @@ def test_generar_3_ideas_sin_cadena_lanza_runtime():
             historia._generar_3_ideas("estilo test")
             assert False, "Debia lanzar RuntimeError"
         except RuntimeError as e:
-            assert "Gemini y Groq fallaron" in str(e)
+            assert "todos los providers fallaron" in str(e)
 
 
 def test_prompt_sistema_veo_respeta_estilo_y_9_16():
