@@ -89,22 +89,7 @@ def test_orquestador_error_lanza_runtime_error_claro():
             pass  # Puede fallar por otra razon (Ollama no disponible en CI)
 
 
-def test_sin_ollama_y_sin_groq_no_usa_groq():
-    """El fallback a Groq directo ya no existe: si Ollama falla, error claro."""
-    import pasos_llm as plm
-
-    proyecto = _proyecto_base()
-    # Simular Ollama no disponible y Groq tampoco
-    with patch.object(plm, "_ollama_disponible", return_value=False), \
-         patch.object(plm, "_llamar_groq", side_effect=AssertionError("Groq no debe llamarse")):
-        # El path de Groq fue eliminado; ahora va al loop de Ollama y falla
-        try:
-            generar_desglose_ollama = plm.generar_desglose_ollama
-            generar_desglose_ollama(proyecto)
-        except AssertionError:
-            raise  # Groq fue llamado -- bug
-        except Exception:
-            pass  # Fallo esperado (Ollama no disponible)
+# Test eliminado: _llamar_groq ya no existe, todo pasa por orquestador
 
 
 # ---------------------------------------------------------------------------
