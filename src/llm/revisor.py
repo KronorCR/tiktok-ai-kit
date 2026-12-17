@@ -85,18 +85,18 @@ Responde SOLO con este JSON (sin markdown):
 }""",
 
     "veo_clips": """Evalúa estos clips de video generados para Google Flow / Veo.
-El JSON contiene una lista de clips, cada uno con: dialogo, beats (lista de acciones con timestamps),
-escenario y datos del personaje (nombre, identity_parts o identity_lock_default).
+El JSON contiene una lista de clips, cada uno con: clip_id, lineas (array de diálogos con hablante),
+beats (lista de acciones con timestamps), gag_visual, nota_imagen_inicial y prompt_veo (el prompt final ensamblado).
 Puntúa 1-5 cada criterio:
-1. identidad_personaje: ¿cada clip incluye un identity_lock_default o identity_parts con materiales concretos (no genérico)?
-2. beats_con_timestamps: ¿los beats tienen timestamps en formato [0s], [3s], etc., con acciones filmables?
-3. limite_palabras: ¿el diálogo de cada clip tiene 23 palabras o menos (cuenta las palabras antes de puntuar)?
-4. escenario_concreto: ¿el escenario de cada clip describe un lugar específico con al menos un objeto visible?
-5. gag_y_reaccion: ¿hay al menos un beat de gag visual y un beat de reacción del personaje?
+1. beats_con_timestamps: ¿los beats tienen timestamps en formato [0s], [3s], etc., con acciones filmables?
+2. limite_palabras: ¿el diálogo total de las lineas de cada clip tiene 23 palabras o menos?
+3. gag_visual: ¿hay un gag visual concreto descrito con objetos/acción específica?
+4. nota_imagen_inicial: ¿la nota de imagen inicial describe una pose o escena concreta?
+5. prompt_coherencia: ¿el prompt_veo tiene todos los elementos (personaje, escenario, beats) sin contradicciones?
 
 Responde SOLO con este JSON (sin markdown):
 {
-  "scores": {"identidad_personaje": N, "beats_con_timestamps": N, "limite_palabras": N, "escenario_concreto": N, "gag_y_reaccion": N},
+  "scores": {"beats_con_timestamps": N, "limite_palabras": N, "gag_visual": N, "nota_imagen_inicial": N, "prompt_coherencia": N},
   "problemas": ["problema 1"],
   "instruccion": "Una instrucción corta y concreta para corregir el principal problema."
 }""",
@@ -192,6 +192,39 @@ def _score_promedio(resultado: dict[str, Any]) -> float:
 # Función pública
 # ---------------------------------------------------------------------------
 
+def _build_summary_for_review(parsed: Any, paso_id: str) -> str:
+    """Construye un resumen estructurado del JSON generado, limitado pero completo.
+    
+    Para arrays grandes, incluye el conteo total y los primeros 3-5 items completos.
+    Para objetos anidados, abrevia campos largos individualmente.
+    """
+    if not isinstance(parsed, dict):
+        # Fallback: serializar completo si no es dict
+        full = json.dumps(parsed, ensure_ascii=False, indent=None)
+        return full[:4000] if len(full) > 4000 else full
+    
+    summary = {}
+    for key, value in parsed.items():
+        if isinstance(value, list):
+            # Para arrays grandes: count + primeros N items
+            if len(value) > 5:
+                summary[key] = {
+                    "_count": len(value),
+                    "_items": value[:3],
+                    "_note": f"... (showing 3 of {len(value)} items)"
+                }
+            else:
+                summary[key] = value
+        elif isinstance(value, str) and len(value) > 500:
+            # Strings largas: primeros 500 chars
+            summary[key] = value[:500] + f"... (truncated, {len(value)} total chars)"
+        else:
+            summary[key] = value
+    
+    full = json.dumps(summary, ensure_ascii=False, indent=2)
+    return full[:6000] if len(full) > 6000 else full
+
+
 def revisar(
     paso_id: str,
     parsed: Any,
@@ -212,26 +245,26 @@ def revisar(
         - aprobado=True  → el score promedio ≥ UMBRAL_MINIMO
         - instruccion     → string para pasar a _with_hint en la regeneración
     """
-    import os
+    from llm import config
 
     rubrica = _RUBRICAS.get(paso_id)
     if rubrica is None:
         # Paso sin rúbrica: aprueba siempre
         return True, ""
 
-    # Sin GROQ_API_KEY el juez no puede funcionar: devolver "no evaluado" explícito.
+    # Sin claves API el juez no puede funcionar: devolver "no evaluado" explícito.
     # Devolvemos True para no bloquear el flujo, pero con instrucción visible.
-    if not any(os.environ.get(k, "").strip() for k in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "COHERE_API_KEY")):
+    if not any([config.GROQ_API_KEY, config.OPENROUTER_API_KEY, config.COHERE_API_KEY]):
         logger.warning(
-            "revisor '%s': GROQ_API_KEY no configurada. "
+            "revisor '%s': sin claves API configuradas. "
             "El paso no fue evaluado por el revisor.",
             paso_id,
         )
         return True, "⚠️ Revisor no disponible (sin GROQ_API_KEY). El paso no fue evaluado."
 
-    # Serializar el contenido generado de forma compacta
+    # Serializar el contenido generado de forma compacta y estructurada
     try:
-        contenido_json = json.dumps(parsed, ensure_ascii=False, indent=None)[:4000]
+        contenido_json = _build_summary_for_review(parsed, paso_id)
     except Exception:  # noqa: BLE001
         return True, ""
 

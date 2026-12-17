@@ -10,7 +10,7 @@ DEFINICIONES
 - Tesis central: se copia EXACTA en las 3 versiones, y cada versión debe demostrarla por un camino distinto.
 
 ÁNGULOS
-- version_1 = Adaptación fiel/dramática: conserva mecanismo, regla y secuencia de eventos clave del video.
+- version_1 = Base fiel (tal cual tu historia / video): conserva al 100% el mecanismo, regla, tono y secuencia de eventos clave sin inventar giros ajenos.
 - version_2 = Giro del mecanismo: reemplaza el mecanismo original por otro objeto o acción CONCRETO, con nombre. Conserva la regla.
 - version_3 = Cambio de regla: conserva el mecanismo, pero invierte o cambia la regla o prueba central. Dices cuál era y cuál es ahora.
 
@@ -27,6 +27,8 @@ REGLAS DE CALIDAD
 - FORMATO VERTICAL 9:16 (1080×1920 px): diseña situaciones cercanas, visuales y legibles en móvil (máximo 2-3 personajes interactuando en cuadro).
 - CONTRASTE DE PERSONAJES Y VILLANO: si hay antagonista/villano, dale un objetivo opuesto claro, una táctica o trampa concreta y un rasgo de ego o falla que provoque tensión real.
 - RESPETO DE TONO Y BRIEF: mantén el tono adecuado al estilo visual (sin mutilación ni gore en estilos familiares/estilizados) y conserva los mecanismos psicológicos distintivos de la idea original (vacíos legales, consecuencias acumuladas, ironía). Cuida la concordancia gramatical.
+- APEGO A LA IDEA Y FIDELIDAD DE REPARTO: las 3 versiones deben respetar el dilema central de la idea original sin desviarse a tramas genéricas, manteniendo exactamente la misma `especie` y `rol` de cada personaje en todas las versiones (nunca intercambies protagonista/antagonista).
+- COHERENCIA CAUSAL INTERNA: dentro de cada versión, `hook_apertura` → `sinopsis` (planteamiento → giro → remate) → `gancho_final` deben usar exactamente los mismos objetos, reglas y consecuencias de ESA versión, sin mezclar elementos de las otras.
 - EJE DE TONO NARRATIVO: cada versión debe declarar explícitamente su `tono` (comedia_negra | thriller_psicologico | drama_tenso | satira | aventura). Si la idea sugiere distintos tonos, úsalos para diferenciar las 3 versiones (ej. V1 comedia negra con gags crueles y humor ácido; V2 thriller psicológico con luz fría/tensión creciente; V3 drama tenso/irónico), ajustando `ambientacion`, `hook_apertura` y `sinopsis` a ese tono.
 - RITMO VIRAL: hook visual y verbal en los primeros 2 segundos, escalada concreta con objetos nombrados y remate con impacto emocional.
 - Las 3 versiones deben ser claramente distintas: títulos, sinopsis y ganchos sin frases repetidas, y 3 categorías de hook diferentes.
@@ -35,6 +37,7 @@ REGLAS DE CALIDAD
 - gancho_final menciona algo específico de ESTA versión (objeto, personaje o plazo concreto).
 - Mismos id y nombres de personajes en las 3 versiones. No inventes personajes nuevos salvo que el ángulo lo exija (máximo 1, rol 'nuevo').
 - Respeta los límites de palabras. Oraciones completas, sin cortar y sin puntos dobles.
+- DURACIÓN FLEXIBLE (estimación rápida): optimiza cada versión para acercarte lo más posible a 60s. Solo si el ritmo o la claridad realmente necesitan un poco más o menos (rango 50–75s), devuelve 'duracion_sugerida_s' (entero) y 'duracion_motivo' (máx 15 palabras). Si 60s es adecuado, pon duracion_sugerida_s=60 y duracion_motivo=''.
 
 FORMATO
 Devuelve ÚNICAMENTE JSON válido en UTF-8, sin markdown ni texto antes o después, conservando tildes y signos ¿ ¡.

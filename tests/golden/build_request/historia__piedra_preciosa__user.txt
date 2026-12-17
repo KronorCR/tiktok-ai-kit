@@ -1,4 +1,5 @@
 Modo: nueva_historia
+Duración objetivo del usuario: 60s
 Estilo visual: Piedra preciosa
 Reglas de aspecto: Anthropomorphic gemstone characters with faceted crystalline skin, translucent depth and prismatic light effects. Rich jewel-tone palette: emerald greens, sapphire blues, ruby reds. Smooth 3D surfaces with sharp specular highlights and internal light scatter. Dark velvety backgrounds to emphasize gem glow. No organic textures, no dirt.
 

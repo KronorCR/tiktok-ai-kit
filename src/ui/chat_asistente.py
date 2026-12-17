@@ -45,8 +45,8 @@ _CAMPOS_PASO: dict[str, dict[str, str]] = {
     },
     "escenarios": {
         "descripcion_visual": "Descripción visual del escenario",
-        "atmosfera": "Atmósfera del escenario",
-        "scene_prompt_en": "Prompt de escenario (en inglés)",
+        "iluminacion": "Iluminación del escenario",
+        "prompt_visual_final": "Prompt visual final (con estilo)",
     },
     "animacion": {
         "prompt_completo": "Prompt de animación completo",
@@ -54,9 +54,9 @@ _CAMPOS_PASO: dict[str, dict[str, str]] = {
         "emocion": "Emoción del plano",
     },
     "titulo_portada": {
-        "titulo_sugerido": "Título sugerido del video",
+        "titulo_elegido": "Título elegido del video",
+        "descripcion_portada": "Descripción de la portada",
         "hashtags": "Hashtags",
-        "hook_apertura": "Hook de apertura del video",
     },
 }
 
@@ -158,7 +158,7 @@ def _contexto_paso(proyecto: dict[str, Any], paso_id: str) -> dict[str, Any]:
         return {"planos": [{
             "id": p.get("id", ""),
             **{k: p.get(k, "") for k in _CAMPOS_PASO["animacion"]}
-        } for p in planos[:8]]}
+        } for p in planos]}
     if paso_id == "titulo_portada":
         return {k: proyecto.get(k, "") for k in _CAMPOS_PASO["titulo_portada"]}
     return {}
@@ -177,7 +177,7 @@ def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, 
     if paso_id == "historia":
         v = proyecto.get("version_elegida")
         if not isinstance(v, dict) or not v.get("titulo"):
-            return [], list(_INVALIDA.get(paso_id, []))
+            return ""
         for campo, valor in cambios.items():
             if campo in _CAMPOS_PASO["historia"]:
                 v[campo] = valor
@@ -245,7 +245,7 @@ def _aplicar_cambios(proyecto: dict[str, Any], paso_id: str, cambios: dict[str, 
         # Recalcular prompt_visual_final para los personajes editados
         if recalcular_prompt:
             try:
-                from historia import ensamblar_prompt_personaje
+                from pasos_llm import ensamblar_prompt_personaje
                 estilo_data = proyecto.get("estilo_data") or {}
                 for p in lista:
                     if p.get("nombre", "") in recalcular_prompt:

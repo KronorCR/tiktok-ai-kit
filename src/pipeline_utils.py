@@ -153,9 +153,9 @@ _CLAVES_POR_PASO: dict[str, list[str]] = {
     "estilo":         ["estilo_id", "estilo_data", "estilo_custom_imagen", "estilo_custom_notas"],
     "historia":       ["versiones", "versiones_generadas", "version_elegida", "excluded_angles", "tesis_editada"],
     "desglose":       ["breakdown", "breakdown_editado"],
-    "personajes":     ["personajes_borrador", "personajes_completos", "personajes_editados", "personajes_enriquecidos", "nota_coherencia_grupal"],
-    "escenarios":     ["escenarios_borrador", "escenarios", "escenarios_enriquecidos"],
-    "animacion":      ["planos_con_prompts", "animacion_data", "veo_clips"],
+    "personajes":     ["personajes_borrador", "personajes_completos", "personajes_editados", "personajes_enriquecidos", "nota_coherencia_grupal", "imagenes_personajes"],
+    "escenarios":     ["escenarios_borrador", "escenarios", "escenarios_enriquecidos", "imagenes_escenarios"],
+    "animacion":      ["planos_con_prompts", "animacion_data", "clips_veo"],
     "titulo_portada": ["titulo_elegido", "descripcion_portada", "hashtags", "titulos_generados", "portada_data"],
     "publicacion":    [],
 }

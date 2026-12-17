@@ -698,6 +698,9 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
                                 proyecto["breakdown"][_k] = bd_act[_k]
                         proyecto["breakdown_editado"] = True
                         guardar_sesion_proyecto(proyecto)
+                        # Limpiar widgets de diálogos y toggles antes de cambiar de parte
+                        _limpiar_claves_widgets_prefijo(f"p3_dlg_{sid}_")
+                        _limpiar_claves_widgets_prefijo(f"p3_cta_toggle_{sid}")
                         st.rerun()
                 else:
                     st.success(f"✅ Parte {t_idx + 1} activa en el pipeline")
@@ -1587,7 +1590,7 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                             # Reconstruir la escena base desde el desglose original para no re-enviar texto contaminado
                             _esc_id_orig = esc.get("escena_id")
                             _scene_orig = next(
-                                (sc for sc in scenes if sc.get("id") == _esc_id_orig),
+                                (sc for sc in scenes if str(sc.get("id")) == str(_esc_id_orig)),
                                 None,
                             )
                             _esc_base = (
@@ -1969,7 +1972,7 @@ def _render_paso_6_animacion(proyecto: dict[str, Any]) -> None:
     for _ip_i, _cp in enumerate(personajes):
         _pid_v = str(_cp.get("id") or _ip_i)
         _nom_v = str(_cp.get("nombre") or f"Personaje {_ip_i + 1}")
-        _ruta_v = _imgs_pers.get(_pid_v) or _imgs_pers.get(_nom_v.lower().replace(" ", "_"))
+        _ruta_v = _imgs_pers.get(_pid_v) or _imgs_pers.get(_nom_v) or _imgs_pers.get(_nom_v.lower().replace(" ", "_"))
         if _ruta_v and Path(str(_ruta_v)).is_file():
             _desc_v = str(_cp.get("prompt_visual_final") or _cp.get("ancla_consistencia") or _nom_v)
             _items_verif.append((f"pers_{_pid_v}", "personaje", _nom_v, str(_ruta_v), _desc_v))
@@ -2189,7 +2192,7 @@ def _render_planos_animacion(
                 prompt_img = str(pl.get("prompt_completo") or "").strip()
                 nombres_pers = [
                     str(p.get("nombre") or "")
-                    for p in proyecto.get("personajes", [])
+                    for p in (proyecto.get("personajes_completos") or proyecto.get("personajes_borrador") or [])
                     if p.get("nombre")
                 ]
                 from pasos_llm import ensamblar_prompt_escena  # noqa: E402  (import local para evitar ciclo)
@@ -2209,9 +2212,12 @@ def _render_planos_animacion(
                 if st.button(f"🔄 Regenerar plano {pid}", key=f"p6_btn_regen_{sid}_{pid}", use_container_width=True):
                     with st.spinner(f"Regenerando plano {pid}..."):
                         try:
+                            version_elegida = proyecto.get("version_elegida") or {}
                             _planos_mini = enriquecer_prompts_animacion_ollama(
                                 [pl], estilo_data=estilo_data,
                                 idioma=str(proyecto.get("idioma") or "es-419"),
+                                contexto_historia=str(version_elegida.get("sinopsis") or version_elegida.get("tesis_central") or ""),
+                                tono=str(version_elegida.get("tono") or ""),
                             )
                             if _planos_mini:
                                 _todos = list(proyecto.get("planos_con_prompts") or [])
@@ -2958,6 +2964,40 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
             boton_copiar(contenido, etiqueta="📋 Copiar", key=f"p8_copy_{sid}_{clave_tab}")
 
             st.code(contenido, language=lenguaje)
+
+    st.divider()
+
+    # Exportación ZIP
+    st.markdown("### 📦 Descargar kit completo")
+    if st.button("⬇️ Generar ZIP", key=f"p8_gen_zip_{sid}", use_container_width=True):
+        import io
+        import zipfile
+        from datetime import datetime
+        zip_buffer = io.BytesIO()
+        with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
+            # Archivos de texto
+            zip_file.writestr("guion.md", guion_txt)
+            zip_file.writestr("personajes.json", personajes_txt)
+            zip_file.writestr("escenarios.json", escenarios_txt)
+            zip_file.writestr("planos.json", planos_txt)
+            zip_file.writestr("metadata.json", metadata_txt)
+            # Imágenes si existen
+            for img_dict in [proyecto.get("imagenes_personaje") or {}, proyecto.get("imagenes_escenario") or {}, proyecto.get("imagenes_plano") or {}]:
+                for nombre, ruta_str in img_dict.items():
+                    ruta = Path(ruta_str)
+                    if ruta.is_file():
+                        zip_file.write(ruta, f"imagenes/{ruta.name}")
+        zip_buffer.seek(0)
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        zip_name = f"tiktok_kit_{sid}_{timestamp}.zip"
+        st.download_button(
+            label="💾 Descargar ZIP",
+            data=zip_buffer,
+            file_name=zip_name,
+            mime="application/zip",
+            key=f"p8_download_zip_{sid}",
+            use_container_width=True,
+        )
 
     st.divider()
 

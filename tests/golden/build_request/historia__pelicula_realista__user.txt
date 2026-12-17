@@ -1,4 +1,5 @@
 Modo: nueva_historia
+Duración objetivo del usuario: 60s
 Estilo visual: Película realista
 Reglas de aspecto: Cinematic live-action look: realistic fictional adult actors, shallow depth of field, natural skin texture with visible pores, subtle film grain, professional color grading with controlled contrast, motivated dramatic lighting, high-resolution film look.
 

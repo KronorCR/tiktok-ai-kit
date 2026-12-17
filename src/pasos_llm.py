@@ -17,35 +17,6 @@ from historia import _ollama_chat_con_timeout, ensamblar_prompt_escenario
 from ollama_client import is_available as _ollama_disponible
 
 
-# ---------------------------------------------------------------------------
-# Helper Groq directo -- usado como sustituto de _ollama_chat_con_timeout
-# cuando Ollama no está disponible (Fase B del plan de migración).
-# ---------------------------------------------------------------------------
-
-def _llamar_groq(mensajes: list[dict], *, timeout_s: int = 45) -> str:
-    """
-    Llama a Groq con los mismos `mensajes` {role, content} que usaría Ollama.
-    Devuelve el texto de la respuesta o lanza RuntimeError si falla.
-    """
-    try:
-        import groq as _groq_sdk
-        from llm import config as _llm_cfg
-        api_key = _llm_cfg.GROQ_API_KEY
-        if not api_key:
-            raise RuntimeError("GROQ_API_KEY no configurada")
-        client = _groq_sdk.Groq(api_key=api_key)
-        resp = client.chat.completions.create(
-            model=_llm_cfg.GROQ_MODEL,
-            messages=mensajes,
-            temperature=0.3,
-            max_tokens=4096,
-            timeout=timeout_s,
-            response_format={"type": "json_object"},
-        )
-        return resp.choices[0].message.content or ""
-    except Exception as exc:
-        raise RuntimeError(f"Groq falló: {exc}") from exc
-
 SCHEMA_DESGLOSE: dict[str, Any] = {
 
     "type": "object",
@@ -417,9 +388,16 @@ def _normalizar_desglose(
 
     idioma: str = "es",
 
+    preserve_from: Optional[dict[str, Any]] = None,
+
 ) -> dict[str, Any]:
 
-    """Normaliza la respuesta del LLM al contrato de `breakdown` del SPEC UI V2."""
+    """Normaliza la respuesta del LLM al contrato de `breakdown` del SPEC UI V2.
+    
+    Args:
+        preserve_from: breakdown original del que preservar campos multipart
+                       (partes, num_partes, parte_activa).
+    """
 
     chars_raw = raw.get("characters") or []
 
@@ -725,7 +703,7 @@ def _normalizar_desglose(
                 f"para mantener escenas de 6-8s."
             )
 
-    return {
+    result = {
 
         "characters": characters,
 
@@ -754,6 +732,14 @@ def _normalizar_desglose(
         "duracion_motivo": str(raw.get("duracion_motivo") or "").strip(),
 
     }
+
+    # Preservar estado multipart del breakdown original si existe
+    if preserve_from:
+        for key in ("partes", "num_partes", "parte_activa"):
+            if key in preserve_from:
+                result[key] = preserve_from[key]
+
+    return result
 
 
 def _construir_prompt_desglose(proyecto: dict[str, Any]) -> list[dict[str, str]]:
@@ -855,7 +841,10 @@ def generar_desglose_ollama(
                                 planos_originales=_planos_orq,
                             )
                             if isinstance(_resp_d2.parsed_json, dict) and _resp_d2.parsed_json.get("scenes"):
-                                _parsed_desg = _resp_d2.parsed_json
+                                # Re-evaluar la segunda pasada para confirmar que mejoró
+                                _ok_d2, _ = revisar("desglose", _resp_d2.parsed_json, _ctx_rev_d, provider_generador=_resp_d2.provider)
+                                if _ok_d2:
+                                    _parsed_desg = _resp_d2.parsed_json
                     except Exception:  # noqa: BLE001
                         pass
                     return _normalizar_desglose(
@@ -894,8 +883,9 @@ def generar_desglose_ollama(
                 _partes_breakdown: list[dict[str, Any]] = []
                 for _i, _planos_i in enumerate(_grupos_planos, start=1):
                     from llm.steps import escenas_esperadas as _escenas_esperadas
-                    _num_esc_i = _escenas_esperadas(_modo_orq, _dur_orq or 72, _planos_i)
-                    _dur_parte = max(_num_esc_i * 4, min(_dur_orq or 72, _num_esc_i * 6))
+                    _dur_por_parte = (_dur_orq or 72) // _num_partes
+                    _num_esc_i = _escenas_esperadas(_modo_orq, _dur_por_parte, _planos_i)
+                    _dur_parte = max(_num_esc_i * 4, min(_dur_por_parte, _num_esc_i * 6))
                     _req_i = _build(
                         proyecto,
                         provider="gemini",
@@ -1098,8 +1088,9 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
         _idx += len(grupo)
 
     _planos_parte = _grupos_planos[num_parte - 1] if _grupos_planos else _planos
-    _num_esc = _esc_esp(_modo, _dur or 72, _planos_parte)
-    _dur_parte = max(_num_esc * 4, min(_dur or 72, _num_esc * 6))
+    _dur_por_parte = (_dur or 72) // num_partes
+    _num_esc = _esc_esp(_modo, _dur_por_parte, _planos_parte)
+    _dur_parte = max(_num_esc * 4, min(_dur_por_parte, _num_esc * 6))
 
     _req = _build(
         proyecto,
@@ -1237,6 +1228,7 @@ def revisar_desglose_ollama(
             selected_hook_id=breakdown_actual.get("selected_hook_id"),
             duracion_objetivo_s=proyecto.get("duracion_s"),
             idioma=_detectar_idioma(proyecto),
+            preserve_from=breakdown_actual,
         )
 
     from llm import orchestrator as _orch
@@ -1260,6 +1252,7 @@ def revisar_desglose_ollama(
         selected_hook_id=breakdown_actual.get("selected_hook_id"),
         duracion_objetivo_s=proyecto.get("duracion_s"),
         idioma=_detectar_idioma(proyecto),
+        preserve_from=breakdown_actual,
     )
 
 
@@ -1586,7 +1579,11 @@ def _normalizar_personajes_resultado(
 
                 "nombre": str(p.get("nombre") or ref.get("nombre") or f"Personaje {idx}").strip(),
 
-                "rol": str(p.get("rol") or ref.get("rol") or "protagonista").strip(),
+                "rol": (
+                    str(p.get("rol") or ref.get("rol") or "protagonista").strip()
+                    if str(p.get("rol") or ref.get("rol") or "protagonista").strip() in ROLES_VALIDOS
+                    else ("protagonista" if idx == 1 else "secundario")
+                ),
 
                 "resumen_narrativo": _valor_a_texto(p.get("resumen_narrativo")),
 
@@ -1682,7 +1679,10 @@ def generar_personajes_ollama(
                                     _resp2.parsed_json, characters_base, proyecto.get("estilo_data"),
                                 )
                                 if fichas2:
-                                    fichas, nota = fichas2, nota2
+                                    # Re-evaluar para confirmar que mejoró
+                                    _ok_rev2, _ = revisar("personajes", _resp2.parsed_json, _ctx_rev, provider_generador=_resp2.provider)
+                                    if _ok_rev2:
+                                        fichas, nota = fichas2, nota2
                     except Exception as _rev_err:  # noqa: BLE001
                         import logging as _log
                         _log.getLogger(__name__).warning(
@@ -1692,45 +1692,12 @@ def generar_personajes_ollama(
                     return fichas, nota
 
         except Exception as _orch_err:  # noqa: BLE001
-
             import logging as _log
             _log.getLogger(__name__).warning(
-                "generar_personajes_ollama: orquestador falló (%s: %s), intentando Groq directo.",
+                "generar_personajes_ollama: orquestador falló (%s: %s), sin bypass disponible.",
                 type(_orch_err).__name__, _orch_err,
             )
-
-    # Guard: si Ollama no está disponible, usar Groq directamente
-    if not _ollama_disponible():
-        breakdown = proyecto.get("breakdown") or {}
-        characters = breakdown.get("characters") or []
-        version = proyecto.get("version_elegida") or {}
-        estilo = proyecto.get("estilo_data") or {}
-        idioma = str(proyecto.get("idioma") or "es-419")
-        chars_txt = "\n".join(
-            f"- {c.get('id', '')}: {c.get('nombre', '')} | rol={c.get('rol', '')} | "
-            f"rasgo={c.get('rasgo', '')} | edad={c.get('edad_aparente', '')}"
-            for c in characters
-        )
-        sistema_g = (
-            "Eres un diseñador de personajes y supervisor de continuidad visual para animación 3D/TikTok.\n"
-            f"Genera una ficha visual completa por cada personaje en idioma {idioma}.\n"
-            "Reglas: respeta exactamente los IDs y nombres; coherencia familiar visible; expresividad en la cara.\n"
-            "Devuelve JSON con `personajes` y `nota_coherencia_grupal`."
-        )
-        usuario_g = (
-            f"Estilo visual: {estilo.get('nombre', '')}\n"
-            f"Style prompt: {estilo.get('style_prompt') or estilo.get('descripcion') or ''}\n\n"
-            f"Historia: {version.get('titulo', '')} … {version.get('sinopsis', '')}\n\n"
-            f"Personajes a desarrollar:\n{chars_txt}\n\n"
-            "Devuelve el JSON con `personajes` y `nota_coherencia_grupal`."
-        )
-        contenido = _llamar_groq([
-            {"role": "system", "content": sistema_g},
-            {"role": "user",   "content": usuario_g},
-        ])
-        crudo = json.loads(contenido)
-        fichas, nota = _normalizar_personajes_resultado(crudo, characters, estilo)
-        return fichas, nota
+            raise
 
     """Genera las fichas visuales completas de personajes con `qwen3:4b`."""
 
@@ -1927,81 +1894,43 @@ def enriquecer_escenarios_ollama(
     """Enriquece cada escenario con Ollama: iluminación detallada, elementos clave y prompt visual completo."""
 
     if chat_fn is None:
-
-        # Si Ollama no está disponible, intentar con el orquestador (Gemini/Groq)
-        if not _ollama_disponible():
-            try:
-                from llm import orchestrator as _orch
-                from llm.steps import build_escenarios_request as _build
-                _req = _build(escenarios_base, estilo_data, idioma, contexto_historia=contexto_historia, personajes_fichas=personajes_fichas, tono=tono)
-                _resp = _orch.call("enriquecer_escenarios", _req, ficha={})
-                if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("escenarios"):
-                    _parsed_esc = _resp.parsed_json
-                    try:
-                        from llm.revisor import revisar
-                        _ctx_rev_e = {
-                            "tesis_central": contexto_historia,
-                            "estilo_nombre": str((estilo_data or {}).get("nombre") or ""),
-                        }
-                        _ok_e, _inst_e = revisar("escenarios", _parsed_esc, _ctx_rev_e, provider_generador=_resp.provider)
-                        if not _ok_e and _inst_e:
-                            from llm.orchestrator import _with_hint as _wh
-                            _resp_e2 = _orch.call("enriquecer_escenarios", _wh(_req, [_inst_e]), ficha={})
-                            if isinstance(_resp_e2.parsed_json, dict) and _resp_e2.parsed_json.get("escenarios"):
-                                _parsed_esc = _resp_e2.parsed_json
-                    except Exception:  # noqa: BLE001
-                        pass
-                    enriquecidos = _parsed_esc["escenarios"]
-                    id_map = {e["id"]: e for e in escenarios_base}
-                    resultado = []
-                    for esc_llm in enriquecidos:
-                        base = id_map.get(str(esc_llm.get("id") or ""), {})
-                        merged = {**base, **{k: v for k, v in esc_llm.items() if v}}
-                        resultado.append(merged)
-                    ids_devueltos = {e.get("id") for e in resultado}
-                    for base in escenarios_base:
-                        if base["id"] not in ids_devueltos:
-                            resultado.append(base)
-                    return resultado
-            except Exception:
-                pass
-            # Fallback final: devolver base sin enriquecer
-            return escenarios_base
-
+        # Ollama no disponible o no pasado: usar orquestador (Gemini/Groq/OpenRouter)
         from llm import orchestrator as _orch
-
         from llm.steps import build_escenarios_request as _build
-
         _req = _build(escenarios_base, estilo_data, idioma, contexto_historia=contexto_historia, personajes_fichas=personajes_fichas, tono=tono)
-
         _resp = _orch.call("enriquecer_escenarios", _req, ficha={})
-
         if not (isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("escenarios")):
-
-            raise RuntimeError(f"Orquestador no devolvió escenarios válidos: {_resp.parsed_json!r}")
-
-        enriquecidos = _resp.parsed_json["escenarios"]
-
+            # Fallback: devolver base sin enriquecer
+            return escenarios_base
+        _parsed_esc = _resp.parsed_json
+        try:
+            from llm.revisor import revisar
+            _ctx_rev_e = {
+                "tesis_central": contexto_historia,
+                "estilo_nombre": str((estilo_data or {}).get("nombre") or ""),
+            }
+            _ok_e, _inst_e = revisar("escenarios", _parsed_esc, _ctx_rev_e, provider_generador=_resp.provider)
+            if not _ok_e and _inst_e:
+                from llm.orchestrator import _with_hint as _wh
+                _resp_e2 = _orch.call("enriquecer_escenarios", _wh(_req, [_inst_e]), ficha={})
+                if isinstance(_resp_e2.parsed_json, dict) and _resp_e2.parsed_json.get("escenarios"):
+                    # Re-evaluar para confirmar que mejoró
+                    _ok_e2, _ = revisar("escenarios", _resp_e2.parsed_json, _ctx_rev_e, provider_generador=_resp_e2.provider)
+                    if _ok_e2:
+                        _parsed_esc = _resp_e2.parsed_json
+        except Exception:  # noqa: BLE001
+            pass
+        enriquecidos = _parsed_esc["escenarios"]
         id_map = {e["id"]: e for e in escenarios_base}
-
         resultado = []
-
         for esc_llm in enriquecidos:
-
             base = id_map.get(str(esc_llm.get("id") or ""), {})
-
             merged = {**base, **{k: v for k, v in esc_llm.items() if v}}
-
             resultado.append(merged)
-
         ids_devueltos = {e.get("id") for e in resultado}
-
         for base in escenarios_base:
-
             if base["id"] not in ids_devueltos:
-
                 resultado.append(base)
-
         return resultado
 
     estilo_nombre = str((estilo_data or {}).get("nombre") or "estilo cinematográfico 3D")
@@ -2394,7 +2323,9 @@ def generar_clips_veo(
     # Fase 5: revisor como juez (evalúa los prompts Veo generados)
     try:
         from llm.revisor import revisar
-        _ok_rev, _inst_rev = revisar("veo_clips", crudo, provider_generador=llm_resp.provider)
+        # Pasar los clips ensamblados (con prompt_veo, identity_parts, etc.)
+        _review_payload = {"clips": resultado}
+        _ok_rev, _inst_rev = revisar("veo_clips", _review_payload, provider_generador=llm_resp.provider)
         if not _ok_rev and _inst_rev:
             import logging as _log
             _log.getLogger(__name__).info(

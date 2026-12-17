@@ -25,6 +25,22 @@ from llm.types import (
 _OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
+def _build_schema_hint(schema: dict[str, Any]) -> str:
+    """Construye un hint compacto del schema JSON para modelos que solo soportan json_object."""
+    if not isinstance(schema, dict):
+        return ""
+    props = schema.get("properties", {})
+    required = schema.get("required", [])
+    if not props:
+        return ""
+    lines = ["Devuelve JSON con estas claves:"]
+    for key in props:
+        req_mark = " (required)" if key in required else ""
+        type_info = props[key].get("type", "")
+        lines.append(f"- {key}{req_mark}: {type_info}")
+    return "\n".join(lines)
+
+
 def _parse_json(content: str) -> Any:
     """Limpia fences markdown y parsea JSON; lanza InvalidOutputError si falla."""
     text = content.strip()
@@ -52,8 +68,16 @@ def _parse_json(content: str) -> Any:
 class OpenRouterProvider(BaseProvider):
     name = "openrouter"
 
+    def __init__(self) -> None:
+        self._client: httpx.Client | None = None
+
     def is_available(self) -> bool:
         return bool(config.OPENROUTER_API_KEY and len(config.OPENROUTER_API_KEY.strip()) >= 10)
+
+    def _client_instance(self) -> httpx.Client:
+        if self._client is None:
+            self._client = httpx.Client(timeout=config.TIMEOUT_OPENROUTER_S)
+        return self._client
 
     def generate(self, request: LLMRequest) -> LLMResponse:
         t0 = time.monotonic()
@@ -70,6 +94,11 @@ class OpenRouterProvider(BaseProvider):
         }
         if request.json_schema is not None:
             payload["response_format"] = {"type": "json_object"}
+            # Inyectar schema compacto en el prompt para que el modelo sepa qué claves devolver
+            schema_hint = _build_schema_hint(request.json_schema)
+            if schema_hint:
+                # Agregar al final del user prompt
+                payload["messages"][1]["content"] = f"{request.prompt}\n\n{schema_hint}"
 
         headers = {
             "Authorization": f"Bearer {config.OPENROUTER_API_KEY.strip()}",
@@ -78,8 +107,7 @@ class OpenRouterProvider(BaseProvider):
         }
 
         try:
-            with httpx.Client(timeout=config.TIMEOUT_OPENROUTER_S) as client:
-                resp = client.post(_OPENROUTER_URL, headers=headers, json=payload)
+            resp = self._client_instance().post(_OPENROUTER_URL, headers=headers, json=payload)
         except httpx.TimeoutException as exc:
             raise TimeoutError(str(exc)) from exc
         except httpx.HTTPError as exc:

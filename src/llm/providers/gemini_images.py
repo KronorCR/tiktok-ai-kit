@@ -55,8 +55,9 @@ class GeminiImagesProvider:
         self._client: Optional[genai.Client] = None
 
     def is_available(self) -> bool:
-        key = config.GEMINI_API_KEY
-        return bool(key and (key.startswith("AIza") or key.startswith("AQ.")))
+        # Alinear con gemini.py: no exigir prefijos AIza/AQ.
+        # Solo que la clave exista y tenga longitud suficiente.
+        return bool(config.GEMINI_API_KEY and len(config.GEMINI_API_KEY.strip()) >= 10)
 
     def _client_instance(self) -> genai.Client:
         if self._client is None:

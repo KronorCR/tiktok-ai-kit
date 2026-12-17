@@ -23,7 +23,7 @@ PLAN_OPCIONES = {
     "A": "A (máxima calidad)",
 }
 
-DURACION_MIN_S = 45
+DURACION_MIN_S = 20  # Alineado con calcular_sugerencia_duracion (permite <10K -> 40s)
 DURACION_MAX_S = 120
 DURACION_DEFAULT_S = 72
 

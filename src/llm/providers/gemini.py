@@ -60,6 +60,7 @@ class GeminiProvider(BaseProvider):
     name = "gemini"
     def __init__(self) -> None:
         self._client: genai.Client | None = None
+        self._last_key: str = ""
 
     def is_available(self) -> bool:
         # No exigimos prefijos (AIza/AQ.): Google puede rotar formatos de clave.
@@ -67,13 +68,15 @@ class GeminiProvider(BaseProvider):
         return bool(config.GEMINI_API_KEY and len(config.GEMINI_API_KEY.strip()) >= 10)
 
     def _client_instance(self) -> genai.Client:
-        if self._client is None:
+        current_key = config.GEMINI_API_KEY or ""
+        if self._client is None or self._last_key != current_key:
             self._client = genai.Client(
-                api_key=config.GEMINI_API_KEY,
+                api_key=current_key,
                 http_options=genai_types.HttpOptions(
                     timeout=config.TIMEOUT_GEMINI_S * 1000,  # ms
                 ),
             )
+            self._last_key = current_key
         return self._client
 
     def generate(self, request: LLMRequest) -> LLMResponse:
@@ -93,7 +96,9 @@ class GeminiProvider(BaseProvider):
         resp: Any = None
         # Doble intento: si Gemini corta por MAX_TOKENS, reintentamos con el
         # doble de techo una sola vez antes de dar la salida por inválida.
-        for factor in (1, 2):
+        # Solo si hay presupuesto restante suficiente (evita 8 llamadas en cadena).
+        factors = (1, 2) if config.PASO_PRESUPUESTO_S >= 90 else (1,)
+        for factor in factors:
             gen_config = genai_types.GenerateContentConfig(
                 system_instruction=request.system,
                 **{**gen_config_kwargs, "max_output_tokens": request.max_output_tokens * factor},

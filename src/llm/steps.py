@@ -439,8 +439,8 @@ def resolver_cliffhanger(ficha: dict[str, Any]) -> str:
         if ultimo_dialogo:
             return ultimo_dialogo
 
-    # 6. Fallback explícito (nunca vacío ni hook_texto)
-    return "final no determinado — continúa desde los últimos eventos del video anterior"
+    # 6. Fallback: vacío indica que no hay final determinado
+    return ""
 
 
 # ---------------------------------------------------------------------------

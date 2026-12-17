@@ -249,11 +249,13 @@ def render_sidebar(
 
                     import urllib.request
 
+                    from constants import OLLAMA_HOST as _ollama_host
+
                     body = _json.dumps({"model": "bge-m3:latest", "keep_alive": 0}).encode()
 
                     req = urllib.request.Request(
 
-                        "http://localhost:11434/api/generate",
+                        f"{_ollama_host}/api/generate",
 
                         data=body,
 

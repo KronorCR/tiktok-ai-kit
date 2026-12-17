@@ -1040,6 +1040,6 @@ def limpiar_claves_ui_sesion() -> None:
 
     for k in list(st.session_state.keys()):
 
-        if k.startswith(("upload_cache_", "p3_", "p4_", "p5_", "p6_", "p7_", "p8_", "prompt_plano_", "estado_plano_")):
+        if k.startswith(("upload_cache_", "p3_", "p4_", "p4sel_", "p5_", "p5sel_", "p6_", "p6sel_", "p7_", "p8_", "prompt_plano_", "estado_plano_")):
 
             st.session_state.pop(k, None)
