@@ -1897,8 +1897,13 @@ def enriquecer_escenarios_ollama(
         # Ollama no disponible o no pasado: usar orquestador (Gemini/Groq/OpenRouter)
         from llm import orchestrator as _orch
         from llm.steps import build_escenarios_request as _build
+        from llm.types import AllProvidersFailedError
         _req = _build(escenarios_base, estilo_data, idioma, contexto_historia=contexto_historia, personajes_fichas=personajes_fichas, tono=tono)
-        _resp = _orch.call("enriquecer_escenarios", _req, ficha={})
+        try:
+            _resp = _orch.call("enriquecer_escenarios", _req, ficha={})
+        except AllProvidersFailedError:
+            # Sin claves API configuradas: devolver base sin enriquecer
+            return escenarios_base
         if not (isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("escenarios")):
             # Fallback: devolver base sin enriquecer
             return escenarios_base
