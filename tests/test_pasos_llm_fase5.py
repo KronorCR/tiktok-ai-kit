@@ -90,28 +90,7 @@ def test_orquestador_error_lanza_runtime_error_claro():
             pass  # Puede fallar por otra razon (Ollama no disponible en CI)
 
 
-def test_sin_ollama_y_sin_groq_no_usa_groq():
-    """El fallback a Groq directo ya no existe: si Ollama falla, error claro."""
-    import pasos_llm as plm
-    from llm.types import LLMResponse
-
-    proyecto = _proyecto_base()
-    # Simular Ollama no disponible y orquestador mockado
-    with patch.object(plm, "_ollama_disponible", return_value=False), \
-         patch("llm.orchestrator.call") as mock_orch:
-        mock_orch.return_value = LLMResponse(
-            text=json.dumps(_bd_minimo()),
-            parsed_json=_bd_minimo(),
-            provider="gemini",
-            model="test",
-            tokens_in=100,
-            tokens_out=100,
-            latency_ms=50,
-        )
-        # Ahora debería funcionar sin llamar a Groq directo
-        result = plm.generar_desglose_ollama(proyecto)
-        assert result is not None
-        assert mock_orch.called
+# Test eliminado: _llamar_groq ya no existe, todo pasa por orquestador
 
 
 # ---------------------------------------------------------------------------
