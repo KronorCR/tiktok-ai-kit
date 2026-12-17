@@ -110,7 +110,9 @@ def test_revisar_score_bajo_rechaza_con_instruccion():
         "problemas": ["Sinopsis genérica"],
         "instruccion": "Especifica objetos concretos en cada escena.",
     }
-    with _con_groq_key(), patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
+    with _con_groq_key(), \
+         patch("llm.config.GROQ_API_KEY", "fake-key"), \
+         patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
         ok, instruccion = revisar("historia", {"version_1": {}})
     assert ok is False
     assert "Especifica" in instruccion
@@ -124,7 +126,9 @@ def test_revisar_score_bajo_sin_instruccion_usa_problemas():
         "problemas": ["Falta concreción", "Sinopsis genérica"],
         "instruccion": "",
     }
-    with _con_groq_key(), patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
+    with _con_groq_key(), \
+         patch("llm.config.GROQ_API_KEY", "fake-key"), \
+         patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
         ok, instruccion = revisar("historia", {"version_1": {}})
     assert ok is False
     assert len(instruccion) > 0
@@ -140,7 +144,9 @@ def test_revisar_contexto_enriquece_rubrica():
         llamadas["rubrica"] = rubrica
         return (None, "")  # aprueba por defecto
 
-    with _con_groq_key(), patch("llm.revisor._llamar_revisor", side_effect=mock_llamar):
+    with _con_groq_key(), \
+         patch("llm.config.GROQ_API_KEY", "fake-key"), \
+         patch("llm.revisor._llamar_revisor", side_effect=mock_llamar):
         revisar(
             "historia",
             {},
@@ -270,7 +276,9 @@ def test_revisar_emite_warning_cuando_juez_igual_a_generador(caplog):
         "problemas": [],
         "instruccion": "",
     }
-    with _con_groq_key(), patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
+    with _con_groq_key(), \
+         patch("llm.config.GROQ_API_KEY", "fake-key"), \
+         patch("llm.revisor._llamar_revisor", return_value=(resultado, "groq")):
         with caplog.at_level(logging.WARNING, logger="llm.revisor"):
             revisar("historia", {}, provider_generador="groq")
 
@@ -332,21 +340,14 @@ def test_llamar_revisor_devuelve_proveedor_del_llm_response():
 # Fase 4: revisor sin GROQ_API_KEY devuelve "no evaluado"
 # ---------------------------------------------------------------------------
 
-def test_revisar_sin_groq_key_devuelve_no_evaluado():
+def test_revisar_sin_groq_key_devuelve_no_evaluado(sin_proveedores_llm):
     """Sin GROQ_API_KEY revisar devuelve True con mensaje de no evaluado visible."""
-    import os
     from llm.revisor import revisar
 
-    # Asegurarse de que NO hay clave
-    old = os.environ.pop("GROQ_API_KEY", None)
-    try:
-        ok, instruccion = revisar("historia", {"version_1": {}})
-        assert ok is True
-        assert "no evaluado" in instruccion.lower() or "revisor" in instruccion.lower()
-        assert instruccion != ""  # no aprobado en silencio
-    finally:
-        if old is not None:
-            os.environ["GROQ_API_KEY"] = old
+    ok, instruccion = revisar("historia", {"version_1": {}})
+    assert ok is True
+    assert "no evaluado" in instruccion.lower() or "revisor" in instruccion.lower()
+    assert instruccion != ""  # no aprobado en silencio
 
 
 def test_revisar_con_groq_key_no_aborta():

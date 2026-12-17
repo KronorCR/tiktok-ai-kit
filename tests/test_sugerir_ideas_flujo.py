@@ -57,9 +57,10 @@ def _orquestador_limpio(monkeypatch):
     monkeypatch.setattr(orch, "_REQUEST_BUCKET", {})
 
 
-def _instalar(monkeypatch, gemini, groq=None):
+def _instalar(monkeypatch, gemini, groq=None, openrouter=None):
     monkeypatch.setitem(orch._PROVIDERS, "gemini", gemini)
     monkeypatch.setitem(orch._PROVIDERS, "groq", groq or _Proveedor(disponible=False))
+    monkeypatch.setitem(orch._PROVIDERS, "openrouter", openrouter or _Proveedor(disponible=False))
 
 
 def test_devuelve_tres_ideas_usa_paso_correcto(monkeypatch):

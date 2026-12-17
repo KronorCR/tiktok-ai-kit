@@ -98,7 +98,9 @@ def pytest_configure(config):  # noqa: A002 - nombre fijo de pytest
         # proveedor ni _llamar_groq pueda salir a la red desde un test.
         _cfg.GROQ_API_KEY = ""
         _cfg.GEMINI_API_KEY = ""
-        for _clave in ("GROQ_API_KEY", "GEMINI_API_KEY"):
+        _cfg.OPENROUTER_API_KEY = ""
+        _cfg.COHERE_API_KEY = ""
+        for _clave in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "COHERE_API_KEY"):
             os.environ.pop(_clave, None)
         _orch._TOKEN_BUCKET.clear()
         _orch._BREAKER_OPEN_UNTIL.clear()
@@ -117,6 +119,31 @@ def pytest_configure(config):  # noqa: A002 - nombre fijo de pytest
         import storage as _st
 
         _st.is_cloud_mode = lambda: False  # type: ignore[assignment]
+    except Exception:  # noqa: BLE001
+        pass
+
+
+@pytest.fixture(autouse=True)
+def _redirigir_telemetria(tmp_path, monkeypatch):
+    """Redirige llm_telemetry.jsonl a tmp_path para no ensuciar logs/ en tests."""
+    try:
+        import llm.config as _cfg
+        # Redirigir a un archivo en tmp_path en lugar de logs/
+        _telem_path = tmp_path / "llm_telemetry.jsonl"
+        monkeypatch.setattr(_cfg, "TELEMETRY_PATH", _telem_path)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+@pytest.fixture
+def sin_proveedores_llm(monkeypatch):
+    """Desactiva todos los proveedores LLM para tests que requieren aislamiento total."""
+    try:
+        import llm.config as _cfg
+        monkeypatch.setattr(_cfg, "GROQ_API_KEY", "")
+        monkeypatch.setattr(_cfg, "GEMINI_API_KEY", "")
+        monkeypatch.setattr(_cfg, "OPENROUTER_API_KEY", "")
+        monkeypatch.setattr(_cfg, "COHERE_API_KEY", "")
     except Exception:  # noqa: BLE001
         pass
 
