@@ -88,19 +88,19 @@ def pytest_configure(config):  # noqa: A002 - nombre fijo de pytest
         import llm.config as _cfg
         import llm.orchestrator as _orch
 
+        # Fase 7: Gemini, DeepSeek, Cohere, Ollama (sin Groq ni OpenRouter)
         _cfg.RATE_LIMITS = {
             nombre: {"tokens_per_min": 0, "requests_per_min": 0}
-            for nombre in ("groq", "gemini", "ollama")
+            for nombre in ("gemini", "deepseek", "cohere", "ollama")
         }
         _cfg.PASO_PRESUPUESTO_S = 600
         # load_dotenv ya reintrodujo claves reales en os.environ: se neutralizan
         # también en los valores capturados por el módulo, para que ningún
         # proveedor ni _llamar_groq pueda salir a la red desde un test.
-        _cfg.GROQ_API_KEY = ""
         _cfg.GEMINI_API_KEY = ""
-        _cfg.OPENROUTER_API_KEY = ""
+        _cfg.DEEPSEEK_API_KEY = ""
         _cfg.COHERE_API_KEY = ""
-        for _clave in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "COHERE_API_KEY"):
+        for _clave in ("GEMINI_API_KEY", "DEEPSEEK_API_KEY", "COHERE_API_KEY"):
             os.environ.pop(_clave, None)
         _orch._TOKEN_BUCKET.clear()
         _orch._BREAKER_OPEN_UNTIL.clear()

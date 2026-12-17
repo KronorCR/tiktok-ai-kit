@@ -19,6 +19,7 @@ GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
 OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
 COHERE_API_KEY: str = os.getenv("COHERE_API_KEY", "")
+DEEPSEEK_API_KEY: str = os.getenv("DEEPSEEK_API_KEY", "")  # Fase 7: Nuevo provider
 OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen3:4b")
 
@@ -72,6 +73,7 @@ TIMEOUT_GROQ_S: int = 45
 TIMEOUT_GEMINI_S: int = 45
 TIMEOUT_OPENROUTER_S: int = 45
 TIMEOUT_COHERE_S: int = 45
+TIMEOUT_DEEPSEEK_S: int = 60  # Fase 7: Similar a Gemini
 TIMEOUT_OLLAMA_S: int = 60       # 60s max; si no responde, cae a plantilla
 GEMINI_IMAGE_TIMEOUT_S: int = 120
 
@@ -81,6 +83,7 @@ PROVIDER_TIMEOUT_S: dict[str, int] = {
     "groq":       TIMEOUT_GROQ_S,
     "openrouter": TIMEOUT_OPENROUTER_S,
     "cohere":     TIMEOUT_COHERE_S,
+    "deepseek":   TIMEOUT_DEEPSEEK_S,  # Fase 7
     "ollama":     TIMEOUT_OLLAMA_S,
 }
 
@@ -116,19 +119,24 @@ PROVIDER_MIN_BUDGET_S: float = float(os.getenv("PROVIDER_MIN_BUDGET_S", "20"))
 # OLLAMA_INCLUIR_EN_CADENA=1 para correr en local sin claves.
 # Groq solo en pasos de salida corta: titulos, chat, revisión por parches y clips.
 def construir_cadenas(incluir_ollama: bool | None = None) -> dict[str, list[str]]:
+    """Construye cadenas de fallback con providers gratuitos.
+    
+    Fase 7: DeepSeek reemplaza a Groq (500K TPM vs 6K TPM).
+    OpenRouter eliminado (no gratuito).
+    """
     base: dict[str, list[str]] = {
-        "historia":                ["gemini", "openrouter", "cohere"],
-        "desglose":                ["gemini", "openrouter", "cohere"],
-        "personajes":              ["gemini", "openrouter", "cohere"],
-        "titulos":                 ["gemini", "groq", "openrouter", "cohere"],
-        "revisar_desglose":        ["gemini", "groq", "openrouter"],  # salida por parches: corta
-        "enriquecer_escenarios":   ["gemini", "openrouter", "cohere"],
-        "enriquecer_animacion":    ["gemini", "openrouter", "cohere"],
-        "veo_clips":               ["gemini", "groq", "openrouter"],
-        "chat_asistente":          ["gemini", "groq", "openrouter"],
-        "revisor":                 ["groq", "openrouter", "cohere", "gemini"],  # juez: familia distinta a Gemini
-        "sugerir_ideas":           ["gemini", "groq", "openrouter"],  # salida corta (300 tokens)
-        "ficha_desde_idea":        ["gemini", "groq", "openrouter"],  # salida media (1200 tokens)
+        "historia":                ["gemini", "cohere", "deepseek"],
+        "desglose":                ["deepseek", "gemini", "cohere"],       # DeepSeek primero (preciso)
+        "personajes":              ["cohere", "deepseek", "gemini"],       # Cohere primero (coherente)
+        "titulos":                 ["gemini", "deepseek", "cohere"],
+        "revisar_desglose":        ["deepseek", "gemini", "cohere"],
+        "enriquecer_escenarios":   ["gemini", "cohere", "deepseek"],
+        "enriquecer_animacion":    ["gemini", "cohere", "deepseek"],
+        "veo_clips":               ["gemini", "cohere", "deepseek"],
+        "chat_asistente":          ["gemini", "deepseek", "cohere"],
+        "revisor":                 ["cohere", "deepseek", "gemini"],       # Cohere primero (distinto a Gemini)
+        "sugerir_ideas":           ["gemini", "deepseek", "cohere"],
+        "ficha_desde_idea":        ["gemini", "deepseek", "cohere"],
     }
     con_ollama = OLLAMA_INCLUIR_EN_CADENA if incluir_ollama is None else incluir_ollama
     if con_ollama:
@@ -144,23 +152,19 @@ CHAINS: dict[str, list[str]] = construir_cadenas()
 # Groq (plan gratuito): 8,000 tokens/min sumando entrada + salida, 30 req/min.
 # Gemini: Google no publica cifras fijas; llegan por variables de entorno.
 RATE_LIMITS: dict[str, dict[str, int]] = {
-    "groq":   {
-        "tokens_per_min":   int(os.getenv("GROQ_TOKENS_PER_MIN", "8000")),
-        "requests_per_min": int(os.getenv("GROQ_REQUESTS_PER_MIN", "30")),
-    },
     "gemini": {
         "tokens_per_min":   int(os.getenv("GEMINI_TOKENS_PER_MIN", "1000000")),
         "requests_per_min": int(os.getenv("GEMINI_REQUESTS_PER_MIN", "15")),
     },
-    "openrouter": {
-        "tokens_per_min":   int(os.getenv("OPENROUTER_TOKENS_PER_MIN", "100000")),
-        "requests_per_min": int(os.getenv("OPENROUTER_REQUESTS_PER_MIN", "20")),
+    "deepseek": {  # Fase 7: 83x más que Groq (500K vs 6K TPM)
+        "tokens_per_min":   int(os.getenv("DEEPSEEK_TOKENS_PER_MIN", "500000")),
+        "requests_per_min": int(os.getenv("DEEPSEEK_REQUESTS_PER_MIN", "50")),
     },
     "cohere": {
-        "tokens_per_min":   int(os.getenv("COHERE_TOKENS_PER_MIN", "100000")),
-        "requests_per_min": int(os.getenv("COHERE_REQUESTS_PER_MIN", "20")),
+        "tokens_per_min":   int(os.getenv("COHERE_TOKENS_PER_MIN", "1000000")),
+        "requests_per_min": int(os.getenv("COHERE_REQUESTS_PER_MIN", "10000")),
     },
-    "ollama": {"tokens_per_min": 999_999, "requests_per_min": 999},
+    "ollama": {"tokens_per_min": 0, "requests_per_min": 0},
 }
 
 # ---------------------------------------------------------------------------

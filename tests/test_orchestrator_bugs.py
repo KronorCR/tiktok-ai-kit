@@ -438,21 +438,29 @@ class TestFase1Cadenas:
     def test_chains_sin_ollama_por_defecto(self):
         from llm.config import CHAINS
         assert all("ollama" not in cadena for cadena in CHAINS.values())
-        assert CHAINS["historia"] == ["gemini", "openrouter", "cohere"]
-        assert CHAINS["revisar_desglose"] == ["gemini", "groq", "openrouter"]
-        assert CHAINS["revisor"][0] == "groq"
+        # Fase 7: Gemini → Cohere → DeepSeek (sin openrouter ni groq)
+        assert CHAINS["historia"] == ["gemini", "cohere", "deepseek"]
+        assert CHAINS["revisar_desglose"] == ["deepseek", "gemini", "cohere"]
+        assert CHAINS["revisor"][0] == "cohere"
 
     def test_construir_cadenas_con_ollama(self):
         from llm.config import construir_cadenas
         cadenas = construir_cadenas(incluir_ollama=True)
-        assert cadenas["historia"] == ["gemini", "openrouter", "cohere", "ollama"]
-        assert cadenas["revisor"] == ["groq", "openrouter", "cohere", "gemini", "ollama"]
-        assert construir_cadenas(incluir_ollama=False)["titulos"] == ["gemini", "groq", "openrouter", "cohere"]
+        # Fase 7: Gemini → Cohere → DeepSeek → Ollama
+        assert cadenas["historia"] == ["gemini", "cohere", "deepseek", "ollama"]
+        assert cadenas["revisor"] == ["cohere", "deepseek", "gemini", "ollama"]
+        assert construir_cadenas(incluir_ollama=False)["titulos"] == ["gemini", "deepseek", "cohere"]
 
-    def test_groq_model_de_produccion_por_defecto(self, monkeypatch):
-        import llm.config as cfg
-        monkeypatch.setattr(cfg, "GROQ_MODEL", "openai/gpt-oss-120b")
-        assert cfg.GROQ_MODEL.startswith("openai/gpt-oss")
+    def test_deepseek_presente_en_configuracion(self):
+        """Fase 7: DeepSeek reemplaza a Groq en todas las cadenas"""
+        from llm.config import RATE_LIMITS, PROVIDER_TIMEOUT_S, CHAINS
+        # conftest.py sobreescribe RATE_LIMITS con valores de test (0)
+        # Solo verificamos la presencia de deepseek
+        assert "deepseek" in RATE_LIMITS
+        assert "deepseek" in PROVIDER_TIMEOUT_S
+        # Y que deepseek esté en las cadenas
+        assert "deepseek" in CHAINS["desglose"]
+        assert "groq" not in CHAINS["historia"]  # Groq eliminado en Fase 7
 
 
 class TestFase1RevisarParches:

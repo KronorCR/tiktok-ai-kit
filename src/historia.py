@@ -947,7 +947,7 @@ def _generar_3_ideas(estilo_nombre: str = "animales marinos") -> list[str]:
         _log.getLogger(__name__).warning("_generar_3_ideas: orquestador fallo: %s", _e)
 
     if not texto:
-        raise RuntimeError("No se pudieron generar ideas (Gemini y Groq fallaron)")
+        raise RuntimeError("No se pudieron generar ideas (todos los providers fallaron)")
 
     try:
         datos = json.loads(texto)
