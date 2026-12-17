@@ -850,13 +850,13 @@ def test_apptest_pasos_3_4_5_completos(
     at = AppTest.from_file(str(APP_V2_PATH), default_timeout=20)
     at.session_state["proyecto"] = proy
 
-    # Paso 3: genera breakdown al entrar (1 llamado al orquestador)
+    # Paso 3: genera breakdown al entrar (2 llamados: generador + revisor)
     _desglose_payload = json.loads(_sample_desglose_ollama_resp()["message"]["content"])
     with patch(
         "llm.orchestrator.call", return_value=_orch_resp(_desglose_payload)
     ) as mock_orch:
         at.run()
-        assert mock_orch.call_count == 1
+        assert mock_orch.call_count == 2  # Fase 2: generador + revisor
     assert len(at.exception) == 0
     assert len(at.session_state["proyecto"]["breakdown"]["scenes"]) == 3
 
