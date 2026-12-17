@@ -375,7 +375,7 @@ def test_requests_per_min_bloquea_cuando_se_supera(monkeypatch):
 
     from llm.types import LLMRequest
     req = LLMRequest(system="s", prompt="p", step_name="titulos", max_output_tokens=10)
-    cabe, motivo = orch._respetar_presupuesto("groq", req)
+    cabe, motivo = orch._respetar_presupuesto("groq", req, remaining_s=60.0)
 
     assert not cabe, "Debe bloquear cuando se alcanzo requests_per_min"
     assert "requests/min" in motivo
@@ -395,7 +395,7 @@ def test_requests_per_min_pasa_cuando_hay_espacio(monkeypatch):
 
     from llm.types import LLMRequest
     req = LLMRequest(system="s", prompt="p", step_name="titulos", max_output_tokens=10)
-    cabe, _ = orch._respetar_presupuesto("groq", req)
+    cabe, _ = orch._respetar_presupuesto("groq", req, remaining_s=60.0)
     assert cabe
 
 
