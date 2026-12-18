@@ -7,7 +7,7 @@ from src.api.middleware.auth import require_api_key
 from src.api.middleware.rate_limit import rate_limit_by_api_key
 from src.api.cache import get_stats as cache_stats, cleanup_expired
 from src.api.middleware.rate_limit import _rate_limits
-from datetime import datetime
+from datetime import datetime, timezone
 import psutil
 import os
 
@@ -53,7 +53,7 @@ def health_detailed():
         
         return jsonify({
             "status": "ok",
-            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
             "system": {
                 "cpu_percent": cpu,
                 "memory": {
@@ -95,7 +95,7 @@ def clear_cache():
         return jsonify({
             "status": "ok",
             "entries_cleared": count,
-            "timestamp": datetime.utcnow().isoformat() + "Z"
+            "timestamp": datetime.now(timezone.utc).isoformat() + "Z"
         })
     except Exception as e:
         return jsonify({
@@ -119,7 +119,7 @@ def cleanup_cache():
         return jsonify({
             "status": "ok",
             "expired_entries_removed": count,
-            "timestamp": datetime.utcnow().isoformat() + "Z"
+            "timestamp": datetime.now(timezone.utc).isoformat() + "Z"
         })
     except Exception as e:
         return jsonify({
@@ -144,5 +144,5 @@ def get_error_logs():
         "status": "ok",
         "errors": [],
         "message": "Sistema de logging aún no implementado",
-        "timestamp": datetime.utcnow().isoformat() + "Z"
+        "timestamp": datetime.now(timezone.utc).isoformat() + "Z"
     })

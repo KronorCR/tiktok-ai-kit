@@ -7,7 +7,7 @@ from src.api.middleware.rate_limit import rate_limit_by_api_key, rate_limit_by_i
 from src.api.schemas.request import VideoGenerateRequest
 from pydantic import ValidationError
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from src.db_cloud import get_conn
 import json
 
@@ -67,7 +67,7 @@ def generate_video():
         
         # Crear job en BD
         job_id = str(uuid.uuid4())
-        now = datetime.utcnow().isoformat() + "Z"
+        now = datetime.now(timezone.utc).isoformat() + "Z"
         
         conn = get_conn()
         try:

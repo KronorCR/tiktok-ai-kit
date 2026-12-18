@@ -3,7 +3,7 @@ Endpoints de health check y status del sistema.
 """
 from flask import Blueprint, jsonify
 from src.api.middleware.rate_limit import rate_limit_by_ip
-from datetime import datetime
+from datetime import datetime, timezone
 import psutil
 import os
 
@@ -18,7 +18,7 @@ def health_check():
     """
     return jsonify({
         "status": "ok",
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
         "version": "1.0.0"
     })
 
@@ -49,7 +49,7 @@ def system_status():
     
     return jsonify({
         "status": "ok",
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
         "version": "1.0.0",
         "system": {
             "cpu_percent": cpu_percent,
