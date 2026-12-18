@@ -24,16 +24,17 @@ def generate_video():
     
     [TEMPORAL] Auth deshabilitada para testing
     """
-    # Validar scope manualmente (o usar decorador)
-    from flask import g
-    from src.api.middleware.scopes import has_scope
+    # Scope check deshabilitado temporalmente
+    # from flask import g
+    # from src.api.middleware.scopes import has_scope
+    # 
+    # if not has_scope(getattr(g, "api_key_scopes", []), "videos:write"):
+    #     return jsonify({
+    #         "error": "Forbidden",
+    #         "message": "Scope requerido: videos:write",
+    #         "status": 403
+    #     }), 403
     
-    if not has_scope(getattr(g, "api_key_scopes", []), "videos:write"):
-        return jsonify({
-            "error": "Forbidden",
-            "message": "Scope requerido: videos:write",
-            "status": 403
-        }), 403
     try:
         # Validar request con Pydantic
         try:
@@ -75,7 +76,7 @@ def generate_video():
                 """,
                 (
                     job_id,
-                    request.api_key_id,
+                    None,  # Sin API key por ahora
                     "pending",
                     req_data.mode,
                     json.dumps(req_data.model_dump()),
