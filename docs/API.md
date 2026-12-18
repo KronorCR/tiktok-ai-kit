@@ -2,7 +2,23 @@
 
 API REST para generar videos y consultar métricas desde aplicaciones externas.
 
-## 🚀 Inicio Rápido
+## 🌐 Producción
+
+**Base URL:** `https://comfortable-nurturing-production-0bcee443.up.railway.app`
+
+**Endpoints públicos:**
+- `GET /api/health` - Ping
+- `GET /api/status` - Estado del sistema (CPU, RAM, providers)
+
+**Endpoints protegidos** (requieren `Authorization: Bearer <api_key>`):
+- `POST /api/videos/generate` - Generar video
+- `GET /api/videos/{job_id}` - Estado del trabajo
+- `GET /api/videos/{job_id}/result` - Descargar video
+- `GET /api/metrics/overview?days=7` - Métricas generales
+- `GET /api/metrics/providers?days=30` - Métricas por provider
+- `GET /api/metrics/steps?days=30` - Métricas por paso
+
+## 🚀 Desarrollo Local
 
 ### Instalación
 
@@ -14,20 +30,20 @@ pip install -r requirements.txt
 python src/init_api_schema.py
 
 # Generar API key
-python scripts/generate_api_key.py "Mi App"
+python scripts/generate_api_key.py "Test Local"
 ```
 
 ### Ejecutar API
 
 ```bash
-# Desarrollo
+# Desarrollo (Windows)
 python run_api.py
 
-# Producción
-gunicorn -w 4 -b 0.0.0.0:5000 run_api:app
+# Producción (Linux/Railway)
+gunicorn -b 0.0.0.0:$PORT --workers 2 --timeout 300 src.api.app:app
 ```
 
-API disponible en: `http://localhost:5000`
+API local: `http://localhost:5000`
 
 ---
 

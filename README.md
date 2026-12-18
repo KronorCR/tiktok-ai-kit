@@ -8,6 +8,11 @@ Genera guiones virales para TikTok con IA. Flujo completo de 8 pasos: idea → g
 - [Arquitectura del orquestador](docs/ORCHESTRATOR.md)
 - [Guía completa del sistema](docs/ARCHITECTURE.md)
 - [Configuración de providers](docs/PROVIDERS.md)
+- [API REST](docs/API.md) - Endpoints para apps externas
+
+🌐 **Apps en producción**
+- **Dashboard:** [tiktok-ai-kit-production.up.railway.app](https://tiktok-ai-kit-production.up.railway.app)
+- **API REST:** [comfortable-nurturing-production-0bcee443.up.railway.app](https://comfortable-nurturing-production-0bcee443.up.railway.app)
 
 ---
 
