@@ -62,7 +62,14 @@ with col2:
 # Cargar métricas
 with st.spinner("Cargando métricas..."):
     try:
-        metrics = obtener_metricas_periodo(dias=periodo)
+        # Calcular rango de fechas
+        end_date = datetime.now()
+        start_date = end_date - timedelta(days=periodo)
+        
+        metrics = obtener_metricas_periodo(
+            start_date=start_date.isoformat(),
+            end_date=end_date.isoformat()
+        )
     except Exception as e:
         st.error(f"Error cargando métricas: {e}")
         st.info("Asegúrate de haber ejecutado el schema SQL en Turso o SQLite local.")
