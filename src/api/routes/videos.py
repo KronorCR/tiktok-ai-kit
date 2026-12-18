@@ -3,6 +3,7 @@ Endpoints para generación de videos.
 """
 from flask import Blueprint, request, jsonify, send_file
 from src.api.middleware.auth import require_api_key
+from src.api.middleware.rate_limit import rate_limit_by_api_key, rate_limit_by_ip
 from src.api.schemas.request import VideoGenerateRequest
 from pydantic import ValidationError
 import uuid
@@ -14,6 +15,7 @@ videos_bp = Blueprint("videos", __name__)
 
 @videos_bp.route("/videos/generate", methods=["POST"])
 @require_api_key
+@rate_limit_by_api_key(limit=50)  # 50 videos por hora por API key
 def generate_video():
     """
     POST /api/videos/generate

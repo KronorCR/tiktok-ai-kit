@@ -2,6 +2,7 @@
 Endpoints de health check y status del sistema.
 """
 from flask import Blueprint, jsonify
+from src.api.middleware.rate_limit import rate_limit_by_ip
 from datetime import datetime
 import psutil
 import os
@@ -9,6 +10,7 @@ import os
 health_bp = Blueprint("health", __name__)
 
 @health_bp.route("/health", methods=["GET"])
+@rate_limit_by_ip(limit=300)  # 300 pings por hora por IP
 def health_check():
     """
     Health check básico.
@@ -21,6 +23,7 @@ def health_check():
     })
 
 @health_bp.route("/status", methods=["GET"])
+@rate_limit_by_ip(limit=300)  # 300 checks por hora por IP
 def system_status():
     """
     Estado detallado del sistema.
