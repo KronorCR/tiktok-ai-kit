@@ -886,6 +886,17 @@ def generar_desglose_ollama(
                     _dur_por_parte = (_dur_orq or 72) // _num_partes
                     _num_esc_i = _escenas_esperadas(_modo_orq, _dur_por_parte, _planos_i)
                     _dur_parte = max(_num_esc_i * 4, min(_dur_por_parte, _num_esc_i * 6))
+                    
+                    # Guardar parcialmente las partes ya generadas en proyecto para que
+                    # la siguiente parte pueda leer las últimas escenas en su prompt
+                    if _partes_breakdown:
+                        proyecto["breakdown"] = {
+                            "partes": _partes_breakdown,
+                            "num_partes": _num_partes,
+                            "parte_activa": 1,
+                            "scenes": _partes_breakdown[0].get("scenes", []) if _partes_breakdown else []
+                        }
+                    
                     _req_i = _build(
                         proyecto,
                         provider="gemini",

@@ -621,12 +621,40 @@ def build_desglose_request(
             f"La última escena de cada parte termina con un gancho que invite a la siguiente."
         )
         if num_parte > 1:
-            continuidad_usuario = (
-                f"\nCONTINUIDAD: esta es la parte {num_parte}. "
-                f"El espectador ya vio las partes anteriores. "
-                f"Comienza con una escena de reanudación breve (recuerda dónde quedó el conflicto). "
-                f"Los personajes y el escenario son los mismos que en la parte anterior.\n"
-            )
+            # Buscar las últimas 2-3 escenas de la parte anterior para dar contexto
+            _partes_previas = proyecto.get("breakdown", {}).get("partes", [])
+            if _partes_previas and len(_partes_previas) >= num_parte - 1:
+                _parte_anterior = _partes_previas[num_parte - 2]
+                _ultimas_escenas = (_parte_anterior.get("scenes") or [])[-3:]
+                if _ultimas_escenas:
+                    _resumen_prev = "\n".join(
+                        f"  Escena {sc.get('id','?')}: {sc.get('action','')[:100]}"
+                        for sc in _ultimas_escenas
+                    )
+                    continuidad_usuario = (
+                        f"\nCONTINUIDAD: esta es la parte {num_parte} de {total_partes}. "
+                        f"El espectador ya vio las partes anteriores.\n\n"
+                        f"ÚLTIMAS ESCENAS DE LA PARTE {num_parte - 1}:\n{_resumen_prev}\n\n"
+                        f"Comienza esta parte con una escena de reanudación breve que conecte directamente "
+                        f"con el final anterior (donde quedó el conflicto). "
+                        f"Los personajes y el escenario son los mismos.\n"
+                    )
+                else:
+                    # Fallback si la parte anterior no tiene escenas
+                    continuidad_usuario = (
+                        f"\nCONTINUIDAD: esta es la parte {num_parte}. "
+                        f"El espectador ya vio las partes anteriores. "
+                        f"Comienza con una escena de reanudación breve (recuerda dónde quedó el conflicto). "
+                        f"Los personajes y el escenario son los mismos que en la parte anterior.\n"
+                    )
+            else:
+                # Fallback si no hay breakdown previo guardado
+                continuidad_usuario = (
+                    f"\nCONTINUIDAD: esta es la parte {num_parte}. "
+                    f"El espectador ya vio las partes anteriores. "
+                    f"Comienza con una escena de reanudación breve (recuerda dónde quedó el conflicto). "
+                    f"Los personajes y el escenario son los mismos que en la parte anterior.\n"
+                )
 
     negativas_desglose = _negative_rules_lineas(estilo_data)
     sistema = (
