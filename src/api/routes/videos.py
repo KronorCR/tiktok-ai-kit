@@ -14,15 +14,15 @@ import json
 videos_bp = Blueprint("videos", __name__)
 
 @videos_bp.route("/videos/generate", methods=["POST"])
-@require_api_key
-@rate_limit_by_api_key(limit=50)  # 50 videos por hora por API key
+# @require_api_key  # Comentado temporalmente
+# @rate_limit_by_api_key(limit=50)
 def generate_video():
     """
     POST /api/videos/generate
     
     Genera un video completo (historia + animación).
     
-    Requiere scope: videos:write
+    [TEMPORAL] Auth deshabilitada para testing
     """
     # Validar scope manualmente (o usar decorador)
     from flask import g
