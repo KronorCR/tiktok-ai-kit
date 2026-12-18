@@ -3,6 +3,7 @@ Endpoints de métricas (read-only sobre Fase 8).
 """
 from flask import Blueprint, request, jsonify
 from src.api.middleware.auth import require_api_key
+from src.api.middleware.rate_limit import rate_limit_by_api_key
 from src.llm.metrics import obtener_metricas_periodo
 from datetime import datetime, timedelta
 
@@ -10,6 +11,7 @@ metrics_bp = Blueprint("metrics", __name__)
 
 @metrics_bp.route("/metrics/overview", methods=["GET"])
 @require_api_key
+@rate_limit_by_api_key(limit=200)  # 200 consultas por hora
 def metrics_overview():
     """
     GET /api/metrics/overview
