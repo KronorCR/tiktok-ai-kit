@@ -1,14 +1,29 @@
 # TikTok AI Kit
 
+[![API Tests](https://github.com/KronorCR/tiktok-ai-kit/actions/workflows/api-tests.yml/badge.svg)](https://github.com/KronorCR/tiktok-ai-kit/actions)
+[![Railway Status](https://img.shields.io/badge/railway-deployed-success)](https://tiktok-ai-kit-production.up.railway.app)
+
 Genera guiones virales para TikTok con IA. Flujo completo de 8 pasos: idea → guion → desglose → personajes → escenarios → animación → título → publicación.
 
 **Orquestador LLM multi-provider** con fallback automático (Gemini → Groq → OpenRouter → Cohere), rate limiting, validación y revisor independiente.
 
+## ✨ Features
+
+- 🎬 Generación completa de videos TikTok (historia → imágenes → audio → compilación)
+- 🤖 Orquestador LLM con 3 providers gratuitos (Gemini, DeepSeek, Cohere)
+- 📊 Dashboard interactivo con métricas en tiempo real
+- 🔥 API REST con rate limiting (50-300 req/h) y cache en memoria
+- 🔒 Autenticación con API keys + validación de input
+- 📈 Monitoreo admin (health dashboard, logs estructurados)
+- 🛡️ Security headers (CSP, X-Frame-Options, XSS protection)
+- 🧪 Tests automáticos con GitHub Actions + coverage
+- ☁️ Desplegado en Railway (Streamlit + Flask + Gunicorn)
+
 📖 **Documentación**
+- [API Reference completa](docs/API_REFERENCE.md) - Todos los endpoints con ejemplos
 - [Arquitectura del orquestador](docs/ORCHESTRATOR.md)
 - [Guía completa del sistema](docs/ARCHITECTURE.md)
 - [Configuración de providers](docs/PROVIDERS.md)
-- [API REST](docs/API.md) - Endpoints para apps externas
 
 🌐 **Apps en producción**
 - **Dashboard:** [tiktok-ai-kit-production.up.railway.app](https://tiktok-ai-kit-production.up.railway.app)

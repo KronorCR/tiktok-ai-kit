@@ -45,6 +45,16 @@ streamlit-paste-button==0.1.2
 # Windows only
 pywin32==307; sys_platform == "win32"
 
+# Tests and code quality
+pytest==8.3.4
+pytest-asyncio==0.24.0
+pytest-cov==6.0.0
+black==24.10.0
+isort==5.13.2
+flake8==7.1.1
+
+# Cache
+cachetools==5.5.0
 
 # yt-dlp: solo si el usuario quiere descargar videos desde URL
 # yt-dlp
