@@ -201,6 +201,8 @@ def call(
     max_palabras_dialogo: int | None = None,
     modo: str | None = None,
     planos_originales: list | None = None,
+    proyecto_id: str | None = None,
+    session_id: str | None = None,
 ) -> LLMResponse:
     """
     Recorre la cadena de fallback del paso hasta obtener una respuesta válida.
@@ -211,6 +213,8 @@ def call(
         ficha:          Ficha maestra del video (para la validación).
         version:        Versión elegida (para la validación del desglose).
         force_provider: Si se especifica, solo usa ese proveedor (útil para benchmarks).
+        proyecto_id:    ID del proyecto (para métricas).
+        session_id:     ID de sesión Streamlit (para métricas).
 
     Returns:
         LLMResponse con provider, model, tokens y degraded.
@@ -304,7 +308,9 @@ def call(
                     step_name=step_name,
                     provider=provider_name,
                     response=resp,
-                    success=True
+                    success=True,
+                    proyecto_id=proyecto_id,
+                    session_id=session_id
                 )
 
                 # Validación en código (sin LLM)
@@ -354,7 +360,9 @@ def call(
                     provider=provider_name,
                     response=None,
                     success=False,
-                    error_type="AuthError"
+                    error_type="AuthError",
+                    proyecto_id=proyecto_id,
+                    session_id=session_id
                 )
                 break
 
@@ -369,7 +377,9 @@ def call(
                     provider=provider_name,
                     response=None,
                     success=False,
-                    error_type="QuotaExhaustedError"
+                    error_type="QuotaExhaustedError",
+                    proyecto_id=proyecto_id,
+                    session_id=session_id
                 )
                 break
 
@@ -380,7 +390,9 @@ def call(
                     provider=provider_name,
                     response=None,
                     success=False,
-                    error_type="RateLimitError"
+                    error_type="RateLimitError",
+                    proyecto_id=proyecto_id,
+                    session_id=session_id
                 )
                 # Si la ventana de espera es mayor al umbral, no reintentar: ir al siguiente
                 if exc.retry_after_s > _MAX_RETRY_WAIT_S:
@@ -403,7 +415,9 @@ def call(
                     provider=provider_name,
                     response=None,
                     success=False,
-                    error_type="InvalidOutputError"
+                    error_type="InvalidOutputError",
+                    proyecto_id=proyecto_id,
+                    session_id=session_id
                 )
                 # La salida no es JSON o no pasó validación interna del proveedor
                 if exc.retryable and attempt < config.MAX_RETRIES_PER_PROVIDER:
@@ -421,7 +435,9 @@ def call(
                     provider=provider_name,
                     response=None,
                     success=False,
-                    error_type=type(exc).__name__
+                    error_type=type(exc).__name__,
+                    proyecto_id=proyecto_id,
+                    session_id=session_id
                 )
                 if attempt < config.MAX_RETRIES_PER_PROVIDER:
                     time.sleep(1.5 * attempt)
@@ -438,7 +454,9 @@ def call(
                     provider=provider_name,
                     response=None,
                     success=False,
-                    error_type=f"UnexpectedError_{type(exc).__name__}"
+                    error_type=f"UnexpectedError_{type(exc).__name__}",
+                    proyecto_id=proyecto_id,
+                    session_id=session_id
                 )
                 all_reasons.append(f"{provider_name}: error inesperado {type(exc).__name__} ({exc}).")
                 telemetry.record(

@@ -808,6 +808,11 @@ def generar_desglose_ollama(
                 from llm.steps import escenas_esperadas as _escenas_esperadas
                 _num_escenas_orq = _escenas_esperadas(_modo_orq, _dur_orq or 72, _planos_orq) if _dur_orq else None
                 _req = _build(proyecto, provider="gemini")
+                
+                # Contexto para métricas
+                _proyecto_id = proyecto.get("session_id")
+                _session_id = proyecto.get("session_id")
+                
                 _resp = _orch.call(
                     "desglose", _req,
                     ficha=_ficha_orq,
@@ -817,6 +822,8 @@ def generar_desglose_ollama(
                     max_palabras_dialogo=_max_palabras_orq,
                     modo=_modo_orq,
                     planos_originales=_planos_orq,
+                    proyecto_id=_proyecto_id,
+                    session_id=_session_id,
                 )
                 if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("scenes"):
                     _parsed_desg = _resp.parsed_json
@@ -839,6 +846,8 @@ def generar_desglose_ollama(
                                 max_palabras_dialogo=_max_palabras_orq,
                                 modo=_modo_orq,
                                 planos_originales=_planos_orq,
+                                proyecto_id=_proyecto_id,
+                                session_id=_session_id,
                             )
                             if isinstance(_resp_d2.parsed_json, dict) and _resp_d2.parsed_json.get("scenes"):
                                 # Re-evaluar la segunda pasada para confirmar que mejoró
@@ -881,6 +890,10 @@ def generar_desglose_ollama(
                     _idx += len(grupo)
 
                 _partes_breakdown: list[dict[str, Any]] = []
+                # Contexto para métricas (común a todas las llamadas del loop)
+                _proyecto_id = proyecto.get("session_id")
+                _session_id = proyecto.get("session_id")
+                
                 for _i, _planos_i in enumerate(_grupos_planos, start=1):
                     from llm.steps import escenas_esperadas as _escenas_esperadas
                     _dur_por_parte = (_dur_orq or 72) // _num_partes
@@ -904,6 +917,8 @@ def generar_desglose_ollama(
                             max_palabras_dialogo=_max_palabras_orq,
                             modo=_modo_orq,
                             planos_originales=_planos_i,
+                            proyecto_id=_proyecto_id,
+                            session_id=_session_id,
                         )
                         if isinstance(_resp_i.parsed_json, dict) and _resp_i.parsed_json.get("scenes"):
                             _bd_i = _normalizar_desglose(
@@ -1118,6 +1133,8 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
         max_palabras_dialogo=_max_palabras,
         modo=_modo,
         planos_originales=_planos_parte,
+        proyecto_id=proyecto.get("session_id"),
+        session_id=proyecto.get("session_id"),
     )
     if not (isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("scenes")):
         raise RuntimeError(
@@ -1249,6 +1266,8 @@ def revisar_desglose_ollama(
         "revisar_desglose", _req,
         ficha=proyecto.get("ficha_maestra") or {},
         version=proyecto.get("version_elegida") or {},
+        proyecto_id=proyecto.get("session_id"),
+        session_id=proyecto.get("session_id"),
     )
     parsed = _resp.parsed_json
     if not isinstance(parsed, dict) or not isinstance(parsed.get("cambios"), list):
@@ -1645,6 +1664,8 @@ def generar_personajes_ollama(
                 ficha=proyecto.get("ficha_maestra") or {},
                 version=proyecto.get("version_elegida") or {},
                 modo=proyecto.get("modo") or None,
+                proyecto_id=proyecto.get("session_id"),
+                session_id=proyecto.get("session_id"),
             )
 
             if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("personajes"):
@@ -1683,6 +1704,8 @@ def generar_personajes_ollama(
                                 ficha=proyecto.get("ficha_maestra") or {},
                                 version=proyecto.get("version_elegida") or {},
                                 modo=proyecto.get("modo") or None,
+                                proyecto_id=proyecto.get("session_id"),
+                                session_id=proyecto.get("session_id"),
                             )
                             if isinstance(_resp2.parsed_json, dict) and _resp2.parsed_json.get("personajes"):
                                 fichas2, nota2 = _normalizar_personajes_resultado(
@@ -1910,7 +1933,12 @@ def enriquecer_escenarios_ollama(
         from llm.types import AllProvidersFailedError
         _req = _build(escenarios_base, estilo_data, idioma, contexto_historia=contexto_historia, personajes_fichas=personajes_fichas, tono=tono)
         try:
-            _resp = _orch.call("enriquecer_escenarios", _req, ficha={})
+            _resp = _orch.call(
+                "enriquecer_escenarios", _req,
+                ficha={},
+                proyecto_id=None,  # No hay proyecto dict en esta función
+                session_id=None,
+            )
         except AllProvidersFailedError:
             # Sin claves API configuradas: devolver base sin enriquecer
             return escenarios_base
@@ -1927,7 +1955,12 @@ def enriquecer_escenarios_ollama(
             _ok_e, _inst_e = revisar("escenarios", _parsed_esc, _ctx_rev_e, provider_generador=_resp.provider)
             if not _ok_e and _inst_e:
                 from llm.orchestrator import _with_hint as _wh
-                _resp_e2 = _orch.call("enriquecer_escenarios", _wh(_req, [_inst_e]), ficha={})
+                _resp_e2 = _orch.call(
+                    "enriquecer_escenarios", _wh(_req, [_inst_e]),
+                    ficha={},
+                    proyecto_id=None,
+                    session_id=None,
+                )
                 if isinstance(_resp_e2.parsed_json, dict) and _resp_e2.parsed_json.get("escenarios"):
                     # Re-evaluar para confirmar que mejoró
                     _ok_e2, _ = revisar("escenarios", _resp_e2.parsed_json, _ctx_rev_e, provider_generador=_resp_e2.provider)
