@@ -665,7 +665,8 @@ def build_desglose_request(
         + (f"TONO NARRATIVO OBLIGATORIO: {tono_ver}. Modula el ritmo, las expresiones, los gags físicos o la tensión psicológica según este tono — no lo suavices.\n" if tono_ver else "")
         + negativas_desglose
         + f"Duración total objetivo: {duracion_s}s. Número de escenas: {num_escenas}.\n"
-        f"DURACIÓN ESTRICTA: cada 'duration_sec' entre 4 y 8 segundos (ideal 6s). "
+        f"DURACIÓN ESTRICTA: cada 'duration_sec' entre 6 y 8 segundos (ideal 6-7s). "
+        f"Solo usa 9-10s si la escena genuinamente necesita más tiempo (diálogo largo, acción compleja). "
         f"La SUMA debe estar entre {duracion_s} y {duracion_s + 10}s.\n"
         f"SUGERENCIA DE DURACIÓN REAL: además de cumplir la suma objetivo ({duracion_s}s), si al escribir los diálogos reales "
         f"notas que el guion respiraría mucho mejor con un ajuste moderado (entre {max(20, duracion_s - 10)}s y {duracion_s + 15}s), "
