@@ -277,17 +277,10 @@ def render_sidebar(
 
         # --- Métricas del Orquestador (Fase 8) ---
         st.markdown("### 📊 Métricas")
-        if st.button("Ver Dashboard de Métricas", use_container_width=True, key="btn_dashboard_metricas"):
-            # Streamlit no tiene switch_page en versiones <1.30
-            # Alternativa: abrir en nueva pestaña con link
-            st.markdown(
-                '<a href="http://localhost:8503" target="_blank" '
-                'style="display:block;text-align:center;padding:8px;background:rgba(99,102,241,0.15);'
-                'border-radius:8px;color:#A5B4FC;text-decoration:none;font-weight:600;">'
-                '📊 Abrir Dashboard (puerto 8503)</a>',
-                unsafe_allow_html=True
-            )
-            st.caption("Ejecuta: `streamlit run src/dashboard_metrics.py --server.port 8503`")
+        st.info(
+            "Las métricas están disponibles en la página **📊 Métricas** del menú lateral.",
+            icon="ℹ️"
+        )
 
         st.divider()
 

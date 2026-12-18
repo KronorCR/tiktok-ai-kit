@@ -81,6 +81,20 @@ R2_BUCKET=tiktok-files
 
 Abre `http://localhost:8502` en el navegador.
 
+### Páginas Adicionales
+
+La app incluye páginas múltiples en el menú lateral:
+
+- **🏠 Generador de Videos** (página principal)
+- **📊 Métricas** - Dashboard de métricas del orquestador LLM:
+  - Overview: KPIs, actividad diaria, distribución por provider
+  - Providers: Latencia, errores, métricas por proveedor
+  - Pasos: Análisis por paso LLM
+  - Tests A/B: Comparar configuraciones de cadenas
+  - Sugerencias: Motor híbrido (5 reglas + análisis LLM)
+
+Ver [docs/METRICS.md](docs/METRICS.md) para detalles del sistema de métricas.
+
 ---
 
 ## Configurar Turso (BD en la nube)

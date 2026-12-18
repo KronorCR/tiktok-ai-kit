@@ -11,14 +11,29 @@ El sistema captura automáticamente cada llamada LLM y almacena:
 
 ## Acceso al Dashboard
 
+El dashboard está integrado como **página múltiple de Streamlit**:
+
+### En Railway / Producción
+
+1. Abre tu app: `https://tu-app.railway.app`
+2. Menú lateral → **📊 Métricas**
+3. Listo!
+
+### Local
+
 ```bash
-# Desde la raíz del proyecto
-streamlit run src/dashboard_metrics.py --server.port 8503
+# Opción 1: Desde app principal (recomendado)
+streamlit run app_v2.py
+# Luego: menú lateral → 📊 Métricas
+
+# Opción 2: Dashboard standalone
+streamlit run pages/2_📊_Métricas.py
 ```
 
-O desde la app principal: **Sidebar → 📊 Ver Dashboard de Métricas**
-
-El dashboard se abre en `http://localhost:8503`
+**Ventajas**:
+- ✅ Mismo puerto (funciona en Railway)
+- ✅ No requiere configuración extra
+- ✅ Sesión compartida
 
 ## Configuración de Base de Datos
 

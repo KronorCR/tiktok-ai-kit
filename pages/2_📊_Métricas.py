@@ -2,8 +2,7 @@
 Dashboard de métricas del orquestador LLM.
 5 pestañas: Overview, Providers, Pasos, A/B Tests, Sugerencias.
 
-Ejecutar:
-    streamlit run src/dashboard_metrics.py --server.port 8503
+Integrado como página múltiple de Streamlit en Railway.
 """
 import streamlit as st
 import pandas as pd
