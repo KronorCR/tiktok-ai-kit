@@ -141,6 +141,25 @@ CREATE TABLE IF NOT EXISTS errores_corrida (
 );
 
 -- ---------------------------------------------------------------------------
+-- Métricas de llamadas a proveedores LLM
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS provider_metrics (
+    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp               TEXT    NOT NULL,            -- ISO-8601 UTC
+    step_name               TEXT    NOT NULL,            -- historia, desglose, personajes, etc.
+    provider                TEXT    NOT NULL,            -- gemini, deepseek, cohere
+    model                   TEXT,                        -- nombre del modelo usado
+    tokens_in               INTEGER NOT NULL DEFAULT 0,
+    tokens_out              INTEGER NOT NULL DEFAULT 0,
+    latency_ms              INTEGER NOT NULL DEFAULT 0,
+    success                 INTEGER NOT NULL DEFAULT 1,  -- 0/1
+    error_type              TEXT,                        -- rate_limit, auth_error, timeout, etc.
+    proyecto_id             TEXT,                        -- FK a proyectos(run_id)
+    session_id              TEXT,                        -- session_state de Streamlit
+    created_at              TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- ---------------------------------------------------------------------------
 -- Índices
 -- ---------------------------------------------------------------------------
 CREATE INDEX IF NOT EXISTS idx_guiones_estilo     ON guiones_virales(estilo);
@@ -152,3 +171,9 @@ CREATE INDEX IF NOT EXISTS idx_bloques_run        ON bloques_esqueleto(run_id, p
 CREATE INDEX IF NOT EXISTS idx_personajes_run     ON personajes(run_id);
 CREATE INDEX IF NOT EXISTS idx_utensilios_run     ON utensilios(run_id);
 CREATE INDEX IF NOT EXISTS idx_errores_run        ON errores_corrida(run_id, ts);
+CREATE INDEX IF NOT EXISTS idx_metrics_timestamp  ON provider_metrics(timestamp);
+CREATE INDEX IF NOT EXISTS idx_metrics_provider   ON provider_metrics(provider);
+CREATE INDEX IF NOT EXISTS idx_metrics_step       ON provider_metrics(step_name);
+CREATE INDEX IF NOT EXISTS idx_metrics_proyecto   ON provider_metrics(proyecto_id);
+CREATE INDEX IF NOT EXISTS idx_metrics_session    ON provider_metrics(session_id);
+CREATE INDEX IF NOT EXISTS idx_metrics_composite  ON provider_metrics(timestamp, provider, step_name);
