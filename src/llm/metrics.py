@@ -63,81 +63,140 @@ def registrar_metrica(
         print(f"[WARN] Error registrando métrica: {e}")
 
 
-def obtener_metricas_periodo(dias: int = 30) -> dict:
+def obtener_metricas_periodo(start_date: str, end_date: str) -> dict:
     """
-    Obtiene métricas agregadas de los últimos N días.
+    Obtiene métricas agregadas entre dos timestamps ISO-8601.
+    
+    Args:
+        start_date: ISO-8601 timestamp (ej: "2025-01-12T00:00:00Z")
+        end_date: ISO-8601 timestamp (ej: "2025-01-19T23:59:59Z")
     
     Returns:
         {
-            'total_calls': 342,
-            'total_tokens': 1_234_567,
-            'avg_latency_ms': 2300,
-            'success_rate': 0.98,
-            'by_provider': [...],
-            'by_step': [...],
-            'by_day': [...]
+            'total_llamadas': 342,
+            'llamadas_exitosas': 335,
+            'llamadas_error': 7,
+            'tokens_totales': 1_234_567,
+            'tokens_entrada': 800_000,
+            'tokens_salida': 434_567,
+            'latencia_promedio_ms': 2300,
+            'por_provider': {...},
+            'por_paso': {...}
         }
     """
     db = get_db_connection()
     
     # Total general
-    total = db.execute(f"""
+    total = db.execute("""
         SELECT 
             COUNT(*) as total_calls,
+            SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as success_calls,
+            SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) as error_calls,
+            SUM(tokens_in) as tokens_in,
+            SUM(tokens_out) as tokens_out,
             SUM(tokens_in + tokens_out) as total_tokens,
-            AVG(latency_ms) as avg_latency,
-            AVG(success) as success_rate
+            AVG(latency_ms) as avg_latency
         FROM provider_metrics
-        WHERE timestamp > datetime('now', '-{dias} days')
-    """).fetchone()
+        WHERE timestamp >= ? AND timestamp < ?
+    """, (start_date, end_date)).fetchone()
     
     # Por provider
-    by_provider = db.execute(f"""
+    by_provider_rows = db.execute("""
         SELECT 
             provider,
             COUNT(*) as calls,
+            SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as success_calls,
+            SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) as error_calls,
+            SUM(tokens_in) as tokens_in,
+            SUM(tokens_out) as tokens_out,
             SUM(tokens_in + tokens_out) as tokens,
-            AVG(latency_ms) as avg_latency_ms,
-            AVG(success) as success_rate,
-            SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) as errors
+            AVG(latency_ms) as avg_latency_ms
         FROM provider_metrics
-        WHERE timestamp > datetime('now', '-{dias} days')
+        WHERE timestamp >= ? AND timestamp < ?
         GROUP BY provider
         ORDER BY calls DESC
-    """).fetchall()
+    """, (start_date, end_date)).fetchall()
     
     # Por paso
-    by_step = db.execute(f"""
+    by_step_rows = db.execute("""
         SELECT 
             step_name,
             COUNT(*) as calls,
-            SUM(tokens_in + tokens_out) as tokens,
-            AVG(latency_ms) as avg_latency_ms,
-            provider as most_used_provider
+            SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as success_calls,
+            SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) as error_calls,
+            SUM(tokens_in) as tokens_in,
+            SUM(tokens_out) as tokens_out,
+            AVG(latency_ms) as avg_latency_ms
         FROM provider_metrics
-        WHERE timestamp > datetime('now', '-{dias} days')
-        GROUP BY step_name, provider
-        ORDER BY step_name, calls DESC
-    """).fetchall()
+        WHERE timestamp >= ? AND timestamp < ?
+        GROUP BY step_name
+        ORDER BY calls DESC
+    """, (start_date, end_date)).fetchall()
     
-    # Por día (últimos N)
-    by_day = db.execute(f"""
-        SELECT 
-            DATE(timestamp) as day,
-            COUNT(*) as calls,
-            SUM(tokens_in + tokens_out) as tokens
-        FROM provider_metrics
-        WHERE timestamp > datetime('now', '-{dias} days')
-        GROUP BY DATE(timestamp)
-        ORDER BY day DESC
-    """).fetchall()
+    # Formatear por_provider como dict anidado
+    por_provider = {}
+    for row in by_provider_rows:
+        provider = row['provider'] or 'unknown'
+        por_provider[provider] = {
+            'total_llamadas': row['calls'] or 0,
+            'llamadas_exitosas': row['success_calls'] or 0,
+            'llamadas_error': row['error_calls'] or 0,
+            'tokens_entrada': row['tokens_in'] or 0,
+            'tokens_salida': row['tokens_out'] or 0,
+            'tokens_totales': row['tokens'] or 0,
+            'latencia_promedio_ms': int(row['avg_latency_ms'] or 0)
+        }
+    
+    # Formatear por_paso como dict anidado (con sub-providers)
+    por_paso = {}
+    for row in by_step_rows:
+        step = row['step_name'] or 'unknown'
+        
+        # Obtener providers de este paso
+        step_providers_rows = db.execute("""
+            SELECT 
+                provider,
+                COUNT(*) as calls,
+                SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as success_calls,
+                SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) as error_calls,
+                SUM(tokens_in) as tokens_in,
+                SUM(tokens_out) as tokens_out,
+                AVG(latency_ms) as avg_latency_ms
+            FROM provider_metrics
+            WHERE timestamp >= ? AND timestamp < ? AND step_name = ?
+            GROUP BY provider
+            ORDER BY calls DESC
+        """, (start_date, end_date, step)).fetchall()
+        
+        step_providers = {}
+        for sp_row in step_providers_rows:
+            sp_provider = sp_row['provider'] or 'unknown'
+            step_providers[sp_provider] = {
+                'total_llamadas': sp_row['calls'] or 0,
+                'llamadas_exitosas': sp_row['success_calls'] or 0,
+                'llamadas_error': sp_row['error_calls'] or 0,
+                'tokens_entrada': sp_row['tokens_in'] or 0,
+                'tokens_salida': sp_row['tokens_out'] or 0,
+                'latencia_promedio_ms': int(sp_row['avg_latency_ms'] or 0)
+            }
+        
+        por_paso[step] = {
+            'total_llamadas': row['calls'] or 0,
+            'llamadas_exitosas': row['success_calls'] or 0,
+            'llamadas_error': row['error_calls'] or 0,
+            'latencia_promedio_ms': int(row['avg_latency_ms'] or 0),
+            'por_provider': step_providers
+        }
     
     return {
-        'total_calls': total['total_calls'] or 0,
-        'total_tokens': total['total_tokens'] or 0,
+        'total_llamadas': total['total_calls'] or 0,
+        'llamadas_exitosas': total['success_calls'] or 0,
+        'llamadas_error': total['error_calls'] or 0,
+        'tokens_entrada': total['tokens_in'] or 0,
+        'tokens_salida': total['tokens_out'] or 0,
+        'tokens_totales': total['total_tokens'] or 0,
         'avg_latency_ms': int(total['avg_latency'] or 0),
-        'success_rate': total['success_rate'] or 0.0,
-        'by_provider': [dict(row) for row in by_provider],
-        'by_step': [dict(row) for row in by_step],
-        'by_day': [dict(row) for row in by_day]
+        'latencia_promedio_ms': int(total['avg_latency'] or 0),
+        'por_provider': por_provider,
+        'por_paso': por_paso
     }
