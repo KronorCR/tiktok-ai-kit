@@ -8,7 +8,33 @@ from llm.ab_testing import (
     _determine_winner,
     listar_tests_ab
 )
-from db.turso_client import get_db_connection
+from db_cloud import get_conn as get_db_connection
+
+
+@pytest.fixture(scope="module", autouse=True)
+def crear_tablas_ab():
+    """Crea tablas de A/B testing antes de los tests"""
+    db = get_db_connection()
+    
+    # Crear tabla si no existe
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS ab_tests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            test_name TEXT NOT NULL,
+            step_name TEXT NOT NULL,
+            chain_a TEXT,
+            chain_b TEXT,
+            prompt_hash TEXT,
+            num_runs INTEGER DEFAULT 5,
+            winner TEXT,
+            metrics_a TEXT,
+            metrics_b TEXT,
+            completed INTEGER DEFAULT 0
+        )
+    """)
+    db.commit()
+    yield
 
 
 @pytest.fixture

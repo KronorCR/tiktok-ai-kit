@@ -5,7 +5,34 @@ import pytest
 from datetime import datetime, timedelta
 from llm.metrics import registrar_metrica, obtener_metricas_periodo
 from llm.types import LLMResponse
-from db.turso_client import get_db_connection
+from db_cloud import get_conn as get_db_connection
+
+
+@pytest.fixture(scope="module", autouse=True)
+def crear_tablas_metricas():
+    """Crea tablas de métricas antes de los tests"""
+    db = get_db_connection()
+    
+    # Crear tablas si no existen
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS provider_metrics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp TEXT NOT NULL,
+            step_name TEXT NOT NULL,
+            provider TEXT NOT NULL,
+            model TEXT,
+            tokens_in INTEGER,
+            tokens_out INTEGER,
+            latency_ms INTEGER,
+            success INTEGER,
+            error_type TEXT,
+            proyecto_id TEXT,
+            session_id TEXT
+        )
+    """)
+    db.commit()
+    yield
+    # No borrar las tablas al finalizar (otras suites pueden usarlas)
 
 
 @pytest.fixture

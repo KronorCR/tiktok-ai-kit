@@ -6,7 +6,7 @@ from datetime import datetime
 import json
 from typing import Optional
 from llm.types import LLMResponse
-from db.turso_client import get_db_connection
+from db_cloud import get_conn as get_db_connection
 
 def registrar_metrica(
     step_name: str,

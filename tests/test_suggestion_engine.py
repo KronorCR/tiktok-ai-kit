@@ -102,9 +102,15 @@ def test_rule_high_error_rate_detecta_provider_malo(metrics_ejemplo):
 def test_rule_slow_latency_detecta_provider_lento(metrics_ejemplo):
     """Verificar regla de latencia >2x promedio"""
     engine = SuggestionEngine()
+    
+    # Ajustar métricas para que cohere sea claramente >2x
+    # Promedio = (2000 + 1500 + 7500) / 3 = 3666ms
+    # Cohere 7500ms = 2.04x el promedio
+    metrics_ejemplo['by_provider'][2]['avg_latency_ms'] = 7500
+    
     suggestions = engine._rule_slow_latency(metrics_ejemplo)
     
-    # Cohere: 5000ms vs 2300ms promedio (>2x)
+    # Cohere: 7500ms vs ~3666ms promedio (>2x)
     assert len(suggestions) >= 1
     assert any('cohere' in s.text.lower() for s in suggestions)
     assert any('lento' in s.text.lower() for s in suggestions)
