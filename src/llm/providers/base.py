@@ -4,7 +4,7 @@ llm/providers/base.py -- Interfaz que todo proveedor debe implementar.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from src.llm.types import LLMRequest, LLMResponse
+from llm.types import LLMRequest, LLMResponse
 
 
 class BaseProvider(ABC):

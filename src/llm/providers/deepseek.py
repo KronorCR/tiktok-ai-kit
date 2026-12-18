@@ -20,8 +20,8 @@ from typing import Any
 
 import requests
 
-from src.llm.providers.base import BaseProvider
-from src.llm.types import (
+from llm.providers.base import BaseProvider
+from llm.types import (
     AuthError, InvalidOutputError, LLMRequest, LLMResponse,
     QuotaExhaustedError, RateLimitError, ServerError, TimeoutError
 )
