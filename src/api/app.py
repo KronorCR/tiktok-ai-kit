@@ -46,8 +46,10 @@ def create_app():
     
     return app
 
+# Instancia para gunicorn
+app = create_app()
+
 # Para desarrollo con `python -m api.app`
 if __name__ == "__main__":
-    app = create_app()
     port = int(os.getenv("API_PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=True)
