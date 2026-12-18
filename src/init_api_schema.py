@@ -2,6 +2,12 @@
 Inicializar schema de API REST en la base de datos.
 Crea tablas: api_keys, video_jobs.
 """
+import sys
+from pathlib import Path
+
+# Añadir raíz al path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 from src.db_cloud import get_conn
 
 def init_api_schema():

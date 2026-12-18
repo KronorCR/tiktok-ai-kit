@@ -253,7 +253,7 @@ def get_conn(db_path: Optional[PathLike] = None) -> Any:
         return conn
 
     # SQLite local - sin importar db.py para evitar recursión
-    import config as cfg
+    from src import config as cfg
     destino = cfg.DB_PATH if db_path is None else db_path
     
     if str(destino) != ":memory:":
