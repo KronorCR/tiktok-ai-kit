@@ -2,8 +2,8 @@
 Endpoints para generación de videos.
 """
 from flask import Blueprint, request, jsonify, send_file
-from api.middleware.auth import require_api_key
-from api.schemas.request import VideoGenerateRequest
+from src.api.middleware.auth import require_api_key
+from src.api.schemas.request import VideoGenerateRequest
 from pydantic import ValidationError
 import uuid
 from datetime import datetime

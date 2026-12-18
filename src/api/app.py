@@ -19,9 +19,9 @@ def create_app():
     app.config["JSONIFY_PRETTYPRINT_REGULAR"] = True
     
     # Registrar blueprints
-    from api.routes.health import health_bp
-    from api.routes.videos import videos_bp
-    from api.routes.metrics import metrics_bp
+    from src.api.routes.health import health_bp
+    from src.api.routes.videos import videos_bp
+    from src.api.routes.metrics import metrics_bp
     
     app.register_blueprint(health_bp, url_prefix="/api")
     app.register_blueprint(videos_bp, url_prefix="/api")

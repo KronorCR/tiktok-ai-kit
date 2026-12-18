@@ -2,7 +2,7 @@
 Endpoints de métricas (read-only sobre Fase 8).
 """
 from flask import Blueprint, request, jsonify
-from api.middleware.auth import require_api_key
+from src.api.middleware.auth import require_api_key
 from llm.metrics import obtener_metricas_periodo
 from datetime import datetime, timedelta
 
