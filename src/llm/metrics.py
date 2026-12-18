@@ -6,7 +6,7 @@ from datetime import datetime
 import json
 from typing import Optional
 from .types import LLMResponse
-from db_cloud import get_conn as get_db_connection
+from src.db_cloud import get_conn as get_db_connection
 
 def registrar_metrica(
     step_name: str,
