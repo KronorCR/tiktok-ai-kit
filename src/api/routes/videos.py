@@ -21,23 +21,19 @@ def generate_video():
     POST /api/videos/generate
     
     Genera un video completo (historia + animación).
-    Versión MVP: síncrona (bloquea hasta completar).
-    Versión futura: asíncrona con cola de trabajos.
     
-    Request body:
-        {
-            "mode": "nueva_historia",
-            "prompt": "Una historia sobre...",
-            "language": "es"
-        }
-    
-    Response:
-        {
-            "job_id": "uuid",
-            "status": "pending",
-            "created_at": "2024-12-18T01:00:00Z"
-        }
+    Requiere scope: videos:write
     """
+    # Validar scope manualmente (o usar decorador)
+    from flask import g
+    from src.api.middleware.scopes import has_scope
+    
+    if not has_scope(getattr(g, "api_key_scopes", []), "videos:write"):
+        return jsonify({
+            "error": "Forbidden",
+            "message": "Scope requerido: videos:write",
+            "status": 403
+        }), 403
     try:
         # Validar request con Pydantic
         try:
@@ -116,14 +112,17 @@ def get_video_status(job_id):
     
     Obtener estado de un trabajo de video.
     
-    Response:
-        {
-            "job_id": "uuid",
-            "status": "completed",
-            "result_path": "/path/to/video.mp4",
-            ...
-        }
+    Requiere scope: videos:read
     """
+    from flask import g
+    from src.api.middleware.scopes import has_scope
+    
+    if not has_scope(getattr(g, "api_key_scopes", []), "videos:read"):
+        return jsonify({
+            "error": "Forbidden",
+            "message": "Scope requerido: videos:read",
+            "status": 403
+        }), 403
     try:
         conn = get_conn()
         try:
@@ -244,6 +243,16 @@ def list_videos():
     
     Listar videos generados por tu API key con paginación.
     '''
+    from flask import g
+    from src.api.middleware.scopes import has_scope
+    
+    if not has_scope(getattr(g, "api_key_scopes", []), "videos:read"):
+        return jsonify({
+            "error": "Forbidden",
+            "message": "Scope requerido: videos:read",
+            "status": 403
+        }), 403
+    
     try:
         # Obtener parámetros de paginación
         page = max(1, int(request.args.get("page", 1)))

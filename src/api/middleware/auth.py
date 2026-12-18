@@ -56,7 +56,7 @@ def require_api_key(f):
         conn = get_conn()
         try:
             row = conn.execute(
-                "SELECT id, name, is_active FROM api_keys WHERE key = ?", (api_key,)
+                "SELECT id, name, is_active, scopes, expires_at FROM api_keys WHERE key = ?", (api_key,)
             ).fetchone()
 
             if not row:
@@ -71,7 +71,7 @@ def require_api_key(f):
                     401,
                 )
 
-            key_id, name, is_active = row
+            key_id, name, is_active, scopes_json, expires_at = row
 
             if not is_active:
                 return (
@@ -84,6 +84,27 @@ def require_api_key(f):
                     ),
                     403,
                 )
+            
+            # Verificar expiración
+            if expires_at:
+                from datetime import datetime as dt
+                expires = dt.fromisoformat(expires_at.replace("Z", "+00:00"))
+                if dt.now(timezone.utc) > expires:
+                    return (
+                        jsonify(
+                            {
+                                "error": "Forbidden",
+                                "message": f"API key expirada el {expires_at}",
+                                "status": 403,
+                            }
+                        ),
+                        403,
+                    )
+            
+            # Parsear scopes y guardar en g
+            from flask import g
+            from src.api.middleware.scopes import parse_scopes
+            g.api_key_scopes = parse_scopes(scopes_json)
 
             # Actualizar last_used_at y requests_count
             conn.execute(

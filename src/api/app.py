@@ -31,11 +31,13 @@ def create_app():
     from src.api.routes.videos import videos_bp
     from src.api.routes.metrics import metrics_bp
     from src.api.routes.admin import admin_bp
+    from src.api.routes.keys import keys_bp
     
     app.register_blueprint(health_bp, url_prefix="/api")
     app.register_blueprint(videos_bp, url_prefix="/api")
     app.register_blueprint(metrics_bp, url_prefix="/api")
     app.register_blueprint(admin_bp, url_prefix="/api")
+    app.register_blueprint(keys_bp, url_prefix="/api")
     
     # Error handlers
     @app.errorhandler(404)
