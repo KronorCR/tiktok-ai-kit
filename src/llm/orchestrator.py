@@ -68,6 +68,12 @@ def _open_breaker(name: str, ttl_s: float | None = None) -> None:
         )
 
 
+def reset_breaker(name: str) -> None:
+    """Resetea el circuit breaker de un proveedor (lo vuelve disponible)."""
+    with _STATE_LOCK:
+        _BREAKER_OPEN_UNTIL.pop(name, None)
+
+
 def _adapt_schema_for_provider(req: LLMRequest, provider_name: str) -> LLMRequest:
     """Devuelve copia del request con el schema adaptado al proveedor.
 

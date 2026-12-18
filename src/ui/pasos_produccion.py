@@ -315,7 +315,17 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
         )
 
-    if regenerar_click or (not proyecto.get("breakdown") and not st.session_state.get(err_key)):
+    # Reintentos automáticos (máximo 2 intentos adicionales)
+    max_auto_retries = 2
+    retry_count_key = f"p3_retry_count_{sid}"
+
+    if regenerar_click or (not proyecto.get("breakdown") and 
+                           st.session_state.get(retry_count_key, 0) < max_auto_retries):
+
+        # Resetear circuit breakers antes de cada intento
+        from llm.orchestrator import reset_breaker
+        for provider in ["deepseek", "gemini", "groq", "cohere", "openrouter"]:
+            reset_breaker(provider)
 
         with st.status("Generando desglose escena por escena con IA…", expanded=True) as status:
 
@@ -334,6 +344,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
                 guardar_sesion_proyecto(proyecto)
 
                 st.session_state.pop(err_key, None)
+                st.session_state.pop(retry_count_key, None)  # reset contador al éxito
 
                 _limpiar_claves_widgets_prefijo(f"p3_dlg_{sid}_")
 
@@ -343,11 +354,23 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
             except Exception as exc:  # noqa: BLE001
 
-                st.session_state[err_key] = str(exc)
+                current_retry = st.session_state.get(retry_count_key, 0)
+                st.session_state[retry_count_key] = current_retry + 1
 
-                st.session_state[err_key + "_detalle"] = getattr(exc, "detalle_tecnico", None)
-
-                status.update(label="❌ Error al generar desglose", state="error", expanded=True)
+                if st.session_state[retry_count_key] < max_auto_retries:
+                    # Reintentar automáticamente
+                    import time
+                    status.update(
+                        label=f"⚠️ Intento {current_retry + 1} falló, reintentando en 2s...",
+                        state="running", expanded=True
+                    )
+                    time.sleep(2)
+                    st.rerun()
+                else:
+                    # Agotar reintentos: mostrar error final
+                    st.session_state[err_key] = str(exc)
+                    st.session_state[err_key + "_detalle"] = getattr(exc, "detalle_tecnico", None)
+                    status.update(label="❌ Error al generar desglose", state="error", expanded=True)
 
     if st.session_state.get(err_key) and not proyecto.get("breakdown"):
 
@@ -364,6 +387,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
         if st.button("🔄 Reintentar generación", type="primary", key=f"p3_retry_{sid}"):
 
             st.session_state.pop(err_key, None)
+            st.session_state.pop(f"p3_retry_count_{sid}", None)  # resetear contador
 
             st.rerun()
 

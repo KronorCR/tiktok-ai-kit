@@ -70,7 +70,7 @@ OLLAMA_INCLUIR_EN_CADENA: bool = os.getenv("OLLAMA_INCLUIR_EN_CADENA", "0").stri
 # Timeouts (segundos)
 # ---------------------------------------------------------------------------
 TIMEOUT_GROQ_S: int = 45
-TIMEOUT_GEMINI_S: int = 45
+TIMEOUT_GEMINI_S: int = 60
 TIMEOUT_OPENROUTER_S: int = 45
 TIMEOUT_COHERE_S: int = 45
 TIMEOUT_DEEPSEEK_S: int = 60  # Fase 7: Similar a Gemini
