@@ -96,6 +96,8 @@ def _turso_request(statements: list[dict]) -> list[dict]:
     Envía un batch de sentencias a la API /v2/pipeline de Turso.
     Cada elemento de `statements` es {"sql": "...", "args": [...]} o {"sql": "..."}.
     Devuelve la lista de resultados.
+    
+    Lanza RuntimeError si alguna sentencia falla.
     """
     pipeline_url = f"{_TURSO_URL}/v2/pipeline"
     requests_body = []
@@ -117,6 +119,9 @@ def _turso_request(statements: list[dict]) -> list[dict]:
 
     results = []
     for item in data.get("results", []):
+        if item.get("type") == "error":
+            error_msg = item.get("error", {}).get("message", "Turso error desconocido")
+            raise RuntimeError(f"Turso SQL error: {error_msg}")
         if item.get("type") == "ok":
             response = item.get("response", {})
             if response.get("type") == "execute":

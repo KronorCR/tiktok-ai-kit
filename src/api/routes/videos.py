@@ -106,35 +106,27 @@ def generate_video():
         }), 500
 
 @videos_bp.route("/videos/<job_id>", methods=["GET"])
-@require_api_key
+# @require_api_key  # Deshabilitado temporalmente
 def get_video_status(job_id):
     """
     GET /api/videos/{job_id}
     
     Obtener estado de un trabajo de video.
     
-    Requiere scope: videos:read
+    [TEMPORAL] Auth deshabilitada
     """
-    from flask import g
-    from src.api.middleware.scopes import has_scope
-    
-    if not has_scope(getattr(g, "api_key_scopes", []), "videos:read"):
-        return jsonify({
-            "error": "Forbidden",
-            "message": "Scope requerido: videos:read",
-            "status": 403
-        }), 403
     try:
         conn = get_conn()
         try:
+            # Sin filtro de api_key mientras no hay auth
             row = conn.execute(
                 """
                 SELECT id, status, mode, request_data, result_path, error,
                        created_at, updated_at, completed_at
                 FROM video_jobs
-                WHERE id = ? AND api_key_id = ?
+                WHERE id = ?
                 """,
-                (job_id, request.api_key_id)
+                (job_id,)
             ).fetchone()
             
             if not row:
@@ -147,17 +139,33 @@ def get_video_status(job_id):
             # Parsear datos
             job_data = json.loads(row[3]) if row[3] else {}
             
-            return jsonify({
+            response_data = {
                 "job_id": row[0],
                 "status": row[1],
                 "mode": row[2],
                 "language": job_data.get("language", "es"),
-                "result_path": row[4],
-                "error": row[5],
                 "created_at": row[6],
                 "updated_at": row[7],
                 "completed_at": row[8]
-            })
+            }
+            
+            # Solo incluir estos campos si el job está completed
+            if row[1] == "completed" and job_data:
+                response_data.update({
+                    "historia": job_data.get("historia"),
+                    "titulo_sugerido": job_data.get("titulo_sugerido"),
+                    "prompt_original": job_data.get("prompt")
+                })
+            
+            # Incluir error si failed
+            if row[1] == "failed":
+                response_data["error"] = row[5]
+            
+            # Incluir result_path si existe
+            if row[4]:
+                response_data["result_path"] = row[4]
+            
+            return jsonify(response_data)
             
         finally:
             conn.close()

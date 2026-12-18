@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 def call_api(method: str, endpoint: str, json_data: Optional[dict] = None) -> dict:
     """Llama a la API con manejo de errores."""
     url = f"{API_URL}{endpoint}"
-    headers = {"Authorization": f"Bearer {API_KEY}"}
+    headers = {}  # Sin auth por ahora
     
     try:
         if method == "GET":
@@ -50,11 +50,11 @@ def call_api(method: str, endpoint: str, json_data: Optional[dict] = None) -> di
         return response.json()
     
     except requests.exceptions.Timeout:
-        return {"error": "Timeout al comunicarse con la API"}
+        return {"_api_error": "Timeout al comunicarse con la API"}
     except requests.exceptions.RequestException as e:
-        return {"error": f"Error de red: {str(e)}"}
+        return {"_api_error": f"Error de red: {str(e)}"}
     except Exception as e:
-        return {"error": f"Error inesperado: {str(e)}"}
+        return {"_api_error": f"Error inesperado: {str(e)}"}
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -115,8 +115,8 @@ async def generar(update: Update, context: ContextTypes.DEFAULT_TYPE):
         }
     )
     
-    if "error" in data:
-        await status_msg.edit_text(f"❌ Error: {data['error']}")
+    if "_api_error" in data:
+        await status_msg.edit_text(f"❌ Error: {data['_api_error']}")
         return
     
     job_id = data.get("job_id")
@@ -127,8 +127,8 @@ async def generar(update: Update, context: ContextTypes.DEFAULT_TYPE):
         
         result = call_api("GET", f"/videos/{job_id}")
         
-        if "error" in result:
-            await status_msg.edit_text(f"❌ Error: {result['error']}")
+        if "_api_error" in result:
+            await status_msg.edit_text(f"❌ Error: {result['_api_error']}")
             return
         
         status = result.get("status")
@@ -137,7 +137,7 @@ async def generar(update: Update, context: ContextTypes.DEFAULT_TYPE):
             # Extraer datos
             historia = result.get("historia", {})
             titulo = result.get("titulo_sugerido", "Sin título")
-            escenas = historia.get("escenas", [])
+            escenas = historia.get("escenas", []) if historia else []
             duracion = sum(e.get("duracion_s", 0) for e in escenas)
             
             # Enviar resultado
@@ -206,8 +206,8 @@ async def status(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     result = call_api("GET", f"/videos/{job_id}")
     
-    if "error" in result:
-        await update.message.reply_text(f"❌ Error: {result['error']}")
+    if "_api_error" in result:
+        await update.message.reply_text(f"❌ Error: {result['_api_error']}")
         return
     
     status_text = result.get("status")
@@ -264,8 +264,8 @@ async def metricas(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Comando /metricas - Ver estadísticas de la API."""
     result = call_api("GET", "/metrics/overview")
     
-    if "error" in result:
-        await update.message.reply_text(f"❌ Error: {result['error']}")
+    if "_api_error" in result:
+        await update.message.reply_text(f"❌ Error: {result['_api_error']}")
         return
     
     # Extraer métricas
@@ -352,8 +352,8 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             }
         )
         
-        if "error" in translate_data:
-            await query.edit_message_text(f"❌ Error: {translate_data['error']}")
+        if "_api_error" in translate_data:
+            await query.edit_message_text(f"❌ Error: {translate_data['_api_error']}")
             return
         
         new_job_id = translate_data.get("job_id")

@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS api_keys (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     last_used_at TIMESTAMP,
     requests_count INTEGER DEFAULT 0,
-    is_active BOOLEAN DEFAULT TRUE
+    is_active BOOLEAN DEFAULT TRUE,
+    scopes TEXT DEFAULT '["videos:read","videos:write"]',
+    expires_at TIMESTAMP
 );
 
 -- Índice para búsqueda rápida por key
