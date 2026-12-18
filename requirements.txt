@@ -63,3 +63,6 @@ cachetools==5.5.0
 
 # yt-dlp: solo si el usuario quiere descargar videos desde URL
 # yt-dlp
+
+# Bot de Telegram
+python-telegram-bot==21.10
