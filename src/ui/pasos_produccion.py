@@ -181,15 +181,39 @@ def _render_uploader_con_paste(
     if not _PASTE_DISPONIBLE:
         st.caption("paste N/A")
         return None
-    resultado = _paste_btn(
-        label="📋 Pegar imagen",
-        key=paste_key,
-        background_color="#1e293b",
-        hover_background_color="#6366F1",
-        errors="raise",
-    )
-    if resultado is not None and resultado.image_data is not None:
-        return _guardar_imagen_pegada(resultado.image_data, session_id, prefijo)
+    
+    try:
+        resultado = _paste_btn(
+            label="📋 Pegar imagen",
+            key=paste_key,
+            background_color="#1e293b",
+            hover_background_color="#6366F1",
+            errors="raise",
+        )
+        if resultado is not None and resultado.image_data is not None:
+            return _guardar_imagen_pegada(resultado.image_data, session_id, prefijo)
+    except Exception as exc:
+        # NotAllowedError, SecurityError y otros errores de Clipboard API
+        error_msg = str(exc)
+        if "NotAllowedError" in error_msg or "not allowed" in error_msg.lower():
+            st.warning(
+                "⚠️ **No se pudo pegar desde portapapeles**\n\n"
+                "Posibles causas:\n"
+                "- Navegador bloqueó el acceso al portapapeles\n"
+                "- Permisos de clipboard denegados\n"
+                "- Conexión HTTP sin TLS (necesita HTTPS o localhost)\n\n"
+                "**Alternativa:** usa el botón ⬆️ Subir para seleccionar archivo."
+            )
+        elif "SecurityError" in error_msg:
+            st.warning(
+                "⚠️ **Contexto inseguro detectado**\n\n"
+                "El portapapeles solo funciona en HTTPS o localhost.\n"
+                "**Alternativa:** usa el botón ⬆️ Subir."
+            )
+        else:
+            # Otro tipo de error: mostrar pero sin crashear UI
+            st.error(f"Error al pegar imagen: {exc}")
+    
     return None
 
 
