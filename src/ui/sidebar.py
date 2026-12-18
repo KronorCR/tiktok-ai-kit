@@ -275,6 +275,15 @@ def render_sidebar(
 
         st.divider()
 
+        # --- Métricas del Orquestador (Fase 8) ---
+        st.markdown("### 📊 Métricas")
+        st.info(
+            "Las métricas están disponibles en la página **📊 Métricas** del menú lateral.",
+            icon="ℹ️"
+        )
+
+        st.divider()
+
         # --- Nombre del proyecto actual (editable) ---
         nombre_actual = str(proyecto.get("nombre_proyecto") or "")
         nuevo_nombre = st.text_input(

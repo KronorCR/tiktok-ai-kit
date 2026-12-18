@@ -252,5 +252,28 @@ def get_conn(db_path: Optional[PathLike] = None) -> Any:
             conn.executescript(schema)
         return conn
 
-    from db import get_conn as _sqlite_get_conn  # evita importación circular
-    return _sqlite_get_conn(db_path)
+    # SQLite local - sin importar db.py para evitar recursión
+    import config as cfg
+    destino = cfg.DB_PATH if db_path is None else db_path
+    
+    if str(destino) != ":memory:":
+        destino = Path(destino)
+        destino.parent.mkdir(parents=True, exist_ok=True)
+    
+    conn = sqlite3.connect(str(destino), timeout=30.0, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA cache_size = -32000")
+    conn.execute("PRAGMA synchronous = NORMAL")
+    
+    # Aplicar schema si está vacío
+    cursor = conn.execute(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+    )
+    if cursor.fetchone()[0] == 0:
+        schema = _SCHEMA_PATH.read_text(encoding="utf-8")
+        conn.executescript(schema)
+    
+    return conn
+

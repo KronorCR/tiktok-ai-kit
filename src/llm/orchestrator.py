@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from llm import config, telemetry
+from llm.metrics import registrar_metrica
 from llm.providers.base import BaseProvider
 from llm.providers.cohere import CohereProvider
 from llm.providers.deepseek import DeepSeekProvider  # Fase 7
@@ -291,6 +292,14 @@ def call(
                 # Registrar tokens reales después de la llamada exitosa
                 tokens_reales = resp.tokens_in + resp.tokens_out
                 _registrar_tokens(provider_name, tokens_reales)
+                
+                # === CAPTURA DE MÉTRICAS (FASE 8) ===
+                registrar_metrica(
+                    step_name=step_name,
+                    provider=provider_name,
+                    response=resp,
+                    success=True
+                )
 
                 # Validación en código (sin LLM)
                 _validar_kwargs: dict[str, Any] = dict(
@@ -333,6 +342,14 @@ def call(
                 all_reasons.append(f"{provider_name}: error de autenticación ({exc}).")
                 telemetry.record(_empty_resp(provider_name), step_name,
                                  fallback_reason=f"AuthError: {exc}")
+                # === CAPTURA DE ERROR (FASE 8) ===
+                registrar_metrica(
+                    step_name=step_name,
+                    provider=provider_name,
+                    response=None,
+                    success=False,
+                    error_type="AuthError"
+                )
                 break
 
             except QuotaExhaustedError as exc:
@@ -340,9 +357,25 @@ def call(
                 all_reasons.append(f"{provider_name}: cuota diaria agotada ({exc}).")
                 telemetry.record(_empty_resp(provider_name), step_name,
                                  fallback_reason=f"QuotaExhaustedError: {exc}")
+                # === CAPTURA DE ERROR (FASE 8) ===
+                registrar_metrica(
+                    step_name=step_name,
+                    provider=provider_name,
+                    response=None,
+                    success=False,
+                    error_type="QuotaExhaustedError"
+                )
                 break
 
             except RateLimitError as exc:
+                # === CAPTURA DE ERROR (FASE 8) ===
+                registrar_metrica(
+                    step_name=step_name,
+                    provider=provider_name,
+                    response=None,
+                    success=False,
+                    error_type="RateLimitError"
+                )
                 # Si la ventana de espera es mayor al umbral, no reintentar: ir al siguiente
                 if exc.retry_after_s > _MAX_RETRY_WAIT_S:
                     all_reasons.append(f"{provider_name}: rate limit (retry_after={exc.retry_after_s:.0f}s, muy largo).")
@@ -358,6 +391,14 @@ def call(
                 break
 
             except InvalidOutputError as exc:
+                # === CAPTURA DE ERROR (FASE 8) ===
+                registrar_metrica(
+                    step_name=step_name,
+                    provider=provider_name,
+                    response=None,
+                    success=False,
+                    error_type="InvalidOutputError"
+                )
                 # La salida no es JSON o no pasó validación interna del proveedor
                 if exc.retryable and attempt < config.MAX_RETRIES_PER_PROVIDER:
                     validation_errors_prev = list(exc.errors) or ["La respuesta no es un objeto JSON válido."]
@@ -368,6 +409,14 @@ def call(
                 break
 
             except (TimeoutError, ServerError) as exc:
+                # === CAPTURA DE ERROR (FASE 8) ===
+                registrar_metrica(
+                    step_name=step_name,
+                    provider=provider_name,
+                    response=None,
+                    success=False,
+                    error_type=type(exc).__name__
+                )
                 if attempt < config.MAX_RETRIES_PER_PROVIDER:
                     time.sleep(1.5 * attempt)
                     continue
@@ -377,6 +426,14 @@ def call(
                 break
 
             except Exception as exc:  # red de seguridad: no dejar escapar errores inesperados
+                # === CAPTURA DE ERROR (FASE 8) ===
+                registrar_metrica(
+                    step_name=step_name,
+                    provider=provider_name,
+                    response=None,
+                    success=False,
+                    error_type=f"UnexpectedError_{type(exc).__name__}"
+                )
                 all_reasons.append(f"{provider_name}: error inesperado {type(exc).__name__} ({exc}).")
                 telemetry.record(
                     _empty_resp(provider_name),
