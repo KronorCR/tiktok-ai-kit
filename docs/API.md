@@ -103,6 +103,95 @@ Estado detallado del sistema.
 
 ---
 
+### Generación de Videos
+
+#### `POST /api/videos/generate`
+
+Genera un video completo. Requiere autenticación.
+
+**Headers**:
+```
+Authorization: Bearer tiktok_XXXXXXXXXXXX
+Content-Type: application/json
+```
+
+**Request body**:
+```json
+{
+  "mode": "nueva_historia",
+  "prompt": "Una historia sobre un robot que aprende a cocinar",
+  "language": "es",
+  "max_duration": 60
+}
+```
+
+**Response** `202 Accepted`:
+```json
+{
+  "job_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "pending",
+  "message": "Video en cola para generación",
+  "created_at": "2024-12-18T01:00:00Z"
+}
+```
+
+**Errores**:
+- `400`: Datos inválidos
+- `401`: API key faltante o inválida
+- `403`: API key desactivada
+
+---
+
+#### `GET /api/videos/{job_id}`
+
+Consultar estado de un trabajo.
+
+**Headers**:
+```
+Authorization: Bearer tiktok_XXXXXXXXXXXX
+```
+
+**Response** `200`:
+```json
+{
+  "job_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "completed",
+  "mode": "nueva_historia",
+  "language": "es",
+  "result_path": "/app/data/videos/output_123.mp4",
+  "error": null,
+  "created_at": "2024-12-18T01:00:00Z",
+  "updated_at": "2024-12-18T01:02:30Z",
+  "completed_at": "2024-12-18T01:02:30Z"
+}
+```
+
+**Estados posibles**:
+- `pending`: En cola
+- `processing`: Generando
+- `completed`: Listo
+- `failed`: Error
+
+---
+
+#### `GET /api/videos/{job_id}/result`
+
+Descargar video generado.
+
+**Headers**:
+```
+Authorization: Bearer tiktok_XXXXXXXXXXXX
+```
+
+**Response** `200`:
+- Archivo MP4 (video completo)
+
+**Errores**:
+- `400`: Video aún no está listo
+- `404`: Job no encontrado o video no existe
+
+---
+
 ## 📋 Variables de Entorno
 
 ```bash
