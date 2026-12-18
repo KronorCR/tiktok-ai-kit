@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 import hashlib
 from typing import List, Optional
-from src.db_cloud import get_conn as get_db_connection
+from db_cloud import get_conn as get_db_connection
 from . import orchestrator
 from .types import LLMRequest
 from .config import CHAINS

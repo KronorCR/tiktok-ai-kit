@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Literal, Optional
 import json
 from datetime import datetime, timedelta
-from src.db_cloud import get_conn as get_db_connection
+from db_cloud import get_conn as get_db_connection
 from . import orchestrator
 from .types import LLMRequest
 from .config import CHAINS
