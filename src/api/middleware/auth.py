@@ -3,7 +3,7 @@ Middleware de autenticación con API keys.
 """
 from functools import wraps
 from flask import request, jsonify
-from db_cloud import get_conn
+from src.db_cloud import get_conn
 from datetime import datetime
 
 def require_api_key(f):

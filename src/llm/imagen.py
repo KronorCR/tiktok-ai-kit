@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from llm import config, telemetry
-from llm.providers.gemini_images import GeminiImagesProvider, ImageResult
-from llm.types import QuotaExhaustedError, AuthError
+from src.llm import config, telemetry
+from src.llm.providers.gemini_images import GeminiImagesProvider, ImageResult
+from src.llm.types import QuotaExhaustedError, AuthError
 
 
 @dataclass(slots=True)

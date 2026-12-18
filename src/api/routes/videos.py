@@ -7,7 +7,7 @@ from src.api.schemas.request import VideoGenerateRequest
 from pydantic import ValidationError
 import uuid
 from datetime import datetime
-from db_cloud import get_conn
+from src.db_cloud import get_conn
 import json
 
 videos_bp = Blueprint("videos", __name__)

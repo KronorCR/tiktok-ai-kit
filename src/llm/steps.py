@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from llm.types import LLMRequest
+from src.llm.types import LLMRequest
 from pasos_llm import (  # schemas canónicos -- fuente única de verdad
     SCHEMA_DESGLOSE,
     SCHEMA_PERSONAJES,

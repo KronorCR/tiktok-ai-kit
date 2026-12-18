@@ -2,7 +2,7 @@
 Inicializar schema de API REST en la base de datos.
 Crea tablas: api_keys, video_jobs.
 """
-from db_cloud import get_conn
+from src.db_cloud import get_conn
 
 def init_api_schema():
     """Aplicar schema de API a la BD."""

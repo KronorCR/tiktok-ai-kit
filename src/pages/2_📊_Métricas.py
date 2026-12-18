@@ -9,12 +9,12 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime, timedelta
-from llm.metrics import obtener_metricas_periodo
-from llm.suggestion_engine import SuggestionEngine
-from llm.ab_testing import crear_test_ab, ejecutar_test_ab, listar_tests_ab, obtener_test_ab
-from llm.config import CHAINS
-from llm.types import LLMRequest
-from db_cloud import get_conn as get_db_connection
+from src.llm.metrics import obtener_metricas_periodo
+from src.llm.suggestion_engine import SuggestionEngine
+from src.llm.ab_testing import crear_test_ab, ejecutar_test_ab, listar_tests_ab, obtener_test_ab
+from src.llm.config import CHAINS
+from src.llm.types import LLMRequest
+from src.db_cloud import get_conn as get_db_connection
 
 st.set_page_config(
     page_title="Métricas Orquestador",

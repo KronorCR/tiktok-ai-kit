@@ -10,9 +10,9 @@ from typing import Any
 from google import genai
 from google.genai import types as genai_types
 
-from llm import config
-from llm.providers.base import BaseProvider
-from llm.types import (
+from src.llm import config
+from src.llm.providers.base import BaseProvider
+from src.llm.types import (
     LLMRequest, LLMResponse,
     AuthError, InvalidOutputError, QuotaExhaustedError, RateLimitError,
     ServerError, TimeoutError,

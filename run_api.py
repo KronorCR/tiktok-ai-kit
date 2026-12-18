@@ -4,16 +4,10 @@ Punto de entrada para ejecutar la API Flask.
 Desarrollo:
     python run_api.py
 
-Producción con gunicorn:
-    gunicorn -w 4 -b 0.0.0.0:5000 run_api:app
+Producción con gunicorn (Linux/Railway):
+    gunicorn -w 4 -b 0.0.0.0:5000 src.api.app:app
 """
-import sys
-from pathlib import Path
-
-# Añadir src/ al path
-sys.path.insert(0, str(Path(__file__).parent / "src"))
-
-from api.app import create_app
+from src.api.app import create_app
 
 app = create_app()
 
@@ -28,4 +22,4 @@ if __name__ == "__main__":
     print(f"   Endpoints: http://localhost:{port}/api/health")
     print()
     
-    app.run(host="0.0.0.0", port=port, debug=debug)
+    app.run(host="127.0.0.1", port=port, debug=debug)

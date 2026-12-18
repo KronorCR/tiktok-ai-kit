@@ -13,9 +13,9 @@ try:
 except ImportError:
     ollama_sdk = None  # type: ignore[assignment]
 
-from llm import config
-from llm.providers.base import BaseProvider
-from llm.types import (
+from src.llm import config
+from src.llm.providers.base import BaseProvider
+from src.llm.types import (
     LLMRequest, LLMResponse,
     InvalidOutputError, ServerError, TimeoutError,
 )

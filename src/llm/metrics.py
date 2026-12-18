@@ -5,8 +5,8 @@ Se integra en orchestrator.py para registrar todas las operaciones.
 from datetime import datetime
 import json
 from typing import Optional
-from llm.types import LLMResponse
-from db_cloud import get_conn as get_db_connection
+from src.llm.types import LLMResponse
+from src.db_cloud import get_conn as get_db_connection
 
 def registrar_metrica(
     step_name: str,
