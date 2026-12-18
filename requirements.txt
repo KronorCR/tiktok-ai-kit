@@ -25,6 +25,7 @@ psutil==6.0.0
 # API REST (Fase 9)
 flask==3.1.0
 flask-cors==5.0.0
+flask-swagger-ui==4.11.1
 gunicorn==23.0.0
 typer==0.12.5
 click==8.1.8

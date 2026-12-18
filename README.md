@@ -20,6 +20,9 @@ Genera guiones virales para TikTok con IA. Flujo completo de 8 pasos: idea → g
 - ☁️ Desplegado en Railway (Streamlit + Flask + Gunicorn)
 
 📖 **Documentación**
+- [🌐 API Docs interactiva (Swagger)](http://localhost:5000/api/docs) - Con tu API local corriendo
+- [📦 Postman Collection](docs/postman_collection.json) - Importa y prueba todos los endpoints
+- [📘 OpenAPI Spec](src/api/openapi.yaml) - Especificación completa en YAML
 - [API Reference completa](docs/API_REFERENCE.md) - Todos los endpoints con ejemplos
 - [Arquitectura del orquestador](docs/ORCHESTRATOR.md)
 - [Guía completa del sistema](docs/ARCHITECTURE.md)

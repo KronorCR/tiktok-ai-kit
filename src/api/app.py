@@ -26,6 +26,25 @@ def create_app():
     app.config["JSON_SORT_KEYS"] = False
     app.config["JSONIFY_PRETTYPRINT_REGULAR"] = True
     
+    # Swagger UI
+    from flask_swagger_ui import get_swaggerui_blueprint
+    SWAGGER_URL = "/api/docs"
+    API_URL = "/api/openapi.yaml"
+    swaggerui_blueprint = get_swaggerui_blueprint(
+        SWAGGER_URL,
+        API_URL,
+        config={'app_name': "TikTok AI Kit API"}
+    )
+    app.register_blueprint(swaggerui_blueprint, url_prefix=SWAGGER_URL)
+    
+    # Servir openapi.yaml
+    @app.route("/api/openapi.yaml")
+    def openapi_spec():
+        import yaml
+        from flask import send_file
+        spec_path = os.path.join(os.path.dirname(__file__), "openapi.yaml")
+        return send_file(spec_path, mimetype="text/yaml")
+    
     # Registrar blueprints
     from src.api.routes.health import health_bp
     from src.api.routes.videos import videos_bp
