@@ -6,10 +6,10 @@ import sys
 import secrets
 from pathlib import Path
 
-# Añadir src/ al path
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+# Añadir raíz al path
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from db_cloud import get_conn
+from src.db_cloud import get_conn
 
 def generate_api_key(name: str) -> str:
     """
