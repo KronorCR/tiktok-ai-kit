@@ -86,6 +86,20 @@ R2_ENDPOINT=https://TU_ACCOUNT_ID.r2.cloudflarestorage.com
 R2_ACCESS_KEY=...
 R2_SECRET_KEY=...
 R2_BUCKET=tiktok-files
+
+# --- Monitoreo (Fase 10.2, opcional) ---
+# Sentry para error tracking (5k errores/mes gratis)
+SENTRY_DSN=https://[key]@[org].ingest.us.sentry.io/[project]
+SENTRY_ENVIRONMENT=production
+SENTRY_RELEASE=tiktok-ai-kit@1.1.0
+
+# Alertas por email (Gmail, SendGrid, AWS SES)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=tu-email@gmail.com
+SMTP_PASSWORD=tu-app-password
+SMTP_FROM=alertas@tiktok-ai.dev
+ALERT_RECIPIENTS=admin@example.com,ops@example.com
 ```
 
 **Sin las variables de Turso y R2** la app funciona 100% en modo local.  

@@ -10,6 +10,14 @@ def create_app():
     """Factory para crear la app Flask."""
     app = Flask(__name__)
     
+    # Inicializar Sentry
+    from src.api.monitoring.sentry_init import init_sentry
+    init_sentry(app)
+    
+    # Request ID middleware
+    from src.api.middleware.request_id import request_id_middleware
+    request_id_middleware(app)
+    
     # CORS: permitir requests desde cualquier origen
     # En producción: configurar origins específicos
     CORS(app, resources={r"/api/*": {"origins": "*"}})
@@ -40,10 +48,28 @@ def create_app():
     
     @app.errorhandler(500)
     def internal_error(error):
+        # Reportar a Sentry si está configurado
+        from src.api.monitoring.sentry_init import capture_exception
+        from src.api.monitoring.alerts import alert_error
+        from src.api.middleware.request_id import get_request_id
+        
+        capture_exception(error, context={
+            "handler": "500_error_handler",
+            "request_id": get_request_id()
+        })
+        
+        # Enviar alerta por email si está configurado
+        alert_error(error, context={
+            "request_id": get_request_id(),
+            "path": request.path if request else "unknown",
+            "method": request.method if request else "unknown"
+        })
+        
         return jsonify({
             "error": "Internal Server Error",
             "message": "Error interno del servidor",
-            "status": 500
+            "status": 500,
+            "request_id": get_request_id()
         }), 500
     
     return app
