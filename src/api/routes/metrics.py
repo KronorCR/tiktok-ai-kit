@@ -4,7 +4,7 @@ Endpoints de métricas (read-only sobre Fase 8).
 from flask import Blueprint, request, jsonify
 from src.api.middleware.auth import require_api_key
 from src.api.middleware.rate_limit import rate_limit_by_api_key
-from src.llm.metrics import obtener_metricas_periodo
+from llm.metrics import obtener_metricas_periodo
 from datetime import datetime, timedelta, timezone
 
 metrics_bp = Blueprint("metrics", __name__)

@@ -2,47 +2,40 @@
 
 **Problema:** La API falla al iniciar en Railway con `ModuleNotFoundError`.
 
-**Causa raíz:** Railway ejecuta la API con `python -m src.api.app`, lo que hace que solo `src.*` esté disponible como módulo raíz. Los imports relativos simples (`from db_cloud`, `from llm.types`) no funcionan en este contexto.
+**Causa raíz REAL (descubierta tras 4 intentos):**  
+API y Streamlit **comparten** `src/llm/` pero tenían `sys.path` diferentes:
+- **Streamlit:** `app_v2.py` añade `/app/src` a `sys.path` → ve `llm.*` y `db_cloud`
+- **API:** no modificaba `sys.path` → solo veía `src.*`
+
+Intentar usar `from src.llm` en archivos compartidos rompía Streamlit.  
+Intentar usar `from llm` en archivos compartidos rompía la API.
+
+**Solución definitiva:** Que **ambos servicios añadan `/app/src` a `sys.path`** al arrancar.
 
 ---
 
-## 📋 Resumen de los 4 Fixes Aplicados
+## 📋 Resumen de los 5 Fixes Aplicados
 
-### 1. ✅ Fix: Streamlit - `src.db_cloud` → `db_cloud`
-**Commit:** `91cbc0d`  
-**Fecha:** (commit anterior)
+### 1. ✅ Fix: Streamlit - `src.db_cloud` → `db_cloud` (REVERTIDO después)
+**Commit:** `91cbc0d` → revertido parcialmente en `0e4ad44`  
+**Estado:** Ahora ambos usan el mismo criterio
 
-**Contexto:**  
-Streamlit ejecuta `streamlit run /app/src/pages/X.py` con working dir `/app`, por lo que `/app` está en el path.
+**Contexto inicial (INCORRECTO):**  
+Se pensó que Streamlit necesitaba `from db_cloud` y la API `from src.db_cloud`.
 
-**Cambios:**
-- **3 archivos en `src/pages/`:** `01_📊_Dashboard.py`, `02_💬_Editor_Contenidos.py`, `03_📈_Análisis_AB.py`
-- Cambio: `from src.db_cloud import` → `from db_cloud import`
-
-**Razón:**  
-Streamlit necesita imports SIN `src.` porque su contexto de ejecución ve el directorio `/app` directamente.
+**Realidad:**  
+Streamlit ya tenía `/app/src` en `sys.path`, así que veía ambos. La API no, así que solo veía `src.*`.
 
 ---
 
-### 2. ✅ Fix: API rutas - `llm.metrics` → `src.llm.metrics`
-**Commit:** `2ba2202`  
-**Fecha:** (commit anterior)
-
-**Contexto:**  
-La ruta `src/api/routes/metrics.py` importaba `llm.metrics` pero la API no ve `llm` como módulo raíz.
-
-**Cambios:**
-- **1 archivo:** `src/api/routes/metrics.py`
-- Cambio: `from llm.metrics import` → `from src.llm.metrics import`
-
-**Razón:**  
-Cuando la API corre con `python -m src.api.app`, solo `src.*` existe. `llm` solo se ve como `src.llm`.
+### 2. ✅ Fix: API rutas - `llm.metrics` → `src.llm.metrics` (REVERTIDO después)
+**Commit:** `2ba2202` → revertido en `0e4ad44`  
+**Estado:** Ahora usa `from llm.metrics`
 
 ---
 
 ### 3. ✅ Fix: Dentro de `src/llm/` - imports absolutos → relativos
-**Commit:** `62eed15`  
-**Fecha:** (commit anterior)
+**Commit:** `62eed15` ✅ **CORRECTO Y PERMANENTE**
 
 **Contexto:**  
 9 archivos en `src/llm/` importaban entre sí con paths absolutos (`from llm.types`), causando `ModuleNotFoundError`.
@@ -62,71 +55,118 @@ Cuando la API corre con `python -m src.api.app`, solo `src.*` existe. `llm` solo
 - Cambio: `from llm.types import X` → `from .types import X`
 
 **Razón:**  
-Dentro de un mismo package (`src/llm/`), los imports entre archivos del mismo nivel deben ser **relativos** (`.types`, `.cache_manager`) para que funcionen tanto cuando se importa el package desde fuera (`from src.llm`) como cuando Python entra al package.
+Dentro de un mismo package (`src/llm/`), los imports entre archivos del mismo nivel deben ser **relativos** (`.types`, `.cache_manager`) para que funcionen independientemente de cómo se importe el package desde fuera.
+
+**Este fix es correcto y no se revierte.**
 
 ---
 
-### 4. ✅ Fix: `src/llm/` - `db_cloud` → `src.db_cloud`
-**Commit:** `a7e65c4` ✅ **ÚLTIMO FIX**  
-**Fecha:** Recién aplicado
+### 4. ❌ Fix INCORRECTO: `src/llm/` - `db_cloud` → `src.db_cloud` (REVERTIDO)
+**Commit:** `a7e65c4` → revertido en `0e4ad44`
 
-**Contexto:**  
-3 archivos en `src/llm/` importaban `db_cloud` directamente, pero la API no lo ve.
+**Problema:**  
+Se cambió `from db_cloud` a `from src.db_cloud` en 3 archivos de `src/llm/`, pero esto rompía Streamlit porque estos archivos son **compartidos** entre API y Streamlit.
+
+**Revertido porque:** la solución correcta es unificar el `sys.path`, no duplicar criterios.
+
+---
+
+### 5. ✅ Fix DEFINITIVO: Unificar `sys.path` en API y Streamlit
+**Commit:** `0e4ad44` ✅ **SOLUCIÓN REAL**
 
 **Cambios:**
-- **3 archivos en `src/llm/`:**
-  - `metrics.py`
-  - `ab_testing.py`
-  - `suggestion_engine.py`
 
-- Cambio: `from db_cloud import get_conn` → `from src.db_cloud import get_conn`
+#### `src/api/app.py`:
+```python
+def create_app():
+    """Factory para crear la app Flask."""
+    # Añadir /app/src a sys.path para que db_cloud y llm.* funcionen
+    # (mismo comportamiento que Streamlit)
+    src_dir = Path(__file__).resolve().parent.parent
+    if str(src_dir) not in sys.path:
+        sys.path.insert(0, str(src_dir))
+    
+    app = Flask(__name__)
+    # ...
+```
+
+#### `src/api/routes/metrics.py`:
+```python
+# Antes:
+from src.llm.metrics import obtener_metricas_periodo
+
+# Después:
+from llm.metrics import obtener_metricas_periodo
+```
+
+#### `src/llm/*.py` (3 archivos compartidos):
+```python
+# Vuelve a:
+from db_cloud import get_conn as get_db_connection
+```
 
 **Razón:**  
-La API ejecuta `python -m src.api.app`, así que solo `src.*` está disponible. `db_cloud` sin `src.` no se encuentra. Como estos archivos son usados SOLO por la API (no por Streamlit), el cambio es seguro.
+Ahora **ambos servicios ven `/app/src` en su `sys.path`**, así que ambos usan el mismo criterio:
+- ✅ `from llm.metrics`
+- ✅ `from db_cloud`
+- ✅ `from .types` (dentro de `src/llm/`)
 
 ---
 
 ## 🎯 Estado Final de Imports
 
-### ✅ Correctos:
+### ✅ Criterio UNIFICADO (ambos servicios):
 
-#### `src/api/routes/*.py`
-Todos los imports **ya son absolutos** (`from src.*`):
-- ✅ `from src.api.middleware.auth import ...`
-- ✅ `from src.api.middleware.rate_limit import ...`
-- ✅ `from src.db_cloud import get_conn`
-- ✅ `from src.llm.metrics import ...`
-- ✅ `from src.api.schemas.request import ...`
+**Gracias a que ambos añaden `/app/src` a `sys.path`:**
 
-#### `src/llm/*.py`
-- ✅ Imports entre archivos del mismo package: **relativos** (`from .types`, `from .cache_manager`)
-- ✅ Imports externos: **absolutos** (`from src.db_cloud`)
+#### Archivos en `src/api/` y `src/pages/`:
+- ✅ `from llm.metrics import ...` (sin `src.`)
+- ✅ `from db_cloud import get_conn` (sin `src.`)
+- ✅ `from src.api.middleware import ...` (con `src.` porque están importando su propio package)
 
-#### `src/pages/*.py` (Streamlit)
-- ✅ Imports: **sin `src.`** (`from db_cloud`, `from llm.metrics`)
-- Razón: Streamlit ejecuta con `/app` en el path
+#### Archivos en `src/llm/`:
+- ✅ Imports entre archivos del mismo package: **relativos** (`from .types`, `from .orchestrator`)
+- ✅ Imports externos: **sin `src.`** (`from db_cloud`)
+
+### 📂 Estructura de `sys.path`:
+
+```
+sys.path (después de arranque):
+├─ /app/src/        ← añadido por app_v2.py (Streamlit) y create_app() (API)
+├─ /app/            ← working directory
+└─ ...site-packages
+```
+
+Ambos ven:
+- `llm` → `/app/src/llm/`
+- `db_cloud` → `/app/src/db_cloud.py`
+- `api` → `/app/src/api/`
 
 ---
 
 ## 📊 Tabla de Contextos de Ejecución
 
-| Componente | Comando de inicio | Working Dir | Módulo raíz | Imports válidos |
-|------------|-------------------|-------------|-------------|-----------------|
-| **API Flask** | `python -m src.api.app` | `/app` | `src` | `from src.db_cloud`<br>`from src.llm.metrics`<br>`from src.api.middleware` |
-| **Streamlit** | `streamlit run /app/src/pages/X.py` | `/app` | `/app` | `from db_cloud`<br>`from llm.metrics`<br>(SIN `src.`) |
-| **Dentro de `src/llm/`** | (importado) | - | `src` | Entre archivos del package:<br>`from .types`<br>`from .cache_manager`<br><br>Externos:<br>`from src.db_cloud` |
+| Componente | Comando de inicio | Working Dir | `sys.path` incluye | Imports válidos |
+|------------|-------------------|-------------|-------------------|-----------------|
+| **API Flask** | `gunicorn src.api.app:app`<br>(Railway) | `/app` | `/app/src`<br>(añadido en `create_app()`) | `from llm.metrics`<br>`from db_cloud`<br>`from src.api.middleware` |
+| **Streamlit** | `streamlit run src/app_v2.py`<br>(Railway) | `/app` | `/app/src`<br>(añadido en `app_v2.py`) | `from llm.metrics`<br>`from db_cloud` |
+| **Dentro de `src/llm/`** | (importado) | - | - | Entre archivos del package:<br>`from .types`<br>`from .orchestrator`<br><br>Externos:<br>`from db_cloud` |
+
+**Clave:** Ambos servicios añaden `/app/src` a `sys.path`, así que usan el mismo criterio de imports.
 
 ---
 
 ## 🔍 Verificación de Railway
 
-Después del último fix (`a7e65c4`), Railway debería:
+Después del fix definitivo (`0e4ad44`), Railway debería:
 
 1. ✅ **Iniciar la API sin `ModuleNotFoundError`**
-2. ⚠️ **Próximos posibles errores (no de imports):**
+2. ✅ **Iniciar Streamlit sin errores** (antes se habría roto con `src.db_cloud`)
+3. ⚠️ **Próximos posibles errores (no de imports):**
    - Variables de entorno faltantes (`TURSO_DATABASE_URL`, API keys)
    - Conexión a base de datos
    - Permisos o credenciales
+   - Timeouts de workers con LLM calls lentas
 
 **El traceback será DIFERENTE** si falla: ya no será un `ModuleNotFoundError` al inicio, sino un error de runtime o configuración.
 
@@ -135,23 +175,41 @@ Después del último fix (`a7e65c4`), Railway debería:
 ## 📝 Lecciones Aprendidas
 
 ### Regla 1: Imports Relativos vs Absolutos
-- **Dentro del mismo package:** usar relativos (`.types`)
-- **Desde fuera del package:** usar absolutos (`from src.llm`)
+- **Dentro del mismo package:** usar relativos (`.types`, `.orchestrator`)
+- **Desde fuera del package:** depende del `sys.path`
 
-### Regla 2: Contexto de Ejecución
-- **API (`python -m src.api.app`):** solo `src.*` visible
-- **Streamlit (`streamlit run /app/...`):** `/app` en el path, `src` opcional
+### Regla 2: Código Compartido entre Servicios
+Cuando dos servicios (API y Streamlit) comparten código (`src/llm/`):
+- ❌ **MAL:** Que cada uno use criterios diferentes (`src.llm` vs `llm`)
+- ✅ **BIEN:** Unificar `sys.path` para que ambos usen el mismo criterio
 
-### Regla 3: Verificación Local
-Antes de pushear, probar:
+### Regla 3: Modificar `sys.path` al Arranque
+- **Streamlit:** ya lo hacía en `app_v2.py`
+- **API Flask:** ahora lo hace en `create_app()`
+- **Ambos:** añaden `/app/src` antes de los imports
+
+### Regla 4: Verificación Local Correcta
+Antes de pushear, probar **con el mismo comando que usa Railway:**
+
 ```bash
-# Desde la raíz del proyecto
-python -m src.api.app  # Debería arrancar sin ModuleNotFoundError
+# Para API (Railway usa gunicorn, no python -m)
+cd /ruta/proyecto
+env -u PYTHONPATH gunicorn src.api.app:app --bind 127.0.0.1:8080
+
+# Para Streamlit
+streamlit run src/app_v2.py
 ```
 
-### Regla 4: PowerShell Replace
-Los replace con `-replace` y `Set-Content` pueden fallar silenciosamente.  
-✅ **Mejor:** usar `str_replace` de Kiro o verificar el resultado inmediatamente.
+**NO** usar `python -m src.api.app`: ejecuta como `__main__`, contexto diferente.
+
+### Regla 5: Archivos Compartidos
+Antes de cambiar imports en `src/llm/`, verificar:
+```bash
+# ¿Quién importa estos archivos?
+grep -r "from.*llm\." src/pages/ src/api/
+```
+
+Si ambos servicios los usan, el criterio debe ser único.
 
 ---
 

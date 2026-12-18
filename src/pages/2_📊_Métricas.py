@@ -179,7 +179,7 @@ with tab2:
             color_continuous_scale='Reds',
             labels={'provider': 'Provider', 'error_rate': 'Tasa de Error'}
         )
-        fig.update_yaxis(tickformat='.0%')
+        fig.update_yaxes(tickformat='.0%')
         st.plotly_chart(fig, use_container_width=True)
 
 # ====================================
