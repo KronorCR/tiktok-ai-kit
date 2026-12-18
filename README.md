@@ -95,6 +95,23 @@ La app incluye páginas múltiples en el menú lateral:
 
 Ver [docs/METRICS.md](docs/METRICS.md) para detalles del sistema de métricas.
 
+### API REST
+
+API REST para integración externa (bots, apps móviles, automatizaciones):
+
+```bash
+# Ejecutar API
+python run_api.py
+# API en http://localhost:5000
+```
+
+**Endpoints disponibles**:
+- `GET /api/health` - Health check
+- `POST /api/videos/generate` - Generar video
+- `GET /api/metrics/overview` - KPIs generales
+
+Ver [docs/API.md](docs/API.md) para documentación completa.
+
 ---
 
 ## Configurar Turso (BD en la nube)

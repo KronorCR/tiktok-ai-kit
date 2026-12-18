@@ -1,0 +1,233 @@
+"""
+Endpoints para generación de videos.
+"""
+from flask import Blueprint, request, jsonify, send_file
+from api.middleware.auth import require_api_key
+from api.schemas.request import VideoGenerateRequest
+from pydantic import ValidationError
+import uuid
+from datetime import datetime
+from db_cloud import get_conn
+import json
+
+videos_bp = Blueprint("videos", __name__)
+
+@videos_bp.route("/videos/generate", methods=["POST"])
+@require_api_key
+def generate_video():
+    """
+    POST /api/videos/generate
+    
+    Genera un video completo (historia + animación).
+    Versión MVP: síncrona (bloquea hasta completar).
+    Versión futura: asíncrona con cola de trabajos.
+    
+    Request body:
+        {
+            "mode": "nueva_historia",
+            "prompt": "Una historia sobre...",
+            "language": "es"
+        }
+    
+    Response:
+        {
+            "job_id": "uuid",
+            "status": "pending",
+            "created_at": "2024-12-18T01:00:00Z"
+        }
+    """
+    try:
+        # Validar request con Pydantic
+        try:
+            req_data = VideoGenerateRequest(**request.json)
+        except ValidationError as e:
+            return jsonify({
+                "error": "Bad Request",
+                "message": "Datos de request inválidos",
+                "details": e.errors(),
+                "status": 400
+            }), 400
+        
+        # Validar campos según modo
+        if req_data.mode == "nueva_historia" and not req_data.prompt:
+            return jsonify({
+                "error": "Bad Request",
+                "message": "El campo 'prompt' es requerido para modo 'nueva_historia'",
+                "status": 400
+            }), 400
+        
+        if req_data.mode in ["remake", "segunda_parte"] and not req_data.video_path:
+            return jsonify({
+                "error": "Bad Request",
+                "message": f"El campo 'video_path' es requerido para modo '{req_data.mode}'",
+                "status": 400
+            }), 400
+        
+        # Crear job en BD
+        job_id = str(uuid.uuid4())
+        now = datetime.utcnow().isoformat() + "Z"
+        
+        conn = get_conn()
+        try:
+            conn.execute(
+                """
+                INSERT INTO video_jobs 
+                (id, api_key_id, status, mode, request_data, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    job_id,
+                    request.api_key_id,
+                    "pending",
+                    req_data.mode,
+                    json.dumps(req_data.model_dump()),
+                    now,
+                    now
+                )
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        
+        # TODO: Encolar trabajo para procesamiento asíncrono
+        # Por ahora solo devolvemos el job creado
+        
+        return jsonify({
+            "job_id": job_id,
+            "status": "pending",
+            "message": "Video en cola para generación",
+            "created_at": now
+        }), 202  # 202 Accepted
+        
+    except Exception as e:
+        return jsonify({
+            "error": "Internal Server Error",
+            "message": str(e),
+            "status": 500
+        }), 500
+
+@videos_bp.route("/videos/<job_id>", methods=["GET"])
+@require_api_key
+def get_video_status(job_id):
+    """
+    GET /api/videos/{job_id}
+    
+    Obtener estado de un trabajo de video.
+    
+    Response:
+        {
+            "job_id": "uuid",
+            "status": "completed",
+            "result_path": "/path/to/video.mp4",
+            ...
+        }
+    """
+    try:
+        conn = get_conn()
+        try:
+            row = conn.execute(
+                """
+                SELECT id, status, mode, request_data, result_path, error,
+                       created_at, updated_at, completed_at
+                FROM video_jobs
+                WHERE id = ? AND api_key_id = ?
+                """,
+                (job_id, request.api_key_id)
+            ).fetchone()
+            
+            if not row:
+                return jsonify({
+                    "error": "Not Found",
+                    "message": "Trabajo no encontrado",
+                    "status": 404
+                }), 404
+            
+            # Parsear datos
+            job_data = json.loads(row[3]) if row[3] else {}
+            
+            return jsonify({
+                "job_id": row[0],
+                "status": row[1],
+                "mode": row[2],
+                "language": job_data.get("language", "es"),
+                "result_path": row[4],
+                "error": row[5],
+                "created_at": row[6],
+                "updated_at": row[7],
+                "completed_at": row[8]
+            })
+            
+        finally:
+            conn.close()
+            
+    except Exception as e:
+        return jsonify({
+            "error": "Internal Server Error",
+            "message": str(e),
+            "status": 500
+        }), 500
+
+@videos_bp.route("/videos/<job_id>/result", methods=["GET"])
+@require_api_key
+def download_video(job_id):
+    """
+    GET /api/videos/{job_id}/result
+    
+    Descargar el video generado.
+    """
+    try:
+        conn = get_conn()
+        try:
+            row = conn.execute(
+                "SELECT status, result_path FROM video_jobs WHERE id = ? AND api_key_id = ?",
+                (job_id, request.api_key_id)
+            ).fetchone()
+            
+            if not row:
+                return jsonify({
+                    "error": "Not Found",
+                    "message": "Trabajo no encontrado",
+                    "status": 404
+                }), 404
+            
+            status, result_path = row
+            
+            if status != "completed":
+                return jsonify({
+                    "error": "Bad Request",
+                    "message": f"Video aún no está listo. Estado actual: {status}",
+                    "status": 400
+                }), 400
+            
+            if not result_path:
+                return jsonify({
+                    "error": "Internal Server Error",
+                    "message": "Video completado pero path no disponible",
+                    "status": 500
+                }), 500
+            
+            # Descargar video
+            import os
+            if not os.path.exists(result_path):
+                return jsonify({
+                    "error": "Not Found",
+                    "message": "Archivo de video no encontrado en disco",
+                    "status": 404
+                }), 404
+            
+            return send_file(
+                result_path,
+                mimetype="video/mp4",
+                as_attachment=True,
+                download_name=f"video_{job_id}.mp4"
+            )
+            
+        finally:
+            conn.close()
+            
+    except Exception as e:
+        return jsonify({
+            "error": "Internal Server Error",
+            "message": str(e),
+            "status": 500
+        }), 500
