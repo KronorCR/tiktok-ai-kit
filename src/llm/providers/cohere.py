@@ -9,9 +9,9 @@ from typing import Any
 
 import httpx
 
-from src.llm import config
-from src.llm.providers.base import BaseProvider
-from src.llm.types import (
+from llm import config
+from llm.providers.base import BaseProvider
+from llm.types import (
     AuthError,
     InvalidOutputError,
     LLMRequest,

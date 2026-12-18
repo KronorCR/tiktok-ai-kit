@@ -1,14 +1,32 @@
 # TikTok AI Kit
 
+[![API Tests](https://github.com/KronorCR/tiktok-ai-kit/actions/workflows/api-tests.yml/badge.svg)](https://github.com/KronorCR/tiktok-ai-kit/actions)
+[![Railway Status](https://img.shields.io/badge/railway-deployed-success)](https://tiktok-ai-kit-production.up.railway.app)
+
 Genera guiones virales para TikTok con IA. Flujo completo de 8 pasos: idea → guion → desglose → personajes → escenarios → animación → título → publicación.
 
 **Orquestador LLM multi-provider** con fallback automático (Gemini → Groq → OpenRouter → Cohere), rate limiting, validación y revisor independiente.
 
+## ✨ Features
+
+- 🎬 Generación completa de videos TikTok (historia → imágenes → audio → compilación)
+- 🤖 Orquestador LLM con 3 providers gratuitos (Gemini, DeepSeek, Cohere)
+- 📊 Dashboard interactivo con métricas en tiempo real
+- 🔥 API REST con rate limiting (50-300 req/h) y cache en memoria
+- 🔒 Autenticación con API keys + validación de input
+- 📈 Monitoreo admin (health dashboard, logs estructurados)
+- 🛡️ Security headers (CSP, X-Frame-Options, XSS protection)
+- 🧪 Tests automáticos con GitHub Actions + coverage
+- ☁️ Desplegado en Railway (Streamlit + Flask + Gunicorn)
+
 📖 **Documentación**
+- [🌐 API Docs interactiva (Swagger)](http://localhost:5000/api/docs) - Con tu API local corriendo
+- [📦 Postman Collection](docs/postman_collection.json) - Importa y prueba todos los endpoints
+- [📘 OpenAPI Spec](src/api/openapi.yaml) - Especificación completa en YAML
+- [API Reference completa](docs/API_REFERENCE.md) - Todos los endpoints con ejemplos
 - [Arquitectura del orquestador](docs/ORCHESTRATOR.md)
 - [Guía completa del sistema](docs/ARCHITECTURE.md)
 - [Configuración de providers](docs/PROVIDERS.md)
-- [API REST](docs/API.md) - Endpoints para apps externas
 
 🌐 **Apps en producción**
 - **Dashboard:** [tiktok-ai-kit-production.up.railway.app](https://tiktok-ai-kit-production.up.railway.app)
@@ -71,6 +89,20 @@ R2_ENDPOINT=https://TU_ACCOUNT_ID.r2.cloudflarestorage.com
 R2_ACCESS_KEY=...
 R2_SECRET_KEY=...
 R2_BUCKET=tiktok-files
+
+# --- Monitoreo (Fase 10.2, opcional) ---
+# Sentry para error tracking (5k errores/mes gratis)
+SENTRY_DSN=https://[key]@[org].ingest.us.sentry.io/[project]
+SENTRY_ENVIRONMENT=production
+SENTRY_RELEASE=tiktok-ai-kit@1.1.0
+
+# Alertas por email (Gmail, SendGrid, AWS SES)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=tu-email@gmail.com
+SMTP_PASSWORD=tu-app-password
+SMTP_FROM=alertas@tiktok-ai.dev
+ALERT_RECIPIENTS=admin@example.com,ops@example.com
 ```
 
 **Sin las variables de Turso y R2** la app funciona 100% en modo local.  

@@ -10,8 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from src.llm import config
-from src.llm.types import LLMResponse
+from llm import config
+from llm.types import LLMResponse
 
 _lock = threading.Lock()
 

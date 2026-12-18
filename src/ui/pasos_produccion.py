@@ -64,7 +64,7 @@ from ui.theme import (  # noqa: E402
     render_chips_html as _render_chips_html,
 )
 from llm.imagen import imagen_existente  # noqa: E402
-from src.llm.types import AllProvidersFailedError  # noqa: E402
+from llm.types import AllProvidersFailedError  # noqa: E402
 from ui.chat_asistente import render_chat_asistente  # noqa: E402
 
 from ui.estilo_g import (  # noqa: E402

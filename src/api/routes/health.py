@@ -2,13 +2,15 @@
 Endpoints de health check y status del sistema.
 """
 from flask import Blueprint, jsonify
-from datetime import datetime
+from src.api.middleware.rate_limit import rate_limit_by_ip
+from datetime import datetime, timezone
 import psutil
 import os
 
 health_bp = Blueprint("health", __name__)
 
 @health_bp.route("/health", methods=["GET"])
+@rate_limit_by_ip(limit=300)  # 300 pings por hora por IP
 def health_check():
     """
     Health check básico.
@@ -16,11 +18,12 @@ def health_check():
     """
     return jsonify({
         "status": "ok",
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
         "version": "1.0.0"
     })
 
 @health_bp.route("/status", methods=["GET"])
+@rate_limit_by_ip(limit=300)  # 300 checks por hora por IP
 def system_status():
     """
     Estado detallado del sistema.
@@ -46,7 +49,7 @@ def system_status():
     
     return jsonify({
         "status": "ok",
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
         "version": "1.0.0",
         "system": {
             "cpu_percent": cpu_percent,

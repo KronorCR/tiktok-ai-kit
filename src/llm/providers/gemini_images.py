@@ -22,8 +22,8 @@ from typing import Any, Optional
 import google.genai as genai
 from google.genai import types as genai_types
 
-from src.llm import config
-from src.llm.types import (
+from llm import config
+from llm.types import (
     AuthError,
     InvalidOutputError,
     QuotaExhaustedError,

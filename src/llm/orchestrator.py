@@ -12,21 +12,21 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from src.llm import config, telemetry
-from src.llm.metrics import registrar_metrica
-from src.llm.providers.base import BaseProvider
-from src.llm.providers.cohere import CohereProvider
-from src.llm.providers.deepseek import DeepSeekProvider  # Fase 7
-from src.llm.providers.gemini import GeminiProvider
-from src.llm.providers.groq import GroqProvider
-from src.llm.providers.ollama import OllamaProvider
-from src.llm.providers.openrouter import OpenRouterProvider
-from src.llm.types import (
+from llm import config, telemetry
+from llm.metrics import registrar_metrica
+from llm.providers.base import BaseProvider
+from llm.providers.cohere import CohereProvider
+from llm.providers.deepseek import DeepSeekProvider  # Fase 7
+from llm.providers.gemini import GeminiProvider
+from llm.providers.groq import GroqProvider
+from llm.providers.ollama import OllamaProvider
+from llm.providers.openrouter import OpenRouterProvider
+from llm.types import (
     AllProvidersFailedError, AuthError, InvalidOutputError,
     LLMRequest, LLMResponse, QuotaExhaustedError, RateLimitError,
     ServerError, TimeoutError,
 )
-from src.llm.validators import validar
+from llm.validators import validar
 
 # ---------------------------------------------------------------------------
 # Instancias únicas de cada proveedor
