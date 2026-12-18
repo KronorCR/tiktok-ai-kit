@@ -21,9 +21,11 @@ def create_app():
     # Registrar blueprints
     from api.routes.health import health_bp
     from api.routes.videos import videos_bp
+    from api.routes.metrics import metrics_bp
     
     app.register_blueprint(health_bp, url_prefix="/api")
     app.register_blueprint(videos_bp, url_prefix="/api")
+    app.register_blueprint(metrics_bp, url_prefix="/api")
     
     # Error handlers
     @app.errorhandler(404)

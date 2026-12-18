@@ -192,6 +192,102 @@ Authorization: Bearer tiktok_XXXXXXXXXXXX
 
 ---
 
+### Métricas (Read-Only)
+
+#### `GET /api/metrics/overview`
+
+KPIs generales del orquestador LLM.
+
+**Headers**:
+```
+Authorization: Bearer tiktok_XXXXXXXXXXXX
+```
+
+**Query params**:
+- `days=7` (opcional): Últimos N días
+
+**Response** `200`:
+```json
+{
+  "period": {
+    "start": "2024-12-11T00:00:00Z",
+    "end": "2024-12-18T00:00:00Z",
+    "days": 7
+  },
+  "summary": {
+    "total_llamadas": 150,
+    "llamadas_exitosas": 143,
+    "llamadas_error": 7,
+    "tokens_totales": 25000,
+    "tokens_entrada": 10000,
+    "tokens_salida": 15000,
+    "latencia_promedio_ms": 2500,
+    "tasa_exito": 95.33
+  },
+  "by_provider": {...},
+  "by_step": {...}
+}
+```
+
+---
+
+#### `GET /api/metrics/providers`
+
+Métricas agrupadas por proveedor LLM.
+
+**Response** `200`:
+```json
+{
+  "period": {...},
+  "providers": [
+    {
+      "provider": "gemini",
+      "llamadas": 50,
+      "llamadas_exitosas": 50,
+      "llamadas_error": 0,
+      "tokens": 10000,
+      "latencia_promedio_ms": 2100,
+      "tasa_exito": 100.0
+    },
+    {
+      "provider": "deepseek",
+      "llamadas": 60,
+      "tokens": 8000,
+      "latencia_promedio_ms": 2800,
+      "tasa_exito": 93.33
+    }
+  ]
+}
+```
+
+---
+
+#### `GET /api/metrics/steps`
+
+Métricas agrupadas por paso LLM.
+
+**Response** `200`:
+```json
+{
+  "period": {...},
+  "steps": [
+    {
+      "step": "historia",
+      "llamadas": 20,
+      "provider_principal": "gemini",
+      "latencia_promedio_ms": 2300,
+      "tasa_exito": 100.0,
+      "providers": {
+        "gemini": {"total_llamadas": 15, ...},
+        "cohere": {"total_llamadas": 5, ...}
+      }
+    }
+  ]
+}
+```
+
+---
+
 ## 📋 Variables de Entorno
 
 ```bash
@@ -242,33 +338,66 @@ Servicio 2 (API):
 
 ---
 
-## 📊 Próximos Endpoints (Roadmap)
+## ✅ Estado Actual (MVP Completado)
 
-### Generación de Videos
+**Endpoints implementados**:
+- ✅ `GET /api/health` - Health check
+- ✅ `GET /api/status` - Estado del sistema
+- ✅ `POST /api/videos/generate` - Generar video (sync)
+- ✅ `GET /api/videos/{id}` - Estado de job
+- ✅ `GET /api/videos/{id}/result` - Descargar video
+- ✅ `GET /api/metrics/overview` - KPIs generales
+- ✅ `GET /api/metrics/providers` - Por proveedor
+- ✅ `GET /api/metrics/steps` - Por paso LLM
 
-```
-POST /api/videos/generate
-GET  /api/videos/{id}
-GET  /api/videos/{id}/result
-```
-
-### Métricas
-
-```
-GET /api/metrics/overview
-GET /api/metrics/providers
-GET /api/metrics/steps
-```
+**Características**:
+- ✅ Autenticación con API keys
+- ✅ CORS configurado
+- ✅ Validación con Pydantic
+- ✅ Error handling estandarizado
 
 ---
 
-## 🔒 Seguridad
+## 🔄 Próximas Mejoras (Futuro)
 
-- ✅ API keys almacenadas en BD
-- ✅ HTTPS en producción (Railway)
-- ✅ CORS configurado
-- 🔄 Rate limiting (próximo)
-- 🔄 Webhooks (próximo)
+### Rate Limiting
+```python
+from flask_limiter import Limiter
+
+limiter = Limiter(app, key_func=get_remote_address)
+
+@limiter.limit("10/minute")
+def mi_endpoint():
+    pass
+```
+
+### Cola Async con Celery
+```python
+@celery.task
+def generate_video_task(job_id, request_data):
+    # Procesamiento en background
+    pass
+```
+
+### Webhooks
+```
+POST /api/webhooks/register
+DELETE /api/webhooks/{id}
+
+# Notificación cuando job completa:
+POST https://tu-webhook-url.com/callback
+{
+  "job_id": "...",
+  "status": "completed",
+  "result_url": "https://..."
+}
+```
+
+### Streaming de Logs
+```
+GET /api/videos/{id}/logs
+# Server-Sent Events (SSE)
+```
 
 ---
 
