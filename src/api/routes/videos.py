@@ -233,3 +233,92 @@ def download_video(job_id):
             "message": str(e),
             "status": 500
         }), 500
+
+
+@videos_bp.route("/videos", methods=["GET"])
+@require_api_key
+@rate_limit_by_api_key(limit=200)  # 200 listados por hora
+def list_videos():
+    '''
+    GET /api/videos?page=1&per_page=20&status=completed
+    
+    Listar videos generados por tu API key con paginación.
+    '''
+    try:
+        # Obtener parámetros de paginación
+        page = max(1, int(request.args.get("page", 1)))
+        per_page = max(1, min(100, int(request.args.get("per_page", 20))))
+        status_filter = request.args.get("status", None)
+        
+        # Calcular offset
+        offset = (page - 1) * per_page
+        
+        conn = get_conn()
+        try:
+            # Query base
+            where_clause = "WHERE api_key_id = ?"
+            params = [request.api_key_id]
+            
+            # Filtro por status
+            if status_filter:
+                where_clause += " AND status = ?"
+                params.append(status_filter)
+            
+            # Contar total
+            count_query = f"SELECT COUNT(*) FROM video_jobs {where_clause}"
+            total = conn.execute(count_query, params).fetchone()[0]
+            
+            # Obtener página (con índice en created_at DESC)
+            list_query = f'''
+                SELECT id, status, mode, result_path, created_at, updated_at, completed_at
+                FROM video_jobs
+                {where_clause}
+                ORDER BY created_at DESC
+                LIMIT ? OFFSET ?
+            '''
+            params.extend([per_page, offset])
+            
+            rows = conn.execute(list_query, params).fetchall()
+            
+            # Formatear resultados
+            videos = []
+            for row in rows:
+                videos.append({
+                    "job_id": row[0],
+                    "status": row[1],
+                    "mode": row[2],
+                    "result_path": row[3],
+                    "created_at": row[4],
+                    "updated_at": row[5],
+                    "completed_at": row[6]
+                })
+            
+            # Calcular paginación
+            total_pages = (total + per_page - 1) // per_page
+            
+            return jsonify({
+                "videos": videos,
+                "pagination": {
+                    "page": page,
+                    "per_page": per_page,
+                    "total": total,
+                    "pages": total_pages,
+                    "has_next": page < total_pages,
+                    "has_prev": page > 1
+                }
+            })
+        finally:
+            conn.close()
+            
+    except ValueError:
+        return jsonify({
+            "error": "Bad Request",
+            "message": "Parámetros de paginación inválidos",
+            "status": 400
+        }), 400
+    except Exception as e:
+        return jsonify({
+            "error": "Internal Server Error",
+            "message": str(e),
+            "status": 500
+        }), 500
