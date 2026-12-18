@@ -25,6 +25,7 @@ psutil==6.0.0
 # API REST (Fase 9)
 flask==3.1.0
 flask-cors==5.0.0
+flask-swagger-ui==4.11.1
 gunicorn==23.0.0
 typer==0.12.5
 click==8.1.8
@@ -44,6 +45,10 @@ streamlit-paste-button==0.1.2
 
 # Windows only
 pywin32==307; sys_platform == "win32"
+
+# Monitoreo y observabilidad
+sentry-sdk==2.19.2
+python-dotenv==1.0.1
 
 # Tests and code quality
 pytest==8.3.4

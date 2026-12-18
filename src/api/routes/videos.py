@@ -7,7 +7,7 @@ from src.api.middleware.rate_limit import rate_limit_by_api_key, rate_limit_by_i
 from src.api.schemas.request import VideoGenerateRequest
 from pydantic import ValidationError
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from src.db_cloud import get_conn
 import json
 
@@ -21,23 +21,19 @@ def generate_video():
     POST /api/videos/generate
     
     Genera un video completo (historia + animación).
-    Versión MVP: síncrona (bloquea hasta completar).
-    Versión futura: asíncrona con cola de trabajos.
     
-    Request body:
-        {
-            "mode": "nueva_historia",
-            "prompt": "Una historia sobre...",
-            "language": "es"
-        }
-    
-    Response:
-        {
-            "job_id": "uuid",
-            "status": "pending",
-            "created_at": "2024-12-18T01:00:00Z"
-        }
+    Requiere scope: videos:write
     """
+    # Validar scope manualmente (o usar decorador)
+    from flask import g
+    from src.api.middleware.scopes import has_scope
+    
+    if not has_scope(getattr(g, "api_key_scopes", []), "videos:write"):
+        return jsonify({
+            "error": "Forbidden",
+            "message": "Scope requerido: videos:write",
+            "status": 403
+        }), 403
     try:
         # Validar request con Pydantic
         try:
@@ -67,7 +63,7 @@ def generate_video():
         
         # Crear job en BD
         job_id = str(uuid.uuid4())
-        now = datetime.utcnow().isoformat() + "Z"
+        now = datetime.now(timezone.utc).isoformat() + "Z"
         
         conn = get_conn()
         try:
@@ -116,14 +112,17 @@ def get_video_status(job_id):
     
     Obtener estado de un trabajo de video.
     
-    Response:
-        {
-            "job_id": "uuid",
-            "status": "completed",
-            "result_path": "/path/to/video.mp4",
-            ...
-        }
+    Requiere scope: videos:read
     """
+    from flask import g
+    from src.api.middleware.scopes import has_scope
+    
+    if not has_scope(getattr(g, "api_key_scopes", []), "videos:read"):
+        return jsonify({
+            "error": "Forbidden",
+            "message": "Scope requerido: videos:read",
+            "status": 403
+        }), 403
     try:
         conn = get_conn()
         try:
@@ -227,6 +226,105 @@ def download_video(job_id):
         finally:
             conn.close()
             
+    except Exception as e:
+        return jsonify({
+            "error": "Internal Server Error",
+            "message": str(e),
+            "status": 500
+        }), 500
+
+
+@videos_bp.route("/videos", methods=["GET"])
+@require_api_key
+@rate_limit_by_api_key(limit=200)  # 200 listados por hora
+def list_videos():
+    '''
+    GET /api/videos?page=1&per_page=20&status=completed
+    
+    Listar videos generados por tu API key con paginación.
+    '''
+    from flask import g
+    from src.api.middleware.scopes import has_scope
+    
+    if not has_scope(getattr(g, "api_key_scopes", []), "videos:read"):
+        return jsonify({
+            "error": "Forbidden",
+            "message": "Scope requerido: videos:read",
+            "status": 403
+        }), 403
+    
+    try:
+        # Obtener parámetros de paginación
+        page = max(1, int(request.args.get("page", 1)))
+        per_page = max(1, min(100, int(request.args.get("per_page", 20))))
+        status_filter = request.args.get("status", None)
+        
+        # Calcular offset
+        offset = (page - 1) * per_page
+        
+        conn = get_conn()
+        try:
+            # Query base
+            where_clause = "WHERE api_key_id = ?"
+            params = [request.api_key_id]
+            
+            # Filtro por status
+            if status_filter:
+                where_clause += " AND status = ?"
+                params.append(status_filter)
+            
+            # Contar total
+            count_query = f"SELECT COUNT(*) FROM video_jobs {where_clause}"
+            total = conn.execute(count_query, params).fetchone()[0]
+            
+            # Obtener página (con índice en created_at DESC)
+            list_query = f'''
+                SELECT id, status, mode, result_path, created_at, updated_at, completed_at
+                FROM video_jobs
+                {where_clause}
+                ORDER BY created_at DESC
+                LIMIT ? OFFSET ?
+            '''
+            params.extend([per_page, offset])
+            
+            rows = conn.execute(list_query, params).fetchall()
+            
+            # Formatear resultados
+            videos = []
+            for row in rows:
+                videos.append({
+                    "job_id": row[0],
+                    "status": row[1],
+                    "mode": row[2],
+                    "result_path": row[3],
+                    "created_at": row[4],
+                    "updated_at": row[5],
+                    "completed_at": row[6]
+                })
+            
+            # Calcular paginación
+            total_pages = (total + per_page - 1) // per_page
+            
+            return jsonify({
+                "videos": videos,
+                "pagination": {
+                    "page": page,
+                    "per_page": per_page,
+                    "total": total,
+                    "pages": total_pages,
+                    "has_next": page < total_pages,
+                    "has_prev": page > 1
+                }
+            })
+        finally:
+            conn.close()
+            
+    except ValueError:
+        return jsonify({
+            "error": "Bad Request",
+            "message": "Parámetros de paginación inválidos",
+            "status": 400
+        }), 400
     except Exception as e:
         return jsonify({
             "error": "Internal Server Error",

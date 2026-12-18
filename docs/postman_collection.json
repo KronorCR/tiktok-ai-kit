@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "TikTok AI Kit API",
-    "description": "Genera videos TikTok con IA - Colección completa de endpoints",
+    "description": "Colección completa de endpoints para la API de generación de videos TikTok",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "version": "1.0.0"
   },
@@ -28,18 +28,18 @@
   "variable": [
     {
       "key": "base_url",
-      "value": "https://comfortable-nurturing-production-0bcee443.up.railway.app",
+      "value": "http://localhost:5000/api",
       "type": "string"
     },
     {
       "key": "api_key",
-      "value": "",
+      "value": "tu_api_key_aqui",
       "type": "string"
     }
   ],
   "item": [
     {
-      "name": "Health & Status",
+      "name": "Health",
       "item": [
         {
           "name": "Health Check",
@@ -47,25 +47,25 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/health",
+              "raw": "{{base_url}}/health",
               "host": ["{{base_url}}"],
-              "path": ["api", "health"]
+              "path": ["health"]
             },
-            "description": "Verifica que el API está operativo. No requiere autenticación."
+            "description": "Verifica que la API esté funcionando"
           },
           "response": []
         },
         {
-          "name": "System Status",
+          "name": "Detailed Health",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/status",
+              "raw": "{{base_url}}/health/detailed",
               "host": ["{{base_url}}"],
-              "path": ["api", "status"]
+              "path": ["health", "detailed"]
             },
-            "description": "Estado de servicios y configuración. No requiere autenticación."
+            "description": "Estado detallado de servicios: BD, storage, AI"
           },
           "response": []
         }
@@ -86,36 +86,96 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"topic\": \"El descubrimiento de América\",\n  \"duration\": 30,\n  \"style\": \"educativo\",\n  \"language\": \"es\",\n  \"voice_id\": \"es-MX-DaliaNeural\",\n  \"video_format\": \"vertical\"\n}"
+              "raw": "{\n  \"topic\": \"Receta de pasta carbonara\",\n  \"style\": \"cooking\",\n  \"duration\": 30,\n  \"voice\": \"female\",\n  \"music\": true\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/videos/generate",
+              "raw": "{{base_url}}/videos/generate",
               "host": ["{{base_url}}"],
-              "path": ["api", "videos", "generate"]
+              "path": ["videos", "generate"]
             },
-            "description": "Genera un video TikTok completo desde un tema.\n\nRate limit: 50 req/hora"
+            "description": "Genera un nuevo video. Retorna video_id para consultar estado."
           },
-          "response": []
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"topic\": \"Receta de pasta carbonara\",\n  \"style\": \"cooking\",\n  \"duration\": 30\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/videos/generate",
+                  "host": ["{{base_url}}"],
+                  "path": ["videos", "generate"]
+                }
+              },
+              "status": "Accepted",
+              "code": 202,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"video_id\": \"abc123-def456-ghi789\",\n  \"status\": \"pending\",\n  \"estimated_time\": 120,\n  \"message\": \"Video en cola para generación\"\n}"
+            }
+          ]
         },
         {
-          "name": "Get Video",
+          "name": "Get Video Status",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/videos/:video_id",
+              "raw": "{{base_url}}/videos/:video_id",
               "host": ["{{base_url}}"],
-              "path": ["api", "videos", ":video_id"],
+              "path": ["videos", ":video_id"],
               "variable": [
                 {
                   "key": "video_id",
-                  "value": "abc123xyz"
+                  "value": "abc123-def456-ghi789"
                 }
               ]
             },
-            "description": "Consulta estado y metadata de un video.\n\nRate limit: 200 req/hora"
+            "description": "Consulta estado de un video por su ID"
           },
-          "response": []
+          "response": [
+            {
+              "name": "Completed",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/videos/abc123",
+                  "host": ["{{base_url}}"],
+                  "path": ["videos", "abc123"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"video_id\": \"abc123\",\n  \"status\": \"completed\",\n  \"progress\": 100,\n  \"url\": \"https://r2.cloudflarestorage.com/videos/abc123.mp4\",\n  \"created_at\": \"2024-01-15T10:30:00Z\",\n  \"completed_at\": \"2024-01-15T10:32:15Z\"\n}"
+            },
+            {
+              "name": "Processing",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/videos/abc123",
+                  "host": ["{{base_url}}"],
+                  "path": ["videos", "abc123"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"video_id\": \"abc123\",\n  \"status\": \"processing\",\n  \"progress\": 45,\n  \"url\": null,\n  \"created_at\": \"2024-01-15T10:30:00Z\"\n}"
+            }
+          ]
         },
         {
           "name": "List Videos",
@@ -123,9 +183,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/videos?page=1&per_page=20&status=completed",
+              "raw": "{{base_url}}/videos?page=1&per_page=20&status=completed",
               "host": ["{{base_url}}"],
-              "path": ["api", "videos"],
+              "path": ["videos"],
               "query": [
                 {
                   "key": "page",
@@ -138,11 +198,11 @@
                 {
                   "key": "status",
                   "value": "completed",
-                  "disabled": true
+                  "description": "Filtrar por estado: pending, processing, completed, failed"
                 }
               ]
             },
-            "description": "Lista videos generados con tu API key.\n\nRate limit: 200 req/hora"
+            "description": "Lista videos con paginación"
           },
           "response": []
         }
@@ -152,32 +212,48 @@
       "name": "Metrics",
       "item": [
         {
-          "name": "Usage Overview",
+          "name": "Get Metrics",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/metrics/overview",
+              "raw": "{{base_url}}/metrics?period=day",
               "host": ["{{base_url}}"],
-              "path": ["api", "metrics", "overview"]
+              "path": ["metrics"],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "day",
+                  "description": "day, week, month"
+                }
+              ]
             },
-            "description": "Resumen de uso de tu API key (últimos 30 días).\n\nCache: 5 minutos\nRate limit: 200 req/hora"
+            "description": "Métricas de uso y rendimiento"
           },
-          "response": []
-        },
-        {
-          "name": "Provider Breakdown",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/metrics/providers",
-              "host": ["{{base_url}}"],
-              "path": ["api", "metrics", "providers"]
-            },
-            "description": "Desglose de uso por proveedor LLM/TTS/Image.\n\nCache: 5 minutos\nRate limit: 200 req/hora"
-          },
-          "response": []
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/metrics?period=day",
+                  "host": ["{{base_url}}"],
+                  "path": ["metrics"],
+                  "query": [
+                    {
+                      "key": "period",
+                      "value": "day"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"period\": \"day\",\n  \"videos_generated\": 142,\n  \"success_rate\": 0.95,\n  \"avg_generation_time\": 118.5,\n  \"storage_used\": 5368709120\n}"
+            }
+          ]
         }
       ]
     },
@@ -185,88 +261,35 @@
       "name": "Admin",
       "item": [
         {
-          "name": "Health Dashboard",
+          "name": "Rotate API Key",
           "request": {
-            "auth": {
-              "type": "apikey",
-              "apikey": [
-                {
-                  "key": "key",
-                  "value": "X-Admin-Key",
-                  "type": "string"
-                },
-                {
-                  "key": "value",
-                  "value": "{{admin_key}}",
-                  "type": "string"
-                },
-                {
-                  "key": "in",
-                  "value": "header",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
+            "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/admin/health/dashboard",
+              "raw": "{{base_url}}/keys/rotate",
               "host": ["{{base_url}}"],
-              "path": ["api", "admin", "health", "dashboard"]
+              "path": ["keys", "rotate"]
             },
-            "description": "Vista completa del estado del sistema.\n\nRequiere X-Admin-Key."
+            "description": "Rota la API key actual. La key anterior sigue válida 24h."
           },
-          "response": []
-        },
-        {
-          "name": "System Logs",
-          "request": {
-            "auth": {
-              "type": "apikey",
-              "apikey": [
-                {
-                  "key": "key",
-                  "value": "X-Admin-Key",
-                  "type": "string"
-                },
-                {
-                  "key": "value",
-                  "value": "{{admin_key}}",
-                  "type": "string"
-                },
-                {
-                  "key": "in",
-                  "value": "header",
-                  "type": "string"
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/keys/rotate",
+                  "host": ["{{base_url}}"],
+                  "path": ["keys", "rotate"]
                 }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/admin/logs?level=ERROR&limit=100",
-              "host": ["{{base_url}}"],
-              "path": ["api", "admin", "logs"],
-              "query": [
-                {
-                  "key": "level",
-                  "value": "ERROR",
-                  "disabled": true
-                },
-                {
-                  "key": "limit",
-                  "value": "100"
-                },
-                {
-                  "key": "since",
-                  "value": "2026-12-17T20:00:00Z",
-                  "disabled": true
-                }
-              ]
-            },
-            "description": "Logs de errores y eventos.\n\nRequiere X-Admin-Key."
-          },
-          "response": []
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"new_key\": \"sk_new_key_xyz789\",\n  \"old_key_expires_at\": \"2024-01-16T10:30:00Z\",\n  \"message\": \"API key rotada exitosamente. La key anterior expira en 24h.\"\n}"
+            }
+          ]
         }
       ]
     }

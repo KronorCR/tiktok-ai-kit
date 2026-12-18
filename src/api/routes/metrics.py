@@ -5,7 +5,7 @@ from flask import Blueprint, request, jsonify
 from src.api.middleware.auth import require_api_key
 from src.api.middleware.rate_limit import rate_limit_by_api_key
 from llm.metrics import obtener_metricas_periodo
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 metrics_bp = Blueprint("metrics", __name__)
 
@@ -38,7 +38,7 @@ def metrics_overview():
         days = int(request.args.get("days", 7))
         
         # Período
-        end_date = datetime.utcnow()
+        end_date = datetime.now(timezone.utc)
         start_date = end_date - timedelta(days=days)
         
         # Obtener métricas
@@ -109,7 +109,7 @@ def metrics_providers():
     try:
         days = int(request.args.get("days", 7))
         
-        end_date = datetime.utcnow()
+        end_date = datetime.now(timezone.utc)
         start_date = end_date - timedelta(days=days)
         
         metricas = obtener_metricas_periodo(
@@ -184,7 +184,7 @@ def metrics_steps():
     try:
         days = int(request.args.get("days", 7))
         
-        end_date = datetime.utcnow()
+        end_date = datetime.now(timezone.utc)
         start_date = end_date - timedelta(days=days)
         
         metricas = obtener_metricas_periodo(

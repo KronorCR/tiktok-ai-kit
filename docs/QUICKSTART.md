@@ -1,198 +1,271 @@
-# Quickstart - TikTok AI Kit
+# 🚀 Quick Start - TikTok AI Kit API
 
-Genera tu primer video en 5 minutos.
+Guía de 5 minutos para empezar a generar videos.
 
 ---
 
-## Paso 1: Instala dependencias
+## 1. Instala y corre la API
 
 ```bash
-git clone https://github.com/sarab97/ProyectoTikTok
-cd ProyectoTikTok
-python -m venv .venv
-.venv\Scripts\activate  # Windows
-# source .venv/bin/activate  # Linux/Mac
+# Instala dependencias
 pip install -r requirements.txt
-```
 
----
-
-## Paso 2: Configura API keys
-
-Crea `.env` en la raíz:
-
-```env
-# Mínimo 1 LLM provider (gratis)
-GEMINI_API_KEY=AIza...  # https://aistudio.google.com/apikey
-# O
-DEEPSEEK_API_KEY=sk-...  # https://platform.deepseek.com
-# O
-COHERE_API_KEY=...  # https://dashboard.cohere.com
-
-# Cloudflare R2 (para guardar videos)
-CLOUDFLARE_ACCOUNT_ID=...
-CLOUDFLARE_R2_ACCESS_KEY_ID=...
-CLOUDFLARE_R2_SECRET_ACCESS_KEY=...
-CLOUDFLARE_R2_BUCKET_NAME=tiktok-ai
-
-# Turso DB (para persistencia)
-TURSO_DATABASE_URL=libsql://...turso.io
-TURSO_AUTH_TOKEN=eyJ...
-```
-
-**Sin R2 ni Turso:** La app funciona localmente con SQLite y guarda videos en `data/videos/`.
-
----
-
-## Paso 3: Inicia la app
-
-### Opción A: Dashboard interactivo
-
-```bash
-streamlit run src/app_v2.py
-```
-
-Abre [http://localhost:8501](http://localhost:8501)
-
-**Flujo:**
-1. Pega un tema en el input
-2. Haz clic en "Generar"
-3. Espera 2-3 minutos
-4. Descarga el video final
-
----
-
-### Opción B: API REST
-
-```bash
+# Corre la API en local
 python -m src.api.app
+# API disponible en http://localhost:5000
 ```
 
-API corre en [http://localhost:8000](http://localhost:8000)
+---
 
-**Generar video:**
+## 2. Obtén tu API key
 
 ```bash
-curl -X POST http://localhost:8000/api/videos/generate \
-  -H "X-API-Key: tu_key" \
+# Crea una key de administrador
+python -m src.api.scripts.create_api_key --name "Mi App" --admin
+# Guarda la key que te da (empieza con sk_...)
+```
+
+---
+
+## 3. Genera tu primer video
+
+### Con cURL:
+
+```bash
+curl -X POST http://localhost:5000/api/videos/generate \
+  -H "X-API-Key: tu_key_aqui" \
   -H "Content-Type: application/json" \
   -d '{
-    "topic": "La caída del Imperio Romano",
+    "topic": "Receta de pasta carbonara en 30 segundos",
+    "style": "cooking",
     "duration": 30,
-    "style": "educativo",
-    "language": "es"
+    "voice": "female",
+    "music": true
   }'
 ```
 
 **Respuesta:**
-
 ```json
 {
-  "video_id": "abc123",
+  "video_id": "abc123-def456",
+  "status": "pending",
+  "estimated_time": 120,
+  "message": "Video en cola para generación"
+}
+```
+
+### Con Python:
+
+```python
+import requests
+
+API_URL = "http://localhost:5000/api"
+API_KEY = "tu_key_aqui"
+
+# Genera video
+response = requests.post(
+    f"{API_URL}/videos/generate",
+    headers={"X-API-Key": API_KEY},
+    json={
+        "topic": "Receta de pasta carbonara",
+        "style": "cooking",
+        "duration": 30
+    }
+)
+
+video_id = response.json()["video_id"]
+print(f"Video ID: {video_id}")
+```
+
+---
+
+## 4. Consulta el estado
+
+```bash
+curl http://localhost:5000/api/videos/abc123-def456 \
+  -H "X-API-Key: tu_key_aqui"
+```
+
+**Respuesta (en progreso):**
+```json
+{
+  "video_id": "abc123-def456",
+  "status": "processing",
+  "progress": 65,
+  "url": null,
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+**Respuesta (completado):**
+```json
+{
+  "video_id": "abc123-def456",
   "status": "completed",
-  "url": "https://r2.tiktok-ai.dev/videos/abc123.mp4"
+  "progress": 100,
+  "url": "https://r2.cloudflarestorage.com/videos/abc123-def456.mp4",
+  "created_at": "2024-01-15T10:30:00Z",
+  "completed_at": "2024-01-15T10:32:15Z"
 }
 ```
 
-**Consultar estado:**
+---
 
-```bash
-curl http://localhost:8000/api/videos/abc123 \
-  -H "X-API-Key: tu_key"
+## 5. Explora la API
+
+**Swagger UI (interactivo):**
+- Abre http://localhost:5000/api/docs
+- Prueba todos los endpoints desde el navegador
+- Ve respuestas de ejemplo
+
+**Postman:**
+1. Importa `docs/postman_collection.json`
+2. Configura tu API key en variables
+3. Ejecuta requests desde Postman
+
+---
+
+## Endpoints principales
+
+| Endpoint | Método | Descripción |
+|----------|--------|-------------|
+| `/api/videos/generate` | POST | Genera nuevo video |
+| `/api/videos/{id}` | GET | Estado de un video |
+| `/api/videos` | GET | Lista videos (paginado) |
+| `/api/metrics` | GET | Métricas de uso |
+| `/api/keys/rotate` | POST | Rota tu API key |
+| `/api/health` | GET | Health check |
+
+---
+
+## Rate Limits
+
+- **Por IP:** 300 requests/hora (anónimo)
+- **Por API key:** 50-200 req/h según scopes
+- **Admin keys:** Sin límite
+
+**Headers de respuesta:**
+```
+X-RateLimit-Limit: 200
+X-RateLimit-Remaining: 195
+X-RateLimit-Reset: 1705318800
 ```
 
 ---
 
-## Paso 4: Genera tu API key
+## Scopes y permisos
 
-**Opción 1: Desde Turso CLI**
+Cada API key tiene scopes que definen qué puede hacer:
 
+| Scope | Permisos |
+|-------|----------|
+| `videos:generate` | Generar nuevos videos |
+| `videos:read` | Leer estado de videos |
+| `metrics:read` | Ver métricas |
+| `admin:*` | Acceso total (admin) |
+
+**Ejemplo:**
 ```bash
-# Instala Turso CLI
-# Windows: winget install turso
-# Mac: brew install turso
-# Linux: curl -sSfL https://get.tur.so/install.sh | bash
-
-# Login
-turso auth login
-
-# Genera key
-turso db shell tiktokia
+# Key solo para leer métricas (sin generar videos)
+python -m src.api.scripts.create_api_key \
+  --name "Dashboard público" \
+  --scopes "metrics:read,videos:read"
 ```
-
-**En el shell SQL:**
-
-```sql
-INSERT INTO api_keys (key, name, is_active) 
-VALUES ('mi_key_secreta_123', 'Mi App', 1);
-```
-
-**Opción 2: Desde Turso Dashboard**
-
-1. Ve a [turso.tech/app](https://turso.tech/app)
-2. Abre tu base de datos
-3. Pestaña "Shell"
-4. Ejecuta el INSERT de arriba
 
 ---
 
-## Paso 5: Verifica que funciona
+## Errores comunes
 
-```bash
-curl http://localhost:8000/api/health
-```
-
-**Debe retornar:**
-
+### 401 Unauthorized
 ```json
 {
-  "status": "healthy",
-  "timestamp": "2026-12-17T22:00:00Z"
+  "error": "Unauthorized",
+  "message": "API key inválida",
+  "status": 401
 }
 ```
+**Solución:** Verifica que el header `X-API-Key` esté correcto.
+
+### 403 Forbidden
+```json
+{
+  "error": "Forbidden",
+  "message": "Scope 'videos:generate' requerido",
+  "status": 403
+}
+```
+**Solución:** Tu key no tiene ese scope. Crea una key con más permisos.
+
+### 429 Too Many Requests
+```json
+{
+  "error": "Too Many Requests",
+  "message": "Rate limit: 200 req/h para tu API key",
+  "status": 429
+}
+```
+**Solución:** Espera 1 hora o usa otra key.
 
 ---
 
 ## Próximos pasos
 
-- **Producción:** Lee [DEPLOYMENT.md](DEPLOYMENT.md) para desplegar en Railway
-- **API completa:** Consulta [API_REFERENCE.md](API_REFERENCE.md)
-- **Personalizar:** Edita `src/llm/providers/` para cambiar modelos
-- **Monitoreo:** Accede a `/api/admin/health/dashboard` con `X-Admin-Key`
+- 📘 [API Reference completa](API_REFERENCE.md) - Todos los campos y opciones
+- 🔒 [Guía de seguridad](SECURITY.md) - Rotación de keys, HTTPS, etc.
+- 🚀 [Deploy a producción](DEPLOYMENT.md) - Railway, AWS, Docker
+- 📊 [Monitoreo](MONITORING.md) - Sentry, alertas, uptime
 
 ---
 
-## Troubleshooting
+## Ejemplos adicionales
 
-**❌ "No module named 'src'"**
+### Lista videos con filtros
 
-Corre desde la raíz del proyecto:
-```bash
-cd ProyectoTikTok
-python -m src.api.app
+```python
+# Lista solo videos completados, página 2
+response = requests.get(
+    f"{API_URL}/videos",
+    headers={"X-API-Key": API_KEY},
+    params={
+        "page": 2,
+        "per_page": 20,
+        "status": "completed"
+    }
+)
+
+videos = response.json()["videos"]
+for video in videos:
+    print(f"{video['video_id']}: {video['url']}")
 ```
 
-**❌ "TURSO_DATABASE_URL not found"**
+### Métricas del día
 
-Sin Turso, la app usa SQLite local. Crea el directorio:
-```bash
-mkdir -p data/db
+```python
+response = requests.get(
+    f"{API_URL}/metrics",
+    headers={"X-API-Key": API_KEY},
+    params={"period": "day"}
+)
+
+metrics = response.json()
+print(f"Videos generados: {metrics['videos_generated']}")
+print(f"Tasa de éxito: {metrics['success_rate']*100}%")
 ```
 
-**❌ "Rate limit exceeded"**
+### Rota tu API key
 
-Espera 1 hora o usa otra IP. Límites:
-- 300 req/h sin API key
-- 50 req/h con API key en `/videos/generate`
+```python
+# La key anterior sigue válida 24h
+response = requests.post(
+    f"{API_URL}/keys/rotate",
+    headers={"X-API-Key": API_KEY}
+)
 
-**❌ "X-API-Key invalid"**
-
-Verifica que insertaste la key en Turso y está activa (`is_active = 1`).
+new_key = response.json()["new_key"]
+print(f"Nueva key: {new_key}")
+print("Actualiza tu app en las próximas 24h")
+```
 
 ---
 
-## Soporte
-
-- **Documentación:** [docs/](../docs/)
-- **Issues:** [GitHub Issues](https://github.com/sarab97/ProyectoTikTok/issues)
-- **Email:** soporte@tiktok-ai.dev
+**¿Necesitas ayuda?** Abre un issue en GitHub o revisa los docs completos.

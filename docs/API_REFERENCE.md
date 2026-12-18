@@ -192,7 +192,7 @@ X-API-Key: tu_api_key
 
 #### `GET /api/videos`
 
-Lista videos generados por tu API key.
+Lista videos generados por tu API key con **paginación**.
 
 **Headers:**
 ```http
@@ -203,29 +203,54 @@ X-API-Key: tu_api_key
 
 | Param | Tipo | Default | Descripción |
 |-------|------|---------|-------------|
-| `page` | int | 1 | Número de página |
-| `per_page` | int | 20 | Videos por página (max 100) |
-| `status` | string | - | Filtrar por estado: `completed`, `processing`, `failed` |
+| `page` | int | 1 | Número de página (min 1) |
+| `per_page` | int | 20 | Videos por página (min 1, max 100) |
+| `status` | string | - | Filtrar por estado: `pending`, `processing`, `completed`, `failed` |
 
 **Respuesta 200:**
 ```json
 {
   "videos": [
     {
-      "video_id": "abc123xyz",
-      "topic": "El descubrimiento de América",
+      "job_id": "abc123xyz",
       "status": "completed",
-      "url": "https://r2.tiktok-ai.dev/videos/abc123xyz.mp4",
-      "created_at": "2026-12-17T22:00:00Z"
+      "mode": "nueva_historia",
+      "result_path": "https://r2.tiktok-ai.dev/videos/abc123xyz.mp4",
+      "created_at": "2026-12-17T22:00:00Z",
+      "updated_at": "2026-12-17T22:03:30Z",
+      "completed_at": "2026-12-17T22:03:30Z"
     }
   ],
   "pagination": {
     "page": 1,
     "per_page": 20,
-    "total": 45,
-    "pages": 3
+    "total": 150,
+    "pages": 8,
+    "has_next": true,
+    "has_prev": false
   }
 }
+```
+
+**Notas:**
+- **Performance:** Usa índice `idx_videos_created_at` para ordenar eficientemente
+- **Paginación:** LIMIT/OFFSET sobre índice ordenado
+- **Filtro:** `status=completed` usa índice `idx_videos_status`
+
+**Ejemplos:**
+
+```bash
+# Primera página (20 videos más recientes)
+curl http://localhost:5000/api/videos?page=1&per_page=20 \
+  -H "X-API-Key: tu_key"
+
+# Página 5 con 50 videos por página
+curl http://localhost:5000/api/videos?page=5&per_page=50 \
+  -H "X-API-Key: tu_key"
+
+# Solo videos completados
+curl "http://localhost:5000/api/videos?status=completed" \
+  -H "X-API-Key: tu_key"
 ```
 
 **Rate limit:** 200 req/hora por API key

@@ -1,0 +1,418 @@
+openapi: 3.0.3
+info:
+  title: TikTok AI Kit API
+  version: 1.0.0
+  description: |
+    API REST para generación automática de videos TikTok usando IA.
+    
+    **Autenticación**: Todas las rutas requieren API key en header `X-API-Key`.
+    
+    **Rate limits**:
+    - Por IP: 300 requests/hora
+    - Por API key: 50-200 requests/hora (según scopes)
+    
+    **Scopes disponibles**:
+    - `videos:generate` - Generar nuevos videos
+    - `videos:read` - Leer estado de videos
+    - `metrics:read` - Leer métricas
+    - `admin:*` - Acceso total (admin)
+  contact:
+    name: API Support
+    url: https://github.com/tu-usuario/ProyectoTikTok
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:5000/api
+    description: Desarrollo local
+  - url: https://api.example.com/api
+    description: Producción
+
+tags:
+  - name: health
+    description: Health checks y status del sistema
+  - name: videos
+    description: Generación y gestión de videos
+  - name: metrics
+    description: Métricas y analítica
+  - name: admin
+    description: Administración de API keys
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /health:
+    get:
+      summary: Health check básico
+      tags: [health]
+      security: []  # No requiere auth
+      responses:
+        '200':
+          description: Sistema funcionando
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /health/detailed:
+    get:
+      summary: Health check detallado
+      tags: [health]
+      security: []
+      responses:
+        '200':
+          description: Estado detallado de servicios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailedHealthResponse'
+
+  /videos:
+    get:
+      summary: Listar videos generados
+      tags: [videos]
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, processing, completed, failed]
+      responses:
+        '200':
+          description: Lista de videos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideosListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /videos/generate:
+    post:
+      summary: Generar nuevo video
+      tags: [videos]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateVideoRequest'
+            example:
+              topic: "Receta de pasta carbonara"
+              style: "cooking"
+              duration: 30
+              voice: "female"
+              music: true
+      responses:
+        '202':
+          description: Video en cola para generación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateVideoResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /videos/{video_id}:
+    get:
+      summary: Obtener estado de video
+      tags: [videos]
+      parameters:
+        - name: video_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Estado del video
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoStatusResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /metrics:
+    get:
+      summary: Métricas generales
+      tags: [metrics]
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [day, week, month]
+            default: day
+      responses:
+        '200':
+          description: Métricas del sistema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /keys/rotate:
+    post:
+      summary: Rotar API key actual
+      tags: [admin]
+      responses:
+        '200':
+          description: Nueva key generada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RotateKeyResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key proporcionada por el administrador
+
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: "ok"
+        timestamp:
+          type: string
+          format: date-time
+        uptime:
+          type: number
+          description: Uptime en segundos
+
+    DetailedHealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        services:
+          type: object
+          properties:
+            database:
+              type: boolean
+            storage:
+              type: boolean
+            ai:
+              type: boolean
+        cache_size:
+          type: integer
+        active_jobs:
+          type: integer
+
+    GenerateVideoRequest:
+      type: object
+      required:
+        - topic
+      properties:
+        topic:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Tema del video a generar
+        style:
+          type: string
+          enum: [cooking, tech, fitness, education]
+          description: Estilo visual del video
+        duration:
+          type: integer
+          minimum: 15
+          maximum: 60
+          default: 30
+          description: Duración en segundos
+        voice:
+          type: string
+          enum: [male, female]
+          default: "female"
+        music:
+          type: boolean
+          default: true
+          description: Incluir música de fondo
+
+    GenerateVideoResponse:
+      type: object
+      properties:
+        video_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, processing]
+        estimated_time:
+          type: integer
+          description: Tiempo estimado en segundos
+        message:
+          type: string
+
+    VideoStatusResponse:
+      type: object
+      properties:
+        video_id:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        url:
+          type: string
+          format: uri
+          nullable: true
+        error:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    VideosListResponse:
+      type: object
+      properties:
+        videos:
+          type: array
+          items:
+            $ref: '#/components/schemas/VideoStatusResponse'
+        pagination:
+          type: object
+          properties:
+            page:
+              type: integer
+            per_page:
+              type: integer
+            total:
+              type: integer
+            pages:
+              type: integer
+
+    MetricsResponse:
+      type: object
+      properties:
+        period:
+          type: string
+        videos_generated:
+          type: integer
+        success_rate:
+          type: number
+          format: float
+        avg_generation_time:
+          type: number
+          description: Tiempo promedio en segundos
+        storage_used:
+          type: integer
+          description: Almacenamiento usado en bytes
+
+    RotateKeyResponse:
+      type: object
+      properties:
+        new_key:
+          type: string
+        old_key_expires_at:
+          type: string
+          format: date-time
+          description: La key anterior sigue válida 24h
+        message:
+          type: string
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        status:
+          type: integer
+        request_id:
+          type: string
+          nullable: true
+
+  responses:
+    BadRequest:
+      description: Request inválido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Bad Request"
+            message: "Campo 'topic' requerido"
+            status: 400
+
+    Unauthorized:
+      description: API key faltante o inválida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Unauthorized"
+            message: "API key inválida"
+            status: 401
+
+    Forbidden:
+      description: Sin permisos (scope insuficiente)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Forbidden"
+            message: "Scope 'videos:generate' requerido"
+            status: 403
+
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Not Found"
+            message: "Video no encontrado"
+            status: 404
+
+    RateLimited:
+      description: Rate limit excedido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Too Many Requests"
+            message: "Rate limit: 200 req/h para tu API key"
+            status: 429
