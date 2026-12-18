@@ -188,14 +188,48 @@ def obtener_metricas_periodo(start_date: str, end_date: str) -> dict:
             'por_provider': step_providers
         }
     
+    # Formatear por_provider como array para UI
+    providers_array = []
+    for provider, stats in por_provider.items():
+        providers_array.append({
+            'provider': provider,
+            'total_requests': stats['total_llamadas'],
+            'avg_latency_ms': stats['latencia_promedio_ms'],
+            'success_rate': stats['llamadas_exitosas'] / stats['total_llamadas'] if stats['total_llamadas'] > 0 else 0,
+            'total_tokens': stats['tokens_totales']
+        })
+    
+    # Formatear por_paso como array para UI
+    steps_array = []
+    for step, stats in por_paso.items():
+        steps_array.append({
+            'step_name': step,
+            'total_requests': stats['total_llamadas'],
+            'avg_latency_ms': stats['latencia_promedio_ms'],
+            'success_rate': stats['llamadas_exitosas'] / stats['total_llamadas'] if stats['total_llamadas'] > 0 else 0
+        })
+    
+    # Calcular success_rate global
+    total_calls = total['total_calls'] or 0
+    success_calls = total['success_calls'] or 0
+    success_rate = success_calls / total_calls if total_calls > 0 else 0
+    
     return {
-        'total_llamadas': total['total_calls'] or 0,
-        'llamadas_exitosas': total['success_calls'] or 0,
+        'total_requests': total_calls,
+        'success_rate': success_rate,
+        'avg_latency_ms': int(total['avg_latency'] or 0),
+        'total_tokens': total['total_tokens'] or 0,
+        'total_tokens_in': total['tokens_in'] or 0,
+        'total_tokens_out': total['tokens_out'] or 0,
+        'providers': providers_array,
+        'steps': steps_array,
+        # Mantener keys antiguas para backward compatibility
+        'total_llamadas': total_calls,
+        'llamadas_exitosas': success_calls,
         'llamadas_error': total['error_calls'] or 0,
         'tokens_entrada': total['tokens_in'] or 0,
         'tokens_salida': total['tokens_out'] or 0,
         'tokens_totales': total['total_tokens'] or 0,
-        'avg_latency_ms': int(total['avg_latency'] or 0),
         'latencia_promedio_ms': int(total['avg_latency'] or 0),
         'por_provider': por_provider,
         'por_paso': por_paso
