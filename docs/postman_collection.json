@@ -1,0 +1,274 @@
+{
+  "info": {
+    "name": "TikTok AI Kit API",
+    "description": "Genera videos TikTok con IA - Colección completa de endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-API-Key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{api_key}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://comfortable-nurturing-production-0bcee443.up.railway.app",
+      "type": "string"
+    },
+    {
+      "key": "api_key",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & Status",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Verifica que el API está operativo. No requiere autenticación."
+          },
+          "response": []
+        },
+        {
+          "name": "System Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "status"]
+            },
+            "description": "Estado de servicios y configuración. No requiere autenticación."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Videos",
+      "item": [
+        {
+          "name": "Generate Video",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"topic\": \"El descubrimiento de América\",\n  \"duration\": 30,\n  \"style\": \"educativo\",\n  \"language\": \"es\",\n  \"voice_id\": \"es-MX-DaliaNeural\",\n  \"video_format\": \"vertical\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/videos/generate",
+              "host": ["{{base_url}}"],
+              "path": ["api", "videos", "generate"]
+            },
+            "description": "Genera un video TikTok completo desde un tema.\n\nRate limit: 50 req/hora"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Video",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/videos/:video_id",
+              "host": ["{{base_url}}"],
+              "path": ["api", "videos", ":video_id"],
+              "variable": [
+                {
+                  "key": "video_id",
+                  "value": "abc123xyz"
+                }
+              ]
+            },
+            "description": "Consulta estado y metadata de un video.\n\nRate limit: 200 req/hora"
+          },
+          "response": []
+        },
+        {
+          "name": "List Videos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/videos?page=1&per_page=20&status=completed",
+              "host": ["{{base_url}}"],
+              "path": ["api", "videos"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "20"
+                },
+                {
+                  "key": "status",
+                  "value": "completed",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Lista videos generados con tu API key.\n\nRate limit: 200 req/hora"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Metrics",
+      "item": [
+        {
+          "name": "Usage Overview",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/metrics/overview",
+              "host": ["{{base_url}}"],
+              "path": ["api", "metrics", "overview"]
+            },
+            "description": "Resumen de uso de tu API key (últimos 30 días).\n\nCache: 5 minutos\nRate limit: 200 req/hora"
+          },
+          "response": []
+        },
+        {
+          "name": "Provider Breakdown",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/metrics/providers",
+              "host": ["{{base_url}}"],
+              "path": ["api", "metrics", "providers"]
+            },
+            "description": "Desglose de uso por proveedor LLM/TTS/Image.\n\nCache: 5 minutos\nRate limit: 200 req/hora"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Health Dashboard",
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "X-Admin-Key",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{admin_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/health/dashboard",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "health", "dashboard"]
+            },
+            "description": "Vista completa del estado del sistema.\n\nRequiere X-Admin-Key."
+          },
+          "response": []
+        },
+        {
+          "name": "System Logs",
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "X-Admin-Key",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{admin_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/logs?level=ERROR&limit=100",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "logs"],
+              "query": [
+                {
+                  "key": "level",
+                  "value": "ERROR",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "since",
+                  "value": "2026-12-17T20:00:00Z",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Logs de errores y eventos.\n\nRequiere X-Admin-Key."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

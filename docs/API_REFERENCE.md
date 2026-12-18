@@ -1,361 +1,457 @@
 # API Reference - TikTok AI Kit
 
-Base URL (producción): `https://comfortable-nurturing-production-0bcee443.up.railway.app`
+## Base URL
+
+**Producción:** `https://comfortable-nurturing-production-0bcee443.up.railway.app`  
+**Local:** `http://localhost:8000`
+
+---
 
 ## Autenticación
 
-Todos los endpoints protegidos requieren:
-```
-Authorization: Bearer <api_key>
+Todos los endpoints (excepto `/health` y `/status`) requieren API key en el header:
+
+```http
+X-API-Key: tu_api_key_aqui
 ```
 
-Genera tu API key con:
-```bash
-python scripts/generate_api_key.py "Mi App"
+### Rate Limits
+
+- **Sin autenticación:** 300 requests/hora por IP
+- **Con API key:** 50-200 requests/hora según endpoint
+
+Headers de respuesta:
+```http
+X-RateLimit-Limit: 50
+X-RateLimit-Remaining: 49
+X-RateLimit-Reset: 1703001234
 ```
+
+Si excedes el límite: `429 Too Many Requests` con header `Retry-After`.
 
 ---
 
-## Endpoints Públicos
+## Endpoints
 
-### GET /api/health
+### Health Check
 
-Health check básico.
+#### `GET /api/health`
 
-**Response 200:**
+Verifica que el API está operativo.
+
+**Respuesta 200:**
 ```json
 {
-  "status": "ok",
-  "timestamp": "2024-12-18T03:00:00Z",
-  "version": "1.0.0"
+  "status": "healthy",
+  "timestamp": "2026-12-17T22:00:00Z"
 }
 ```
 
-**Rate Limit:** 300 requests/hora por IP
+**Rate limit:** 300 req/hora por IP
 
 ---
 
-### GET /api/status
+### Status del Sistema
 
-Estado detallado del sistema.
+#### `GET /api/status`
 
-**Response 200:**
+Estado de servicios y configuración.
+
+**Respuesta 200:**
 ```json
 {
-  "status": "ok",
-  "system": {
-    "cpu_percent": 15.2,
-    "memory": {
-      "total_gb": 16,
-      "available_gb": 8.5,
-      "percent": 47
-    },
-    "disk": {
-      "total_gb": 500,
-      "free_gb": 350,
-      "percent": 30
-    }
+  "api": "operational",
+  "database": "connected",
+  "storage": "ready",
+  "llm_providers": {
+    "openai": "configured",
+    "anthropic": "configured",
+    "gemini": "not_configured"
   },
-  "services": {
-    "database": "turso",
-    "llm_providers": {
-      "gemini": true,
-      "deepseek": true,
-      "cohere": true
-    },
-    "providers_count": 3
-  },
-  "timestamp": "2024-12-18T03:00:00Z"
+  "timestamp": "2026-12-17T22:00:00Z"
 }
 ```
 
-**Rate Limit:** 300 requests/hora por IP
+**Rate limit:** 300 req/hora por IP
 
 ---
 
-## Endpoints Protegidos
+### Generar Video
 
-### POST /api/videos/generate
+#### `POST /api/videos/generate`
 
-Genera un video completo.
+Genera historia, imágenes, audio y compila video TikTok.
 
 **Headers:**
-```
-Authorization: Bearer <api_key>
+```http
+X-API-Key: tu_api_key
 Content-Type: application/json
 ```
 
-**Request Body:**
+**Body:**
 ```json
 {
-  "mode": "nueva_historia",
-  "prompt": "Una historia sobre un gato que descubre que puede volar",
-  "language": "es"
+  "topic": "El descubrimiento de América",
+  "duration": 30,
+  "style": "educativo",
+  "language": "es",
+  "voice_id": "es-MX-DaliaNeural",
+  "video_format": "vertical"
 }
 ```
 
 **Parámetros:**
-- `mode` (string, requerido): `nueva_historia` | `remake` | `segunda_parte`
-- `prompt` (string, requerido para nueva_historia): Descripción del video
-- `language` (string, opcional): `es` | `en`. Default: `es`
-- `video_path` (string, requerido para remake/segunda_parte): Path del video base
 
-**Response 201:**
+| Campo | Tipo | Requerido | Default | Descripción |
+|-------|------|-----------|---------|-------------|
+| `topic` | string | Sí | - | Tema del video |
+| `duration` | int | No | 30 | Duración en segundos (15-60) |
+| `style` | string | No | "educativo" | Estilo: `educativo`, `entretenimiento`, `documental` |
+| `language` | string | No | "es" | Idioma: `es`, `en`, `pt` |
+| `voice_id` | string | No | "es-MX-DaliaNeural" | ID de voz Azure TTS |
+| `video_format` | string | No | "vertical" | Formato: `vertical` (9:16), `horizontal` (16:9) |
+
+**Respuesta 201:**
 ```json
 {
-  "job_id": "550e8400-e29b-41d4-a716-446655440000",
-  "status": "pending",
-  "created_at": "2024-12-18T03:00:00Z",
-  "cached": false,
-  "message": "Video en cola de generación"
+  "video_id": "abc123xyz",
+  "status": "completed",
+  "url": "https://r2.tiktok-ai.dev/videos/abc123xyz.mp4",
+  "metadata": {
+    "duration": 30,
+    "scenes_count": 5,
+    "file_size_mb": 8.5
+  },
+  "created_at": "2026-12-17T22:00:00Z"
 }
 ```
 
-**Response 200 (cached):**
+**Respuesta 202 (en proceso):**
 ```json
 {
-  "job_id": "550e8400-e29b-41d4-a716-446655440000",
-  "status": "completed",
-  "created_at": "2024-12-17T10:00:00Z",
-  "cached": true,
-  "message": "Video ya generado previamente"
+  "video_id": "abc123xyz",
+  "status": "processing",
+  "message": "Video en cola. Consulta /api/videos/{id} en 60s"
 }
 ```
 
 **Errores:**
-- `400` - Datos inválidos o input malicioso
-- `401` - API key inválida o missing
-- `429` - Rate limit excedido (50 videos/hora)
-- `500` - Error interno
+- `400`: Parámetros inválidos
+- `422`: Validación falló (ver detalles en response)
+- `429`: Rate limit excedido
+- `500`: Error interno
 
-**Rate Limit:** 50 requests/hora por API key
+**Rate limit:** 50 req/hora por API key
 
-**Cache:** 24 horas (mismo prompt retorna mismo video)
+**Cache:** Si el mismo `topic` + `style` + `language` fue generado en las últimas 24h, retorna el video cacheado.
 
 ---
 
-### GET /api/videos/{job_id}
+### Obtener Video
 
-Consulta el estado de un job.
+#### `GET /api/videos/{video_id}`
 
-**Response 200:**
+Consulta estado y URL de un video.
+
+**Headers:**
+```http
+X-API-Key: tu_api_key
+```
+
+**Respuesta 200:**
 ```json
 {
-  "job_id": "550e8400-e29b-41d4-a716-446655440000",
+  "video_id": "abc123xyz",
   "status": "completed",
-  "created_at": "2024-12-18T03:00:00Z",
-  "completed_at": "2024-12-18T03:05:00Z",
-  "result_url": "/api/videos/550e8400-e29b-41d4-a716-446655440000/result"
+  "url": "https://r2.tiktok-ai.dev/videos/abc123xyz.mp4",
+  "metadata": {
+    "duration": 30,
+    "scenes_count": 5,
+    "file_size_mb": 8.5,
+    "transcript": "Texto completo del narrador..."
+  },
+  "created_at": "2026-12-17T22:00:00Z"
 }
 ```
 
 **Estados posibles:**
-- `pending` - En cola
-- `processing` - Generando
-- `completed` - Listo para descargar
-- `failed` - Error en generación
+- `queued`: En cola
+- `processing`: Generando
+- `completed`: Listo
+- `failed`: Error (ver `error_message`)
+
+**Errores:**
+- `404`: Video no encontrado
+- `429`: Rate limit excedido
+
+**Rate limit:** 200 req/hora por API key
 
 ---
 
-### GET /api/metrics/overview
+### Listar Videos
 
-KPIs generales del orquestador LLM.
+#### `GET /api/videos`
 
-**Query Params:**
-- `days` (int, opcional): Últimos N días. Default: 7
+Lista videos generados por tu API key.
 
-**Response 200:**
+**Headers:**
+```http
+X-API-Key: tu_api_key
+```
+
+**Query params:**
+
+| Param | Tipo | Default | Descripción |
+|-------|------|---------|-------------|
+| `page` | int | 1 | Número de página |
+| `per_page` | int | 20 | Videos por página (max 100) |
+| `status` | string | - | Filtrar por estado: `completed`, `processing`, `failed` |
+
+**Respuesta 200:**
 ```json
 {
-  "period": {
-    "start": "2024-12-11T00:00:00Z",
-    "end": "2024-12-18T00:00:00Z",
-    "days": 7
-  },
-  "summary": {
-    "total_llamadas": 1234,
-    "tokens_totales": 450000,
-    "latencia_promedio_ms": 2500,
-    "tasa_exito": 98.5
-  },
-  "by_provider": {
-    "gemini": {"llamadas": 800, "exitos": 790},
-    "deepseek": {"llamadas": 300, "exitos": 298},
-    "cohere": {"llamadas": 134, "exitos": 132}
+  "videos": [
+    {
+      "video_id": "abc123xyz",
+      "topic": "El descubrimiento de América",
+      "status": "completed",
+      "url": "https://r2.tiktok-ai.dev/videos/abc123xyz.mp4",
+      "created_at": "2026-12-17T22:00:00Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "per_page": 20,
+    "total": 45,
+    "pages": 3
   }
 }
 ```
 
-**Rate Limit:** 200 requests/hora por API key
+**Rate limit:** 200 req/hora por API key
+
+---
+
+### Métricas de Uso
+
+#### `GET /api/metrics/overview`
+
+Resumen de uso de tu API key.
+
+**Headers:**
+```http
+X-API-Key: tu_api_key
+```
+
+**Respuesta 200:**
+```json
+{
+  "period": "last_30_days",
+  "usage": {
+    "videos_generated": 128,
+    "total_duration_seconds": 3840,
+    "api_requests": 1245
+  },
+  "costs": {
+    "llm_tokens": 450000,
+    "image_generations": 640,
+    "audio_seconds": 3840,
+    "estimated_usd": 15.75
+  },
+  "rate_limits": {
+    "current_hour_requests": 12,
+    "limit": 50,
+    "resets_at": "2026-12-17T23:00:00Z"
+  }
+}
+```
 
 **Cache:** 5 minutos
 
+**Rate limit:** 200 req/hora por API key
+
 ---
 
-## Endpoints Admin
+### Métricas por Provider
 
-Requieren API key con permisos admin.
+#### `GET /api/metrics/providers`
 
-### GET /api/admin/health/detailed
+Desglose de uso por proveedor LLM/TTS.
 
-Diagnóstico completo del sistema.
+**Headers:**
+```http
+X-API-Key: tu_api_key
+```
 
-**Response 200:**
+**Respuesta 200:**
 ```json
 {
-  "status": "ok",
-  "system": { ... },
-  "cache": {
-    "total_entries": 42,
-    "expired_entries": 3,
-    "memory_estimate_kb": 850.5
+  "llm": {
+    "openai": {
+      "requests": 85,
+      "tokens": 320000,
+      "cost_usd": 6.40
+    },
+    "anthropic": {
+      "requests": 43,
+      "tokens": 130000,
+      "cost_usd": 3.25
+    }
+  },
+  "tts": {
+    "azure": {
+      "requests": 128,
+      "seconds": 3840,
+      "cost_usd": 1.92
+    }
+  },
+  "image": {
+    "openai_dalle": {
+      "requests": 640,
+      "cost_usd": 4.18
+    }
+  }
+}
+```
+
+**Cache:** 5 minutos
+
+**Rate limit:** 200 req/hora por API key
+
+---
+
+## Monitoreo (Admin)
+
+Endpoints solo para administradores del sistema.
+
+### Dashboard de Salud
+
+#### `GET /api/admin/health/dashboard`
+
+Vista completa del estado del sistema.
+
+**Headers:**
+```http
+X-Admin-Key: admin_key_secreta
+```
+
+**Respuesta 200:**
+```json
+{
+  "system": {
+    "uptime_seconds": 86400,
+    "cpu_percent": 23.5,
+    "memory_percent": 45.2,
+    "disk_percent": 67.8
+  },
+  "database": {
+    "status": "connected",
+    "active_connections": 12,
+    "query_avg_ms": 15.3
+  },
+  "storage": {
+    "r2_status": "operational",
+    "total_files": 3842,
+    "total_size_gb": 125.6
   },
   "rate_limits": {
-    "active_limiters": 15,
-    "total_entries": 128
+    "active_ips": 45,
+    "blocked_last_hour": 3
   },
-  "python_processes": [...]
+  "cache": {
+    "hit_rate": 0.78,
+    "entries": 234
+  }
 }
 ```
 
 ---
 
-### POST /api/admin/cache/clear
+### Logs del Sistema
 
-Limpia todo el cache.
+#### `GET /api/admin/logs`
 
-**Response 200:**
+Logs de errores y eventos.
+
+**Headers:**
+```http
+X-Admin-Key: admin_key_secreta
+```
+
+**Query params:**
+
+| Param | Tipo | Default | Descripción |
+|-------|------|---------|-------------|
+| `level` | string | - | Filtrar por nivel: `ERROR`, `WARNING`, `INFO` |
+| `limit` | int | 100 | Máximo de logs (max 1000) |
+| `since` | string | - | ISO timestamp (ej: `2026-12-17T20:00:00Z`) |
+
+**Respuesta 200:**
 ```json
 {
-  "status": "ok",
-  "entries_cleared": 42,
-  "timestamp": "2024-12-18T03:00:00Z"
-}
-```
-
----
-
-### POST /api/admin/cache/cleanup
-
-Elimina solo entradas expiradas.
-
-**Response 200:**
-```json
-{
-  "status": "ok",
-  "expired_entries_removed": 5,
-  "timestamp": "2024-12-18T03:00:00Z"
-}
-```
-
----
-
-## Rate Limits
-
-| Endpoint | Límite | Por |
-|----------|--------|-----|
-| `/api/health` | 300/hora | IP |
-| `/api/status` | 300/hora | IP |
-| `/api/videos/generate` | 50/hora | API key |
-| `/api/metrics/*` | 200/hora | API key |
-| `/api/admin/*` | 10-100/hora | API key |
-
-**Headers de respuesta:**
-- `X-RateLimit-Limit` - Límite total
-- `X-RateLimit-Remaining` - Requests restantes
-- `X-RateLimit-Reset` - Timestamp de reset (Unix)
-- `Retry-After` - Segundos hasta poder reintentar (solo en 429)
-
----
-
-## Errores
-
-Formato estándar:
-```json
-{
-  "error": "Bad Request",
-  "message": "Descripción del error",
-  "status": 400
-}
-```
-
-**Códigos comunes:**
-- `400` - Request inválido
-- `401` - No autenticado
-- `403` - API key desactivada
-- `404` - Recurso no encontrado
-- `429` - Rate limit excedido
-- `500` - Error interno
-
----
-
-## Ejemplos
-
-### cURL
-
-```bash
-# Health check
-curl https://comfortable-nurturing-production-0bcee443.up.railway.app/api/health
-
-# Generar video
-curl -X POST \
-  https://comfortable-nurturing-production-0bcee443.up.railway.app/api/videos/generate \
-  -H "Authorization: Bearer tiktok_YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "mode": "nueva_historia",
-    "prompt": "Un perro astronauta",
-    "language": "es"
-  }'
-```
-
-### Python
-
-```python
-import requests
-
-API_KEY = "tiktok_YOUR_API_KEY"
-BASE_URL = "https://comfortable-nurturing-production-0bcee443.up.railway.app"
-
-headers = {
-    "Authorization": f"Bearer {API_KEY}",
-    "Content-Type": "application/json"
-}
-
-# Generar video
-response = requests.post(
-    f"{BASE_URL}/api/videos/generate",
-    headers=headers,
-    json={
-        "mode": "nueva_historia",
-        "prompt": "Una ballena en el espacio",
-        "language": "es"
+  "logs": [
+    {
+      "timestamp": "2026-12-17T22:15:30Z",
+      "level": "ERROR",
+      "message": "Failed to generate image for scene 3",
+      "context": {
+        "video_id": "abc123xyz",
+        "provider": "openai_dalle",
+        "error": "Rate limit exceeded"
+      }
     }
-)
-
-job = response.json()
-print(f"Job ID: {job['job_id']}")
+  ],
+  "count": 1
+}
 ```
 
-### JavaScript
+---
 
-```javascript
-const API_KEY = 'tiktok_YOUR_API_KEY';
-const BASE_URL = 'https://comfortable-nurturing-production-0bcee443.up.railway.app';
+## Webhooks
 
-// Generar video
-fetch(`${BASE_URL}/api/videos/generate`, {
-  method: 'POST',
-  headers: {
-    'Authorization': `Bearer ${API_KEY}`,
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    mode: 'nueva_historia',
-    prompt: 'Un robot que aprende a bailar',
-    language: 'es'
-  })
-})
-.then(res => res.json())
-.then(job => console.log('Job ID:', job.job_id));
-```
+Próximamente: notificaciones cuando un video termine de procesarse.
+
+---
+
+## Códigos de Error
+
+| Código | Significado |
+|--------|-------------|
+| 400 | Bad Request - Parámetros inválidos |
+| 401 | Unauthorized - API key faltante o inválida |
+| 403 | Forbidden - Permisos insuficientes |
+| 404 | Not Found - Recurso no existe |
+| 422 | Unprocessable Entity - Validación falló |
+| 429 | Too Many Requests - Rate limit excedido |
+| 500 | Internal Server Error - Error del servidor |
+| 503 | Service Unavailable - Servicio temporalmente fuera |
+
+---
+
+## SDKs y Colecciones
+
+- **Postman Collection:** [Import JSON](./postman_collection.json)
+- **OpenAPI Spec:** [Ver YAML](./openapi.yaml)
+- **Python SDK:** Próximamente
+- **JavaScript SDK:** Próximamente
+
+---
+
+## Límites y Cuotas
+
+| Recurso | Límite |
+|---------|--------|
+| Duración máxima video | 60 segundos |
+| Scenes por video | 10 máximo |
+| Requests por hora (con API key) | 50-200 según endpoint |
+| Requests por hora (sin API key) | 300 en `/health` y `/status` |
+| Tamaño máximo payload | 1 MB |
+| Retención videos | 30 días |
+
+---
+
+## Soporte
+
+**Documentación:** [docs.tiktok-ai.dev](https://docs.tiktok-ai.dev)  
+**GitHub Issues:** [github.com/sarab97/ProyectoTikTok/issues](https://github.com/sarab97/ProyectoTikTok/issues)  
+**Email:** soporte@tiktok-ai.dev
