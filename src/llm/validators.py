@@ -359,7 +359,7 @@ def validar_revisar_patches(parsed: Any) -> tuple[bool, list[str]]:
     """La revisión devuelve parches {cambios:[{scene_id, campo, valor}]}."""
     if not isinstance(parsed, dict) or not isinstance(parsed.get("cambios"), list):
         return False, ["revisar_desglose: falta la lista 'cambios'"]
-    from llm.steps import CAMPOS_REVISABLES
+    from .steps import CAMPOS_REVISABLES
 
     errores: list[str] = []
     for i, cambio in enumerate(parsed["cambios"]):
@@ -405,7 +405,7 @@ def validar(
         _ok, _errors = validar_desglose(parsed, ficha, version, modo=_modo, **_kw)
         # Para segunda_parte: validación adicional de no-repetición
         if _modo == "segunda_parte" and isinstance(parsed, dict):
-            from llm.steps import resolver_cliffhanger as _resolver_cliff
+            from .steps import resolver_cliffhanger as _resolver_cliff
             _planos_orig = kwargs.get("planos_originales") or (ficha.get("planos") or [])
             _cliff = _resolver_cliff(ficha)
             _c_ok, _c_errors = validar_continuacion(parsed, _planos_orig, _cliff)

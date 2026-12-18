@@ -7,9 +7,9 @@ from datetime import datetime
 import hashlib
 from typing import List, Optional
 from db_cloud import get_conn as get_db_connection
-from llm import orchestrator
-from llm.types import LLMRequest
-from llm.config import CHAINS
+from . import orchestrator
+from .types import LLMRequest
+from .config import CHAINS
 
 def crear_test_ab(
     test_name: str,

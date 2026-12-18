@@ -1,7 +1,7 @@
 """
 llm/orchestrator.py -- Cadena de fallback con reintentos y circuit breaker.
 Uso:
-    from llm.orchestrator import call
+    from .orchestrator import call
     response = call("historia", request, ficha=ficha_dict)
 """
 from __future__ import annotations
@@ -12,21 +12,21 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from llm import config, telemetry
-from llm.metrics import registrar_metrica
-from llm.providers.base import BaseProvider
-from llm.providers.cohere import CohereProvider
-from llm.providers.deepseek import DeepSeekProvider  # Fase 7
-from llm.providers.gemini import GeminiProvider
-from llm.providers.groq import GroqProvider
-from llm.providers.ollama import OllamaProvider
-from llm.providers.openrouter import OpenRouterProvider
-from llm.types import (
+from . import config, telemetry
+from .metrics import registrar_metrica
+from .providers.base import BaseProvider
+from .providers.cohere import CohereProvider
+from .providers.deepseek import DeepSeekProvider  # Fase 7
+from .providers.gemini import GeminiProvider
+from .providers.groq import GroqProvider
+from .providers.ollama import OllamaProvider
+from .providers.openrouter import OpenRouterProvider
+from .types import (
     AllProvidersFailedError, AuthError, InvalidOutputError,
     LLMRequest, LLMResponse, QuotaExhaustedError, RateLimitError,
     ServerError, TimeoutError,
 )
-from llm.validators import validar
+from .validators import validar
 
 # ---------------------------------------------------------------------------
 # Instancias únicas de cada proveedor
@@ -77,7 +77,7 @@ def _adapt_schema_for_provider(req: LLMRequest, provider_name: str) -> LLMReques
     if provider_name == "ollama" and req.json_schema is not None:
         schema = req.json_schema
         if "$defs" in schema or any("$ref" in str(v) for v in schema.get("properties", {}).values()):
-            from llm.steps import SCHEMA_3_VERSIONES_GROQ
+            from .steps import SCHEMA_3_VERSIONES_GROQ
             return replace(req, json_schema=SCHEMA_3_VERSIONES_GROQ)
     return req
 

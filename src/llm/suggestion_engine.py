@@ -7,9 +7,9 @@ from typing import Literal, Optional
 import json
 from datetime import datetime, timedelta
 from db_cloud import get_conn as get_db_connection
-from llm import orchestrator
-from llm.types import LLMRequest
-from llm.config import CHAINS
+from . import orchestrator
+from .types import LLMRequest
+from .config import CHAINS
 
 @dataclass
 class Suggestion:

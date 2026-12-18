@@ -9,7 +9,7 @@ Rúbrica: JSON corto con score por criterio (1-5), lista de problemas y una
 instrucción de corrección lista para pasar a _with_hint.
 
 Uso:
-    from llm.revisor import revisar, UMBRAL_MINIMO
+    from .revisor import revisar, UMBRAL_MINIMO
 
     ok, instruccion = revisar("historia", parsed_json, contexto)
     if not ok:
@@ -143,8 +143,8 @@ def _llamar_revisor(rubrica: str, contenido_json: str) -> tuple[dict[str, Any] |
     silenciosamente como aprobado por defecto.
     """
     try:
-        from llm import orchestrator as orch
-        from llm.types import LLMRequest
+        from . import orchestrator as orch
+        from .types import LLMRequest
 
         req = LLMRequest(
             system=rubrica,
@@ -245,7 +245,7 @@ def revisar(
         - aprobado=True  → el score promedio ≥ UMBRAL_MINIMO
         - instruccion     → string para pasar a _with_hint en la regeneración
     """
-    from llm import config
+    from . import config
 
     rubrica = _RUBRICAS.get(paso_id)
     if rubrica is None:
