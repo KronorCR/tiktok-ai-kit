@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 def call_api(method: str, endpoint: str, json_data: Optional[dict] = None) -> dict:
     """Llama a la API con manejo de errores."""
     url = f"{API_URL}{endpoint}"
-    headers = {"X-API-Key": API_KEY}
+    headers = {"Authorization": f"Bearer {API_KEY}"}
     
     try:
         if method == "GET":
