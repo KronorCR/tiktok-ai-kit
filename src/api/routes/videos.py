@@ -14,26 +14,23 @@ import json
 videos_bp = Blueprint("videos", __name__)
 
 @videos_bp.route("/videos/generate", methods=["POST"])
-# @require_api_key  # Comentado temporalmente
-# @rate_limit_by_api_key(limit=50)
+@require_api_key
+@rate_limit_by_api_key(limit=50)
 def generate_video():
     """
     POST /api/videos/generate
     
     Genera un video completo (historia + animación).
-    
-    [TEMPORAL] Auth deshabilitada para testing
     """
-    # Scope check deshabilitado temporalmente
-    # from flask import g
-    # from src.api.middleware.scopes import has_scope
-    # 
-    # if not has_scope(getattr(g, "api_key_scopes", []), "videos:write"):
-    #     return jsonify({
-    #         "error": "Forbidden",
-    #         "message": "Scope requerido: videos:write",
-    #         "status": 403
-    #     }), 403
+    from flask import g
+    from src.api.middleware.scopes import has_scope
+    
+    if not has_scope(getattr(g, "api_key_scopes", []), "videos:write"):
+        return jsonify({
+            "error": "Forbidden",
+            "message": "Scope requerido: videos:write",
+            "status": 403
+        }), 403
     
     try:
         # Validar request con Pydantic
@@ -106,14 +103,12 @@ def generate_video():
         }), 500
 
 @videos_bp.route("/videos/<job_id>", methods=["GET"])
-# @require_api_key  # Deshabilitado temporalmente
+@require_api_key
 def get_video_status(job_id):
     """
     GET /api/videos/{job_id}
     
     Obtener estado de un trabajo de video.
-    
-    [TEMPORAL] Auth deshabilitada
     """
     try:
         conn = get_conn()
