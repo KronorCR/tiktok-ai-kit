@@ -177,3 +177,10 @@ OLLAMA_KEEP_ALIVE_S: int = 60    # libera VRAM rápido tras el paso
 # Telemetría
 # ---------------------------------------------------------------------------
 TELEMETRY_PATH: Path = Path(__file__).parent.parent.parent / "logs" / "llm_telemetry.jsonl"
+
+# ---------------------------------------------------------------------------
+# Feature flags (Fase de consolidación)
+# ---------------------------------------------------------------------------
+USE_LEGACY_METRICS_FORMAT = os.getenv("USE_LEGACY_METRICS_FORMAT", "1").strip() in ("1", "true", "yes")
+# Default: 1 (habilitado) por backward compatibility
+# Cambiar a 0 cuando todos los consumers usen formato inglés

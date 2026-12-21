@@ -16,16 +16,15 @@ Ejecución:
 
 from __future__ import annotations
 
-# src/ en sys.path ANTES de los imports locales
+# Configurar imports compartidos ANTES de otros imports locales
 import sys
+from pathlib import Path as _PathForSetup
+_SRC_DIR_SETUP = _PathForSetup(__file__).resolve().parent
+if str(_SRC_DIR_SETUP) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR_SETUP))
 
-from pathlib import Path as _PathForSys
-
-_SRC_DIR = _PathForSys(__file__).resolve().parent
-
-if str(_SRC_DIR) not in sys.path:
-
-    sys.path.insert(0, str(_SRC_DIR))
+from shared_imports import setup_imports
+setup_imports()
 
 import copy
 

@@ -7,6 +7,12 @@ Genera guiones virales para TikTok con IA. Flujo completo de 8 pasos: idea → g
 
 **Orquestador LLM multi-provider** con fallback automático (Gemini → Groq → OpenRouter → Cohere), rate limiting, validación y revisor independiente.
 
+**🔔 Cambios recientes (v1.2.0)**:
+- ✅ Autenticación activada en API REST (requiere API key)
+- ✅ Sistema de imports centralizado (`shared_imports.py`)
+- ⚠️ Métricas: Keys en español deprecated (usar formato inglés)
+  - Ver [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) para migración
+
 ## ✨ Features
 
 - 🎬 Generación completa de videos TikTok (historia → imágenes → audio → compilación)
