@@ -214,7 +214,8 @@ def obtener_metricas_periodo(start_date: str, end_date: str) -> dict:
     success_calls = total['success_calls'] or 0
     success_rate = success_calls / total_calls if total_calls > 0 else 0
     
-    return {
+    # Response base (formato inglés - siempre presente)
+    response = {
         'total_requests': total_calls,
         'success_rate': success_rate,
         'avg_latency_ms': int(total['avg_latency'] or 0),
@@ -223,14 +224,29 @@ def obtener_metricas_periodo(start_date: str, end_date: str) -> dict:
         'total_tokens_out': total['tokens_out'] or 0,
         'providers': providers_array,
         'steps': steps_array,
-        # Mantener keys antiguas para backward compatibility
-        'total_llamadas': total_calls,
-        'llamadas_exitosas': success_calls,
-        'llamadas_error': total['error_calls'] or 0,
-        'tokens_entrada': total['tokens_in'] or 0,
-        'tokens_salida': total['tokens_out'] or 0,
-        'tokens_totales': total['total_tokens'] or 0,
-        'latencia_promedio_ms': int(total['avg_latency'] or 0),
-        'por_provider': por_provider,
-        'por_paso': por_paso
     }
+    
+    # Feature flag: agregar formato español si está habilitado
+    from llm import config
+    if config.USE_LEGACY_METRICS_FORMAT:
+        import warnings
+        warnings.warn(
+            "Keys de métricas en español (total_llamadas, por_provider, por_paso) "
+            "están DEPRECATED. Cambiar a formato inglés. "
+            "Desactivar con USE_LEGACY_METRICS_FORMAT=0 en .env",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        response.update({
+            'total_llamadas': total_calls,
+            'llamadas_exitosas': success_calls,
+            'llamadas_error': total['error_calls'] or 0,
+            'tokens_entrada': total['tokens_in'] or 0,
+            'tokens_salida': total['tokens_out'] or 0,
+            'tokens_totales': total['total_tokens'] or 0,
+            'latencia_promedio_ms': int(total['avg_latency'] or 0),
+            'por_provider': por_provider,
+            'por_paso': por_paso
+        })
+    
+    return response

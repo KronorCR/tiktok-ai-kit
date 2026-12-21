@@ -8,6 +8,7 @@ import os
 import time
 import json
 import logging
+import asyncio
 from datetime import datetime
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
@@ -183,9 +184,6 @@ async def generar(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"⏳ Esperando resultado...",
         parse_mode="Markdown"
     )
-    
-    # Importar asyncio aquí para evitar conflicto
-    import asyncio
     
     result, error = await poll_job_status(job_id)
     

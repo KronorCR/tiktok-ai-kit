@@ -8,14 +8,13 @@ import os
 import sys
 from pathlib import Path
 
+# Configurar imports compartidos ANTES de importar módulos locales
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from shared_imports import setup_imports
+setup_imports()
+
 def create_app():
     """Factory para crear la app Flask."""
-    # Añadir /app/src a sys.path para que db_cloud y llm.* funcionen
-    # (mismo comportamiento que Streamlit)
-    src_dir = Path(__file__).resolve().parent.parent
-    if str(src_dir) not in sys.path:
-        sys.path.insert(0, str(src_dir))
-    
     app = Flask(__name__)
     
     # Inicializar Sentry
