@@ -48,6 +48,7 @@ pywin32==307; sys_platform == "win32"
 
 # Monitoreo y observabilidad
 sentry-sdk==2.19.2
+structlog==24.1.0  # Fase 4 - Logging estructurado
 python-dotenv==1.0.1
 
 # Tests and code quality

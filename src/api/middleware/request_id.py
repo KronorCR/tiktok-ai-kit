@@ -1,80 +1,83 @@
 """
-Middleware para agregar Request-ID único a cada request.
-Útil para tracing y correlación de logs.
+Middleware para agregar request_id único a cada petición HTTP.
+Fase 4 - A3: Request tracing para debugging en Railway.
 """
+import time
 import uuid
-from flask import request, g
-from functools import wraps
+from flask import Flask, g, request
+import structlog
 
 
-def generate_request_id():
-    """Genera un ID único para el request."""
-    return str(uuid.uuid4())
-
-
-def request_id_middleware(app):
+def setup_request_tracing(app: Flask) -> None:
     """
-    Middleware que agrega Request-ID a cada request.
+    Configura middleware de tracing para la aplicación Flask.
     
-    - Lee X-Request-ID del header si existe
-    - Genera uno nuevo si no existe
-    - Lo guarda en flask.g para acceso en la app
-    - Lo incluye en response headers
+    - Genera request_id único (o usa header X-Request-ID del cliente)
+    - Bind a contexto de structlog (disponible en todos los logs del request)
+    - Log de inicio y fin de cada request con métricas
+    
+    Args:
+        app: Aplicación Flask
+    
+    Example:
+        >>> from api.middleware.request_id import setup_request_tracing
+        >>> app = Flask(__name__)
+        >>> setup_request_tracing(app)
     """
+    
     @app.before_request
-    def before_request():
-        # Obtener Request-ID del header o generar uno nuevo
-        request_id = request.headers.get("X-Request-ID", generate_request_id())
-        
-        # Guardar en g para acceso en toda la app
+    def add_request_id():
+        """Genera request_id único y lo agrega al contexto de Flask y structlog."""
+        request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
         g.request_id = request_id
+        g.request_start_time = time.time()
         
-        # Agregar a Sentry breadcrumb si está configurado
-        try:
-            from src.api.monitoring.sentry_init import add_breadcrumb
-            add_breadcrumb(
-                message=f"Request started: {request.method} {request.path}",
-                category="http",
-                data={
-                    "request_id": request_id,
-                    "method": request.method,
-                    "path": request.path,
-                    "ip": request.remote_addr
-                }
-            )
-        except ImportError:
-            pass
+        # Bind a contexto de structlog (disponible en todos los logs del request)
+        structlog.contextvars.clear_contextvars()
+        structlog.contextvars.bind_contextvars(
+            request_id=request_id,
+            method=request.method,
+            path=request.path,
+            ip=request.remote_addr,
+            user_agent=request.headers.get("User-Agent", "unknown")[:100]  # Truncar UA
+        )
+        
+        # Log de inicio de request
+        logger = structlog.get_logger()
+        logger.info(
+            "request_started",
+            content_length=request.content_length,
+            content_type=request.content_type
+        )
     
     @app.after_request
-    def after_request(response):
-        # Agregar Request-ID al response header
-        if hasattr(g, "request_id"):
-            response.headers["X-Request-ID"] = g.request_id
+    def log_request(response):
+        """Log de cada request con métricas de timing."""
+        # Calcular latencia
+        latency_ms = int((time.time() - g.get("request_start_time", time.time())) * 1000)
+        
+        logger = structlog.get_logger()
+        logger.info(
+            "request_completed",
+            status_code=response.status_code,
+            content_length=response.content_length,
+            latency_ms=latency_ms
+        )
+        
+        # Agregar header de request_id a la respuesta
+        response.headers["X-Request-ID"] = g.get("request_id", "unknown")
         
         return response
-
-
-def get_request_id() -> str:
-    """
-    Obtiene el Request-ID del request actual.
     
-    Returns:
-        Request-ID o "unknown" si no hay request activo
-    """
-    return getattr(g, "request_id", "unknown")
-
-
-def with_request_id(func):
-    """
-    Decorador que inyecta request_id como argumento.
-    
-    Uso:
-        @with_request_id
-        def mi_funcion(request_id):
-            print(f"Request: {request_id}")
-    """
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        kwargs["request_id"] = get_request_id()
-        return func(*args, **kwargs)
-    return wrapper
+    @app.errorhandler(Exception)
+    def log_exception(error):
+        """Log de excepciones no capturadas."""
+        logger = structlog.get_logger()
+        logger.error(
+            "request_exception",
+            error_type=type(error).__name__,
+            error_msg=str(error),
+            exc_info=True
+        )
+        # Re-raise para que Flask maneje el error normalmente
+        raise

@@ -13,6 +13,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from shared_imports import setup_imports
 setup_imports()
 
+# Configurar logging estructurado (Fase 4 - A3)
+from logging_config import setup_logging
+logger = setup_logging("api", level=os.getenv("LOG_LEVEL", "INFO"))
+
 def create_app():
     """Factory para crear la app Flask."""
     app = Flask(__name__)
@@ -21,9 +25,9 @@ def create_app():
     from src.api.monitoring.sentry_init import init_sentry
     init_sentry(app)
     
-    # Request ID middleware
-    from src.api.middleware.request_id import request_id_middleware
-    request_id_middleware(app)
+    # Request ID middleware (Fase 4 - A3: Request tracing)
+    from api.middleware.request_id import setup_request_tracing
+    setup_request_tracing(app)
     
     # CORS: permitir requests desde cualquier origen
     # En producción: configurar origins específicos
