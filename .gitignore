@@ -12,6 +12,10 @@ __pycache__/
 *.pyd
 .pytest_cache/
 
+# --- Scripts de debugging obsoletos (Fase 4) ---
+scripts/deprecated/
+deployment/procfiles_legacy/
+
 # --- Datos locales (archivos grandes o generados) ---
 data/db/*.db
 data/db/backups/
