@@ -5,11 +5,12 @@ Usa la API REST para generar guiones de videos.
 Deploy en Railway como servicio worker.
 """
 import os
+import sys
 import time
 import json
-import logging
 import asyncio
 from datetime import datetime
+from pathlib import Path
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
     Application,
@@ -19,17 +20,19 @@ from telegram.ext import (
 )
 import requests
 
+# Configurar imports compartidos
+sys.path.insert(0, str(Path(__file__).parent / "src"))
+from shared_imports import setup_imports
+setup_imports()
+
+# Configurar logging estructurado (Fase 4 - A3)
+from logging_config import setup_logging
+logger = setup_logging("bot", level=os.getenv("LOG_LEVEL", "INFO"))
+
 # Configuración
 API_URL = os.getenv("API_URL", "http://localhost:8080/api")
 API_KEY = os.getenv("API_KEY")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-
-# Logging
-logging.basicConfig(
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO
-)
-logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -94,6 +97,13 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Comando /start - Bienvenida."""
     user = update.effective_user
     
+    logger.info(
+        "command_start",
+        user_id=user.id,
+        username=user.username,
+        first_name=user.first_name
+    )
+    
     await update.message.reply_text(
         f"👋 ¡Hola {user.first_name}!\n\n"
         f"🎬 Soy el bot de **TikTok AI Kit**.\n"
@@ -130,7 +140,10 @@ async def ayuda(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def generar(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Comando /generar <prompt> - Generar guion."""
     
+    user = update.effective_user
+    
     if not context.args:
+        logger.warning("command_generar_no_args", user_id=user.id)
         await update.message.reply_text(
             "❌ Falta el prompt.\n\n"
             "**Uso:** `/generar <tu idea>`\n"
@@ -141,14 +154,23 @@ async def generar(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     prompt = " ".join(context.args)
     
+    logger.info(
+        "command_generar",
+        user_id=user.id,
+        username=user.username,
+        prompt_length=len(prompt)
+    )
+    
     # Validar longitud
     if len(prompt) < 10:
+        logger.warning("prompt_too_short", user_id=user.id, length=len(prompt))
         await update.message.reply_text(
             "❌ El prompt es muy corto. Mínimo 10 caracteres."
         )
         return
     
     if len(prompt) > 500:
+        logger.warning("prompt_too_long", user_id=user.id, length=len(prompt))
         await update.message.reply_text(
             "❌ El prompt es muy largo. Máximo 500 caracteres."
         )
@@ -369,11 +391,10 @@ def main():
         return
     
     if not API_KEY:
-        logger.error("❌ API_KEY no configurado")
+        logger.error("api_key_not_configured")
         return
     
-    logger.info(f"🤖 Iniciando bot...")
-    logger.info(f"📡 API: {API_URL}")
+    logger.info("bot_starting", api_url=API_URL)
     
     # Crear app
     app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
@@ -392,7 +413,7 @@ def main():
     app.add_error_handler(error_handler)
     
     # Iniciar polling
-    logger.info("✅ Bot iniciado. Polling...")
+    logger.info("bot_polling_started")
     app.run_polling(allowed_updates=Update.ALL_TYPES)
 
 

@@ -26,6 +26,11 @@ if str(_SRC_DIR_SETUP) not in sys.path:
 from shared_imports import setup_imports
 setup_imports()
 
+# Configurar logging estructurado (Fase 4 - A3)
+import os
+from logging_config import setup_logging
+logger = setup_logging("streamlit", level=os.getenv("LOG_LEVEL", "INFO"))
+
 import copy
 
 import html
@@ -377,6 +382,8 @@ def _render_paso_pendiente(proyecto: dict[str, Any]) -> None:
 def main() -> None:
 
     """Punto de entrada de la interfaz Streamlit V2."""
+    
+    logger.info("streamlit_app_started")
 
     st.set_page_config(page_title="TikTok AI Kit V2", layout="wide")
 
@@ -386,9 +393,15 @@ def main() -> None:
 
     if "proyecto" not in st.session_state or not isinstance(st.session_state["proyecto"], dict):
 
+        logger.info("creating_new_project")
         proyecto = crear_proyecto_nuevo()
 
         st.session_state["proyecto"] = proyecto
+        logger.info(
+            "project_created",
+            session_id=proyecto.get("session_id"),
+            modo=proyecto.get("modo")
+        )
 
         _guardar_safe(proyecto)
 
