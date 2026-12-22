@@ -123,13 +123,16 @@ def construir_cadenas(incluir_ollama: bool | None = None) -> dict[str, list[str]
     
     Fase 7: DeepSeek reemplaza a Groq (500K TPM vs 6K TPM).
     OpenRouter eliminado (no gratuito).
+    
+    NOTA: Para desglose en Railway Free tier, Gemini va primero porque DeepSeek
+    puede tardar >60s. DeepSeek queda como fallback para precisión si Gemini falla.
     """
     base: dict[str, list[str]] = {
         "historia":                ["gemini", "cohere", "deepseek"],
-        "desglose":                ["deepseek", "gemini", "cohere"],       # DeepSeek primero (preciso)
+        "desglose":                ["gemini", "deepseek", "cohere"],       # Gemini primero (Railway Free)
         "personajes":              ["cohere", "deepseek", "gemini"],       # Cohere primero (coherente)
         "titulos":                 ["gemini", "deepseek", "cohere"],
-        "revisar_desglose":        ["deepseek", "gemini", "cohere"],
+        "revisar_desglose":        ["gemini", "deepseek", "cohere"],       # Gemini primero (Railway Free)
         "enriquecer_escenarios":   ["gemini", "cohere", "deepseek"],
         "enriquecer_animacion":    ["gemini", "cohere", "deepseek"],
         "veo_clips":               ["gemini", "cohere", "deepseek"],
