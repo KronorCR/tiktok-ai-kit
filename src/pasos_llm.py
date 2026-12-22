@@ -335,6 +335,113 @@ def _cortar_escenas_en_partes(
     return partes
 
 
+def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
+    """
+    Genera o regenera una parte específica del desglose multipart.
+    
+    Args:
+        proyecto: Proyecto con breakdown que tiene partes pendientes
+        num_parte: Número de parte a generar (1-based: 1, 2, 3...)
+    
+    Returns:
+        dict con el breakdown de esa parte normalizado
+    
+    Raises:
+        ValueError si la parte no existe o no hay grupos de planos guardados
+    """
+    breakdown = proyecto.get("breakdown")
+    if not isinstance(breakdown, dict):
+        raise ValueError("El proyecto no tiene un breakdown válido.")
+    
+    partes = breakdown.get("partes") or []
+    num_partes = int(breakdown.get("num_partes", 1))
+    
+    if num_parte < 1 or num_parte > num_partes:
+        raise ValueError(f"Parte {num_parte} inválida. El desglose tiene {num_partes} partes.")
+    
+    # Obtener grupos de planos guardados
+    grupos_planos = breakdown.get("_grupos_planos")
+    if not grupos_planos or len(grupos_planos) < num_parte:
+        raise ValueError(
+            f"No se encontraron los planos para la parte {num_parte}. "
+            f"El desglose original debe regenerarse completamente."
+        )
+    
+    planos_i = grupos_planos[num_parte - 1]
+    
+    # Preparar request para esta parte específica
+    from llm import orchestrator as _orch
+    from llm.steps import build_desglose_request as _build, escenas_esperadas as _escenas_esperadas
+    
+    _ficha_orq = proyecto.get("ficha_maestra") or {}
+    _dur_orq = int(proyecto.get("duracion_s") or 0) or None
+    _estilo_veo_orq = (proyecto.get("estilo_data") or {}).get("veo") or {}
+    _max_palabras_orq = _estilo_veo_orq.get("max_words_per_clip") or None
+    _modo_orq = str(proyecto.get("modo") or "")
+    _proyecto_id = proyecto.get("session_id")
+    _session_id = proyecto.get("session_id")
+    
+    _dur_por_parte = (_dur_orq or 72) // num_partes
+    _num_esc_i = _escenas_esperadas(_modo_orq, _dur_por_parte, planos_i)
+    _dur_parte = max(_num_esc_i * 4, min(_dur_por_parte, _num_esc_i * 6))
+    
+    _req_i = _build(
+        proyecto,
+        provider="gemini",
+        planos_parte=planos_i,
+        num_parte=num_parte,
+        total_partes=num_partes,
+    )
+    
+    import logging as _log
+    _log.getLogger(__name__).info(
+        "Regenerando parte %d/%d con %d planos...",
+        num_parte, num_partes, len(planos_i)
+    )
+    
+    _resp_i = _orch.call(
+        "desglose", _req_i,
+        ficha=_ficha_orq,
+        version=proyecto.get("version_elegida") or {},
+        duracion_objetivo_s=_dur_parte,
+        num_escenas_esperado=_num_esc_i,
+        max_palabras_dialogo=_max_palabras_orq,
+        modo=_modo_orq,
+        planos_originales=planos_i,
+        proyecto_id=_proyecto_id,
+        session_id=_session_id,
+    )
+    
+    if not isinstance(_resp_i.parsed_json, dict) or not _resp_i.parsed_json.get("scenes"):
+        raise ValueError(
+            f"La parte {num_parte} no pudo generarse. "
+            f"El LLM no devolvió escenas válidas."
+        )
+    
+    _bd_i = _normalizar_desglose(
+        _resp_i.parsed_json,
+        version_elegida=proyecto.get("version_elegida"),
+        duracion_objetivo_s=_dur_parte,
+        idioma=_detectar_idioma(proyecto),
+    )
+    
+    # Re-numerar IDs de escena con offset acumulado
+    _id_offset = 0
+    for idx in range(num_parte - 1):
+        parte_prev = partes[idx] if idx < len(partes) else {}
+        _id_offset += len(parte_prev.get("scenes", []))
+    
+    for _sc in _bd_i.get("scenes", []):
+        _sc["id"] = _id_offset + int(_sc.get("id", 1))
+    
+    _log.getLogger(__name__).info(
+        "Parte %d/%d generada exitosamente con %d escenas.",
+        num_parte, num_partes, len(_bd_i.get("scenes", []))
+    )
+    
+    return _bd_i
+
+
 def _detectar_idioma(proyecto: dict[str, Any]) -> str:
     """Detecta el idioma del proyecto inspeccionando sus campos de texto.
 
@@ -893,10 +1000,10 @@ def generar_desglose_ollama(
                 )
 
             else:
-                # ── Flujo multipart: N llamadas, una por parte ─────────────
+                # ── Flujo multipart: N llamadas, una por parte (PROGRESIVO) ─────────────
                 import logging as _log
                 _log.getLogger(__name__).info(
-                    "generar_desglose_ollama: %d partes detectadas (%s planos).",
+                    "generar_desglose_ollama: %d partes detectadas (%s planos). Generando solo Parte 1.",
                     _num_partes, len(_planos_orq),
                 )
 
@@ -918,103 +1025,98 @@ def generar_desglose_ollama(
                     _grupos_planos.append(_planos_orq[_idx: _idx + len(grupo)])
                     _idx += len(grupo)
 
+                # CAMBIO: Solo generar Parte 1, las demás quedan pendientes
                 _partes_breakdown: list[dict[str, Any]] = []
-                # Contexto para métricas (común a todas las llamadas del loop)
                 _proyecto_id = proyecto.get("session_id")
                 _session_id = proyecto.get("session_id")
                 
-                for _i, _planos_i in enumerate(_grupos_planos, start=1):
-                    from llm.steps import escenas_esperadas as _escenas_esperadas
-                    _dur_por_parte = (_dur_orq or 72) // _num_partes
-                    _num_esc_i = _escenas_esperadas(_modo_orq, _dur_por_parte, _planos_i)
-                    _dur_parte = max(_num_esc_i * 4, min(_dur_por_parte, _num_esc_i * 6))
-                    
-                    _req_i = _build(
-                        proyecto,
-                        provider="gemini",
-                        planos_parte=_planos_i,
-                        num_parte=_i,
-                        total_partes=_num_partes,
+                # Solo procesar la primera parte
+                _planos_i = _grupos_planos[0]
+                _i = 1
+                from llm.steps import escenas_esperadas as _escenas_esperadas
+                _dur_por_parte = (_dur_orq or 72) // _num_partes
+                _num_esc_i = _escenas_esperadas(_modo_orq, _dur_por_parte, _planos_i)
+                _dur_parte = max(_num_esc_i * 4, min(_dur_por_parte, _num_esc_i * 6))
+                
+                _req_i = _build(
+                    proyecto,
+                    provider="gemini",
+                    planos_parte=_planos_i,
+                    num_parte=_i,
+                    total_partes=_num_partes,
+                )
+                try:
+                    _resp_i = _orch.call(
+                        "desglose", _req_i,
+                        ficha=_ficha_orq,
+                        version=proyecto.get("version_elegida") or {},
+                        duracion_objetivo_s=_dur_parte,
+                        num_escenas_esperado=_num_esc_i,
+                        max_palabras_dialogo=_max_palabras_orq,
+                        modo=_modo_orq,
+                        planos_originales=_planos_i,
+                        proyecto_id=_proyecto_id,
+                        session_id=_session_id,
                     )
-                    try:
-                        _resp_i = _orch.call(
-                            "desglose", _req_i,
-                            ficha=_ficha_orq,
-                            version=proyecto.get("version_elegida") or {},
+                    if isinstance(_resp_i.parsed_json, dict) and _resp_i.parsed_json.get("scenes"):
+                        _bd_i = _normalizar_desglose(
+                            _resp_i.parsed_json,
+                            version_elegida=proyecto.get("version_elegida"),
                             duracion_objetivo_s=_dur_parte,
-                            num_escenas_esperado=_num_esc_i,
-                            max_palabras_dialogo=_max_palabras_orq,
-                            modo=_modo_orq,
-                            planos_originales=_planos_i,
-                            proyecto_id=_proyecto_id,
-                            session_id=_session_id,
+                            idioma=_detectar_idioma(proyecto),
                         )
-                        if isinstance(_resp_i.parsed_json, dict) and _resp_i.parsed_json.get("scenes"):
-                            _bd_i = _normalizar_desglose(
-                                _resp_i.parsed_json,
-                                version_elegida=proyecto.get("version_elegida"),
-                                duracion_objetivo_s=_dur_parte,
-                                idioma=_detectar_idioma(proyecto),
-                            )
-                            _partes_breakdown.append(_bd_i)
-                            
-                            # Guardar inmediatamente después de generar cada parte para que
-                            # la siguiente iteración pueda leer las escenas en su prompt
-                            proyecto["breakdown"] = {
-                                "partes": _partes_breakdown,
-                                "num_partes": _num_partes,
-                                "parte_activa": 1,
-                                "scenes": _partes_breakdown[0].get("scenes", [])
-                            }
-                        else:
-                            import logging as _log2
-                            _log2.getLogger(__name__).warning(
-                                "generar_desglose_ollama parte %d/%d: LLM no devolvió scenes.", _i, _num_partes
-                            )
-                            _partes_breakdown.append({"scenes": [], "_estado": "fallida", "_parte": _i})
-                    except Exception as _err_i:  # noqa: BLE001
-                        import logging as _log3
-                        _log3.getLogger(__name__).warning(
-                            "generar_desglose_ollama parte %d/%d falló: %s", _i, _num_partes, _err_i
+                        _partes_breakdown.append(_bd_i)
+                        
+                        # Crear partes 2 y 3 como "pendientes" (sin escenas aún)
+                        for _j in range(2, _num_partes + 1):
+                            _partes_breakdown.append({
+                                "scenes": [],
+                                "_estado": "pendiente",
+                                "_parte": _j,
+                                "_planos": _grupos_planos[_j - 1],  # Guardar planos para generar luego
+                            })
+                        
+                        _log.getLogger(__name__).info(
+                            "Parte 1 generada exitosamente. Partes %d-%d marcadas como pendientes.",
+                            2, _num_partes
                         )
-                        _partes_breakdown.append({"scenes": [], "_estado": "fallida", "_parte": _i, "_error": str(_err_i)})
-
-                if _partes_breakdown:
-                    # Re-numerar IDs de escena con offset acumulado para que sean únicos
-                    # entre partes. Sin esto, todas las partes empiezan en id=1 y el
-                    # chat de edición (que busca por id) edita la escena equivocada.
-                    _id_offset = 0
-                    for _bd in _partes_breakdown:
-                        for _sc in (_bd.get("scenes") or []):
-                            _sc["id"] = _id_offset + int(_sc.get("id") or 1)
-                        _id_offset += len(_bd.get("scenes") or [])
-
-                    # Primera parte con escenas válidas = parte activa
-                    _primera_ok = next(
-                        (idx + 1 for idx, bd in enumerate(_partes_breakdown) if bd.get("scenes")),
-                        None,  # Si ninguna parte tiene escenas
+                    else:
+                        import logging as _log2
+                        _log2.getLogger(__name__).warning(
+                            "generar_desglose_ollama parte 1/%d: LLM no devolvió scenes.", _num_partes
+                        )
+                        _partes_breakdown.append({"scenes": [], "_estado": "fallida", "_parte": 1})
+                except Exception as _err_i:  # noqa: BLE001
+                    import logging as _log3
+                    _log3.getLogger(__name__).warning(
+                        "generar_desglose_ollama parte 1/%d falló: %s", _num_partes, _err_i
                     )
+                    _partes_breakdown.append({"scenes": [], "_estado": "fallida", "_parte": 1, "_error": str(_err_i)})
+
+                if _partes_breakdown and _partes_breakdown[0].get("scenes"):
+                    # Parte 1 exitosa
+                    _bd_parte1 = _partes_breakdown[0]
                     
-                    if _primera_ok is None:
-                        raise ValueError(
-                            f"Ninguna de las {_num_partes} partes del desglose pudo generarse correctamente. "
-                            f"Verifica las API keys de los modelos LLM o reduce la duración objetivo."
-                        )
+                    # Re-numerar IDs solo de Parte 1
+                    for _sc in _bd_parte1.get("scenes", []):
+                        # IDs ya vienen correctos de _normalizar_desglose
+                        pass
                     
-                    # Copiar la parte activa sin referencias circulares hacia _partes_breakdown
+                    # Preparar resultado con Parte 1 activa y resto pendiente
                     _partes_limpias = [
                         {k: v for k, v in bd.items() if k not in ("partes", "num_partes", "parte_activa")}
                         for bd in _partes_breakdown
                     ]
-                    _resultado = copy.deepcopy(_partes_limpias[_primera_ok - 1])
+                    _resultado = copy.deepcopy(_partes_limpias[0])
                     _resultado["partes"] = _partes_limpias
                     _resultado["num_partes"] = _num_partes
-                    _resultado["parte_activa"] = _primera_ok
+                    _resultado["parte_activa"] = 1
+                    _resultado["_grupos_planos"] = _grupos_planos  # Guardar para generación futura
                     return _resultado
                 else:
                     raise ValueError(
-                        f"El desglose multipart ({_num_partes} partes) no generó ningún resultado. "
-                        f"Reintenta o reduce la duración objetivo."
+                        f"La Parte 1 del desglose no pudo generarse. "
+                        f"Verifica las API keys de los modelos LLM o reintenta."
                     )
 
         except Exception as _orch_err:  # noqa: BLE001

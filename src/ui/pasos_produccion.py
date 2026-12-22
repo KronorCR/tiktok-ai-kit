@@ -665,6 +665,29 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
                 total_s_parte = sum(int(s.get("duration_sec") or 0) for s in scenes_parte)
                 seq_parte = " → ".join(f"E{s.get('id', j + 1)}" for j, s in enumerate(scenes_parte))
 
+                # Parte pendiente: mostrar aviso y botón para generar
+                if bd_parte.get("_estado") == "pendiente":
+                    st.info(f"⏳ Parte {t_idx + 1} aún no ha sido generada.")
+                    st.caption("Esta parte se generará cuando la solicites para mantener tiempos óptimos.")
+                    if st.button(
+                        f"▶️ Generar Parte {t_idx + 1}",
+                        key=f"p3_gen_parte_{sid}_{t_idx}",
+                        use_container_width=True,
+                        type="primary",
+                    ):
+                        with st.spinner(f"Generando Parte {t_idx + 1} con Gemini…"):
+                            try:
+                                from pasos_llm import regenerar_parte as _regen_parte
+                                _bd_nuevo = _regen_parte(proyecto, t_idx + 1)
+                                _bd_nuevo["_estado"] = "ok"
+                                proyecto["breakdown"]["partes"][t_idx] = _bd_nuevo
+                                guardar_sesion_proyecto(proyecto)
+                                st.success(f"✅ Parte {t_idx + 1} generada exitosamente.")
+                                st.rerun()
+                            except Exception as _e_gen:
+                                st.error(f"No se pudo generar la Parte {t_idx + 1}: {_e_gen}")
+                    continue  # no mostrar tarjetas (no hay escenas aún)
+                
                 # Parte fallida: mostrar aviso y botón de regenerar
                 if bd_parte.get("_estado") == "fallida":
                     err_msg = bd_parte.get("_error", "El LLM no devolvió escenas válidas.")
