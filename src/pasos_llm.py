@@ -825,43 +825,58 @@ def generar_desglose_ollama(
                     proyecto_id=_proyecto_id,
                     session_id=_session_id,
                 )
-                if isinstance(_resp.parsed_json, dict) and _resp.parsed_json.get("scenes"):
-                    _parsed_desg = _resp.parsed_json
-                    try:
-                        from llm.revisor import revisar
-                        _ver_d = proyecto.get("version_elegida") or {}
-                        _ctx_rev_d = {
-                            "tesis_central": str(_ver_d.get("tesis_central") or _ficha_orq.get("tesis_central") or ""),
-                            "estilo_nombre": str((proyecto.get("estilo_data") or {}).get("nombre") or ""),
-                        }
-                        _ok_d, _inst_d = revisar("desglose", _parsed_desg, _ctx_rev_d, provider_generador=_resp.provider)
-                        if not _ok_d and _inst_d:
-                            from llm.orchestrator import _with_hint as _wh
-                            _resp_d2 = _orch.call(
-                                "desglose", _wh(_req, [_inst_d]),
-                                ficha=_ficha_orq,
-                                version=_ver_d,
-                                duracion_objetivo_s=_dur_orq,
-                                num_escenas_esperado=_num_escenas_orq,
-                                max_palabras_dialogo=_max_palabras_orq,
-                                modo=_modo_orq,
-                                planos_originales=_planos_orq,
-                                proyecto_id=_proyecto_id,
-                                session_id=_session_id,
-                            )
-                            if isinstance(_resp_d2.parsed_json, dict) and _resp_d2.parsed_json.get("scenes"):
-                                # Re-evaluar la segunda pasada para confirmar que mejoró
-                                _ok_d2, _ = revisar("desglose", _resp_d2.parsed_json, _ctx_rev_d, provider_generador=_resp_d2.provider)
-                                if _ok_d2:
-                                    _parsed_desg = _resp_d2.parsed_json
-                    except Exception:  # noqa: BLE001
-                        pass
-                    return _normalizar_desglose(
-                        _parsed_desg,
-                        version_elegida=proyecto.get("version_elegida"),
-                        duracion_objetivo_s=_dur_orq,
-                        idioma=_detectar_idioma(proyecto),
+                
+                # Validar que el LLM devolvió un resultado válido
+                if not isinstance(_resp.parsed_json, dict):
+                    raise ValueError(
+                        f"El LLM devolvió un resultado inválido (tipo: {type(_resp.parsed_json).__name__}). "
+                        f"Provider usado: {_resp.provider}. Reintenta o cambia de modelo."
                     )
+                
+                if not _resp.parsed_json.get("scenes"):
+                    raise ValueError(
+                        f"El LLM no devolvió escenas en el desglose. "
+                        f"Provider usado: {_resp.provider}. "
+                        f"Respuesta recibida: {list(_resp.parsed_json.keys()) if isinstance(_resp.parsed_json, dict) else 'N/A'}. "
+                        f"Reintenta o cambia de modelo en Configuración avanzada."
+                    )
+                
+                _parsed_desg = _resp.parsed_json
+                try:
+                    from llm.revisor import revisar
+                    _ver_d = proyecto.get("version_elegida") or {}
+                    _ctx_rev_d = {
+                        "tesis_central": str(_ver_d.get("tesis_central") or _ficha_orq.get("tesis_central") or ""),
+                        "estilo_nombre": str((proyecto.get("estilo_data") or {}).get("nombre") or ""),
+                    }
+                    _ok_d, _inst_d = revisar("desglose", _parsed_desg, _ctx_rev_d, provider_generador=_resp.provider)
+                    if not _ok_d and _inst_d:
+                        from llm.orchestrator import _with_hint as _wh
+                        _resp_d2 = _orch.call(
+                            "desglose", _wh(_req, [_inst_d]),
+                            ficha=_ficha_orq,
+                            version=_ver_d,
+                            duracion_objetivo_s=_dur_orq,
+                            num_escenas_esperado=_num_escenas_orq,
+                            max_palabras_dialogo=_max_palabras_orq,
+                            modo=_modo_orq,
+                            planos_originales=_planos_orq,
+                            proyecto_id=_proyecto_id,
+                            session_id=_session_id,
+                        )
+                        if isinstance(_resp_d2.parsed_json, dict) and _resp_d2.parsed_json.get("scenes"):
+                            # Re-evaluar la segunda pasada para confirmar que mejoró
+                            _ok_d2, _ = revisar("desglose", _resp_d2.parsed_json, _ctx_rev_d, provider_generador=_resp_d2.provider)
+                            if _ok_d2:
+                                _parsed_desg = _resp_d2.parsed_json
+                except Exception:  # noqa: BLE001
+                    pass
+                return _normalizar_desglose(
+                    _parsed_desg,
+                    version_elegida=proyecto.get("version_elegida"),
+                    duracion_objetivo_s=_dur_orq,
+                    idioma=_detectar_idioma(proyecto),
+                )
 
             else:
                 # ── Flujo multipart: N llamadas, una por parte ─────────────
@@ -963,8 +978,15 @@ def generar_desglose_ollama(
                     # Primera parte con escenas válidas = parte activa
                     _primera_ok = next(
                         (idx + 1 for idx, bd in enumerate(_partes_breakdown) if bd.get("scenes")),
-                        1,
+                        None,  # Si ninguna parte tiene escenas
                     )
+                    
+                    if _primera_ok is None:
+                        raise ValueError(
+                            f"Ninguna de las {_num_partes} partes del desglose pudo generarse correctamente. "
+                            f"Verifica las API keys de los modelos LLM o reduce la duración objetivo."
+                        )
+                    
                     # Copiar la parte activa sin referencias circulares hacia _partes_breakdown
                     _partes_limpias = [
                         {k: v for k, v in bd.items() if k not in ("partes", "num_partes", "parte_activa")}
@@ -975,6 +997,11 @@ def generar_desglose_ollama(
                     _resultado["num_partes"] = _num_partes
                     _resultado["parte_activa"] = _primera_ok
                     return _resultado
+                else:
+                    raise ValueError(
+                        f"El desglose multipart ({_num_partes} partes) no generó ningún resultado. "
+                        f"Reintenta o reduce la duración objetivo."
+                    )
 
         except Exception as _orch_err:  # noqa: BLE001
 
