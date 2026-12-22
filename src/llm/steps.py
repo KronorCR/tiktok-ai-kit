@@ -514,6 +514,8 @@ def build_desglose_request(
     tesis = str(version.get("tesis_central") or ficha.get("tesis_central") or "Historia viral")
     sinopsis = str(version.get("sinopsis") or "")
     tono_ver = str(version.get("tono") or "").strip()
+    angulo_ver = str(version.get("angulo") or "").strip()
+    que_cambia = str(version.get("que_cambia") or "").strip()
     estilo_nombre = estilo_data.get("nombre") or "Estilo elegido"
     estilo_prompt = estilo_data.get("style_prompt") or ""
 
@@ -663,6 +665,10 @@ def build_desglose_request(
         f"(personajes próximos en zona segura vertical, sin separaciones horizontales extremas).\n"
         f"Estilo visual: {estilo_nombre}. Reglas: {estilo_prompt}\n"
         + (f"TONO NARRATIVO OBLIGATORIO: {tono_ver}. Modula el ritmo, las expresiones, los gags físicos o la tensión psicológica según este tono — no lo suavices.\n" if tono_ver else "")
+        + (f"⚠️ CAMBIO CRÍTICO EN ESTA VERSIÓN (obligatorio en TODAS las escenas): {que_cambia}\n"
+           f"Ángulo narrativo: {angulo_ver}\n"
+           f"Este cambio debe verse en CADA escena: acciones, diálogos y descripciones deben reflejarlo consistentemente. "
+           f"NO uses el mecanismo/regla original que fue reemplazado.\n" if que_cambia else "")
         + negativas_desglose
         + f"Duración total objetivo: {duracion_s}s. Número de escenas: {num_escenas}.\n"
         f"DURACIÓN ESTRICTA: cada 'duration_sec' entre 6 y 8 segundos (ideal 6-7s). "
@@ -708,7 +714,9 @@ def build_desglose_request(
 
     usuario = (
         f"Tesis central: {tesis}\n"
-        f"Sinopsis de la versión elegida: {sinopsis}\n\n"
+        + (f"⚠️ CAMBIO CRÍTICO: {que_cambia}\n"
+           f"Ángulo de esta versión: {angulo_ver}\n\n" if que_cambia else "")
+        + f"Sinopsis de la versión elegida: {sinopsis}\n\n"
         f"{continuidad_usuario}"
         f"Personajes (usa exactamente estos IDs, nombres y tipo visual):\n{personajes_txt}\n\n"
         f"Hook de apertura (usa este, categoría={hook_categoria}): {hook_texto}\n\n"
