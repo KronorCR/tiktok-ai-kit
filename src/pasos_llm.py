@@ -369,6 +369,19 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
     
     planos_i = grupos_planos[num_parte - 1]
     
+    # Calcular duración total del material original
+    _planos_orq = breakdown.get("_planos_originales", [])
+    if not _planos_orq:
+        _planos_orq = proyecto.get("ficha_maestra", {}).get("planos", [])
+    
+    _material_s = sum(
+        _tiempo_a_segundos(p.get("fin") or p.get("duracion_s"), 6.0) -
+        _tiempo_a_segundos(p.get("inicio"), 0.0)
+        for p in _planos_orq
+    )
+    if _material_s <= 0:
+        _material_s = len(_planos_orq) * 6.0
+    
     # Preparar request para esta parte específica
     from llm import orchestrator as _orch
     from llm.steps import build_desglose_request as _build, escenas_esperadas as _escenas_esperadas
@@ -381,9 +394,12 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
     _proyecto_id = proyecto.get("session_id")
     _session_id = proyecto.get("session_id")
     
-    _dur_por_parte = (_dur_orq or 72) // num_partes
+    # Calcular duración por parte basada en MATERIAL real (no objetivo del usuario)
+    _dur_por_parte = int(_material_s / num_partes) if num_partes > 0 else (_dur_orq or 72)
+    _dur_por_parte = max(_dur_por_parte, 40)  # Mínimo 40s por parte
+    
     _num_esc_i = _escenas_esperadas(_modo_orq, _dur_por_parte, planos_i)
-    _dur_parte = max(_num_esc_i * 4, min(_dur_por_parte, _num_esc_i * 6))
+    _dur_parte = max(_num_esc_i * 4, min(_dur_por_parte, _num_esc_i * 8))
     
     _req_i = _build(
         proyecto,
@@ -1030,13 +1046,17 @@ def generar_desglose_ollama(
                 _proyecto_id = proyecto.get("session_id")
                 _session_id = proyecto.get("session_id")
                 
+                # Calcular duración real por parte basada en el MATERIAL (no el objetivo)
+                _dur_por_parte = int(_material_s / _num_partes) if _num_partes > 0 else (_dur_orq or 72)
+                # Asegurar mínimo de 40s por parte
+                _dur_por_parte = max(_dur_por_parte, 40)
+                
                 # Solo procesar la primera parte
                 _planos_i = _grupos_planos[0]
                 _i = 1
                 from llm.steps import escenas_esperadas as _escenas_esperadas
-                _dur_por_parte = (_dur_orq or 72) // _num_partes
                 _num_esc_i = _escenas_esperadas(_modo_orq, _dur_por_parte, _planos_i)
-                _dur_parte = max(_num_esc_i * 4, min(_dur_por_parte, _num_esc_i * 6))
+                _dur_parte = max(_num_esc_i * 4, min(_dur_por_parte, _num_esc_i * 8))  # max 8s por escena
                 
                 _req_i = _build(
                     proyecto,
