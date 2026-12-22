@@ -12,7 +12,7 @@
 |-------|----------|--------|--------|---------|
 | **Parte 1** | Logging estructurado (A3) | 1.5h | ✅ | d472659 |
 | **Parte 2** | Limpieza código muerto (M4) | 15min | ✅ | 1d818a0 |
-| **Parte 3** | Aislamiento tests (A6) | - | ⏳ PENDIENTE | - |
+| **Parte 3** | Aislamiento tests (A6) | 2h | ✅ | 5471534, merge |
 
 ---
 
@@ -181,16 +181,141 @@ ProyectoTikTok/
 
 ---
 
-## 📊 Métricas de Ejecución
+### Parte 3: Aislamiento de Tests (A6) ✅
+
+#### Problema Original
+```python
+# Tests compartían estado, fallaban aleatoriamente
+def test_generar_ficha():
+    # Llama a base de datos REAL
+    ficha = generar_ficha_completa(...)
+    # Deja basura en BD
+    
+def test_otra_ficha():
+    # Falla si test anterior dejó datos
+    # Gasta cuota de API real
+```
+
+**Consecuencias:**
+- Tests no reproducibles (orden importa)
+- Fallos aleatorios ("flakiness")
+- Gasta cuota de API en cada corrida
+- BD compartida entre tests
+
+#### Solución Implementada
+
+**1. Fixture `db_isolated` - BD temporal por test**
+```python
+@pytest.fixture
+def db_isolated(tmp_path, monkeypatch):
+    """BD SQLite limpia para cada test."""
+    db_path = tmp_path / "test.db"
+    # Carga schema completo
+    # Monkeypatch db_cloud.get_conn()
+    yield db_path
+    # Auto-cleanup
+```
+
+**Uso:**
+```python
+def test_crear_proyecto(db_isolated):
+    import sqlite3
+    conn = sqlite3.connect(str(db_isolated))
+    # Cada test tiene su propia BD
+```
+
+**2. Fixture `mock_llm_call` - LLM mockeado con golden files**
+```python
+@pytest.fixture
+def mock_llm_call(monkeypatch):
+    """Mockea orchestrator.call, usa golden files."""
+    def _mock(step, request, **kwargs):
+        # Busca tests/golden/{step}.json
+        # Si existe: usa respuesta guardada
+        # Si no: respuesta genérica
+    
+    monkeypatch.setattr(orchestrator, "call", _mock)
+    yield {"count": 0}  # Contador de llamadas
+```
+
+**Uso:**
+```python
+def test_generar_ficha(mock_llm_call):
+    ficha = generar_ficha_completa(...)
+    assert mock_llm_call["count"] == 1  # Verificar llamadas
+```
+
+**3. Golden files - Respuestas LLM versionadas**
+```
+tests/golden/
+├── desglose_nueva_historia.json
+├── expandir_idea.json
+└── generar_dialogos.json
+```
+
+**Regenerar cuando prompts cambien:**
+```python
+# tests/update_golden_files.py
+PROMPTS_TO_CAPTURE = [
+    ("desglose_nueva_historia", "Genera historia...", {}),
+]
+
+# Ejecutar:
+python tests/update_golden_files.py
+```
+
+**4. Documentación completa**
+- `tests/README_TESTS.md` - Guía con fixtures, patrones, ejemplos
+- `tests/test_isolated_example.py` - Tests de ejemplo funcionales
+
+#### Archivos Creados/Modificados
+
+| Archivo | Acción | Líneas |
+|---------|--------|--------|
+| `tests/conftest.py` | Fixtures agregados | +132 |
+| `tests/update_golden_files.py` | Creado | 90 |
+| `tests/test_isolated_example.py` | Creado | 122 |
+| `tests/README_TESTS.md` | Creado | 349 |
+
+#### Beneficios
+
+✅ **Tests herméticos:**
+```python
+# Antes: Gasta cuota + toca BD real + falla aleatoriamente
+def test_flujo():
+    ficha = generar_ficha_completa(...)  # 💰 Gasta $$$
+
+# Después: Aislado + reproducible + rápido
+def test_flujo(db_isolated, mock_llm_call):
+    ficha = generar_ficha_completa(...)  # ✅ Gratis, siempre pasa
+```
+
+✅ **Reproducibilidad:**
+- Mismo resultado cada vez
+- No depende del orden de ejecución
+- Golden files versionados en git
+
+✅ **Velocidad:**
+- No espera respuestas de API
+- No hace queries a BD compartida
+- Tests paralelos sin colisiones
+
+✅ **Coverage confiable:**
+- Cada test aislado verifica comportamiento específico
+- No hay falsos positivos por estado compartido
+
+---
+
+## 📊 Métricas de Ejecución (Fase 4 Completa)
 
 | Métrica | Valor |
 |---------|-------|
-| **Tiempo total Fase 4 (Partes 1-2)** | ~2 horas |
-| **Archivos creados** | 3 (logging_config.py, LOGGING.md, PLAN_FASE_4.md) |
-| **Archivos modificados** | 4 (app.py, request_id.py, requirements.txt, .gitignore) |
+| **Tiempo total Fase 4 (Completa)** | ~4 horas |
+| **Archivos creados** | 7 (logging_config.py, request_id.py, LOGGING.md, PLAN_FASE_4.md, update_golden_files.py, test_isolated_example.py, README_TESTS.md) |
+| **Archivos modificados** | 6 (app.py, requirements.txt, .gitignore, conftest.py raíz, tests/conftest.py) |
 | **Archivos movidos** | 5 (4 scripts + 1 Procfile) |
-| **Líneas código añadidas** | ~700 |
-| **Commits realizados** | 2 |
+| **Líneas código añadidas** | ~1500 |
+| **Commits realizados** | 5 (3 directos + 1 en rama + 1 merge) |
 | **Dependencias agregadas** | 1 (structlog==24.1.0) |
 
 ---
