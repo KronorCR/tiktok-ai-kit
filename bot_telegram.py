@@ -41,7 +41,7 @@ TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 
 def api_request(method: str, endpoint: str, **kwargs):
     """Wrapper para requests a la API con manejo de errores."""
-    headers = {"X-API-Key": API_KEY}
+    headers = {"Authorization": f"Bearer {API_KEY}"}
     url = f"{API_URL}{endpoint}"
     
     try:
