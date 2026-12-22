@@ -166,3 +166,135 @@ def _ollama_cache_verde():
     except Exception:  # noqa: BLE001
         pass
 
+
+# ---------------------------------------------------------------------------
+# Fase 4 - Aislamiento de tests: BD temporal y mocks LLM con golden files
+# ---------------------------------------------------------------------------
+@pytest.fixture
+def db_isolated(tmp_path, monkeypatch):
+    """
+    Base de datos SQLite temporal para tests.
+    Se crea antes de cada test, se destruye después.
+    
+    Example:
+        def test_crear_proyecto(db_isolated):
+            from historia import crear_proyecto_nuevo
+            proyecto = crear_proyecto_nuevo(...)
+            # BD está aislada, no afecta otros tests
+    """
+    import sqlite3
+    from pathlib import Path
+    
+    # Crear BD temporal
+    db_path = tmp_path / "test.db"
+    
+    # Cargar schema
+    schema_path = Path(_SRC) / "db_schema.sql"
+    if schema_path.exists():
+        conn = sqlite3.connect(str(db_path))
+        conn.executescript(schema_path.read_text(encoding="utf-8"))
+        conn.commit()
+        conn.close()
+    
+    # Monkeypatch para que db_cloud use esta BD
+    try:
+        import db_cloud
+        original_get_conn = db_cloud.get_conn
+        
+        def _get_test_conn():
+            return sqlite3.connect(str(db_path))
+        
+        monkeypatch.setattr(db_cloud, "get_conn", _get_test_conn)
+    except Exception:  # noqa: BLE001
+        pass
+    
+    yield db_path
+    
+    # Cleanup: cerrar conexiones y eliminar archivo
+    if db_path.exists():
+        try:
+            db_path.unlink()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+@pytest.fixture
+def mock_llm_call(monkeypatch, request):
+    """
+    Mockea llamadas a llm.orchestrator.call para evitar llamadas reales.
+    Devuelve respuestas desde golden files en tests/golden/
+    
+    Example:
+        def test_generar_ficha(mock_llm_call):
+            from pasos_llm import generar_ficha_completa
+            ficha = generar_ficha_completa(...)
+            # LLM calls son mockeadas, no gastan cuota
+    """
+    import json
+    import hashlib
+    from pathlib import Path
+    from llm.types import LLMResponse
+    
+    golden_dir = Path(__file__).parent / "golden"
+    
+    # Contador de llamadas para tests que verifican cuántas veces se llamó
+    call_count = {"count": 0}
+    
+    def _mock_call(step: str, request_obj, **kwargs):
+        """Mock de orchestrator.call que busca golden files."""
+        call_count["count"] += 1
+        
+        # Intentar cargar golden file por nombre de paso
+        golden_file = golden_dir / f"{step}.json"
+        
+        if not golden_file.exists():
+            # Fallback: buscar por hash del prompt si está disponible
+            if hasattr(request_obj, "prompt"):
+                prompt_hash = hashlib.md5(request_obj.prompt.encode()).hexdigest()[:8]
+                golden_file = golden_dir / f"llm_{prompt_hash}.json"
+        
+        if golden_file.exists():
+            try:
+                data = json.loads(golden_file.read_text(encoding="utf-8"))
+                return LLMResponse(
+                    text=data.get("text", "{}"),
+                    parsed_json=data.get("parsed_json", {}),
+                    provider=data.get("provider", "mocked"),
+                    model=data.get("model", "test-model"),
+                    tokens_in=data.get("tokens_in", 100),
+                    tokens_out=data.get("tokens_out", 50),
+                    latency_ms=data.get("latency_ms", 10)
+                )
+            except Exception:  # noqa: BLE001
+                pass
+        
+        # Fallback: respuesta genérica
+        return LLMResponse(
+            text='{"result": "mocked"}',
+            parsed_json={"result": "mocked", "step": step},
+            provider="mocked",
+            model="test-model",
+            tokens_in=100,
+            tokens_out=50,
+            latency_ms=10
+        )
+    
+    # Monkeypatch orchestrator.call
+    try:
+        from llm import orchestrator
+        monkeypatch.setattr(orchestrator, "call", _mock_call)
+    except Exception:  # noqa: BLE001
+        pass
+    
+    # Exponer contador para tests que lo necesiten
+    request.node.llm_call_count = call_count
+    
+    yield call_count
+    
+    # Cleanup: resetear breakers por si el mock dejó estado
+    try:
+        from llm import orchestrator
+        orchestrator._BREAKER_OPEN_UNTIL.clear()
+    except Exception:  # noqa: BLE001
+        pass
+
