@@ -1,1216 +1,378 @@
 [
   {
     "categoria": "Realistas",
-    "descripcion_categoria": "Parece una película de verdad. No se combina con personajes de fruta u objeto.",
+    "descripcion_categoria": "Parece una película de verdad.",
     "estilos": [
       {
         "id": "original",
         "nombre": "Original",
-        "alias": [],
-        "descripcion": "El video tal como es, sin transformación de estilo.",
-        "ideal_para": [
-          "tutorial",
-          "reaccion",
-          "educativo"
-        ],
-        "no_recomendado_para": [],
-        "tipo_personaje": "humano_real",
-        "style_prompt": "Faithful adaptation of the original video's visual style: same color palette, lighting quality, rendering medium (live-action, 2D, 3D or mixed), line treatment and atmosphere. Characters and environments match the source aesthetic precisely. No style drift between clips.",
-        "negative_rules": "Do not apply cartoon, anime, 3D or painterly effects. Do not change faces, outfits or backgrounds. No added text or watermark.",
-        "iluminacion_escena": "Keep the original lighting of the footage.",
-        "paleta_sugerida": "Natural colors as in the source.",
-        "riesgos": [
-          "El modelo puede embellecer caras o ropa sin que lo pidas: repetir 'do not change faces or outfits'."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "original.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Understated naturalistic acting. Small readable gestures; no cartoon exaggeration.",
-          "identity_lock_default": "Same fictional adult actor in every clip: same face, age, hairstyle and outfit.",
-          "identity_template": "Same fictional adult actor in every clip: same face, age, hairstyle and outfit.",
-          "keep_base": "Natural skin texture with visible pores. Same wardrobe colors and props in every clip. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same face and outfit across all clips.",
-          "reinforce_note": "Reinforce identical facial proportions and wardrobe in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Casting con personas adultas ficticias de carne y hueso; mantiene edad, complexión y vestuario idénticos en todas las escenas.",
-        "leak_terms": [
-          "chrome",
-          "fur",
-          "mechanical",
-          "robot joints"
-        ],
-        "prompt_version": 1,
+        "fruit_mode": "segun_video",
+        "descripcion": "Conserva tu video tal como es: mismos colores, rostros y escenas, sin transformación de estilo.",
+        "ideal_para": ["tutorial", "reaccion", "educativo"],
+        "style_prompt": "Faithful adaptation of the original video's visual style: same color palette, lighting, framing and character appearance, with no stylistic transformation. Keep every face, outfit and background identical to the source frames.",
+        "negative_rules": "Do not apply cartoon, anime, 3D or painterly effects. Do not change faces, outfits or backgrounds. Do not add filters or color grading.",
+        "thumbnail_prompt": "Clean natural-looking video frame of a presenter explaining a topic to camera at a tidy desk, neutral true-to-life colors, soft daylight, plain unedited look, medium shot. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Realistas"
       },
       {
         "id": "pelicula_realista",
         "nombre": "Película realista",
-        "alias": [],
+        "fruit_mode": "ninguna",
         "descripcion": "Estética cinematográfica con colores corregidos, iluminación dramática y profundidad de campo.",
-        "ideal_para": [
-          "drama",
-          "historia",
-          "romance"
-        ],
-        "no_recomendado_para": [
-          "humor_absurdo"
-        ],
-        "tipo_personaje": "humano_realista",
-        "style_prompt": "Cinematic live-action look: realistic fictional adult actors, shallow depth of field, natural skin texture with visible pores, subtle film grain, professional color grading with controlled contrast, motivated dramatic lighting, high-resolution film look.",
-        "negative_rules": "No cartoon, anime or 3D-animation look. No flat colors, no oversaturation, no plastic-looking skin. Fictional people only, not resembling any real person or celebrity. No text or watermark.",
-        "iluminacion_escena": "Low-key motivated light with soft shadows; warm practical lights against cool ambient shadows.",
-        "paleta_sugerida": "Teal and orange grade; muted rich tones with one warm accent.",
-        "riesgos": [
-          "La cara cambia entre escenas: subir una imagen de referencia y repetir rostro, edad y ropa en cada prompt.",
-          "Piel con aspecto plástico: mantener 'natural skin texture, visible pores'."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "pelicula_realista.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 3.0,
-          "max_words_per_clip": 24,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Restrained cinematic performance; readable micro-expressions only.",
-          "identity_lock_default": "Same fictional adult actor in every clip: face geometry, skin texture and outfit never change.",
-          "identity_template": "Same fictional adult actor in every clip: face geometry, skin texture and outfit never change.",
-          "keep_base": "Photoreal skin with visible pores, consistent wardrobe and props. No plastic-looking skin. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps identical facial geometry and wardrobe across all clips.",
-          "reinforce_note": "Reinforce identical skin texture and wardrobe in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Actores ficticios hiperdetallados; pide textura de piel real con poros y luz motivada, y repite rostro y ropa en cada escena.",
-        "leak_terms": [
-          "chrome",
-          "fur",
-          "mechanical",
-          "robot joints"
-        ],
-        "prompt_version": 1,
+        "ideal_para": ["drama", "historia", "romance"],
+        "style_prompt": "High-budget cinema look: color-graded image, dramatic motivated lighting, shallow depth of field, anamorphic framing, fine film grain, actor-like expressive faces.",
+        "negative_rules": "No cartoon or CGI gloss, no flat lighting, no oversaturated colors, no plastic skin, no fruit heads.",
+        "thumbnail_prompt": "Cinematic drama frame of two actors in period costume talking intensely in a dimly lit parlor, shallow depth of field, warm motivated light from a window, fine film grain, anamorphic framing. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Realistas"
       },
       {
         "id": "hiperrealista",
         "nombre": "Hiperrealista",
-        "alias": [],
-        "descripcion": "Detalles de piel, texturas y materiales llevados al extremo. Parece una foto.",
-        "ideal_para": [
-          "drama",
-          "suspense"
-        ],
-        "no_recomendado_para": [
-          "comedia",
-          "familia"
-        ],
-        "tipo_personaje": "humano_realista",
-        "style_prompt": "Hyperrealistic render: photorealistic skin with visible pores and subsurface scattering, detailed fabric and material textures, controlled studio-grade lighting, ultra-high-resolution detail.",
-        "negative_rules": "No stylization, no cartoon proportions, no airbrushed or waxy skin, no extra fingers, no asymmetrical or glassy eyes. Fictional adult people only, not resembling any real person or celebrity. No text or watermark.",
-        "iluminacion_escena": "Soft key light with a subtle rim light and a hard-edged shadow side for tension.",
-        "paleta_sugerida": "Skin-true neutral colors with deep contrast and one cold accent.",
-        "riesgos": [
-          "Efecto de valle inquietante en los rostros: pedir 'natural asymmetry, relaxed facial muscles'.",
-          "El modelo puede parecerse a una persona real: mantener siempre 'fictional person'."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "hiperrealista.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Hyperrealistic micro-expressions; every muscle movement anatomically plausible.",
-          "identity_lock_default": "Same fictional adult actor in every clip: face geometry, skin texture and outfit never change.",
-          "identity_template": "Same fictional adult actor in every clip: face geometry, skin texture and outfit never change.",
-          "keep_base": "Photorealistic CGI skin with subsurface scattering, consistent wardrobe and props. No flat or plastic-looking skin. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps identical facial geometry and wardrobe across all clips.",
-          "reinforce_note": "Reinforce subsurface scattering on skin and material reflections in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Actores ficticios hiperdetallados; pide textura de piel real con poros y luz motivada, y repite rostro y ropa en cada escena.",
-        "leak_terms": [
-          "chrome",
-          "fur",
-          "mechanical",
-          "robot joints"
-        ],
-        "prompt_version": 1,
+        "fruit_mode": "cuerpo_entero",
+        "descripcion": "Detalles de piel, texturas y materiales llevados al extremo: poros, cáscara, tela y gotas visibles. Fruta de cuerpo entero con aspecto de foto real, no de animación.",
+        "ideal_para": ["nota_roja", "drama", "suspense", "documental"],
+        "style_prompt": "Hyperrealistic RAW photograph: full-body human-proportioned fruit character with extreme material detail (peel pores, fuzz, bruises, seeds, water droplets, fabric weave), subsurface scattering, harsh available light, 85mm lens at f/1.8, shallow depth of field, no retouching, no CGI look.",
+        "negative_rules": "No caricature or exaggerated proportions, no cartoon or 3D-animation look, no glossy varnished or waxy skin, no rotten or grotesque distortion, no fruit-head-only close-ups.",
+        "thumbnail_prompt": "Hyperrealistic RAW photograph of a full-body anthropomorphic peach character in a rumpled trench coat standing in a rain-soaked alley at night, extreme close detail on the fuzzy peel, pores, water droplets and a small bruise, harsh sodium streetlight, tense documentary mood, 85mm lens, shallow depth of field, looks like a real photo. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Realistas"
+      },
+      {
+        "id": "humano-realista",
+        "nombre": "Humano realista",
+        "fruit_mode": "ninguna",
+        "descripcion": "Personas inventadas, con rostros imperfectos y piel natural, que parecen sacadas de un reportaje o de una película independiente; sin fruta.",
+        "ideal_para": ["testimonio", "drama", "nota_roja", "vida_diaria"],
+        "style_prompt": "Candid documentary frame of invented non-celebrity people of varied ages and body types, natural unretouched skin with pores and asymmetry, everyday clothes, available window light, handheld smartphone realism, no fruit elements.",
+        "negative_rules": "No fruit, no objects as heads, no cartoon or 3D-animated look, no airbrushed or beauty-filtered skin, no model-perfect symmetry, no resemblance to real celebrities.",
+        "thumbnail_prompt": "Candid documentary frame of an ordinary man in his fifties sitting at a worn kitchen table, speaking directly to a handheld camera, unretouched skin with visible pores and fine lines, everyday clothes, available window light, handheld smartphone realism. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Realistas"
       }
     ]
   },
   {
     "categoria": "Humanos animados",
-    "descripcion_categoria": "Humanos de película animada; la fruta, si la hay, se nota en piel, cabello y accesorio, no en la cabeza",
+    "descripcion_categoria": "Humanos de película animada; la fruta, si la hay, se nota en piel, pelo y accesorio, no en la cabeza.",
     "estilos": [
       {
-        "id": "humano_pixar",
+        "id": "humano-3d-pelicula",
         "nombre": "Humano 3D de película",
-        "alias": [
-          "Humano Pixar"
-        ],
-        "descripcion": "Personajes humanos 3D con proporciones ligeramente estilizadas, piel suave, ojos grandes y expresivos, como en una película animada familiar.",
-        "ideal_para": [
-          "comedia",
-          "familia",
-          "amistad",
-          "drama"
-        ],
-        "no_recomendado_para": [
-          "suspense"
-        ],
-        "tipo_personaje": "humano_estilizado",
-        "style_prompt": "Stylized 3D animated-feature look: adult-looking human characters with slightly stylized proportions, smooth sculpted forms, large expressive eyes, soft satin skin shading, detailed hair strands, visible fabric weave and stitching. Warm cinematic key light with a subtle golden rim light, rich saturated colors, clean textures, high-end CGI quality.",
-        "negative_rules": "No fruit heads, no animal heads, no hyperrealism, no photoreal skin. Characters look adult. No text or watermark, no deformed hands, nothing cropped.",
-        "iluminacion_escena": "Warm key light with golden rim light and soft shadows.",
-        "paleta_sugerida": "Warm saturated colors with one contrasting accent.",
-        "riesgos": [
-          "Todos los personajes salen con la misma cara: variar forma de rostro, silueta de cabello y paleta en cada ficha.",
-          "Nombrar estudios en el prompt puede activar filtros o dar resultados desiguales: se usa descripción visual."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "humano_pixar.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Expressive stylized acting readable from two meters.",
-          "identity_lock_default": "Same stylized character in every clip: same head shape, hair silhouette and outfit.",
-          "identity_template": "Same stylized character in every clip: same head shape, hair silhouette and outfit.",
-          "keep_base": "Consistent stylized proportions and outfit. No realistic skin pores. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same silhouette and outfit across all clips.",
-          "reinforce_note": "Reinforce the same silhouette and outfit in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Humanos estilizados tipo animación 3D moderna; exagera solo siluetas y expresiones dentro del look del estilo.",
-        "leak_terms": [
-          "chrome",
-          "fur",
-          "mechanical",
-          "robot"
-        ],
-        "prompt_version": 1,
+        "fruit_mode": "ninguna",
+        "descripcion": "Personajes humanos 3D como de película animada familiar: proporciones ligeramente estilizadas, piel suave, ojos grandes y expresivos, pelo con volumen y ropa con textura de tela. Escenarios cálidos y cotidianos: cocinas, salas y calles de barrio.",
+        "ideal_para": ["comedia", "familia", "amistad", "drama"],
+        "style_prompt": "3D animated family-movie look: human characters with slightly stylized proportions, large expressive eyes with clear catchlights, smooth skin with soft subsurface scattering, stylized hair with readable strands and volume, fabric with visible weave and folds, expressive eyebrows and mouth shapes, warm key light with soft bounce, cozy lived-in everyday sets (kitchens, living rooms, neighborhood streets) with small storytelling details, shallow depth of field, polished feature-film animation render.",
+        "negative_rules": "No fruit heads or fruit skin, no photorealistic skin pores, no anime linework, no thick cartoon outlines, no scary or distorted anatomy, no cold or gritty lighting, no existing film characters or logos.",
+        "thumbnail_prompt": "3D animated family-movie frame of a mother and her teenage son laughing while cooking together in a warm sunlit kitchen, steam rising from a pan, flour on the counter, large expressive eyes, smooth skin, textured knit sweaters, cozy feature-film lighting. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Humanos animados"
       },
       {
-        "id": "cartoon_exagerado",
+        "id": "cartoon-exagerado",
         "nombre": "Cartoon exagerado",
-        "alias": [],
+        "fruit_mode": "ninguna",
         "descripcion": "Proporciones muy exageradas, ojos grandes y expresiones cómicas, con contornos gruesos al estilo del cartoon occidental clásico.",
-        "ideal_para": [
-          "comedia",
-          "humor_absurdo"
-        ],
-        "no_recomendado_para": [
-          "drama",
-          "romance",
-          "suspense"
-        ],
-        "tipo_personaje": "humano_caricatura",
-        "style_prompt": "Exaggerated cartoon style: oversized expressive eyes, stretchy rubber-hose limbs, bold thick outlines, vibrant flat colors with minimal shading, squash-and-stretch facial expressions, clear readable silhouette.",
-        "negative_rules": "No realism, no subtle or neutral expressions, no soft photographic shading. Characters look adult. No text or watermark, no deformed hands.",
-        "iluminacion_escena": "Bright even lighting with simple cast shadows.",
-        "paleta_sugerida": "Bright primary colors with strong contrast.",
-        "riesgos": [
-          "En escenas largas las expresiones muy deformadas se vuelven inconsistentes: limitar la exageración a ojos y cejas."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "cartoon_exagerado.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Maximum cartoon exaggeration; squash-and-stretch on every beat, one clear action at a time.",
-          "identity_lock_default": "Same cartoon character in every clip: same head-to-body ratio, line weight and outfit.",
-          "identity_template": "Same cartoon character in every clip: same head-to-body ratio, line weight and outfit.",
-          "keep_base": "Flat bold outlines, exaggerated rubber-hose limbs, consistent palette and oversized proportions. No realistic textures. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same outline weight and palette across all clips.",
-          "reinforce_note": "Reinforce the rubber-hose stretch and thick outline weight in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Humanos de caricatura con cabezas grandes y líneas gruesas; exagera gesto y proporción dentro del trazo 2D del estilo.",
-        "leak_terms": [
-          "chrome",
-          "claymation",
-          "fur",
-          "mechanical",
-          "robot joints"
-        ],
-        "prompt_version": 1,
+        "ideal_para": ["comedia", "humor_absurdo"],
+        "style_prompt": "Classic western cartoon look in 3D: very exaggerated proportions, huge expressive eyes, thick outlines, squash-and-stretch poses, bright saturated colors, slapstick energy.",
+        "negative_rules": "No realistic proportions, no photoreal skin, no fruit heads, no dark or gritty tone.",
+        "thumbnail_prompt": "Slapstick cartoon scene of a stretchy wide-eyed man dropping a tower of pizza boxes on a busy city sidewalk, thick outlines, exaggerated squash-and-stretch pose, bright saturated colors. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Humanos animados"
       },
       {
-        "id": "cuento_de_hadas",
+        "id": "cuento-de-hadas",
         "nombre": "Cuento de hadas",
-        "alias": [],
-        "descripcion": "Estética mágica y etérea inspirada en ilustraciones de cuentos clásicos europeos.",
-        "ideal_para": [
-          "fantasia",
-          "romance",
-          "drama"
-        ],
-        "no_recomendado_para": [
-          "humor_absurdo",
-          "sci_fi"
-        ],
-        "tipo_personaje": "humano_ilustrado",
-        "style_prompt": "Fairy-tale storybook illustration: soft watercolor textures, fine ink outlines, magical glow and sparkles, ornate period details, pastel and jewel tones, dreamy atmosphere, gentle painterly shading.",
-        "negative_rules": "No modern clothing, no urban or industrial settings, no neon colors, no photoreal rendering. Characters look adult. No text or watermark, no deformed hands.",
-        "iluminacion_escena": "Soft golden glow with sparkles and gentle backlight.",
-        "paleta_sugerida": "Pastel base with jewel-tone accents (emerald, ruby, sapphire).",
-        "riesgos": [
-          "La acuarela cambia el aspecto del personaje entre escenas: fijar contorno de tinta y paleta de 3 colores y repetirlos."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "cuento_de_hadas.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Clear illustrated acting with readable silhouette poses.",
-          "identity_lock_default": "Same fairy-tale illustrated character in every clip: same ink outline style, pastel and jewel-tone palette, ornate period outfit and hairstyle.",
-          "identity_template": "Same fairy-tale character with consistent ink outlines and pastel jewel-tone palette.",
-          "keep_base": "Consistent ink outline weight, pastel watercolor shading and ornate outfit detail. No photoreal textures. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same ink outline and jewel-tone palette across all clips.",
-          "reinforce_note": "Reinforce ink outline weight and pastel palette in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Humano ilustrado con línea de tinta fina y acabado acuarela de cuento europeo; mantiene paleta de 3 colores pastel + joya y vestuario de época en cada escena.",
-        "leak_terms": [
-          "chrome",
-          "fur",
-          "mechanical",
-          "robot joints"
-        ],
-        "prompt_version": 1,
+        "fruit_mode": "ninguna",
+        "descripcion": "Personajes de película animada dentro de un cuento clásico europeo: castillos, bosques encantados, trajes de época y luz mágica, con acabado de libro ilustrado.",
+        "ideal_para": ["fantasia", "romance", "fabula", "magia"],
+        "style_prompt": "Animated fairy-tale film look inspired by classic European storybook illustration: stylized characters with hand-painted textures, castles, enchanted forests and medieval costumes, magical golden-hour glow with floating light particles, soft golden bokeh, rich jewel-tone palette (deep teal, burgundy, gold), gentle storybook framing.",
+        "negative_rules": "No modern clothing, vehicles or technology, no neon or candy-pastel colors, no photorealism, no modern Pixar-style interiors, no horror or grim dark tone, no text on pages or books.",
+        "thumbnail_prompt": "Animated fairy-tale film frame composed like a page of an old illustrated storybook: a young princess in a deep teal gown and a knight meeting beneath glowing wisteria in front of a distant castle, floating golden light particles, hand-painted textures, jewel-tone palette of teal, burgundy and gold. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Humanos animados"
       },
       {
-        "id": "encanto",
-        "nombre": "Pueblo latino mágico",
-        "alias": [
-          "Encanto"
-        ],
-        "descripcion": "Colores vibrantes de inspiración latinoamericana, pueblo colonial con balcones de flores, textiles bordados y personajes muy expresivos.",
-        "ideal_para": [
-          "familia",
-          "drama",
-          "comedia",
-          "latinoamerica"
-        ],
-        "no_recomendado_para": [
-          "suspense",
-          "sci_fi"
-        ],
-        "tipo_personaje": "humano_estilizado",
-        "style_prompt": "Warm 3D animated feature look with Latin American flavor: expressive adult characters with rich brown and varied skin tones, vibrant tropical colors, hand-embroidered textiles and floral motifs, colonial town architecture with flowering balconies and cobblestone streets, warm golden-hour light, soft stylized shading.",
-        "negative_rules": "No dark or gloomy aesthetic, no hyperrealism, no desaturated palette. Avoid cultural stereotypes and costume-like caricature. Characters look adult. No text or watermark, no deformed hands.",
-        "iluminacion_escena": "Warm golden-hour light, glowing lanterns and dappled shade.",
-        "paleta_sugerida": "Saturated magenta, turquoise and marigold yellow with earthy browns.",
-        "riesgos": [
-          "Caer en clichés culturales: pedir vestuario cotidiano y detalles concretos en lugar de 'traje típico'.",
-          "El modelo puede copiar personajes de una película conocida: no nombrar la película, describir solo colores y ambientes."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "encanto.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Expressive stylized acting readable from two meters.",
-          "identity_lock_default": "Same expressive 3D character in every clip: same warm brown skin tone, embroidered outfit and hair silhouette with floral or textile accents.",
-          "identity_template": "Same expressive 3D character with consistent warm skin tone and embroidered outfit.",
-          "keep_base": "Consistent warm skin tone, embroidered textile detail and outfit. No realistic skin pores. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same embroidered outfit and warm skin tone across all clips.",
-          "reinforce_note": "Reinforce embroidered detail and warm skin tone in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Humano animado 3D con tono de piel cálido y vestuario cotidiano con detalles bordados latinoamericanos; exagera expresiones dentro del look vibrante del estilo.",
-        "leak_terms": [
-          "chrome",
-          "fur",
-          "mechanical",
-          "robot"
-        ],
-        "prompt_version": 1,
+        "id": "humano-videojuego",
+        "nombre": "Humano videojuego",
+        "fruit_mode": "ninguna",
+        "descripcion": "Personajes humanos de videojuego colorido y actual, con ropa de acción y luz dinámica.",
+        "ideal_para": ["accion", "rol", "aventura"],
+        "style_prompt": "Stylized next-gen video game human characters in vibrant action gear, dynamic rim lighting, rooftop or arena perspective, crisp stylized shading, in-engine cinematic look.",
+        "negative_rules": "No photoreal film look, no thick cartoon outlines, no fruit heads, no retro low-poly look, no HUD text.",
+        "thumbnail_prompt": "Stylized next-gen video game hero crouching on a city rooftop at sunset, vibrant armor and action gear, dynamic rim light, skyline in the background, in-engine cinematic look. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Humanos animados"
       },
       {
-        "id": "humano_inspirado_fruta",
-        "nombre": "Humano inspirado en fruta",
-        "alias": [],
-        "descripcion": "Personaje humano estilizado cuya identidad frutal aparece solo en el tono de piel, el cabello y un accesorio. Sin cabeza de fruta. Ideal para dramas y thrillers con villanos, rivales y protagonistas.",
-        "ideal_para": [
-          "drama",
-          "romance",
-          "suspense",
-          "comedia",
-          "celos",
-          "pareja"
-        ],
-        "no_recomendado_para": [],
-        "tipo_personaje": "humano_inspirado_en_fruta",
-        "style_prompt": "3D animated humans with fruit-themed clothing, accessories and color palettes. Characters look fully human in proportions but every outfit echoes a specific fruit: color, texture and pattern. Soft key light, Pixar-style shading, clean skin. Background matches the fruit's natural environment. No anthropomorphic fruit bodies.",
-        "negative_rules": "No fruit head, no fruit with a face or limbs, no fruit-shaped skull, no literal fruit skin texture on the body. Characters look adult. No text or watermark, no deformed hands, nothing cropped.",
-        "iluminacion_escena": "Warm cinematic key light with golden rim light; cooler shadows for tense moments.",
-        "paleta_sugerida": "Fruit color dominant, a dark neutral secondary, and one metallic or complementary accent.",
-        "riesgos": [
-          "El modelo dibuja una fruta con cara: repetir 'NOT a fruit head, human proportions, human hands'.",
-          "Dos personajes de la misma fruta se parecen: cambiar peinado, silueta y accesorio."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "humano_inspirado_fruta.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Bright cheerful acting with fruit-colored wardrobe accents.",
-          "identity_lock_default": "Same human character in every clip: same fruit-inspired hair silhouette, palette and outfit.",
-          "identity_template": "Same human character with a consistent fruit-inspired palette.",
-          "keep_base": "Consistent fruit-inspired palette and hairstyle silhouette. No literal fruit head. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same fruit-inspired palette and outfit across all clips.",
-          "reinforce_note": "Reinforce the same palette and hairstyle in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Humano cuya paleta, peinado y ropa evocan una fruta sin dejar de ser humano; nada de cabeza de fruta literal.",
-        "leak_terms": [
-          "chrome",
-          "fruit head",
-          "fur",
-          "mechanical",
-          "robot joints"
-        ],
-        "prompt_version": 1,
+        "id": "humanoide-frutal",
+        "nombre": "Humanoide frutal",
+        "fruit_mode": "piel_color_fruta_accesorios",
+        "descripcion": "Humanos con la piel del color de su fruta (fresa roja, limón amarillo, lima verde, durazno naranja) y pequeños guiños en los accesorios: aretes de hoja, una ramita en el pelo o un estampado. La cabeza y los rasgos siguen siendo humanos.",
+        "ideal_para": ["moda", "comedia", "vida_diaria", "humor_sutil"],
+        "style_prompt": "Stylized 3D-animated humanoid characters whose skin is tinted in the color of their fruit (strawberry red, lemon yellow, lime green, plum purple, peach orange), with human heads, human faces and human proportions, plus small playful fruit references as accessories: leaf-shaped earrings, a twig with leaves tucked in the hair, a tiny fruit charm, a subtle fruit print on clothing. Expressive human features, urban daylight, polished animated-film render.",
+        "negative_rules": "No fruit replacing the head, no fruit texture on the skin (no peel, seeds or fruit pores), no full fruit body, no fruit costume, no photoreal look.",
+        "thumbnail_prompt": "3D animated duo laughing together on a sunny city street: a young woman with peach-orange skin, curly orange hair and leaf-shaped earrings, and a tall man with lemon-yellow skin, a small twig with leaves tucked in his hair and a leaf-print shirt, human heads and faces, polished family-movie render. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Humanos animados"
+      },
+      {
+        "id": "ps2-humanos",
+        "nombre": "PS2 Humanos",
+        "fruit_mode": "ninguna",
+        "descripcion": "Humanos en 3D retro de la época de PlayStation 2: pocos polígonos, texturas pixeladas y atmósfera nostálgica.",
+        "ideal_para": ["nostalgia", "humor_absurdo", "retro"],
+        "style_prompt": "Early-2000s PS2-era 3D render of human characters: low-poly models, blocky hands, low-resolution compressed textures, pre-baked lighting, light fog, nostalgic moody atmosphere.",
+        "negative_rules": "No modern high-poly detail, no ray tracing, no photoreal skin, no smooth cinematic bokeh, no fruit heads.",
+        "thumbnail_prompt": "PS2-era low-poly 3D render of two characters talking on a foggy suburban street at dusk, blocky hands, low-resolution textures, pre-baked lighting, nostalgic mood. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Humanos animados"
       }
     ]
   },
   {
-    "categoria": "Caricatura 3D con cabeza de objeto",
-    "descripcion_categoria": "Como una película animada, pero con personajes con cabeza de fruta u objeto y cuerpo humano adulto",
+    "categoria": "Caricatura Pixar (París moderno)",
+    "descripcion_categoria": "Personajes y escenas de la serie en un París moderno casi fotorrealista.",
     "estilos": [
       {
-        "id": "fruta_disney",
-        "nombre": "Fruta 3D brillante",
-        "alias": [
-          "Fruta Disney"
-        ],
-        "descripcion": "Personajes 3D con cabeza de fruta (zanahoria, naranja, fresa, sandía, etc.) y cuerpo humano adulto. Acabado cerámico brillante, colores saturados y mucha expresividad.",
-        "ideal_para": [
-          "comedia",
-          "drama",
-          "celos",
-          "pareja",
-          "familia"
-        ],
-        "no_recomendado_para": [
-          "suspense"
-        ],
-        "tipo_personaje": "cabeza_de_fruta",
-        "style_prompt": "3D animated anthropomorphic fruits with smooth rounded bodies, expressive eyes and bright saturated colors. Disney feature-film quality: soft subsurface shading on skin, warm key light, clean outlines. Characters show the texture of their real fruit -- orange peel, apple shine, grape translucency. Cheerful palette, no dark shadows, no photorealism.",
-        "negative_rules": "No realistic humans, no real fruit without a humanoid body, no fruit with tiny limbs, no violence or gore. Emotional conflict such as jealousy, sadness or anger is allowed through expressions and posture. Adult bodies and proportions only. No text or watermark, no deformed hands, nothing cropped.",
-        "iluminacion_escena": "Warm studio light with soft rim light; slightly cooler fill for tense scenes.",
-        "paleta_sugerida": "Vibrant saturated colors: fruit color dominant, cream secondary, one bold accent.",
-        "riesgos": [
-          "Ojos o boca duplicados o mal ubicados en la fruta: indicar 'face on the front surface only, one pair of eyes, one mouth'.",
-          "La fruta cambia de tamaño o forma entre escenas: repetir fruta, tamaño de cabeza respecto al cuerpo y color exacto.",
-          "En video con voz, el movimiento de boca puede fallar: preferir planos medios y bocas simples y grandes."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "fruta_disney.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters.",
-          "identity_lock_default": "The head is a whole fruit of the chosen kind; eyes and mouth are carved into the peel, never a human face.",
-          "identity_template": "The head is a whole fruit of the chosen kind; eyes and mouth are carved into the peel.",
-          "keep_base": "Whole intact fruit head, consistent peel texture and leaf or stem. Well-formed hands with five fingers each. No human skin on head or neck. No text or watermark.",
-          "keep_extra_template": "{nombre}'s fruit surface stays whole and glossy at all times.",
-          "reinforce_note": "Reinforce the intact fruit surface on arms and hands in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "El personaje es un adulto vestido cuya cabeza es una fruta entera del estilo, con cara simple tallada en la cáscara; nada de cabeza humana realista.",
-        "leak_terms": [
-          "chrome",
-          "fruit head",
-          "fur",
-          "robot joints"
-        ],
-        "prompt_version": 1,
-        "categoria": "Caricatura 3D con cabeza de objeto"
+        "id": "frutas-grotescas",
+        "nombre": "Frutas grotescas",
+        "fruit_mode": "cabeza_piel_fruta",
+        "descripcion": "Frutas humanizadas al estilo película animada Disney/Pixar, con la cabeza en forma de su fruta y la piel real de la fruta, pero con físicos feos a propósito y muy exagerados: arrugas profundas, cachetes caídos, cuello demasiado largo, nariz grande y labios enormes. Siempre en un París moderno casi fotorrealista.",
+        "ideal_para": ["pleito_familiar", "comedia", "vida_diaria"],
+        "style_prompt": "3D Disney/Pixar-inspired animated film still in a modern near-photorealistic Paris apartment or cafe: anthropomorphic fruit-headed characters with real fruit peel texture, intentionally ugly and exaggerated proportions (deep wrinkles, sagging cheeks, overly long neck, oversized nose, huge lips), heavy makeup, flashy exaggerated outfits, expressive theatrical poses, warm cinematic lighting, shallow depth of field, high-detail CGI rendering.",
+        "negative_rules": "No gore, no rot or mold, no realistic human heads, no cute or pretty proportions, no horror tone, no scenes outside modern Paris.",
+        "thumbnail_prompt": "3D Disney/Pixar-inspired animated film still in a modern near-photorealistic Paris apartment: a wrinkled strawberry-headed woman and a grumpy lemon-headed man arguing, real fruit peel texture with pores and seeds, deep wrinkles, sagging cheeks, very long necks, oversized noses, huge lips, heavy makeup, flashy outfits, warm cinematic light. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Caricatura Pixar (París moderno)"
       },
       {
-        "id": "fruta_humana",
-        "nombre": "Fruta caricatura latina",
-        "alias": [
-          "Fruta humana"
-        ],
-        "descripcion": "Parecido a Fruta 3D brillante pero más caricaturesco, con colores más saturados y toque latinoamericano en ropa y escenarios.",
-        "ideal_para": [
-          "comedia",
-          "humor",
-          "pareja"
-        ],
-        "no_recomendado_para": [
-          "drama",
-          "suspense"
-        ],
-        "tipo_personaje": "cabeza_de_fruta",
-        "style_prompt": "Cel-shaded anthropomorphic fruits with bold outlines, exaggerated proportions and bright colors. Characters have fruit-colored skin textures -- orange peel, apple shine, grape translucency. Flat shading with hard shadows, Saturday-morning-cartoon feel. Cheerful tropical backgrounds. No photorealism, no soft subsurface scattering.",
-        "negative_rules": "No hyperrealism, no dark backgrounds, no dull colors, no fruit with tiny limbs. Adult bodies only. Avoid ethnic stereotypes in clothing. No text or watermark, no deformed hands.",
-        "iluminacion_escena": "Bright sunny daylight with strong simple shadows.",
-        "paleta_sugerida": "Hot pink, turquoise and sunshine yellow with the fruit color dominant.",
-        "riesgos": [
-          "Se confunde con Fruta 3D brillante: elegir uno solo por serie y no mezclarlos en la misma historia."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "fruta_humana.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Exaggerated cel-shaded expressions matching the caricature proportions.",
-          "identity_lock_default": "The head is a whole fruit of the chosen kind; eyes and mouth are carved into the peel, never a human face.",
-          "identity_template": "The head is a whole fruit of the chosen kind; eyes and mouth are carved into the peel.",
-          "keep_base": "Whole intact fruit head, cel-shaded with bold outlines, exaggerated body proportions and consistent peel texture. Well-formed hands with five fingers. No text or watermark.",
-          "keep_extra_template": "{nombre}'s fruit surface stays whole and glossy at all times.",
-          "reinforce_note": "Reinforce the cel-shaded fruit surface and bold outlines on arms and hands in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "El personaje es un adulto vestido cuya cabeza es una fruta entera del estilo, con cara simple tallada en la cáscara; nada de cabeza humana realista.",
-        "leak_terms": [
-          "chrome",
-          "fruit head",
-          "fur",
-          "robot joints"
-        ],
-        "prompt_version": 1,
-        "categoria": "Caricatura 3D con cabeza de objeto"
-      },
-      {
-        "id": "animales_marinos",
+        "id": "animales-marinos",
         "nombre": "Animales marinos",
-        "alias": [],
-        "descripcion": "Animales marinos completamente antropomórficos: tiburón, raya, pez rana, cangrejo... cuerpo de animal adulto erguido, vestido como persona, manos humanoides. Look 3D de película animada premium.",
-        "ideal_para": [
-          "fantasia",
-          "comedia",
-          "amistad"
-        ],
-        "no_recomendado_para": [
-          "suspense"
-        ],
-        "tipo_personaje": "antropomorfico",
-        "style_prompt": "Vibrant underwater CGI world. Anthropomorphic marine animals with expressive faces, smooth rounded bodies and saturated colors. Soft caustic lighting through clear tropical water. Coral reef sets with pastel pinks, teals and yellows. Clean outlines, Pixar-quality shading. Stylized glossy skin and fin textures. No photorealism, no dark water.",
-        "negative_rules": "No human head, no land animals, no realistic animal photography, no horror or scary sea-monster look, no translucent or glowing skin, no flat 2D look. Adult body only.",
-        "iluminacion_escena": "Soft warm studio lighting with a gentle rim light; escenas con luz cálida y rim sutil sobre pieles, escamas o caparazón.",
-        "paleta_sugerida": "Colores saturados cálidos según la especie, con acentos de la paleta del personaje.",
-        "riesgos": [
-          "Personajes emparentados (madre e hijo) deben ser de la MISMA especie y compartir rasgos visibles: pedir 'same species, shared family traits' en el CHARACTER CONCEPT.",
-          "Crustáceos: manos como pinzas, no dedos humanos.",
-          "Evitar mezclar especies dentro de una misma familia narrativa."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "animales_marinos.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
-          "identity_lock_default": "The character is an anthropomorphic marine animal: same species silhouette, fin shape, scale or skin texture and eye color in every clip.",
-          "identity_template": "The character is an anthropomorphic marine animal with a consistent species silhouette and texture.",
-          "keep_base": "Consistent marine animal anatomy: same species, scale or skin texture, fin shape and eye size. No human skin. No land animal anatomy. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same species silhouette and marine texture across all clips.",
-          "reinforce_note": "Reinforce the same marine species anatomy and texture in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Convierte a cada personaje en un animal marino joven, coherente con su personalidad, y nómbralo; el cuerpo completo sigue siendo ese animal antropomórfico, nunca un humano con disfraz.",
-        "leak_terms": [
-          "chrome",
-          "fin",
-          "fur",
-          "gill",
-          "robot joints"
-        ],
-        "prompt_version": 1,
-        "categoria": "Caricatura 3D con cabeza de objeto"
-      },
-      {
-        "id": "piedra_preciosa",
-        "nombre": "Piedra preciosa",
-        "alias": [],
-        "descripcion": "Personajes con cabeza tallada como gema (diamante, esmeralda, rubí) y cuerpo humano adulto. Acabado cristalino y brillante.",
-        "ideal_para": [
-          "drama",
-          "glamour",
-          "fantasia"
-        ],
-        "no_recomendado_para": [
-          "humor_absurdo",
-          "familia"
-        ],
-        "tipo_personaje": "cabeza_de_objeto",
-        "style_prompt": "Anthropomorphic gemstone characters with faceted crystalline skin, translucent depth and prismatic light effects. Rich jewel-tone palette: emerald greens, sapphire blues, ruby reds. Smooth 3D surfaces with sharp specular highlights and internal light scatter. Dark velvety backgrounds to emphasize gem glow. No organic textures, no dirt.",
-        "negative_rules": "No dull or matte textures, no cracked or broken gems, no realistic human skin on the head, no gore. Adult bodies only. No text or watermark, no deformed hands.",
-        "iluminacion_escena": "Sharp spotlight with prismatic reflections and glittering rim light.",
-        "paleta_sugerida": "Deep jewel tone dominant, black or ivory secondary, gold accent.",
-        "riesgos": [
-          "La cara se pierde entre las facetas: pedir 'face clearly readable, facets never cut through the eyes or mouth'.",
-          "Reflejos que se ven sucios o falsos: añadir 'clean crisp reflections'."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "piedra_preciosa.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
-          "identity_lock_default": "Every surface that is not clothing is faceted gemstone. Eyes are large glossy orbs etched into the gem facet — no separate eyebrows, no eyelashes outside the crystal surface.",
-          "identity_template": "Every surface that is not clothing is faceted gemstone crystal.",
-          "keep_base": "Smooth glossy gem surfaces on every head, neck, shoulder, arm and hand. Intact unbroken gems. Well-formed hands with five fingers each. No flesh-colored skin anywhere. No text or watermark.",
-          "keep_extra_template": "{nombre}'s {head_mat} surface catching light at all times.",
-          "reinforce_note": "Reinforce gem material on arms and hands in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "El personaje es un adulto vestido cuya cabeza es el objeto emblema del estilo (gema, bebida o grano) bien pulida; cara grabada en el frente, sin rasgos humanos fuera del objeto.",
-        "leak_terms": [
-          "chrome",
-          "faceted",
-          "gemstone",
-          "robot joints"
-        ],
-        "prompt_version": 1,
-        "categoria": "Caricatura 3D con cabeza de objeto"
-      },
-      {
-        "id": "glamour",
-        "nombre": "Glamour",
-        "alias": [],
-        "descripcion": "Personajes estilizados con proporciones altas y esbeltas. Moda de alta costura, brillos y lujo.",
-        "ideal_para": [
-          "drama",
-          "romance",
-          "celos",
-          "pareja"
-        ],
-        "no_recomendado_para": [
-          "humor_absurdo",
-          "familia"
-        ],
-        "tipo_personaje": "humano_estilizado",
-        "style_prompt": "High-fashion 3D animated look. Tall, slender stylized adult characters with elegant elongated proportions, couture clothing, metallic and silk textures, glossy skin, dramatic studio lighting with strong rim lights, editorial magazine aesthetic.",
-        "negative_rules": "No cartoon proportions, no casual or sloppy clothing, no childlike features, no flat matte lighting. No text or watermark, no deformed hands.",
-        "iluminacion_escena": "Dramatic studio light with strong rim lights and deep soft shadows.",
-        "paleta_sugerida": "Black, ivory and one jewel accent (ruby, emerald or gold).",
-        "riesgos": [
-          "Proporciones demasiado alargadas: pedir 'elegant but anatomically plausible proportions, healthy look'.",
-          "El vestuario de lujo cambia entre escenas: fijar 3 piezas clave y repetirlas."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "glamour.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Expressive stylized acting readable from two meters.",
-          "identity_lock_default": "Same tall slender fashion character in every clip: same elongated proportions, couture outfit, glossy skin tone and hairstyle.",
-          "identity_template": "Same tall fashion character with consistent elongated silhouette and couture outfit.",
-          "keep_base": "Consistent elongated proportions, couture fabrics and glossy skin. No cartoon proportions. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same elongated silhouette and couture outfit across all clips.",
-          "reinforce_note": "Reinforce elongated proportions and couture detail in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Humano estilizado de proporciones altas y esbeltas con vestuario de alta costura; repite silueta, tono de piel y look en cada escena.",
-        "leak_terms": [
-          "chrome",
-          "fur",
-          "mechanical",
-          "robot"
-        ],
-        "prompt_version": 1,
-        "categoria": "Caricatura 3D con cabeza de objeto"
-      },
-      {
-        "id": "bubble_tea",
-        "nombre": "Bubble tea",
-        "alias": [],
-        "descripcion": "Personajes con cabeza de vaso de bubble tea transparente con tapioca y popote visible, cuerpo humano adulto. Estética asiática kawaii.",
-        "ideal_para": [
-          "comedia",
-          "romance",
-          "amistad"
-        ],
-        "no_recomendado_para": [
-          "drama",
-          "suspense"
-        ],
-        "tipo_personaje": "cabeza_de_objeto",
-        "style_prompt": "Kawaii 3D characters styled as bubble tea drinks: soft pastel bodies, boba pearl accessories, straw-shaped limbs and transparent cup-like forms. Warm diffuse lighting, gentle rim light, clean pastel environments. Rounded shapes, no hard edges. Sweet and cheerful atmosphere, no dark tones.",
-        "negative_rules": "No dark themes, no aggressive or violent expressions, no sharp angular shapes, no text or logos on the cup. Mild conflict is allowed through comedic expressions. Adult bodies only. No watermark, no deformed hands.",
-        "iluminacion_escena": "Soft bright ambient light with a pastel glow and gentle reflections.",
-        "paleta_sugerida": "Pastel pink, taro purple and matcha green with cream.",
-        "riesgos": [
-          "La cara desaparece detrás del vaso: indicar 'face on the front of the cup, clearly visible'.",
-          "Aparecen textos o logos inventados en el vaso: mantener 'no text or logos on the cup'."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "bubble_tea.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
-          "identity_lock_default": "The head is a transparent bubble tea cup with tapioca pearls visible inside and a straw on top; face on the front of the cup, same cup shape and straw color in every clip.",
-          "identity_template": "The head is a transparent bubble tea cup; same cup shape and pearl fill in every clip.",
-          "keep_base": "Consistent translucent cup material, same tapioca pearl fill, same straw color. No text or logos on the cup. No human skin on head or neck. No text or watermark.",
-          "keep_extra_template": "{nombre}'s bubble tea cup stays transparent with visible pearls across all clips.",
-          "reinforce_note": "Reinforce the translucent cup shape and pearl fill in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Adulto vestido cuya cabeza es un vaso de bubble tea transparente con tapioca y popote; cara en la parte frontal del vaso, sin rasgos humanos fuera del vaso.",
-        "leak_terms": [
-          "chrome",
-          "faceted",
-          "gemstone",
-          "robot joints"
-        ],
-        "prompt_version": 1,
-        "categoria": "Caricatura 3D con cabeza de objeto"
-      },
-      {
-        "id": "cafe_gourmet",
-        "nombre": "Café gourmet",
-        "alias": [],
-        "descripcion": "Personajes con cabeza de taza de café artesanal (latte art visible) y cuerpo humano adulto. Estética de cafetería de especialidad.",
-        "ideal_para": [
-          "romance",
-          "comedia",
-          "pareja"
-        ],
-        "no_recomendado_para": [
-          "suspense",
-          "sci_fi"
-        ],
-        "tipo_personaje": "cabeza_de_objeto",
-        "style_prompt": "Cozy 3D animated look. Adult human bodies with a head shaped like an artisanal coffee cup with latte art visible on top; the face with expressive eyes sits on the front of the cup. Warm brown and cream tones, soft cafe lighting, ceramic and wood textures, specialty coffee shop atmosphere.",
-        "negative_rules": "No cold or neon colors, no harsh lighting, no logos or text on the cup. Adult bodies only. No watermark, no deformed hands.",
-        "iluminacion_escena": "Warm low cafe light with soft window glow and gentle steam.",
-        "paleta_sugerida": "Espresso brown, cream and a muted terracotta accent.",
-        "riesgos": [
-          "El latte art tapa la cara: poner el arte en la parte superior y la cara al frente.",
-          "Escenas siempre en el café vuelven monótono el video: variar escenarios (calle, casa, panadería) manteniendo la paleta cálida."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "cafe_gourmet.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Broad cartoon-style expressions. No subtle looks — everything readable from two meters. All characters act continuously until last frame.",
-          "identity_lock_default": "The head is a ceramic coffee cup with latte art on top and an espresso-brown body; face on the front of the cup, same cup shape and latte art style in every clip.",
-          "identity_template": "The head is a coffee cup; same cup shape, ceramic color and latte art in every clip.",
-          "keep_base": "Consistent ceramic cup material, same espresso-brown color and latte art on top. No text or logos on the cup. No human skin on head or neck. No text or watermark.",
-          "keep_extra_template": "{nombre}'s coffee cup keeps the same ceramic finish and latte art across all clips.",
-          "reinforce_note": "Reinforce the ceramic cup shape and latte art in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Adulto vestido cuya cabeza es una taza de café artesanal con latte art visible; cara en la parte frontal de la taza, sin rasgos humanos fuera de la taza.",
-        "leak_terms": [
-          "chrome",
-          "faceted",
-          "gemstone",
-          "robot joints"
-        ],
-        "prompt_version": 1,
-        "categoria": "Caricatura 3D con cabeza de objeto"
+        "fruit_mode": "ninguna",
+        "descripcion": "Animales marinos humanizados (tiburón, pulpo, tortuga marina, orca, cangrejo) con la cabeza y la piel reales del animal, rostros muy expresivos y ropa moderna, siempre en un París moderno casi fotorrealista.",
+        "ideal_para": ["comedia", "drama_cotidiano", "pleito_vecinos"],
+        "style_prompt": "3D Pixar-style animated scene in a modern near-photorealistic Paris: anthropomorphic sea animals (shark, octopus, sea turtle, orca, crab) with the real animal's head and skin texture, highly expressive faces, modern street clothes.",
+        "negative_rules": "No fruit, no human heads, no underwater scenes, no flat 2D look.",
+        "thumbnail_prompt": "3D Pixar-style animated street scene in modern near-photorealistic Paris: an octopus and an orca in modern street clothes arguing at an outdoor cafe table, realistic animal skin textures, very expressive faces, daylight. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Caricatura Pixar (París moderno)"
       }
     ]
   },
   {
     "categoria": "Fantástico",
-    "descripcion_categoria": "Criaturas, elementos y robots fantásticos",
+    "descripcion_categoria": "Criaturas mágicas y elementos extraordinarios.",
     "estilos": [
       {
-        "id": "monstruos_tiernos",
+        "id": "monstruos-tiernos",
         "nombre": "Monstruos tiernos",
-        "alias": [],
-        "descripcion": "Criaturas monstruosas pero adorables, de formas redondeadas, pelaje o escamas de colores y expresiones amables.",
-        "ideal_para": [
-          "comedia",
-          "familia",
-          "amistad"
-        ],
-        "no_recomendado_para": [
-          "suspense"
-        ],
-        "tipo_personaje": "criatura",
-        "style_prompt": "3D animated cute-monster look. Soft rounded creatures with big friendly eyes, colorful fur or scales, stubby limbs, warm playful expressions, soft subsurface shading, visible fur or scale detail, warm cinematic lighting.",
-        "negative_rules": "No scary or horror monsters, no sharp fangs or claws, no dark themes, no gore, no human children. No text or watermark.",
-        "iluminacion_escena": "Warm soft light with a gentle rim light.",
-        "paleta_sugerida": "Bright candy colors with one contrasting fur or scale pattern.",
-        "riesgos": [
-          "Cada monstruo sale con un diseño totalmente distinto: fijar una forma base (cuerpo redondo, 2 ojos, 4 extremidades) y variar color y textura.",
-          "El pelaje cambia entre escenas: describir color y patrón exactos."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "monstruos_tiernos.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Cute creature acting: blinks, ear or tail motion, one clear emotion per beat.",
-          "identity_lock_default": "The character is a small friendly monster: same rounded body shape, colorful fur or scale pattern and big friendly eyes in every clip.",
-          "identity_template": "Same friendly monster with a consistent rounded body, fur color and eye shape.",
-          "keep_base": "Consistent fur or scale color and pattern, same rounded body and eye size. No horror anatomy. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same fur color and rounded body shape across all clips.",
-          "reinforce_note": "Reinforce fur color, pattern and rounded anatomy in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Criatura monstruosa tierna con cuerpo redondeado, pelaje o escamas de color vivo y ojos grandes amigables; proporciones de mascota, sin look de terror.",
-        "leak_terms": [
-          "chrome",
-          "claymation",
-          "fin",
-          "fur",
-          "gill",
-          "robot joints"
-        ],
-        "prompt_version": 1,
+        "fruit_mode": "ninguna",
+        "descripcion": "Monstruos suavecitos de pelaje, con accesorios de lana, en el París real.",
+        "ideal_para": ["pareja", "amistad", "historias_tiernas", "comedia"],
+        "style_prompt": "Soft fluffy fur monsters wearing knit wool accessories in real Paris streets and cafes, tactile fur detail, warm afternoon light, gentle expressive faces.",
+        "negative_rules": "No scary or aggressive monsters, no sharp teeth or claws, no fantasy worlds outside Paris.",
+        "thumbnail_prompt": "Fluffy fur monster couple wearing knit wool scarves sharing a table at a real Paris street cafe, tactile fur, warm afternoon light, soft expressive eyes, shallow depth of field. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Fantástico"
       },
       {
-        "id": "bebes_dragon",
+        "id": "bebes-dragon",
         "nombre": "Bebés dragón",
-        "alias": [],
-        "descripcion": "Personajes dragón bebé con rasgos adorables. Escamas brillantes, ojos grandes, alas pequeñas.",
-        "ideal_para": [
-          "fantasia",
-          "familia",
-          "comedia"
-        ],
-        "no_recomendado_para": [
-          "suspense"
-        ],
-        "tipo_personaje": "criatura",
-        "style_prompt": "3D cute baby dragon look. Small chubby dragons with oversized eyes, tiny wings, iridescent shimmering scales, round soft shapes, soft magical lighting, whimsical fantasy world.",
-        "negative_rules": "No adult dragons, no fire-breathing violence, no scary teeth, no dark fantasy, no human children. No text or watermark.",
-        "iluminacion_escena": "Soft magical glow with warm sparkles.",
-        "paleta_sugerida": "Iridescent pastel scales with warm gold accents.",
-        "riesgos": [
-          "Cuesta mostrar emociones complejas con cara de dragón: apoyarse en ojos grandes, cejas y postura de las alas.",
-          "No sirve para diálogos largos entre humanos: usarlo en historias de fantasía y aventura."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "bebes_dragon.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Cute creature acting: blinks, ear or tail motion, one clear emotion per beat.",
-          "identity_lock_default": "The character is a baby dragon: same chubby rounded body, iridescent scale color, tiny wings and oversized eyes in every clip.",
-          "identity_template": "Same baby dragon with consistent iridescent scales, tiny wings and chubby proportions.",
-          "keep_base": "Consistent iridescent scale color, same tiny wing shape and chubby proportions. No adult dragon anatomy. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same iridescent scale color and tiny wings across all clips.",
-          "reinforce_note": "Reinforce iridescent scale color and wing shape in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Bebé dragón con escamas iridiscentes, alas pequeñas y ojos grandes; proporciones rechonchas de bebé, sin dientes aterradores ni fuego violento.",
-        "leak_terms": [
-          "chrome",
-          "claymation",
-          "fin",
-          "fur",
-          "gill",
-          "robot joints"
-        ],
-        "prompt_version": 1,
+        "fruit_mode": "ninguna",
+        "descripcion": "Bebés dragón de coral, cristal, hojas o arena, en el París real.",
+        "ideal_para": ["familia", "rivalidades", "comedia", "aventuras"],
+        "style_prompt": "Cute baby dragons made of coral, crystal, leaves or sand in real Paris streets, playful interaction, sunlit depth of field, detailed material textures.",
+        "negative_rules": "No destructive fire-breathing, no adult menacing dragons, no medieval fantasy settings.",
+        "thumbnail_prompt": "Two cute baby dragons, one of pink coral and one of clear crystal, playing on a sunlit Parisian cobblestone street, detailed material textures, playful pose, shallow depth of field. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Fantástico"
       },
       {
         "id": "elementales",
         "nombre": "Elementales",
-        "alias": [],
-        "descripcion": "Personajes hechos de fuego, agua, tierra o aire, con cuerpos translúcidos y brillantes.",
-        "ideal_para": [
-          "fantasia",
-          "drama",
-          "romance"
-        ],
-        "no_recomendado_para": [
-          "humor_absurdo"
-        ],
-        "tipo_personaje": "elemento",
-        "style_prompt": "3D animated elemental look. Characters made of fire, water, earth or air with translucent glowing bodies, flowing particle effects, readable faces with large expressive eyes and a clear mouth, magical elemental glow, soft volumetric light.",
-        "negative_rules": "No solid human skin, no fully human forms, the element must always be visible, no scary or destructive fire, no dark smoke, no gore. No text or watermark.",
-        "iluminacion_escena": "Self-illuminated glow from the character's body with volumetric light and particles.",
-        "paleta_sugerida": "Fire: orange and red; water: cyan and blue; earth: green and amber; air: white and lavender.",
-        "riesgos": [
-          "La cara se pierde dentro del efecto: pedir 'face always clearly readable, effects never cover the eyes'.",
-          "Personajes de fuego y agua se mezclan en la misma escena: separar con colores muy distintos y contornos claros."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "elementales.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no cuts. Particle effects in-frame only. End framing identical to start framing.",
-          "performance_note": "Elemental motion: flowing or flickering material with one readable gesture per beat.",
-          "identity_lock_default": "The character embodies the same element in every clip: same core glow, material density and silhouette.",
-          "identity_template": "The character embodies one element with a stable luminous core.",
-          "keep_base": "Consistent elemental material density and glow color. No human skin, no mechanical parts. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same elemental core and silhouette across all clips.",
-          "reinforce_note": "Reinforce the same elemental material in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "particle_inframe"
-        },
-        "casting_rule": "El personaje encarna el elemento del estilo (fuego, agua, tierra o aire) con núcleo luminoso y silueta humanoide estable.",
-        "leak_terms": [
-          "chrome",
-          "claymation",
-          "fin",
-          "fur",
-          "gill",
-          "robot joints"
-        ],
-        "prompt_version": 1,
+        "fruit_mode": "ninguna",
+        "descripcion": "Personajes de película animada estilo Pixar hechos del propio elemento, no cubiertos de él: fuego, agua, tierra o aire, con rostros expresivos y siluetas claras. Cada elemento se mueve y se emociona a su manera: la llama crece al enojarse, el agua fluye, la tierra brota y el aire se infla. Viven en una ciudad colorida de canales, sin lugar real.",
+        "ideal_para": ["amor_imposible", "pleito", "drama", "rivalidades"],
+        "style_prompt": "3D Pixar-inspired animated characters made of their element, not covered by it: fire (stylized flames with a soft inner glow, a glowing outline along the silhouette, drifting embers and small spark trails, flames that grow with emotion), water (translucent, rounded, dense flowing water with simplified clean reflections and light bubbles), earth (chunks of soil, rock and clumps of dirt with moss, leaves, twigs, flowers and vines growing from the head and body), air (soft fluffy clouds and wisps of mist that puff up with emotion). Large expressive faces with clean readable features, appealing rounded silhouettes, each element moves the way its element does (flicker, flow, sprout, drift). Subtle color coding: fire red and orange, water blue, earth green and brown, air lavender and pink. Colorful canal-side city background with architecture suited to each element, warm family-movie lighting, polished feature-film animation render.",
+        "negative_rules": "No people on fire or soaking wet people, no realistic fire or water with a cartoon face pasted on it, no photorealistic human skin, no scary or monstrous faces, no disaster or destruction scenes, no gritty or horror tone, no live-action VFX look, no real city landmarks, no existing film characters or logos, no text.",
+        "thumbnail_prompt": "3D Pixar-inspired animated film frame of a cheerful fire character made of stylized glowing flames with drifting embers and a gentle water character made of translucent rounded flowing water, standing face to face on a bridge over a colorful canal at golden hour, big expressive faces, clean silhouettes, steam curling where they nearly touch, a small earth character with a sprout on its head and a fluffy cloud character watching from a balcony in the background, warm family-movie lighting. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Fantástico"
       },
       {
-        "id": "robots_vintage",
+        "id": "robots-vintage",
         "nombre": "Robots vintage",
-        "alias": [],
-        "descripcion": "Robots retro de los años 50-60. Metal cromado, ojos LED, pantallas como caras.",
-        "ideal_para": [
-          "comedia",
-          "sci_fi",
-          "humor_absurdo"
-        ],
-        "no_recomendado_para": [
-          "suspense"
-        ],
-        "tipo_personaje": "robot",
-        "style_prompt": "3D retro robot look. Vintage 1950s-inspired robots with chrome bodies, riveted panels, analog dials, glowing LED eyes and pixel-screen faces, warm sepia-tinted environments, retro-futuristic design, soft studio light with metallic reflections.",
-        "negative_rules": "No modern sleek robots, no dark dystopian sci-fi, no weapons, no heavy rust or decay. No text or watermark.",
-        "iluminacion_escena": "Warm sepia ambient light with bright chrome reflections.",
-        "paleta_sugerida": "Chrome silver, teal and cream with a warm orange accent.",
-        "riesgos": [
-          "Poca expresión facial: usar formas de ojos LED y antenas que se muevan como cejas.",
-          "Los reflejos cromados distorsionan la escena: usar fondos simples."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "robots_vintage.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Mechanical acting: servo pauses, indicator blinks, one clean movement per beat.",
-          "identity_lock_default": "The character is a chrome vintage robot: same chassis shape, riveted panels, glowing LED eyes and antenna in every clip.",
-          "identity_template": "The character is a chrome vintage robot with a consistent chassis and panel layout.",
-          "keep_base": "Visible mechanical joints, rivets and chrome metal finish. No organic skin or human face. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same chrome chassis finish and panel layout across all clips.",
-          "reinforce_note": "Reinforce chrome finish, rivets and joint visibility in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Robot retro cromado con cuerpo de metal remachado, ojos LED y pantalla como cara; articulaciones y paneles fijos, sin piel orgánica.",
-        "leak_terms": [
-          "claymation",
-          "mechanical",
-          "robot",
-          "robot joints"
-        ],
-        "prompt_version": 1,
+        "fruit_mode": "ninguna",
+        "descripcion": "Robots hechos con objetos antiguos, óxido y latón envejecido, en el París real.",
+        "ideal_para": ["familia", "vecinos", "comedia", "historias_conmovedoras"],
+        "style_prompt": "Vintage robots assembled from antique objects, rusted metal and aged brass in real Paris, warm golden hour light, subtle film grain.",
+        "negative_rules": "No sleek futuristic chrome, no weapons, no menacing tone, no neon lighting.",
+        "thumbnail_prompt": "A friendly vintage robot made of antique clocks, rusted metal and aged brass holding a baguette on a Paris street at golden hour, subtle film grain, warm light. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
         "categoria": "Fantástico"
       }
     ]
   },
   {
-    "categoria": "2D y artesanales",
-    "descripcion_categoria": "Estilos dibujados o hechos a mano, sin aspecto 3D",
+    "categoria": "Objetos cotidianos (París real)",
+    "descripcion_categoria": "Personajes con cabeza de objeto cotidiano en escenarios parisinos reales.",
     "estilos": [
       {
-        "id": "anime_dramatico",
-        "nombre": "Anime dramático",
-        "alias": [],
-        "descripcion": "Línea limpia, ojos grandes y brillantes y color con sombreado de celdas. Muy bueno para emociones intensas.",
-        "ideal_para": [
-          "drama",
-          "romance",
-          "fantasia",
-          "suspense"
-        ],
-        "no_recomendado_para": [
-          "humor_absurdo"
-        ],
-        "tipo_personaje": "humano_ilustrado",
-        "style_prompt": "Polished anime style: clean line art, large glossy eyes with detailed highlights, cel-shaded coloring with soft gradients, expressive stylized hair with a strong shape, crisp outlines, dramatic lighting with a colored rim light, vibrant yet harmonious colors.",
-        "negative_rules": "No 3D render look, no photorealism, no sketchy unfinished lines, no childlike features, characters look adult with mature proportions. No text or watermark, no deformed hands.",
-        "iluminacion_escena": "Dramatic colored rim light, soft bloom and strong contrast between light and shadow.",
-        "paleta_sugerida": "Deep dark base with one vivid accent color.",
-        "riesgos": [
-          "Los ojos muy grandes dan aspecto infantil: especificar 'adult facial structure, mature proportions'."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "anime_dramatico.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 3.0,
-          "max_words_per_clip": 24,
-          "camera_lock": "Fixed tripod. Very slow push-in on emotional beats only. No pan, no cuts. End framing near-identical to start framing.",
-          "performance_note": "Clear illustrated acting with readable silhouette poses.",
-          "identity_lock_default": "Same anime character in every clip: same large glossy eyes with detailed highlights, cel-shaded hair shape and outfit color palette.",
-          "identity_template": "Same anime character with consistent glossy eyes, cel-shaded hair and outfit palette.",
-          "keep_base": "Consistent cel-shaded coloring, same hair silhouette and outfit. No 3D render look. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same cel-shaded hair shape and outfit palette across all clips.",
-          "reinforce_note": "Reinforce cel-shaded hair silhouette and eye highlights in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "slow_push"
-        },
-        "casting_rule": "Humano de anime con línea limpia, ojos grandes con destellos y sombreado de celdas; mantiene diseño de personaje adulto único y paleta cerrada en cada escena.",
-        "leak_terms": [
-          "chrome",
-          "fur",
-          "mechanical",
-          "robot joints"
-        ],
-        "prompt_version": 1,
-        "categoria": "2D y artesanales"
+        "id": "cabezas-de-telefono",
+        "nombre": "Cabezas de teléfono",
+        "fruit_mode": "cabeza_objeto",
+        "descripcion": "Personajes con cabeza de smartphone, con el rostro en la pantalla y ropa de lujo a juego, en el París real.",
+        "ideal_para": ["drama_de_pareja", "celos", "traicion", "redes_sociales"],
+        "style_prompt": "Luxury-dressed characters with smartphone heads whose screens display expressive faces, matching designer outfits, candlelit Paris restaurant, romantic tension.",
+        "negative_rules": "No real brand logos on phones, no readable app screens or text, no human heads.",
+        "thumbnail_prompt": "Elegant couple with smartphone heads, faces shown on their glowing screens, in luxury evening wear at a candlelit Parisian dinner table, tense romantic mood. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Objetos cotidianos (París real)"
       },
       {
-        "id": "cartoon_2d_moderno",
-        "nombre": "Cartoon 2D moderno",
-        "alias": [],
-        "descripcion": "Estilo de series web modernas: contornos limpios, colores planos vibrantes, formas simples y siluetas muy claras.",
-        "ideal_para": [
-          "comedia",
-          "amistad",
-          "familia"
-        ],
-        "no_recomendado_para": [
-          "suspense"
-        ],
-        "tipo_personaje": "humano_caricatura",
-        "style_prompt": "Modern 2D cartoon style: bold clean outlines, flat vibrant colors with simple soft shading, simple geometric shapes, clear readable silhouette, friendly polished look, expressive faces.",
-        "negative_rules": "No 3D render look, no realism, no messy textures, no childlike features, characters look adult. No text or watermark, no deformed hands.",
-        "iluminacion_escena": "Bright flat lighting with simple soft shadows.",
-        "paleta_sugerida": "Limited palette of 3 to 4 vibrant colors with strong contrast.",
-        "riesgos": [
-          "Puede parecerse a series conocidas: describir formas y colores propios, sin nombrar series."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "cartoon_2d_moderno.jpg",
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.5,
-          "max_words_per_clip": 20,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Smooth modern cartoon performance; expressive but not rubbery.",
-          "identity_lock_default": "Same cartoon character in every clip: same head-to-body ratio, line weight and outfit.",
-          "identity_template": "Same cartoon character in every clip: same head-to-body ratio, line weight and outfit.",
-          "keep_base": "Clean geometric shapes, flat vibrant colors with simple soft shading, consistent proportions. No heavy outlines or rubber-hose limbs. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same outline weight and palette across all clips.",
-          "reinforce_note": "Reinforce the flat shading and clean outline style in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Humanos de caricatura con cabezas grandes y líneas gruesas; exagera gesto y proporción dentro del trazo 2D del estilo.",
-        "leak_terms": [
-          "chrome",
-          "claymation",
-          "fur",
-          "mechanical",
-          "robot joints"
-        ],
-        "prompt_version": 1,
-        "categoria": "2D y artesanales"
+        "id": "bubble-tea",
+        "nombre": "Bubble tea",
+        "fruit_mode": "cabeza_objeto",
+        "descripcion": "Cabezas de bubble tea transparentes con perlas de tapioca y looks a la moda, en el París real.",
+        "ideal_para": ["flechazo", "amistad", "rivalidades", "historias_de_jovenes"],
+        "style_prompt": "Trendy young characters with clear bubble tea cup heads full of tapioca pearls, pastel fashion editorial styling, real Paris backdrop.",
+        "negative_rules": "No real brand logos on cups, no human heads, no dark tone, no readable text.",
+        "thumbnail_prompt": "Trendy young friends with clear boba tea cup heads and tapioca pearls, pastel streetwear, posing on a Paris sidewalk, fashion editorial look, soft daylight. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Objetos cotidianos (París real)"
       },
       {
-        "id": "comic_novela_grafica",
-        "nombre": "Cómic / novela gráfica",
-        "alias": [],
-        "descripcion": "Tinta fuerte, alto contraste y sombreado pintado. Ideal para suspenso y drama oscuro sin violencia.",
-        "ideal_para": [
-          "suspense",
-          "drama",
-          "historia"
-        ],
-        "no_recomendado_para": [
-          "familia",
-          "humor"
-        ],
-        "tipo_personaje": "humano_ilustrado",
-        "style_prompt": "Graphic novel illustration style: strong ink lines, high contrast shadows, painterly cel shading, bold color accents, cinematic framing, rich textures, moody atmosphere.",
-        "negative_rules": "No 3D render look, no photorealism, no gore or graphic violence, characters look adult. No text, no speech bubbles, no watermark, no deformed hands.",
-        "iluminacion_escena": "Hard directional light with deep ink shadows and one colored accent light.",
-        "paleta_sugerida": "Dark base with one accent color (red, emerald or gold).",
-        "riesgos": [
-          "Genera burbujas de texto o letras sin sentido: mantener 'no text, no speech bubbles'.",
-          "Las sombras muy negras ocultan el rostro: añadir 'face always partly lit'."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "comic_novela_grafica.jpg",
-        "veo": {
-          "timing_seconds": 6,
-          "words_per_second": 3.0,
-          "max_words_per_clip": 18,
-          "camera_lock": "Static panel composition, no camera movement. Hard cuts between panels are acceptable. Each clip is one panel.",
-          "performance_note": "Clear illustrated acting with readable silhouette poses.",
-          "identity_lock_default": "Same graphic novel character in every clip: same bold ink outlines, flat color fills with halftone shadows and consistent outfit.",
-          "identity_template": "Same graphic novel character with consistent bold ink outlines and flat color fills.",
-          "keep_base": "Consistent bold ink outlines, flat color palette and halftone shadow style. No painterly or photographic textures. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same bold ink style and color fills across all clips.",
-          "reinforce_note": "Reinforce bold ink outlines and flat color fills in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "static_panel"
-        },
-        "casting_rule": "Humano de novela gráfica con línea gruesa bold, rellenos planos y sombras en trama; mantiene diseño de personaje adulto único y paleta editorial en cada escena.",
-        "leak_terms": [
-          "chrome",
-          "fur",
-          "mechanical",
-          "robot joints"
-        ],
-        "prompt_version": 1,
-        "categoria": "2D y artesanales"
-      },
-      {
-        "id": "stop_motion_plastilina",
-        "nombre": "Stop-motion de plastilina",
-        "alias": [],
-        "descripcion": "Aspecto artesanal con huellas en la plastilina, texturas táctiles e iluminación de maqueta.",
-        "ideal_para": [
-          "comedia",
-          "familia",
-          "humor_absurdo",
-          "fantasia"
-        ],
-        "no_recomendado_para": [
-          "glamour"
-        ],
-        "tipo_personaje": "humano_artesanal",
-        "style_prompt": "Handmade stop-motion clay look: visible fingerprints in the clay, slightly imperfect sculpted surfaces, tactile fabric textures, miniature set design, warm tabletop lighting, charming handcrafted feel, rich earthy colors.",
-        "negative_rules": "No smooth CGI perfection, no glossy plastic look, no photorealism, characters look adult. No text or watermark, no deformed hands.",
-        "iluminacion_escena": "Warm miniature-set light with soft shadows.",
-        "paleta_sugerida": "Earthy warm tones with one saturated accent.",
-        "riesgos": [
-          "En video, el movimiento demasiado fluido rompe el efecto: pedir 'low frame rate feel, choppy handmade movement'."
-        ],
-        "requiere_imagen": false,
-        "preview_ref": "stop_motion_plastilina.jpg",
-        "veo": {
-          "timing_seconds": 6,
-          "words_per_second": 2.5,
-          "max_words_per_clip": 15,
-          "camera_lock": "Fixed tripod camera, no zoom, no pan. Slight jitter from stop-motion animation is expected and desired. End framing identical to start framing.",
-          "performance_note": "Deliberate stop-motion timing; small readable pose changes per beat.",
-          "identity_lock_default": "Same handmade puppet in every clip: same clay head shape, fingerprints and fabric outfit.",
-          "identity_template": "Same handmade puppet in every clip: same clay head shape, fingerprints and fabric outfit.",
-          "keep_base": "Visible clay fingerprints and fabric texture. Same puppet proportions and outfit. No glossy CGI skin. No text or watermark.",
-          "keep_extra_template": "{nombre} keeps the same clay texture and fabric outfit across all clips.",
-          "reinforce_note": "Reinforce the handmade texture and outfit in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "jitter_allowed"
-        },
-        "casting_rule": "Figuras hechas a mano del material artesanal del estilo; mantiene huellas de material y escala de maqueta en cada escena.",
-        "leak_terms": [
-          "claymation",
-          "fur",
-          "mechanical",
-          "plasticine",
-          "robot"
-        ],
-        "prompt_version": 1,
-        "categoria": "2D y artesanales"
+        "id": "cafe-gourmet",
+        "nombre": "Café gourmet",
+        "fruit_mode": "cabeza_objeto",
+        "descripcion": "Cabezas de taza de café de vidrio (latte, capuchino, helado, caramelo), en el París real.",
+        "ideal_para": ["pleito", "rivalidades", "flechazo", "vida_de_oficina"],
+        "style_prompt": "Characters with glass coffee cup heads (latte, cappuccino, iced coffee, caramel macchiato) at a bustling Paris cafe, warm amber reflections, office-comedy energy.",
+        "negative_rules": "No real brand logos on cups, no human heads, no readable text.",
+        "thumbnail_prompt": "Two characters with glass latte and caramel macchiato heads facing off at a busy Paris cafe counter, warm amber reflections, steam rising, shallow depth of field. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Objetos cotidianos (París real)"
       }
     ]
   },
   {
-    "categoria": "Personalizado",
-    "descripcion_categoria": "A partir de tu propia imagen de referencia",
+    "categoria": "Grilla general",
+    "descripcion_categoria": "Estilos variados para múltiples géneros y atmósferas.",
     "estilos": [
       {
-        "id": "estilo_propio",
-        "nombre": "Tu propio estilo",
-        "alias": [],
-        "descripcion": "Sube una imagen de referencia y Gemini extrae automáticamente el estilo visual (materiales, luz, color y línea) para aplicarlo a todos los personajes y escenas.",
-        "ideal_para": [
-          "cualquier_genero"
-        ],
-        "no_recomendado_para": [],
-        "tipo_personaje": "segun_referencia",
-        "style_prompt": null,
-        "negative_rules": "Do not copy characters, faces, logos or text from the reference image. Characters look adult. No text or watermark, no deformed hands, nothing cropped.",
-        "prompt_extraccion": "Analyze the attached reference image and describe ONLY its visual rendering style in 60 to 90 words, in English: the medium (3D, 2D, painted, clay, etc.), line and outline treatment, shading method, material and texture quality, lighting type and direction, color palette and saturation, and overall mood. Do NOT describe the characters, faces, objects, story, composition, text or logos, and do NOT name any studio, film, franchise or artist. Output a single paragraph usable as a style prompt for image generation.",
-        "iluminacion_escena": "Match the lighting described in the extracted style.",
-        "paleta_sugerida": "Taken from the reference image.",
-        "riesgos": [
-          "La imagen trae personajes protegidos y el modelo los copia: extraer solo estilo, nunca personajes ni nombres.",
-          "El estilo extraído es demasiado vago: exigir 60 a 90 palabras con luz, material y paleta.",
-          "Si la imagen tiene texto o marcas de agua, aparecen en las generaciones: usar una imagen limpia."
-        ],
-        "requiere_imagen": true,
-        "preview_ref": null,
-        "veo": {
-          "timing_seconds": 8,
-          "words_per_second": 2.75,
-          "max_words_per_clip": 22,
-          "camera_lock": "Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.",
-          "performance_note": "Acting coherent with the reference image's rendering style.",
-          "identity_lock_default": "Every character matches the uploaded reference image in every clip: same materials, colors and proportions.",
-          "identity_template": "Every character matches the uploaded reference image's materials and proportions.",
-          "keep_base": "Faithful to the reference image's materials, palette and proportions. No style drift. No text or watermark.",
-          "keep_extra_template": "{nombre} stays faithful to the reference image across all clips.",
-          "reinforce_note": "Reinforce reference-image fidelity in the second half of the clip.",
-          "fps_generacion": 24,
-          "camera_policy": "locked"
-        },
-        "casting_rule": "Sigue al pie de la letra la imagen de referencia subida por el usuario: mismos materiales, colores y tipo de personaje en todas las escenas.",
-        "leak_terms": [
-          "chrome",
-          "fur",
-          "mechanical",
-          "robot joints"
-        ],
-        "prompt_version": 1,
-        "categoria": "Personalizado"
+        "id": "videojuego",
+        "nombre": "Videojuego",
+        "fruit_mode": "ninguna",
+        "descripcion": "Como una cinemática de videojuego moderno, con acción y tensión.",
+        "ideal_para": ["accion", "tension"],
+        "style_prompt": "Modern video game cutscene look: high-octane action poses, dramatic motion blur, volumetric lighting, polished real-time cinematic rendering.",
+        "negative_rules": "No hand-drawn look, no flat lighting, no photoreal film grain, no HUD or menu text.",
+        "thumbnail_prompt": "Modern video game cutscene frame of a hooded warrior leaping across a collapsing bridge, dramatic motion blur, volumetric light beams, high-octane action pose. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
+      },
+      {
+        "id": "robot",
+        "nombre": "Robot",
+        "fruit_mode": "cabeza_fruta_metal",
+        "descripcion": "Personajes robot con cabeza de fruta de metal en un mundo futurista.",
+        "ideal_para": ["futuro", "misterio"],
+        "style_prompt": "Sci-fi android characters with metallic fruit heads in a futuristic city, chrome reflections, moody neon accents.",
+        "negative_rules": "No organic or soft fruit, no medieval or rustic settings, no text.",
+        "thumbnail_prompt": "Sci-fi android with a polished chrome apple head standing on a futuristic city balcony, chrome reflections, moody neon accents, cinematic wide shot. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
+      },
+      {
+        "id": "galaxia",
+        "nombre": "Galaxia",
+        "fruit_mode": "ninguna",
+        "descripcion": "Personajes hechos de estrellas y nebulosas en un universo soñador.",
+        "ideal_para": ["suenos", "emocion"],
+        "style_prompt": "Cosmic beings formed from nebulae and starfields in a dreamy deep-space palette, glowing particles, soft cosmic light.",
+        "negative_rules": "No realistic skin, no earthly city backgrounds, no horror, no text.",
+        "thumbnail_prompt": "A cosmic being formed from purple nebula and scattered stars reaching upward in deep space, glowing particles, dreamy blue and violet palette. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
+      },
+      {
+        "id": "cine-negro",
+        "nombre": "Cine negro",
+        "fruit_mode": "ninguna",
+        "descripcion": "Película de detectives antigua, en blanco y negro.",
+        "ideal_para": ["misterio", "investigacion"],
+        "style_prompt": "Classic 1940s black-and-white noir detective film: venetian blind shadows, trench coats and fedoras, high contrast, drifting haze, fine film grain.",
+        "negative_rules": "No color, no modern clothing or technology, no cartoon look, no bright flat lighting.",
+        "thumbnail_prompt": "1940s black-and-white noir still of a detective in a trench coat and fedora standing in a doorway, venetian blind shadows across his face, drifting haze, high contrast, film grain. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
+      },
+      {
+        "id": "y2k",
+        "nombre": "Y2K",
+        "fruit_mode": "detalle_moda_fruta",
+        "descripcion": "Cromo, plástico translúcido y el rosa y cian de los años 2000.",
+        "ideal_para": ["comedia", "moda", "drama_entre_amigas"],
+        "style_prompt": "Y2K aesthetic: glossy chrome, translucent pink and cyan plastic, early-2000s pop fashion with fruit-inspired accessories, direct flash photography.",
+        "negative_rules": "No muted or earthy colors, no vintage sepia look, no modern minimalism, no brand logos.",
+        "thumbnail_prompt": "Two friends in early-2000s pop fashion with chrome accessories and translucent pink and cyan plastic, fruit-shaped charms, direct flash photography, glossy Y2K aesthetic. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
+      },
+      {
+        "id": "cucarachas",
+        "nombre": "Cucarachas",
+        "fruit_mode": "ninguna",
+        "descripcion": "Solo cucarachas semirrealistas y humanizadas, en un París moderno y realista.",
+        "ideal_para": ["familia", "vecinos", "drama_cotidiano", "tendencia"],
+        "style_prompt": "Semi-realistic anthropomorphic cockroaches in modern Paris street and apartment scenes, candid sitcom framing, expressive faces, everyday clothes.",
+        "negative_rules": "No filth or infestation imagery, no human heads, no horror tone, no scenes outside Paris.",
+        "thumbnail_prompt": "Semi-realistic anthropomorphic cockroach family in everyday clothes having dinner in a cozy modern Paris apartment, candid sitcom framing, warm light, expressive faces. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
+      },
+      {
+        "id": "gatos",
+        "nombre": "Gatos",
+        "fruit_mode": "ninguna",
+        "descripcion": "Solo gatos humanizados muy realistas, en un París moderno y realista.",
+        "ideal_para": ["drama_de_pareja", "pleito_vecinos", "rivalidades"],
+        "style_prompt": "Ultra-realistic humanized cats in bakery and street scenes of modern Paris, expressive eyes, natural light, real fur detail, human clothes and gestures.",
+        "negative_rules": "No human faces on the cats, no cartoon look, no fruit, no scenes outside Paris.",
+        "thumbnail_prompt": "Ultra-realistic humanized cat in a beige coat holding a croissant at a Paris bakery counter, expressive eyes, detailed fur, natural window light. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
+      },
+      {
+        "id": "perros",
+        "nombre": "Perros",
+        "fruit_mode": "ninguna",
+        "descripcion": "Solo perros humanizados muy realistas, en un París moderno y realista.",
+        "ideal_para": ["drama_de_pareja", "infidelidad", "investigacion"],
+        "style_prompt": "Realistic humanized dogs in formal and street settings of modern Paris, cinematic dramatic tension, real fur detail, human clothes and gestures.",
+        "negative_rules": "No human faces on the dogs, no cartoon look, no fruit, no scenes outside Paris.",
+        "thumbnail_prompt": "Realistic humanized dog in a dark suit and trench coat standing under a street lamp on a Paris street at night, tense cinematic mood, detailed fur. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
+      },
+      {
+        "id": "neon",
+        "nombre": "Neón",
+        "fruit_mode": "ninguna",
+        "descripcion": "Personajes que brillan en una ciudad de noche bajo la lluvia.",
+        "ideal_para": ["noche", "tension", "peligro"],
+        "style_prompt": "Rain-slicked night street with glowing neon-lit characters, cyan and magenta reflections on wet pavement, cyberpunk tension, cinematic haze.",
+        "negative_rules": "No daylight, no pastel palette, no cozy tone, no readable neon signs or text.",
+        "thumbnail_prompt": "Glowing neon-lit character walking down a rain-slicked night street, cyan and magenta reflections on wet pavement, cyberpunk tension, cinematic haze. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
+      },
+      {
+        "id": "terror",
+        "nombre": "Terror",
+        "fruit_mode": "ninguna",
+        "descripcion": "Noche de Halloween con sonrisas congeladas y escalofriantes. Nunca gore.",
+        "ideal_para": ["escalofrio", "misterio"],
+        "style_prompt": "Halloween night horror mood: eerie frozen smiles, candlelit shadows, fog, suspenseful framing, unsettling but never graphic.",
+        "negative_rules": "No gore, no blood, no wounds, no dismemberment, no on-screen violence, no children in danger.",
+        "thumbnail_prompt": "Halloween night scene of a figure with an eerie frozen smile standing in a candlelit hallway, long shadows, drifting fog, suspenseful framing, unsettling but not graphic. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
+      },
+      {
+        "id": "anime",
+        "nombre": "Anime",
+        "fruit_mode": "ninguna",
+        "descripcion": "Anime japonés en 3D, con ojos grandes y peinados reales.",
+        "ideal_para": ["accion", "emocion"],
+        "style_prompt": "3D Japanese anime style: large expressive eyes, realistic hairstyles, energy aura, dynamic camera angle, vibrant sparks and speed lines.",
+        "negative_rules": "No western cartoon outlines, no photoreal skin, no fruit heads, no text.",
+        "thumbnail_prompt": "3D Japanese anime-style hero with a swirling blue energy aura and wind-swept hair, large expressive eyes, dynamic low camera angle, vibrant sparks. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
+      },
+      {
+        "id": "anos-80",
+        "nombre": "Años 80",
+        "fruit_mode": "ninguna",
+        "descripcion": "Retro antiguo, como un viejo casete VHS.",
+        "ideal_para": ["retro", "nostalgia"],
+        "style_prompt": "1980s VHS camcorder aesthetic: tracking artifacts, soft color bleed, scanlines, warm faded tones, nostalgic everyday scenes.",
+        "negative_rules": "No sharp modern digital look, no HD clarity, no cool minimalist palette, no readable timestamps or text.",
+        "thumbnail_prompt": "1980s VHS camcorder frame of a family at a backyard barbecue, tracking artifacts, soft color bleed, scanlines, warm faded tones, nostalgic mood. wide banner composition 5:2, main subject in the right third, calm empty space on the left and center, no text, no letters, no watermark, no logo, soft cinematic lighting",
+        "categoria": "Grilla general"
       }
     ]
   }
