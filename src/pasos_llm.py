@@ -398,6 +398,20 @@ def _normalizar_desglose(
         preserve_from: breakdown original del que preservar campos multipart
                        (partes, num_partes, parte_activa).
     """
+    
+    # Guard defensivo: validar que raw sea un dict válido
+    if not isinstance(raw, dict):
+        raise ValueError(
+            f"_normalizar_desglose recibió un argumento inválido (tipo: {type(raw).__name__}). "
+            f"Se esperaba un dict con estructura de desglose."
+        )
+    
+    if not raw.get("scenes"):
+        raise ValueError(
+            f"_normalizar_desglose recibió un dict sin 'scenes'. "
+            f"Claves presentes: {list(raw.keys())}. "
+            f"El desglose no puede normalizarse sin escenas."
+        )
 
     chars_raw = raw.get("characters") or []
 
