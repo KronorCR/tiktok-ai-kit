@@ -23,8 +23,8 @@ from logging_config import setup_logging
 logger = setup_logging("worker", level=os.getenv("LOG_LEVEL", "INFO"))
 
 from src.db_cloud import get_conn
-from src.historia import generar_3_versiones_ollama
-from src.pasos_llm import sintetizar_ficha_nueva, escoger_mejor_angulo
+from src.historia import generar_3_versiones_ollama, generar_ficha_desde_idea
+from src.pasos_llm import escoger_mejor_angulo
 from src.produccion import procesar_historia_a_escenas
 
 # Intervalo de polling (segundos)
@@ -108,16 +108,16 @@ def process_nueva_historia(request_data: dict) -> dict:
         "has_estilo": estilo_data is not None
     })
     
-    # Paso 1: Sintetizar ficha maestra
-    logger.info("Sintetizando ficha maestra...")
-    ficha_maestra = sintetizar_ficha_nueva(
-        prompt=prompt,
+    # Paso 1: Generar ficha maestra desde idea
+    logger.info("Generando ficha maestra desde idea...")
+    ficha_maestra = generar_ficha_desde_idea(
+        idea=prompt,
         idioma=language,
         chat_fn=None  # Usa orchestrator por defecto
     )
     
     if not ficha_maestra:
-        raise ValueError("No se pudo sintetizar ficha maestra")
+        raise ValueError("No se pudo generar ficha maestra desde idea")
     
     # Paso 2: Generar 3 versiones
     logger.info("Generando 3 versiones con Ollama...")
