@@ -129,15 +129,15 @@ def construir_cadenas(incluir_ollama: bool | None = None) -> dict[str, list[str]
     """
     base: dict[str, list[str]] = {
         "historia":                ["gemini", "cohere", "deepseek"],
-        "desglose":                ["gemini", "deepseek", "cohere"],       # Gemini primero (Railway Free)
-        "personajes":              ["cohere", "deepseek", "gemini"],       # Cohere primero (coherente)
+        "desglose":                ["gemini", "deepseek", "cohere", "groq"],  # Groq último fallback
+        "personajes":              ["cohere", "deepseek", "gemini"],
         "titulos":                 ["gemini", "deepseek", "cohere"],
-        "revisar_desglose":        ["gemini", "deepseek", "cohere"],       # Gemini primero (Railway Free)
+        "revisar_desglose":        ["gemini", "deepseek", "cohere"],
         "enriquecer_escenarios":   ["gemini", "cohere", "deepseek"],
         "enriquecer_animacion":    ["gemini", "cohere", "deepseek"],
         "veo_clips":               ["gemini", "cohere", "deepseek"],
         "chat_asistente":          ["gemini", "deepseek", "cohere"],
-        "revisor":                 ["cohere", "deepseek", "gemini"],       # Cohere primero (distinto a Gemini)
+        "revisor":                 ["cohere", "deepseek", "gemini"],
         "sugerir_ideas":           ["gemini", "deepseek", "cohere"],
         "ficha_desde_idea":        ["gemini", "deepseek", "cohere"],
     }
@@ -152,12 +152,16 @@ CHAINS: dict[str, list[str]] = construir_cadenas()
 # ---------------------------------------------------------------------------
 # Límites por minuto (token bucket) -- verificar en consola de cada proveedor
 # ---------------------------------------------------------------------------
-# Groq (plan gratuito): 8,000 tokens/min sumando entrada + salida, 30 req/min.
+# Groq (plan gratuito): 6,000 tokens/min sumando entrada + salida, 30 req/min.
 # Gemini: Google no publica cifras fijas; llegan por variables de entorno.
 RATE_LIMITS: dict[str, dict[str, int]] = {
     "gemini": {
         "tokens_per_min":   int(os.getenv("GEMINI_TOKENS_PER_MIN", "1000000")),
         "requests_per_min": int(os.getenv("GEMINI_REQUESTS_PER_MIN", "15")),
+    },
+    "groq": {
+        "tokens_per_min":   int(os.getenv("GROQ_TOKENS_PER_MIN", "6000")),
+        "requests_per_min": int(os.getenv("GROQ_REQUESTS_PER_MIN", "30")),
     },
     "deepseek": {  # Fase 7: 83x más que Groq (500K vs 6K TPM)
         "tokens_per_min":   int(os.getenv("DEEPSEEK_TOKENS_PER_MIN", "500000")),

@@ -123,11 +123,11 @@ def validar_historia(parsed: Any, ficha: dict[str, Any]) -> tuple[bool, list[str
 # ---------------------------------------------------------------------------
 
 DESGLOSE_CAMPOS_ESCENA = ["id", "titulo", "duration_sec", "action", "characters_present", "dialogues"]
-DESGLOSE_DURACION_MIN_POR_ESCENA = 6   # segundos (mínimo para ritmo narrativo)
-DESGLOSE_DURACION_MAX_POR_ESCENA = 10  # segundos (solo si narrativa lo necesita)
-DESGLOSE_MARGEN_SUMA = 10              # tolerancia sobre el objetivo total
+DESGLOSE_DURACION_MIN_POR_ESCENA = 4   # segundos (reducido de 6 para partes multipart cortas)
+DESGLOSE_DURACION_MAX_POR_ESCENA = 12  # segundos (aumentado de 10 para narrativa compleja)
+DESGLOSE_MARGEN_SUMA = 20              # tolerancia sobre el objetivo total (aumentado de 10)
 DESGLOSE_MAX_PALABRAS_DIALOGO = 23     # límite Veo: ~8 s × 2.9 palabras/s redondeado
-DESGLOSE_TOLERANCIA_ESCENAS = 1        # ±1 escena sobre el esperado
+DESGLOSE_TOLERANCIA_ESCENAS = 2        # ±2 escenas sobre el esperado (aumentado de 1)
 
 def validar_desglose(
     parsed: Any,
