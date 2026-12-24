@@ -119,16 +119,16 @@ def registrar_lectura_incorrecta(
 
 
 def registrar_evento(
-    evento: str,
-    proyecto_id: str,
+    evento: Optional[str] = None,
+    proyecto_id: Optional[str] = None,
     detalles: Optional[dict[str, Any]] = None,
     **kwargs: Any
 ) -> None:
     """Registra un evento general del flujo.
     
     Args:
-        evento: Tipo de evento (ej: "version_elegida", "desglose_generado")
-        proyecto_id: session_id del proyecto
+        evento: Tipo de evento (ej: "version_elegida", "desglose_generado") [opcional]
+        proyecto_id: session_id del proyecto [opcional]
         detalles: Información adicional del evento
         **kwargs: Parámetros adicionales (paso, accion, etc.)
     
@@ -139,7 +139,12 @@ def registrar_evento(
             "que_cambia": "Mecanismo: relojes → monedas"
         })
         registrar_evento("desglose", session_id, {...}, paso="desglose", accion="generar")
+        registrar_evento()  # Válido, no hace nada
     """
+    # Si no hay evento ni proyecto_id, no registrar nada (llamada vacía)
+    if not evento and not proyecto_id:
+        return
+    
     # Extraer paso si está en kwargs, sino usar "evento"
     paso = kwargs.pop("paso", "evento")
     
@@ -153,8 +158,8 @@ def registrar_evento(
     
     registrar_metrica(
         paso=paso,
-        proyecto_id=proyecto_id,
-        metrica=evento,
+        proyecto_id=proyecto_id or "unknown",
+        metrica=evento or "evento_generico",
         valor=valor
     )
 
