@@ -6,8 +6,10 @@ Extraído de db.py (que vuelve a ser solo infraestructura SQLite).
 Nota: `_guardar_upload_si_cambia` vive en app_v2.py porque usa
 st.session_state (frontend).
 
-Almacenamiento: usa storage.py que enruta a Cloudflare R2 (si las env vars
-R2_* están presentes) o al filesystem local de siempre.
+Almacenamiento:
+- Si TURSO_DATABASE_URL y TURSO_AUTH_TOKEN están configurados: usa Turso (primario) + R2 (backup)
+- Si solo R2_* están configurados: usa R2 (legacy)
+- Si ninguno: usa filesystem local
 """
 from __future__ import annotations
 
@@ -31,6 +33,21 @@ from constants import (
     get_sessions_dir,
 )
 from pipeline_utils import paso_desbloqueado, validar_paso_completo
+
+# Detectar si Turso está configurado
+_USE_TURSO = bool(os.getenv("TURSO_DATABASE_URL") and os.getenv("TURSO_AUTH_TOKEN"))
+
+
+def _invalidar_cache_listado() -> None:
+    """Invalida el caché de _listar_sesiones_cacheado si está cargado."""
+    try:
+        import sys
+        if "app_v2" in sys.modules:
+            app = sys.modules["app_v2"]
+            if hasattr(app, "_listar_sesiones_cacheado"):
+                app._listar_sesiones_cacheado.clear()
+    except Exception:
+        pass  # en tests o si cache no existe, seguir normalmente
 
 
 def crear_proyecto_nuevo(session_id: Optional[str] = None) -> dict[str, Any]:
@@ -154,7 +171,12 @@ def guardar_sesion_proyecto(
     sessions_dir: Optional[Path] = None,
     db_path: Any = _UNSET,
 ) -> Path:
-    """Serializa `proyecto` a storage (R2 o local) de forma atómica.
+    """Serializa `proyecto` a storage.
+
+    Estrategia:
+    - Si Turso configurado: usa session_store_turso (Turso primario + R2 backup)
+    - Si solo R2 configurado: usa R2 (legacy)
+    - Si ninguno: usa filesystem local
 
     db_path:
       - omitido   → resuelve get_db_path() y guarda en SQLite
@@ -163,15 +185,17 @@ def guardar_sesion_proyecto(
     
     Invalida el caché de _listar_sesiones_cacheado si está cargado.
     """
-    # Invalidar caché de listado de sesiones si existe (app_v2._listar_sesiones_cacheado)
-    try:
-        import sys
-        if "app_v2" in sys.modules:
-            app = sys.modules["app_v2"]
-            if hasattr(app, "_listar_sesiones_cacheado"):
-                app._listar_sesiones_cacheado.clear()
-    except Exception:
-        pass  # en tests o si cache no existe, seguir normalmente
+    # Si Turso está configurado, delegar a session_store_turso
+    if _USE_TURSO:
+        from session_store_turso import guardar_sesion_proyecto as _guardar_turso
+        _guardar_turso(proyecto)
+        _invalidar_cache_listado()
+        # Devolver path virtual
+        sid = re.sub(r"[^A-Za-z0-9_-]", "_", str(proyecto.get("session_id") or "default"))
+        return Path(f"turso://sessions/{sid}")
+    
+    # Legacy: R2 o local
+    _invalidar_cache_listado()
     
     sessions_dir = sessions_dir or get_sessions_dir()
     if db_path is _UNSET:
@@ -249,7 +273,17 @@ def cargar_sesion_proyecto(
     session_id: str,
     sessions_dir: Optional[Path] = None,
 ) -> Optional[dict[str, Any]]:
-    """Carga la sesión desde R2 o local, fusionada con valores por defecto."""
+    """Carga la sesión.
+    
+    Estrategia:
+    - Si Turso configurado: usa session_store_turso (Turso con fallback a R2)
+    - Si solo R2 configurado: usa R2 (legacy)
+    - Si ninguno: usa filesystem local
+    """
+    # Si Turso está configurado, delegar a session_store_turso
+    if _USE_TURSO:
+        from session_store_turso import cargar_sesion_proyecto as _cargar_turso
+        return _cargar_turso(session_id)
     sid = re.sub(r"[^A-Za-z0-9_-]", "_", str(session_id))
     key = f"sessions/{sid}.json"
 
@@ -279,7 +313,17 @@ def cargar_sesion_proyecto(
 
 
 def listar_sesiones_guardadas(sessions_dir: Optional[Path] = None) -> list[dict[str, Any]]:
-    """Lista sesiones desde R2 o local, ordenadas por actualización."""
+    """Lista sesiones.
+    
+    Estrategia:
+    - Si Turso configurado: usa session_store_turso (Turso con fallback a R2)
+    - Si solo R2 configurado: usa R2 (legacy)
+    - Si ninguno: usa filesystem local
+    """
+    # Si Turso está configurado, delegar a session_store_turso
+    if _USE_TURSO:
+        from session_store_turso import listar_sesiones_guardadas as _listar_turso
+        return _listar_turso()
     sesiones: list[dict[str, Any]] = []
     sesiones: list[dict[str, Any]] = []
 
