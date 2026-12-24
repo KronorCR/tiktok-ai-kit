@@ -484,11 +484,58 @@ def build_desglose_request(
         num_parte: número de esta parte (1-based), para el prompt de continuidad.
         total_partes: total de partes en que se divide el desglose.
     """
+    from telemetry import registrar_evento
+    
+    # FASE 1: Validar que version_elegida existe y tiene campos críticos
     version = proyecto.get("version_elegida") or {}
+    if not version:
+        registrar_evento(
+            paso="build_desglose_request",
+            accion="validar_version",
+            datos={"error": "version_elegida vacía", "proyecto_keys": list(proyecto.keys())},
+        )
+        raise ValueError("build_desglose_request: proyecto sin version_elegida")
+    
+    campos_criticos = ["sinopsis", "personajes"]
+    faltantes = [c for c in campos_criticos if not version.get(c)]
+    if faltantes:
+        registrar_evento(
+            paso="build_desglose_request",
+            accion="validar_version",
+            datos={
+                "advertencia": "version_elegida incompleta",
+                "campos_faltantes": faltantes,
+                "version_keys": list(version.keys()),
+            },
+        )
+    
     ficha = proyecto.get("ficha_maestra") or {}
     estilo_data = proyecto.get("estilo_data") or {}
     idioma = str(proyecto.get("idioma") or "es-419")
-    duracion_s = int(proyecto.get("duracion_s") or 72)
+    
+    # FASE 1: leer duracion_s de version_elegida (con telemetría)
+    duracion_sugerida = version.get("duracion_sugerida_s")
+    if duracion_sugerida:
+        duracion_s = int(duracion_sugerida)
+        registrar_evento(
+            paso="build_desglose_request",
+            accion="leer_duracion",
+            datos={"fuente": "version_elegida.duracion_sugerida_s", "valor": duracion_s},
+        )
+    else:
+        # Fallback: version.duracion_s → ficha.duracion_s → proyecto.duracion_s
+        duracion_s = int(
+            version.get("duracion_s")
+            or ficha.get("duracion_s")
+            or proyecto.get("duracion_s")
+            or 72
+        )
+        registrar_evento(
+            paso="build_desglose_request",
+            accion="leer_duracion",
+            datos={"fuente": "fallback", "valor": duracion_s, "advertencia": "sin duracion_sugerida_s"},
+        )
+    
     modo = str(proyecto.get("modo") or "")
     es_nueva_historia = modo == "nueva_historia"
     es_segunda_parte = modo == "segunda_parte"
@@ -511,8 +558,26 @@ def build_desglose_request(
     # por generar_ficha_desde_idea, no planos de un video real).
     beats_ficha = planos_ficha if es_nueva_historia else []
 
+    # FASE 1: leer campos con telemetría (priorizar version_elegida)
     tesis = str(version.get("tesis_central") or ficha.get("tesis_central") or "Historia viral")
+    registrar_evento(
+        paso="build_desglose_request",
+        accion="leer_campo",
+        datos={
+            "campo": "tesis_central",
+            "fuente": "version" if version.get("tesis_central") else "ficha",
+            "valor_len": len(tesis),
+        },
+    )
+    
     sinopsis = str(version.get("sinopsis") or "")
+    if not sinopsis:
+        registrar_evento(
+            paso="build_desglose_request",
+            accion="leer_campo",
+            datos={"campo": "sinopsis", "advertencia": "version_elegida.sinopsis vacía"},
+        )
+    
     tono_ver = str(version.get("tono") or "").strip()
     angulo_ver = str(version.get("angulo") or "").strip()
     que_cambia = str(version.get("que_cambia") or "").strip()
@@ -545,14 +610,42 @@ def build_desglose_request(
         hook_texto = str(ficha.get("hook_texto") or version.get("gancho_final") or "")
         hook_categoria = str(ficha.get("hook_categoria") or "conflicto")
 
-    # Personajes: en nueva_historia / segunda_parte priorizar version_elegida (trae las especies del Paso 2);
-    # en remake preferir ficha (trae especie_o_tipo, character_concept_en).
+    # FASE 1: Personajes con telemetría (detectar de dónde se lee la especie)
+    # - nueva_historia / segunda_parte: priorizar version_elegida (trae especies del Paso 2)
+    # - remake: preferir ficha (trae especie_o_tipo, character_concept_en)
     personajes_ficha = ficha.get("personajes") or []
     personajes_version = version.get("personajes") or []
     if es_nueva_historia or es_segunda_parte:
         personajes_base = personajes_version if personajes_version else personajes_ficha
+        fuente_personajes = "version" if personajes_version else "ficha_fallback"
     else:
         personajes_base = personajes_ficha if personajes_ficha else personajes_version
+        fuente_personajes = "ficha" if personajes_ficha else "version_fallback"
+    
+    # Telemetría: registrar especies leídas
+    especies_leidas = [
+        {
+            "id": p.get("id"),
+            "nombre": p.get("nombre"),
+            "especie": (
+                p.get("especie_o_tipo")
+                or p.get("especie")
+                or p.get("tipo_personaje")
+                or ""
+            ),
+        }
+        for p in personajes_base[:8]
+    ]
+    registrar_evento(
+        paso="build_desglose_request",
+        accion="leer_personajes",
+        datos={
+            "fuente": fuente_personajes,
+            "num_personajes": len(personajes_base),
+            "especies": especies_leidas,
+        },
+    )
+    
     personajes_txt = "\n".join(
         f"- {p.get('id','P?')}: {p.get('nombre','')} ({p.get('rol','personaje')})"
         f" — tipo: {str(p.get('especie_o_tipo') or p.get('especie') or p.get('tipo_personaje') or p.get('descripcion_visual',''))[:80]}"
@@ -669,6 +762,10 @@ def build_desglose_request(
            f"Ángulo narrativo: {angulo_ver}\n"
            f"Este cambio debe verse en CADA escena: acciones, diálogos y descripciones deben reflejarlo consistentemente. "
            f"NO uses el mecanismo/regla original que fue reemplazado.\n" if que_cambia else "")
+        + f"⚠️ ESPECIES DE PERSONAJES (OBLIGATORIO):\n"
+        f"Usa EXACTAMENTE las especies listadas abajo. NO inventes sinónimos ni cambies términos.\n"
+        f"Ejemplo: si el personaje es 'delfín', NO escribas 'cetáceo' ni 'pez'. Si es 'pulpo', NO escribas 'cefalópodo'.\n"
+        f"Copia la especie TAL CUAL aparece en la lista de personajes.\n\n"
         + negativas_desglose
         + f"Duración total objetivo: {duracion_s}s. Número de escenas: {num_escenas}.\n"
         f"DURACIÓN ESTRICTA: cada 'duration_sec' entre 6 y 8 segundos (ideal 6-7s). "
@@ -680,6 +777,9 @@ def build_desglose_request(
         f"PERSONAJES: usa EXACTAMENTE los IDs y nombres dados. "
         f"NO inventes edades ni cambies el tipo visual (usa el campo tipo).\n"
         f"DIÁLOGOS: réplicas habladas naturales, con subtexto, tensión o humor; evita frases robóticas o explicativas.\n"
+        f"RESTRICCIÓN DE PALABRAS POR ESCENA: cada escena de {6}s admite ~15 palabras (2.5 palabras/s), "
+        f"cada escena de {8}s admite ~20 palabras. Si una escena necesita más diálogo, aumenta 'duration_sec' proporcionalmente. "
+        f"NUNCA escribas 25+ palabras en una escena de 6-7s — el audio no cabrá.\n"
         f"ACTUACIÓN FÍSICA: cada escena debe incluir una acción concreta con utilería, gesto o reacción corporal (nunca cabezas parlantes estáticas); el antagonista impone presión física o verbal acorde a su rol.\n"
         f"HOOK: usa el texto y categoría dados; no cambies la categoría ni inventes uno genérico.\n"
         f"{regla_planos}\n"
@@ -723,7 +823,23 @@ def build_desglose_request(
         + beats_bloque
         + dialogos_bloque
         + f"Genera el desglose con {num_escenas} escenas cubriendo toda la historia, "
-        f"3 opciones de hook y diálogos para cada escena."
+        f"3 opciones de hook y diálogos para cada escena.\n\n"
+        f"EJEMPLO DE ESCENA CORRECTA (SIGUE ESTE FORMATO):\n"
+        f"{{\n"
+        f'  "id": 1,\n'
+        f'  "duration_sec": 7,\n'
+        f'  "action": "P1 (delfín) nada en círculos nerviosos mientras observa a P2 (tiburón) acercarse con una sonrisa ladina",\n'
+        f'  "characters": [\n'
+        f'    {{"id": "P1", "species": "delfín", "action": "nada nervioso"}},\n'
+        f'    {{"id": "P2", "species": "tiburón", "action": "se acerca amenazante"}}\n'
+        f'  ],\n'
+        f'  "dialogues": [\n'
+        f'    {{"speaker": "P1", "text": "¿Qué haces aquí?", "emotion": "nervioso"}},\n'
+        f'    {{"speaker": "P2", "text": "Vine a cobrar", "emotion": "siniestro"}}\n'
+        f'  ]\n'
+        f"}}\n\n"
+        f"⚠️ NOTA: En el ejemplo, P1 es 'delfín' y P2 es 'tiburón' — copia las especies EXACTAMENTE de la lista de personajes arriba.\n"
+        f"Los diálogos suman ~10 palabras (4s a 2.5 palabras/s), cabe perfecto en 7s con acción visual."
     )
     return LLMRequest(
         system=sistema, prompt=usuario,
@@ -913,14 +1029,24 @@ SCHEMA_REVISAR_PATCHES: dict[str, Any] = {
                     "scene_id": {"type": "string"},
                     "campo":    {"type": "string"},
                     "valor":    {"type": "string"},
+                    # P3 FIX: Cohere agrega 'dialogues' estructurado; permitirlo como opcional
+                    "dialogues": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "speaker": {"type": "string"},
+                                "text": {"type": "string"},
+                            },
+                        },
+                    },
                 },
                 "required": ["scene_id", "campo", "valor"],
-                "additionalProperties": False,
+                # P3 FIX: Removido additionalProperties: False para tolerar campos extras
             },
         }
     },
     "required": ["cambios"],
-    "additionalProperties": False,
 }
 
 

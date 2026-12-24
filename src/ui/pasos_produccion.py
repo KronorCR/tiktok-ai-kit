@@ -76,11 +76,22 @@ from ui.estilo_g import (  # noqa: E402
 )
 
 
-def _mostrar_error_llm(exc: Exception, mensaje: str) -> None:
-    """Muestra un error LLM legible. Si es AllProvidersFailedError, ofrece el detalle técnico en un expander."""
+def _mostrar_error_llm(exc: Exception, mensaje: str, use_expander: bool = True) -> None:
+    """Muestra un error LLM legible. Si es AllProvidersFailedError, ofrece el detalle técnico.
+    
+    Args:
+        exc: Excepción a mostrar
+        mensaje: Mensaje principal del error
+        use_expander: Si True, usa expander para detalles (default). Si False, muestra directo con st.caption.
+    """
     if isinstance(exc, AllProvidersFailedError):
         st.error(mensaje)
-        with st.expander("Ver detalle técnico", expanded=False):
+        if use_expander:
+            with st.expander("Ver detalle técnico", expanded=False):
+                st.code(exc.detalle_tecnico, language=None)
+        else:
+            # Cuando no podemos usar expander (ej. dentro de st.status), mostrar como caption colapsable
+            st.caption("Detalle técnico:")
             st.code(exc.detalle_tecnico, language=None)
     else:
         st.error(f"{mensaje}: {exc}")
@@ -375,6 +386,12 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
                 _limpiar_claves_widgets_prefijo(f"p3_cta_toggle_{sid}")
 
                 status.update(label="✅ Desglose generado", state="complete", expanded=False)
+                
+                # FASE 4: Mostrar divergencias detectadas
+                divergencias = breakdown_dict.get("_divergencias") or []
+                if divergencias:
+                    from ui_warnings import mostrar_divergencias_en_ui
+                    mostrar_divergencias_en_ui(divergencias)
 
             except Exception as exc:  # noqa: BLE001
 
@@ -890,7 +907,7 @@ def _render_paso_3_desglose(proyecto: dict[str, Any]) -> None:
 
                 status.update(label="❌ Error al revisar desglose", state="error", expanded=True)
 
-                _mostrar_error_llm(exc, "No se pudo revisar el desglose")
+                _mostrar_error_llm(exc, "No se pudo revisar el desglose", use_expander=False)
 
     st.divider()
 
@@ -1527,33 +1544,32 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
         extraidos = extraer_escenarios_unicos(scenes, estilo_data=estilo_data)
 
-        if regenerar_click:
+        # Enriquecer SIEMPRE con IA (tanto primera vez como regenerar)
+        with st.status("✨ Enriqueciendo escenarios con IA", expanded=True) as status_esc:
 
-            with st.status("✨ Enriqueciendo escenarios con IA", expanded=True) as status_esc:
+            try:
 
-                try:
+                _ver_p5 = proyecto.get("version_elegida") or {}
+                _ctx_p5 = f"{_ver_p5.get('titulo','')}: {_ver_p5.get('sinopsis','')[:240]}".strip(": ")
+                extraidos = enriquecer_escenarios_ollama(
 
-                    _ver_p5 = proyecto.get("version_elegida") or {}
-                    _ctx_p5 = f"{_ver_p5.get('titulo','')}: {_ver_p5.get('sinopsis','')[:240]}".strip(": ")
-                    extraidos = enriquecer_escenarios_ollama(
+                    extraidos, estilo_data=estilo_data,
 
-                        extraidos, estilo_data=estilo_data,
+                    idioma=str(proyecto.get("idioma") or "es-419"),
 
-                        idioma=str(proyecto.get("idioma") or "es-419"),
+                    contexto_historia=_ctx_p5,
 
-                        contexto_historia=_ctx_p5,
+                    personajes_fichas=proyecto.get("personajes_completos") or [],
 
-                        personajes_fichas=proyecto.get("personajes_completos") or [],
+                    tono=str(_ver_p5.get("tono") or ""),
 
-                        tono=str(_ver_p5.get("tono") or ""),
+                )
 
-                    )
+                status_esc.update(label="✨ Escenarios enriquecidos", state="complete", expanded=False)
 
-                    status_esc.update(label="✨ Escenarios enriquecidos", state="complete", expanded=False)
+            except Exception as exc_esc:  # noqa: BLE001
 
-                except Exception as exc_esc:  # noqa: BLE001
-
-                    status_esc.update(label=f"⚠️ Usando extracción básica ({exc_esc})", state="error", expanded=False)
+                status_esc.update(label=f"⚠️ Usando extracción básica ({exc_esc})", state="error", expanded=False)
 
         # Siempre reemplaza ambas claves al regenerar para evitar que datos viejos persistan
         proyecto["escenarios_borrador"] = extraidos

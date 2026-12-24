@@ -386,6 +386,12 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
     from llm import orchestrator as _orch
     from llm.steps import build_desglose_request as _build, escenas_esperadas as _escenas_esperadas
     
+    # FASE 1: Completar version_elegida antes de construir el request
+    from historia import completar_version_canon
+    _version_regen = proyecto.get("version_elegida") or {}
+    if _version_regen:
+        completar_version_canon(_version_regen, proyecto.get("ficha_maestra") or {})
+    
     _ficha_orq = proyecto.get("ficha_maestra") or {}
     _dur_orq = int(proyecto.get("duracion_s") or 0) or None
     _estilo_veo_orq = (proyecto.get("estilo_data") or {}).get("veo") or {}
@@ -432,6 +438,27 @@ def regenerar_parte(proyecto: dict[str, Any], num_parte: int) -> dict[str, Any]:
         raise ValueError(
             f"La parte {num_parte} no pudo generarse. "
             f"El LLM no devolvió escenas válidas."
+        )
+    
+    # FASE 2: Validar cambios aplicados ANTES de normalizar
+    from llm.validators import validar_cambios_aplicados, formatear_divergencias_para_log
+    _version_regen = proyecto.get("version_elegida") or {}
+    _divergencias_regen = validar_cambios_aplicados(_version_regen, _resp_i.parsed_json, _modo_orq)
+    if _divergencias_regen:
+        _log.getLogger(__name__).warning(
+            "Divergencias en Parte %d regenerada:\n%s",
+            num_parte,
+            formatear_divergencias_para_log(_divergencias_regen)
+        )
+        from telemetry import registrar_evento
+        registrar_evento(
+            paso="_regenerar_parte_orq",
+            accion="validar_cambios",
+            datos={
+                "parte": num_parte,
+                "num_divergencias": len(_divergencias_regen),
+                "tipos": list(set(d["tipo"] for d in _divergencias_regen)),
+            },
         )
     
     _bd_i = _normalizar_desglose(
@@ -539,6 +566,21 @@ def _normalizar_desglose(
     chars_raw = raw.get("characters") or []
 
     characters: list[dict[str, str]] = []
+    
+    # P4 FIX: Construir mapa de especies desde version_elegida para preservarlas
+    especies_map: dict[str, str] = {}
+    if isinstance(version_elegida, dict):
+        for p in (version_elegida.get("personajes") or []):
+            pid = str(p.get("id") or "").strip().upper()
+            # Prioridad: especie_o_tipo > especie > tipo_personaje
+            especie = (
+                p.get("especie_o_tipo")
+                or p.get("especie")
+                or p.get("tipo_personaje")
+                or ""
+            )
+            if pid and especie:
+                especies_map[pid] = str(especie).strip()
 
     for idx, ch in enumerate(chars_raw, start=1):
 
@@ -551,6 +593,16 @@ def _normalizar_desglose(
         if rol not in ROLES_VALIDOS:
 
             rol = "protagonista" if idx == 1 else "secundario"
+        
+        # P4 FIX: Preservar especie de version_elegida si el LLM no la devolvió o devolvió "N/A"
+        char_id = str(ch.get("id") or f"P{idx}").strip().upper()
+        especie_llm = str(ch.get("especie") or ch.get("species") or ch.get("type") or "").strip()
+        
+        if not especie_llm or especie_llm.upper() == "N/A":
+            # LLM no devolvió especie válida, usar la de version_elegida
+            especie_final = especies_map.get(char_id, "N/A")
+        else:
+            especie_final = especie_llm
 
         characters.append(
 
@@ -565,6 +617,9 @@ def _normalizar_desglose(
                 "rol": rol,
 
                 "edad_aparente": str(ch.get("edad_aparente") or "25 años").strip(),
+                
+                # P4 FIX: Agregar campo especie preservado
+                "especie": especie_final,
 
             }
 
@@ -579,6 +634,14 @@ def _normalizar_desglose(
             if rol not in ROLES_VALIDOS:
 
                 rol = "secundario"
+            
+            # P4 FIX: Preservar especie también en fallback
+            especie = (
+                p.get("especie_o_tipo")
+                or p.get("especie")
+                or p.get("tipo_personaje")
+                or "N/A"
+            )
 
             characters.append(
 
@@ -593,6 +656,8 @@ def _normalizar_desglose(
                     "rol": rol,
 
                     "edad_aparente": "25 años",
+                    
+                    "especie": str(especie).strip(),
 
                 }
 
@@ -943,6 +1008,13 @@ def generar_desglose_ollama(
             if _num_partes <= 1:
                 # ── Flujo original: una sola llamada ──────────────────────
                 from llm.steps import escenas_esperadas as _escenas_esperadas
+                
+                # FASE 1: Completar version_elegida antes de construir el request
+                from historia import completar_version_canon
+                _version_orq = proyecto.get("version_elegida") or {}
+                if _version_orq:
+                    completar_version_canon(_version_orq, _ficha_orq)
+                
                 _num_escenas_orq = _escenas_esperadas(_modo_orq, _dur_orq or 72, _planos_orq) if _dur_orq else None
                 _req = _build(proyecto, provider="gemini")
                 
@@ -979,16 +1051,26 @@ def generar_desglose_ollama(
                     )
                 
                 _parsed_desg = _resp.parsed_json
+                
+                # FASE 5: Revisión completa con validación de especies
                 try:
-                    from llm.revisor import revisar
+                    from llm.revisor import revisar_desglose_completo
                     _ver_d = proyecto.get("version_elegida") or {}
-                    _ctx_rev_d = {
-                        "tesis_central": str(_ver_d.get("tesis_central") or _ficha_orq.get("tesis_central") or ""),
-                        "estilo_nombre": str((proyecto.get("estilo_data") or {}).get("nombre") or ""),
-                    }
-                    _ok_d, _inst_d = revisar("desglose", _parsed_desg, _ctx_rev_d, provider_generador=_resp.provider)
+                    
+                    _ok_d, _inst_d = revisar_desglose_completo(
+                        _parsed_desg,
+                        _ver_d,
+                        provider_generador=_resp.provider
+                    )
+                    
                     if not _ok_d and _inst_d:
                         from llm.orchestrator import _with_hint as _wh
+                        import logging as _log_rev
+                        _log_rev.getLogger(__name__).info(
+                            "FASE 5: Regenerando desglose con corrección automática: %s",
+                            _inst_d[:100]
+                        )
+                        
                         _resp_d2 = _orch.call(
                             "desglose", _wh(_req, [_inst_d]),
                             ficha=_ficha_orq,
@@ -1002,18 +1084,49 @@ def generar_desglose_ollama(
                             session_id=_session_id,
                         )
                         if isinstance(_resp_d2.parsed_json, dict) and _resp_d2.parsed_json.get("scenes"):
-                            # Re-evaluar la segunda pasada para confirmar que mejoró
-                            _ok_d2, _ = revisar("desglose", _resp_d2.parsed_json, _ctx_rev_d, provider_generador=_resp_d2.provider)
+                            # Re-evaluar la segunda pasada
+                            _ok_d2, _ = revisar_desglose_completo(
+                                _resp_d2.parsed_json,
+                                _ver_d,
+                                provider_generador=_resp_d2.provider
+                            )
                             if _ok_d2:
                                 _parsed_desg = _resp_d2.parsed_json
                 except Exception:  # noqa: BLE001
                     pass
-                return _normalizar_desglose(
+                
+                # FASE 2: Validar cambios aplicados ANTES de normalizar
+                from llm.validators import validar_cambios_aplicados, formatear_divergencias_para_log
+                _divergencias = validar_cambios_aplicados(_ver_d, _parsed_desg, _modo_orq)
+                
+                # FASE 4: Guardar divergencias en el breakdown para mostrar en UI
+                _breakdown_con_warnings = _normalizar_desglose(
                     _parsed_desg,
                     version_elegida=proyecto.get("version_elegida"),
                     duracion_objetivo_s=_dur_orq,
                     idioma=_detectar_idioma(proyecto),
                 )
+                _breakdown_con_warnings["_divergencias"] = _divergencias
+                
+                if _divergencias:
+                    import logging as _log_val
+                    _log_val.getLogger(__name__).warning(
+                        "Divergencias detectadas en desglose:\n%s",
+                        formatear_divergencias_para_log(_divergencias)
+                    )
+                    # Registrar en telemetría
+                    from telemetry import registrar_evento
+                    registrar_evento(
+                        paso="generar_desglose_ollama",
+                        accion="validar_cambios",
+                        datos={
+                            "num_divergencias": len(_divergencias),
+                            "tipos": list(set(d["tipo"] for d in _divergencias)),
+                            "severidades": list(set(d["severidad"] for d in _divergencias)),
+                        },
+                    )
+                
+                return _breakdown_con_warnings
 
             else:
                 # ── Flujo multipart: N llamadas, una por parte (PROGRESIVO) ─────────────
@@ -1055,6 +1168,13 @@ def generar_desglose_ollama(
                 _planos_i = _grupos_planos[0]
                 _i = 1
                 from llm.steps import escenas_esperadas as _escenas_esperadas
+                
+                # FASE 1: Completar version_elegida antes de construir el request
+                from historia import completar_version_canon
+                _version_orq_mp = proyecto.get("version_elegida") or {}
+                if _version_orq_mp:
+                    completar_version_canon(_version_orq_mp, _ficha_orq)
+                
                 _num_esc_i = _escenas_esperadas(_modo_orq, _dur_por_parte, _planos_i)
                 _dur_parte = max(_num_esc_i * 4, min(_dur_por_parte, _num_esc_i * 8))  # max 8s por escena
                 
@@ -1079,12 +1199,34 @@ def generar_desglose_ollama(
                         session_id=_session_id,
                     )
                     if isinstance(_resp_i.parsed_json, dict) and _resp_i.parsed_json.get("scenes"):
+                        # FASE 2: Validar cambios aplicados ANTES de normalizar
+                        from llm.validators import validar_cambios_aplicados, formatear_divergencias_para_log
+                        _version_mp = proyecto.get("version_elegida") or {}
+                        _divergencias_mp = validar_cambios_aplicados(_version_mp, _resp_i.parsed_json, _modo_orq)
+                        if _divergencias_mp:
+                            _log.getLogger(__name__).warning(
+                                "Divergencias en Parte 1:\n%s",
+                                formatear_divergencias_para_log(_divergencias_mp)
+                            )
+                            from telemetry import registrar_evento
+                            registrar_evento(
+                                paso="generar_desglose_ollama_multipart",
+                                accion="validar_cambios",
+                                datos={
+                                    "parte": 1,
+                                    "num_divergencias": len(_divergencias_mp),
+                                    "tipos": list(set(d["tipo"] for d in _divergencias_mp)),
+                                },
+                            )
+                        
                         _bd_i = _normalizar_desglose(
                             _resp_i.parsed_json,
                             version_elegida=proyecto.get("version_elegida"),
                             duracion_objetivo_s=_dur_parte,
                             idioma=_detectar_idioma(proyecto),
                         )
+                        # FASE 4: Guardar divergencias en el breakdown
+                        _bd_i["_divergencias"] = _divergencias_mp
                         _partes_breakdown.append(_bd_i)
                         
                         # Crear partes 2 y 3 como "pendientes" (sin escenas aún)

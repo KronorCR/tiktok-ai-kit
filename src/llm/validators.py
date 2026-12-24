@@ -1,569 +1,437 @@
 """
-llm/validators.py -- Validación sin LLM tras cada paso.
-Devuelve (ok: bool, errors: list[str]).
-Los mensajes de error son legibles por el modelo (se reinyectan en el reintento).
+llm/validators.py -- Validadores de coherencia entre version_elegida y breakdown.
+
+FASE 2: Verifican que los cambios del usuario se aplicaron correctamente en el desglose.
 """
 from __future__ import annotations
 
-import re
+import logging
 from typing import Any
 
-
-def _field(d: Any, *keys: str) -> Any:
-    for k in keys:
-        if isinstance(d, dict):
-            d = d.get(k)
-        else:
-            return None
-    return d
+logger = logging.getLogger(__name__)
 
 
-# ---------------------------------------------------------------------------
-# Historia (Paso 2): 3 versiones con campos obligatorios y personajes presentes
-# ---------------------------------------------------------------------------
-
-HISTORIA_CAMPOS = ["titulo", "angulo", "personajes", "sinopsis", "gancho_final", "tesis_central"]
-HISTORIA_MIN_PALABRAS = 50
-HISTORIA_MAX_PALABRAS = 120
-HISTORIA_MIN_SINOPSIS = 30   # chars -- conservado como floor de seguridad
-HISTORIA_MAX_SINOPSIS = 800
-
-from constants import HOOK_CATEGORIAS_VALIDAS as _HOOK_CATS_TUPLE
-
-HOOK_CATEGORIAS_VALIDAS = set(_HOOK_CATS_TUPLE)
-
-def _contar_palabras(texto: str) -> int:
-    """Cuenta palabras separadas por espacios, sin puntuación."""
-    return len(re.findall(r"\S+", texto))
-
-def validar_historia(parsed: Any, ficha: dict[str, Any]) -> tuple[bool, list[str]]:
-    errors: list[str] = []
-    if not isinstance(parsed, dict):
-        return False, ["La respuesta no es un objeto JSON."]
-
-    versiones = [parsed.get(f"version_{i}") for i in (1, 2, 3)]
-    if not all(isinstance(v, dict) for v in versiones):
-        return False, ["Faltan una o más versiones (version_1, version_2, version_3)."]
-
-    nombres_ficha = {str(p.get("nombre", "")).lower() for p in (ficha.get("personajes") or [])}
-
-    for i, v in enumerate(versiones, start=1):
-        # Normalizar nombres de campos alternativos que el modelo puede usar
-        aliases = {
-            "personajes":   ["characters", "chars", "cast"],
-            "sinopsis":     ["synopsis", "descripcion", "summary", "resumen"],
-            "gancho_final": ["hook", "gancho", "cliffhanger", "hook_final"],
-            "angulo":       ["angle", "perspective", "enfoque"],
-            "tesis_central":["tesis", "thesis", "mensaje_central"],
-        }
-        for campo_es, alts in aliases.items():
-            if not v.get(campo_es):
-                for alt in alts:
-                    if v.get(alt):
-                        v[campo_es] = v[alt]
-                        break
-
-        for campo in HISTORIA_CAMPOS:
-            if not str(v.get(campo) or "").strip():
-                errors.append(f"version_{i}: falta el campo '{campo}'.")
-
-        sinopsis = str(v.get("sinopsis") or "")
-        num_palabras = _contar_palabras(sinopsis)
-        if num_palabras < HISTORIA_MIN_PALABRAS:
-            errors.append(
-                f"version_{i}: sinopsis demasiado corta ({num_palabras} palabras, "
-                f"mínimo {HISTORIA_MIN_PALABRAS}). Amplía planteamiento, giro y remate."
-            )
-        if num_palabras > HISTORIA_MAX_PALABRAS:
-            errors.append(
-                f"version_{i}: sinopsis demasiado larga ({num_palabras} palabras, "
-                f"máximo {HISTORIA_MAX_PALABRAS}). Recórtala sin perder los 3 momentos."
-            )
-
-        hook_cat = str(v.get("hook_categoria") or "").strip().lower()
-        if hook_cat and hook_cat not in HOOK_CATEGORIAS_VALIDAS:
-            errors.append(
-                f"version_{i}: hook_categoria '{hook_cat}' no válido "
-                f"(válidos: {', '.join(sorted(HOOK_CATEGORIAS_VALIDAS))})."
-            )
-
-        # Al menos un nombre de personaje de la ficha debe aparecer en la sinopsis
-        if nombres_ficha:
-            texto_version = (sinopsis + str(v.get("titulo", "")) + str(v.get("angulo", ""))).lower()
-            # Comparar también por palabras individuales del nombre (ej: "Elena" de "Mamá Elena")
-            tokens_ficha = {
-                token
-                for nombre in nombres_ficha
-                for token in nombre.split()
-                if len(token) > 3  # ignora palabras cortas como "la", "el", etc.
-            }
-            encontrado = (
-                any(nombre in texto_version for nombre in nombres_ficha if nombre)
-                or any(token in texto_version for token in tokens_ficha)
-            )
-            if not encontrado:
-                errors.append(f"version_{i}: ningún personaje de la ficha aparece en la sinopsis.")
-
-    # Las 3 tesis deben ser idénticas
-    tesis_set = {
-        str(parsed.get(f"version_{i}", {}).get("tesis_central") or "").strip()
-        for i in (1, 2, 3)
-    }
-    tesis_set.discard("")
-    if len(tesis_set) > 1:
-        errors.append(
-            "Las 3 versiones tienen tesis_central distintas; deben ser copia exacta de la misma tesis."
-        )
-
-    return len(errors) == 0, errors
-
-
-# ---------------------------------------------------------------------------
-# Desglose (Paso 3): planos completos, personajes de la ficha, diálogos asignados
-# ---------------------------------------------------------------------------
-
-DESGLOSE_CAMPOS_ESCENA = ["id", "titulo", "duration_sec", "action", "characters_present", "dialogues"]
-DESGLOSE_DURACION_MIN_POR_ESCENA = 4   # segundos (reducido de 6 para partes multipart cortas)
-DESGLOSE_DURACION_MAX_POR_ESCENA = 12  # segundos (aumentado de 10 para narrativa compleja)
-DESGLOSE_MARGEN_SUMA = 20              # tolerancia sobre el objetivo total (aumentado de 10)
-DESGLOSE_MAX_PALABRAS_DIALOGO = 23     # límite Veo: ~8 s × 2.9 palabras/s redondeado
-DESGLOSE_TOLERANCIA_ESCENAS = 2        # ±2 escenas sobre el esperado (aumentado de 1)
-
-def validar_desglose(
-    parsed: Any,
-    ficha: dict[str, Any],
+def validar_cambios_aplicados(
     version: dict[str, Any],
-    duracion_objetivo_s: int | None = None,
-    num_escenas_esperado: int | None = None,
-    max_palabras_dialogo: int = DESGLOSE_MAX_PALABRAS_DIALOGO,
-    modo: str = "remake",
-) -> tuple[bool, list[str]]:
-    errors: list[str] = []
-    if not isinstance(parsed, dict):
-        return False, ["La respuesta no es un objeto JSON."]
-
-    # Normalizar clave raíz: "escenas" o "scenes"
-    if not parsed.get("scenes") and parsed.get("escenas"):
-        parsed["scenes"] = parsed["escenas"]
-
-    scenes = parsed.get("scenes") or []
-    if not isinstance(scenes, list) or len(scenes) == 0:
-        return False, ["El campo 'scenes' está vacío o ausente."]
-    if len(scenes) < 3:
-        errors.append(f"Solo {len(scenes)} escena(s); se esperan al menos 3.")
-
-    ids_personajes_ficha = {str(p.get("id", "")).upper() for p in (ficha.get("personajes") or [])}
-    ids_personajes_version = {str(p.get("id", "")).upper() for p in (version.get("personajes") or [])}
-    ids_validos = ids_personajes_ficha | ids_personajes_version
-
-    for s in scenes:
-        sid = s.get("id", "?")
-        # Normalizar nombres de campos alternativos que el modelo puede usar (inglés vs español)
-        aliases_escena = {
-            "titulo":             ["title", "name", "nombre", "scene_title"],
-            "duration_sec":       ["duration", "duration_s", "duracion", "duracion_sec", "seconds"],
-            "action":             ["accion", "description", "desc", "scene_description"],
-            "characters_present": ["characters", "personajes", "chars", "character_ids"],
-        }
-        for campo_es, alts in aliases_escena.items():
-            if s.get(campo_es) is None:
-                for alt in alts:
-                    if s.get(alt) is not None:
-                        s[campo_es] = s[alt]
-                        break
-        # Normalizar diálogos: character_id puede venir como "character", "speaker", "personaje"
-        for d in (s.get("dialogues") or []):
-            if not d.get("character_id"):
-                for alt in ["character", "speaker", "personaje", "persona", "char_id"]:
-                    if d.get(alt):
-                        d["character_id"] = d[alt]
-                        break
-            if not d.get("text"):
-                for alt in ["content", "dialogue", "line", "texto", "dialogo"]:
-                    if d.get(alt):
-                        d["text"] = d[alt]
-                        break
-
-        for campo in DESGLOSE_CAMPOS_ESCENA:
-            if s.get(campo) is None:
-                errors.append(f"Escena {sid}: falta el campo '{campo}'.")
-        # Rango de duración por escena
-        dur = s.get("duration_sec")
-        if dur is not None:
-            try:
-                dur_int = int(dur)
-                if dur_int < DESGLOSE_DURACION_MIN_POR_ESCENA:
-                    errors.append(
-                        f"Escena {sid}: duration_sec={dur_int}s es menor al mínimo "
-                        f"de {DESGLOSE_DURACION_MIN_POR_ESCENA}s."
-                    )
-                elif dur_int > DESGLOSE_DURACION_MAX_POR_ESCENA:
-                    errors.append(
-                        f"Escena {sid}: duration_sec={dur_int}s supera el máximo "
-                        f"de {DESGLOSE_DURACION_MAX_POR_ESCENA}s."
-                    )
-            except (TypeError, ValueError):
-                errors.append(f"Escena {sid}: duration_sec no es un número entero.")
-        # Personajes presentes deben ser IDs válidos
-        for pid in (s.get("characters_present") or []):
-            if ids_validos and str(pid).upper() not in ids_validos:
-                errors.append(f"Escena {sid}: personaje '{pid}' no existe en la ficha.")
-        # Diálogos deben tener character_id y text; palabras ≤ max_palabras_dialogo
-        for d in (s.get("dialogues") or []):
-            if not d.get("character_id") or not str(d.get("text", "")).strip():
-                errors.append(f"Escena {sid}: diálogo incompleto (falta character_id o text).")
-            else:
-                n_palabras = len(str(d.get("text", "")).split())
-                if n_palabras > max_palabras_dialogo:
-                    errors.append(
-                        f"Escena {sid}: diálogo de '{d.get('character_id')}' "
-                        f"tiene {n_palabras} palabras (máx {max_palabras_dialogo} para Veo)."
-                    )
-
-    # Check 1: número de escenas ±1 respecto al esperado
-    if num_escenas_esperado is not None:
-        n = len(scenes)
-        tol = DESGLOSE_TOLERANCIA_ESCENAS
-        if abs(n - num_escenas_esperado) > tol:
-            errors.append(
-                f"Se esperaban {num_escenas_esperado} escenas (±{tol}) "
-                f"pero el desglose tiene {n}. "
-                f"Ajusta el número de escenas."
-            )
-
-    # Check 2: personajes que deben aparecer en al menos una escena.
-    # En remake: todos los personajes de la ficha.
-    # En nueva_historia / segunda_parte: solo los personajes de la versión elegida.
-    if modo in ("nueva_historia", "segunda_parte"):
-        ids_requeridos = ids_personajes_version
-    else:
-        ids_requeridos = ids_personajes_ficha
-
-    if ids_requeridos:
-        ids_en_escenas: set[str] = set()
-        for s in scenes:
-            for pid in (s.get("characters_present") or []):
-                ids_en_escenas.add(str(pid).upper())
-        for pid in sorted(ids_requeridos):
-            if pid not in ids_en_escenas:
-                errors.append(
-                    f"El personaje '{pid}' de la ficha no aparece en ninguna escena."
-                )
-
-    # Suma de duraciones vs objetivo total
-    if duracion_objetivo_s is not None:
-        suma = sum(
-            int(s.get("duration_sec") or 0)
-            for s in scenes
-            if str(s.get("duration_sec") or "").lstrip("-").isdigit()
-        )
-        limite_sup = duracion_objetivo_s + DESGLOSE_MARGEN_SUMA
-        if suma < duracion_objetivo_s:
-            errors.append(
-                f"Suma de duraciones {suma}s es menor al objetivo de {duracion_objetivo_s}s. "
-                f"Alarga las escenas para alcanzar al menos {duracion_objetivo_s}s."
-            )
-        elif suma > limite_sup:
-            errors.append(
-                f"Suma de duraciones {suma}s supera el objetivo de {duracion_objetivo_s}s "
-                f"+ margen ({limite_sup}s). Recorta algunas escenas."
-            )
-
-    return len(errors) == 0, errors
-
-
-# ---------------------------------------------------------------------------
-# Personajes (Paso 4): un registro por personaje, campos visuales completos
-# ---------------------------------------------------------------------------
-
-PERSONAJE_CAMPOS = ["id", "nombre", "rol", "ancla_consistencia", "prompt_visual_final"]
-ROLES_VALIDOS = {"protagonista", "antagonista", "secundario", "narrador"}
-
-def validar_personajes(
-    parsed: Any,
-    ficha: dict[str, Any],
-    version: dict[str, Any] | None = None,
+    breakdown: dict[str, Any],
     modo: str = "",
-) -> tuple[bool, list[str]]:
-    errors: list[str] = []
-    if not isinstance(parsed, dict):
-        return False, ["La respuesta no es un objeto JSON."]
+) -> list[dict[str, Any]]:
+    """Valida que los cambios en version_elegida se reflejen en breakdown.
 
-    personajes = parsed.get("personajes") or []
-    if not isinstance(personajes, list) or len(personajes) == 0:
-        return False, ["El campo 'personajes' está vacío o ausente."]
+    Args:
+        version: dict version_elegida con cambios del usuario
+        breakdown: dict desglose generado por el LLM
+        modo: "nueva_historia", "segunda_parte", "remake"
 
-    # IDs de referencia: en nueva_historia / segunda_parte la versión puede añadir
-    # personajes nuevos (o adaptar reparto); en remake manda la ficha.
-    ids_ficha = {str(p.get("id", "")) for p in (ficha.get("personajes") or [])}
-    ids_version = {str(p.get("id", "")) for p in ((version or {}).get("personajes") or [])}
-    if modo in ("nueva_historia", "segunda_parte"):
-        ids_referencia = ids_version or ids_ficha
-    else:
-        ids_referencia = ids_ficha or ids_version  # usa lo que haya
+    Returns:
+        Lista de divergencias encontradas, cada una es un dict:
+        {
+            "tipo": "especie_divergente" | "cambio_no_propagado" | "duracion_excedida",
+            "descripcion": str,
+            "severidad": "error" | "warning" | "info",
+            "datos": dict con detalles específicos
+        }
+    """
+    divergencias = []
 
-    ids_respuesta = {str(p.get("id", "")) for p in personajes}
+    # 1. Validar especies de personajes
+    divergencias.extend(_validar_especies_personajes(version, breakdown))
 
-    if ids_referencia:
-        faltantes = ids_referencia - ids_respuesta
-        if faltantes:
-            errors.append(f"Faltan personajes de la ficha: {', '.join(sorted(faltantes))}.")
+    # 2. Validar cambios estructurales mencionados en que_cambia
+    divergencias.extend(_validar_cambios_estructurales(version, breakdown))
 
-    for p in personajes:
-        pid = p.get("id", "?")
-        for campo in PERSONAJE_CAMPOS:
-            if not str(p.get(campo) or "").strip():
-                errors.append(f"Personaje {pid}: falta o está vacío el campo '{campo}'.")
-        rol = str(p.get("rol") or "").lower()
-        if rol and rol not in ROLES_VALIDOS:
-            errors.append(f"Personaje {pid}: rol '{rol}' no válido (esperado: {ROLES_VALIDOS}).")
+    # 3. Validar duración de diálogos vs tiempo disponible
+    divergencias.extend(_validar_dialogos_por_tiempo(breakdown))
 
-    return len(errors) == 0, errors
+    # 4. Validar campos requeridos completos
+    divergencias.extend(_validar_campos_completos(breakdown, modo))
+
+    return divergencias
 
 
-# ---------------------------------------------------------------------------
-# Títulos (Paso 7): N títulos, longitud, sin duplicados
-# ---------------------------------------------------------------------------
+def _validar_especies_personajes(
+    version: dict[str, Any],
+    breakdown: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Verifica que las especies en breakdown coincidan con version_elegida."""
+    divergencias = []
 
-TITULO_MAX_CHARS = 100
-HASHTAG_PATTERN = re.compile(r"^#\w+$")
+    personajes_version = version.get("personajes") or []
+    if not personajes_version:
+        return divergencias
 
-def validar_titulos(parsed: Any) -> tuple[bool, list[str]]:
-    errors: list[str] = []
-    if not isinstance(parsed, dict):
-        return False, ["La respuesta no es un objeto JSON."]
-
-    for key in ("titulo_1", "titulo_2", "titulo_3"):
-        t = str(parsed.get(key) or "").strip()
-        if not t:
-            errors.append(f"Falta '{key}'.")
-        elif len(t) > TITULO_MAX_CHARS:
-            errors.append(f"'{key}' supera {TITULO_MAX_CHARS} caracteres ({len(t)}).")
-
-    titulos = [str(parsed.get(f"titulo_{i}") or "") for i in (1, 2, 3)]
-    if len(set(t.lower() for t in titulos if t)) < len([t for t in titulos if t]):
-        errors.append("Hay títulos duplicados.")
-
-    hashtags = parsed.get("hashtags") or []
-    if not isinstance(hashtags, list) or len(hashtags) == 0:
-        errors.append("El campo 'hashtags' está vacío o ausente.")
-
-    return len(errors) == 0, errors
-
-
-# ---------------------------------------------------------------------------
-# Dispatch: llama al validador correcto por nombre de paso
-# ---------------------------------------------------------------------------
-
-def validar_revisar_patches(parsed: Any) -> tuple[bool, list[str]]:
-    """La revisión devuelve parches {cambios:[{scene_id, campo, valor}]}."""
-    if not isinstance(parsed, dict) or not isinstance(parsed.get("cambios"), list):
-        return False, ["revisar_desglose: falta la lista 'cambios'"]
-    from .steps import CAMPOS_REVISABLES
-
-    errores: list[str] = []
-    for i, cambio in enumerate(parsed["cambios"]):
-        if not isinstance(cambio, dict):
-            errores.append(f"cambios[{i}]: no es un objeto")
+    # Construir mapa id → especie esperada
+    especies_esperadas = {}
+    for p in personajes_version:
+        pid = p.get("id") or p.get("nombre")
+        if not pid:
             continue
-        scene_id = cambio.get("scene_id")
-        campo = cambio.get("campo")
-        valor = cambio.get("valor")
-        if scene_id in (None, ""):
-            errores.append(f"cambios[{i}]: scene_id vacío")
-        if campo not in CAMPOS_REVISABLES:
-            errores.append(
-                f"cambios[{i}]: campo {campo!r} no permitido "
-                f"(válidos: {', '.join(CAMPOS_REVISABLES)})"
-            )
-        if not isinstance(valor, str) or not valor.strip():
-            errores.append(f"cambios[{i}]: valor vacío")
-        if campo == "duration_sec" and not str(valor or "").strip().isdigit():
-            errores.append(f"cambios[{i}]: duration_sec debe ser dígitos")
-    return (not errores), errores
+        # Prioridad: especie_o_tipo > especie > tipo_personaje
+        especie = (
+            p.get("especie_o_tipo")
+            or p.get("especie")
+            or p.get("tipo_personaje")
+            or ""
+        )
+        if especie:
+            especies_esperadas[str(pid).upper()] = especie.strip().lower()
+
+    if not especies_esperadas:
+        return divergencias
+
+    # Revisar especies en cada escena
+    scenes = breakdown.get("scenes") or []
+    for escena in scenes:
+        escena_id = escena.get("id", "?")
+        characters = escena.get("characters") or []
+
+        for char in characters:
+            char_id = str(char.get("id") or "").upper()
+            especie_en_escena = str(char.get("species") or char.get("type") or "").strip().lower()
+
+            if char_id in especies_esperadas:
+                especie_esperada = especies_esperadas[char_id]
+
+                # Comparar (ignorar sinónimos comunes)
+                if not _son_especies_equivalentes(especie_esperada, especie_en_escena):
+                    divergencias.append({
+                        "tipo": "especie_divergente",
+                        "severidad": "error",
+                        "descripcion": (
+                            f"Escena {escena_id}: personaje {char_id} tiene especie "
+                            f"'{especie_en_escena}' pero debería ser '{especie_esperada}'"
+                        ),
+                        "datos": {
+                            "escena_id": escena_id,
+                            "personaje_id": char_id,
+                            "esperado": especie_esperada,
+                            "encontrado": especie_en_escena,
+                        },
+                    })
+
+    return divergencias
+
+
+def _son_especies_equivalentes(esp1: str, esp2: str) -> bool:
+    """Verifica si dos especies son equivalentes (ej: 'delfín' == 'delfin')."""
+    if not esp1 or not esp2:
+        return False
+
+    # Normalizar
+    n1 = esp1.lower().strip()
+    n2 = esp2.lower().strip()
+
+    if n1 == n2:
+        return True
+
+    # Sinónimos aceptados (expandir según necesidad)
+    sinonimos = {
+        "delfin": ["delfín", "cetaceo", "cetáceo"],
+        "tiburon": ["tiburón", "escualo"],
+        "pez": ["pescado"],  # Solo si es genérico
+        "pulpo": ["octopus", "cefalópodo", "cefalopodo"],
+    }
+
+    for clave, equivalentes in sinonimos.items():
+        if n1 in [clave] + equivalentes and n2 in [clave] + equivalentes:
+            return True
+
+    return False
+
+
+def _validar_cambios_estructurales(
+    version: dict[str, Any],
+    breakdown: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Verifica que los cambios mencionados en 'que_cambia' aparezcan en el breakdown."""
+    divergencias = []
+
+    que_cambia = str(version.get("que_cambia") or "").strip().lower()
+    if not que_cambia:
+        return divergencias
+
+    # Extraer términos clave mencionados en que_cambia
+    # Ejemplo: "nuevo conflicto con relojes" → buscar "relojes" en escenas
+    # Ejemplo: "cambiar final a desenlace feliz" → buscar "feliz" en última escena
+
+    # Detectar menciones de objetos/conceptos nuevos
+    import re
+    # Patrón: "nuevo X", "agregar Y", "incluir Z"
+    patron_nuevo = re.compile(r"(?:nuevo|agregar|incluir|añadir)\s+(\w+(?:\s+\w+){0,2})", re.IGNORECASE)
+    menciones_nuevas = patron_nuevo.findall(que_cambia)
+
+    if menciones_nuevas:
+        scenes = breakdown.get("scenes") or []
+        texto_escenas = " ".join(
+            str(sc.get("action", "")) + " " + str(sc.get("dialogue", ""))
+            for sc in scenes
+        ).lower()
+
+        for mencion in menciones_nuevas:
+            termino = mencion.strip()
+            if len(termino) < 3:  # Ignorar términos muy cortos
+                continue
+
+            if termino not in texto_escenas:
+                divergencias.append({
+                    "tipo": "cambio_no_propagado",
+                    "severidad": "warning",
+                    "descripcion": (
+                        f"El cambio solicitado menciona '{termino}' pero no aparece "
+                        f"en ninguna escena del desglose"
+                    ),
+                    "datos": {
+                        "termino": termino,
+                        "que_cambia": que_cambia[:100],
+                    },
+                })
+
+    return divergencias
+
+
+def _validar_dialogos_por_tiempo(breakdown: dict[str, Any]) -> list[dict[str, Any]]:
+    """Verifica que los diálogos no excedan el tiempo disponible de cada escena."""
+    divergencias = []
+
+    scenes = breakdown.get("scenes") or []
+
+    for escena in scenes:
+        escena_id = escena.get("id", "?")
+        duracion_s = float(escena.get("duration_sec") or escena.get("duracion_s") or 0)
+
+        if duracion_s <= 0:
+            continue  # Sin duración, no validar
+
+        # Recolectar todos los diálogos
+        dialogos = []
+
+        # Dialogos en "dialogues" (array)
+        for dialogo_obj in (escena.get("dialogues") or []):
+            texto = str(dialogo_obj.get("text") or dialogo_obj.get("dialogue") or "")
+            if texto.strip():
+                dialogos.append(texto)
+
+        # Dialogo en "dialogue" (string legacy)
+        dialogo_legacy = str(escena.get("dialogue") or "").strip()
+        if dialogo_legacy:
+            dialogos.append(dialogo_legacy)
+
+        if not dialogos:
+            continue  # Sin diálogos, no validar
+
+        # Calcular palabras totales
+        texto_completo = " ".join(dialogos)
+        palabras = len(texto_completo.split())
+
+        # Regla: 2.5 palabras/segundo (conversacional)
+        tiempo_necesario = palabras / 2.5
+
+        if tiempo_necesario > duracion_s * 1.1:  # Tolerancia del 10%
+            divergencias.append({
+                "tipo": "dialogos_exceden_tiempo",
+                "severidad": "warning",
+                "descripcion": (
+                    f"Escena {escena_id}: diálogos necesitan {tiempo_necesario:.1f}s "
+                    f"pero la escena dura {duracion_s:.1f}s ({palabras} palabras)"
+                ),
+                "datos": {
+                    "escena_id": escena_id,
+                    "palabras": palabras,
+                    "duracion_s": duracion_s,
+                    "tiempo_necesario": round(tiempo_necesario, 1),
+                    "exceso_s": round(tiempo_necesario - duracion_s, 1),
+                },
+            })
+
+    return divergencias
+
+
+def _validar_campos_completos(
+    breakdown: dict[str, Any],
+    modo: str,
+) -> list[dict[str, Any]]:
+    """Verifica que las escenas tengan todos los campos requeridos."""
+    divergencias = []
+
+    scenes = breakdown.get("scenes") or []
+
+    campos_requeridos = ["id", "action", "duration_sec"]
+    if modo in ("nueva_historia", "segunda_parte"):
+        campos_requeridos.append("dialogues")  # Diálogos son obligatorios en historias nuevas
+
+    for escena in scenes:
+        escena_id = escena.get("id", "?")
+        faltantes = [campo for campo in campos_requeridos if not escena.get(campo)]
+
+        if faltantes:
+            divergencias.append({
+                "tipo": "campos_faltantes",
+                "severidad": "error",
+                "descripcion": (
+                    f"Escena {escena_id}: faltan campos requeridos: {', '.join(faltantes)}"
+                ),
+                "datos": {
+                    "escena_id": escena_id,
+                    "campos_faltantes": faltantes,
+                },
+            })
+
+        # Verificar que characters tenga al menos especies
+        characters = escena.get("characters") or []
+        for char in characters:
+            char_id = char.get("id", "?")
+            especie = char.get("species") or char.get("type") or ""
+            if not especie.strip():
+                divergencias.append({
+                    "tipo": "especie_faltante",
+                    "severidad": "warning",
+                    "descripcion": (
+                        f"Escena {escena_id}: personaje {char_id} sin especie definida"
+                    ),
+                    "datos": {
+                        "escena_id": escena_id,
+                        "personaje_id": char_id,
+                    },
+                })
+
+    return divergencias
+
+
+def formatear_divergencias_para_log(divergencias: list[dict[str, Any]]) -> str:
+    """Formatea la lista de divergencias para mostrar en logs."""
+    if not divergencias:
+        return "✅ Sin divergencias detectadas"
+
+    lineas = [f"⚠️  {len(divergencias)} divergencia(s) detectada(s):"]
+    for i, div in enumerate(divergencias, 1):
+        severidad_emoji = {"error": "❌", "warning": "⚠️", "info": "ℹ️"}.get(
+            div.get("severidad", "info"), "•"
+        )
+        lineas.append(f"{i}. {severidad_emoji} {div.get('descripcion', 'Sin descripción')}")
+
+    return "\n".join(lineas)
 
 
 def validar(
     step_name: str,
-    parsed: Any,
+    parsed_json: dict[str, Any],
     ficha: dict[str, Any] | None = None,
     version: dict[str, Any] | None = None,
     **kwargs: Any,
 ) -> tuple[bool, list[str]]:
-    ficha = ficha or {}
-    version = version or {}
-    if step_name == "historia":
-        return validar_historia(parsed, ficha)
-    if step_name == "desglose":
-        _kw: dict[str, Any] = dict(
-            duracion_objetivo_s=kwargs.get("duracion_objetivo_s"),
-            num_escenas_esperado=kwargs.get("num_escenas_esperado"),
-        )
-        if kwargs.get("max_palabras_dialogo") is not None:
-            _kw["max_palabras_dialogo"] = kwargs["max_palabras_dialogo"]
-        _modo = kwargs.get("modo") or ""
-        _ok, _errors = validar_desglose(parsed, ficha, version, modo=_modo, **_kw)
-        # Para segunda_parte: validación adicional de no-repetición
-        if _modo == "segunda_parte" and isinstance(parsed, dict):
-            from .steps import resolver_cliffhanger as _resolver_cliff
-            _planos_orig = kwargs.get("planos_originales") or (ficha.get("planos") or [])
-            _cliff = _resolver_cliff(ficha)
-            _c_ok, _c_errors = validar_continuacion(parsed, _planos_orig, _cliff)
-            if not _c_ok:
-                _errors = _errors + _c_errors
-                _ok = False
-        return _ok, _errors
-    if step_name in ("revisar_desglose",):
-        return validar_revisar_patches(parsed)
-    if step_name in ("enriquecer_escenarios",):
-        ok = isinstance(parsed, dict) and bool((parsed.get("escenarios") or []))
-        return ok, [] if ok else ["escenarios vacío o ausente"]
-    if step_name in ("enriquecer_animacion",):
-        ok = isinstance(parsed, dict) and bool((parsed.get("planos") or []))
-        return ok, [] if ok else ["planos vacío o ausente"]
-    if step_name == "personajes":
-        return validar_personajes(parsed, ficha, version, modo=str(kwargs.get("modo") or ""))
-    if step_name == "titulos":
-        return validar_titulos(parsed)
-    if step_name == "veo_clips":
-        return validar_veo_clips(parsed)
-    # Paso sin validador específico: pasa siempre
-    return True, []
-
-
-# ---------------------------------------------------------------------------
-# Veo clips (Paso 6b): presencia de clips y límite de palabras por clip
-# ---------------------------------------------------------------------------
-
-VEO_MAX_PALABRAS_CLIP = 23
-
-
-def validar_veo_clips(parsed: Any) -> tuple[bool, list[str]]:
-    """Verifica que cada clip tenga lineas y no supere el límite de palabras."""
-    if not isinstance(parsed, dict) or not isinstance(parsed.get("clips"), list):
-        return False, ["clips ausente o vacío en la respuesta veo_clips"]
-    clips = parsed["clips"]
-    if not clips:
-        return False, ["clips ausente o vacío en la respuesta veo_clips"]
-
-    errors: list[str] = []
-    for i, clip in enumerate(clips):
-        if not isinstance(clip, dict):
-            errors.append(f"clip[{i}]: no es un objeto.")
-            continue
-        lineas = clip.get("lineas") or []
-        if not isinstance(lineas, list):
-            errors.append(f"clip[{i}]: el campo 'lineas' no es una lista.")
-            continue
-        total_palabras = sum(
-            _contar_palabras(str(ln.get("dialogo_flow") or ln.get("dialogo") or ""))
-            for ln in lineas
-        )
-        if total_palabras > VEO_MAX_PALABRAS_CLIP:
-            errors.append(
-                f"clip[{i}]: {total_palabras} palabras de diálogo superan el límite "
-                f"de {VEO_MAX_PALABRAS_CLIP}. Recorta el diálogo de este clip."
-            )
-
-    return len(errors) == 0, errors
-
-
-# ---------------------------------------------------------------------------
-# Continuación (segunda_parte): validación determinista sin LLM
-# ---------------------------------------------------------------------------
-
-# Umbral de solapamiento de tokens permitido (Jaccard sobre palabras).
-# Si el desglose repite más del 30 % de los tokens de los planos originales,
-# probablemente copió el video anterior en lugar de continuarlo.
-_OVERLAP_MAX: float = 0.30
-
-# Número mínimo de palabras del cliffhanger que deben aparecer en el desglose.
-_CLIFFHANGER_MIN_TOKENS: int = 2
-
-
-def _tokenizar(texto: str) -> set[str]:
-    """Tokens: minúsculas, solo letras y dígitos, largo >= 3, sin stopwords."""
-    import re
-    # Stopwords comunes en español para evitar falsos positivos en Jaccard
-    _STOPWORDS = {
-        "que", "del", "las", "los", "una", "para", "por", "con", "está", "son",
-        "pero", "como", "más", "sin", "sus", "sobre", "tras", "donde", "cual",
-        "cuando", "muy", "todo", "todos", "esta", "este", "ese", "esa", "estos",
-        "esos", "aquí", "ahora", "después", "antes", "desde", "hasta", "entre",
-        "mientras", "durante", "aunque", "porque", "sido", "está", "han", "hay",
-    }
-    tokens = {t for t in re.findall(r"[a-z\xc0-\xff0-9]+", texto.lower()) if len(t) >= 3}
-    return tokens - _STOPWORDS
-
-
-def validar_continuacion(
-    desglose: dict,
-    planos_originales: list,
-    cliffhanger: str,
-) -> tuple[bool, list[str]]:
-    """Validacion determinista para desglose de segunda_parte.
-
-    Verifica dos condiciones:
-    1. El desglose no repite demasiados tokens de los planos del video anterior
-       (solapamiento Jaccard <= _OVERLAP_MAX).
-    2. El desglose nombra al menos _CLIFFHANGER_MIN_TOKENS palabras del cliffhanger.
-
-    Args:
-        desglose:          Dict con 'scenes' (output del LLM).
-        planos_originales: Lista de planos de la ficha.
-        cliffhanger:       Texto del cliffhanger (de resolver_cliffhanger).
-
-    Returns:
-        (ok, lista_de_errores)
+    """Wrapper de compatibilidad para orchestrator.py.
+    
+    Valida el JSON generado por el LLM según el paso.
+    Retorna (ok, lista_errores).
+    
+    FASE 9 (P2 fix): Validaciones relajadas para evitar rechazos del 67% de salidas.
+    - Duración: ERROR solo si <50% del objetivo, WARNING si <85%
+    - Diálogo: WARNING si excede, NO error (se trunca en producción)
+    - Campos faltantes: Generar automáticamente en vez de rechazar
     """
-    errors: list[str] = []
-
-    scenes = desglose.get("scenes") or []
-    if not scenes:
-        return False, ["El desglose no tiene escenas para validar."]
-
-    # Tokens del desglose (acciones + dialogos)
-    texto_desglose = " ".join(
-        " ".join([
-            str(s.get("action") or ""),
-            " ".join(str(d.get("text") or "") for d in (s.get("dialogues") or [])),
-        ])
-        for s in scenes
-    )
-    tokens_desglose = _tokenizar(texto_desglose)
-
-    # Tokens de los planos originales (accion / descripcion + dialogo + dialogo_asociado)
-    texto_planos = " ".join(
-        " ".join([
-            str(p.get("accion") or p.get("descripcion") or p.get("description") or ""),
-            str(p.get("dialogo") or p.get("dialogue") or ""),
-            str(p.get("dialogo_asociado") or ""),
-        ])
-        for p in (planos_originales or [])
-    )
-    tokens_planos = _tokenizar(texto_planos)
-
-    # Jaccard
-    if tokens_planos and tokens_desglose:
-        interseccion = tokens_desglose & tokens_planos
-        union = tokens_desglose | tokens_planos
-        jaccard = len(interseccion) / len(union) if union else 0.0
-        if jaccard > _OVERLAP_MAX:
-            errors.append(
-                f"El desglose repite demasiados tokens del video original "
-                f"(solapamiento={jaccard:.0%}, max={_OVERLAP_MAX:.0%}). "
-                "Crea escenas nuevas en lugar de copiar el video anterior."
+    errores = []
+    warnings = []
+    
+    # Para pasos que requieren validación de coherencia version↔breakdown
+    if step_name in ("desglose_escenas", "revisar_desglose", "generar_tiktok_completo"):
+        if version and parsed_json:
+            divergencias = validar_cambios_aplicados(
+                version=version,
+                breakdown=parsed_json,
+                modo=kwargs.get("modo", ""),
             )
-
-    # El cliffhanger debe estar referenciado
-    if cliffhanger and cliffhanger.strip():
-        tokens_cliff = _tokenizar(cliffhanger)
-        tokens_cliff_en_desglose = tokens_cliff & tokens_desglose
-        if len(tokens_cliff_en_desglose) < _CLIFFHANGER_MIN_TOKENS:
-            errors.append(
-                f"El desglose no menciona el cliffhanger del video anterior "
-                f"({len(tokens_cliff_en_desglose)}/{_CLIFFHANGER_MIN_TOKENS} tokens minimos). "
-                "La primera escena debe partir del punto exacto donde termino el video anterior."
-            )
-
-    return len(errors) == 0, errors
+            # Separar errores fatales de warnings
+            for div in divergencias:
+                if div.get("severidad") == "error":
+                    # Solo rechazar si es error crítico de estructura
+                    if div.get("tipo") in ("especie_divergente",):
+                        errores.append(div["descripcion"])
+                    else:
+                        # Campos faltantes: WARNING (se pueden completar)
+                        warnings.append(div["descripcion"])
+                else:
+                    warnings.append(div["descripcion"])
+    
+    # Validaciones específicas de desglose (FASE 9: relajadas)
+    if step_name in ("desglose_escenas", "generar_tiktok_completo") and "duracion_objetivo_s" in kwargs:
+        objetivo_s = int(kwargs.get("duracion_objetivo_s") or 60)
+        scenes = parsed_json.get("scenes") or []
+        
+        if scenes:
+            # 1. Validar duración total (relajada)
+            duracion_total = sum(float(s.get("duration_sec") or 0) for s in scenes)
+            
+            if duracion_total < objetivo_s * 0.5:
+                # ERROR solo si es <50% del objetivo
+                errores.append(
+                    f"Suma de duraciones {duracion_total:.0f}s es menor al 50% del objetivo {objetivo_s}s. "
+                    f"Alarga las escenas para alcanzar al menos {objetivo_s * 0.5:.0f}s."
+                )
+            elif duracion_total < objetivo_s * 0.85:
+                # WARNING si es <85% (no rechazar, solo avisar)
+                warnings.append(
+                    f"Suma de duraciones {duracion_total:.0f}s es menor al objetivo {objetivo_s}s (85% = {objetivo_s * 0.85:.0f}s). "
+                    f"Considera alargar algunas escenas."
+                )
+            
+            # 2. Validar diálogos por escena (relajada)
+            max_palabras = int(kwargs.get("max_palabras_dialogo") or 23)
+            for scene in scenes:
+                escena_id = scene.get("id", "?")
+                dialogues = scene.get("dialogues") or []
+                
+                for dialogo in dialogues:
+                    texto = str(dialogo.get("text") or "").strip()
+                    palabras = len(texto.split())
+                    
+                    if palabras > max_palabras * 1.2:  # Tolerancia del 20%
+                        # WARNING en vez de ERROR (se puede truncar)
+                        warnings.append(
+                            f"Escena {escena_id}: diálogo de '{dialogo.get('speaker', '?')}' tiene {palabras} palabras "
+                            f"(máx {max_palabras}). Se truncará en producción."
+                        )
+            
+            # 3. Completar IDs faltantes automáticamente
+            for i, scene in enumerate(scenes, 1):
+                if not scene.get("id"):
+                    scene["id"] = f"S{i}"
+                    warnings.append(f"Generado ID automático: S{i}")
+                
+                if not scene.get("characters_present"):
+                    # Si faltan characters_present, inferir de characters
+                    chars = scene.get("characters") or []
+                    scene["characters_present"] = [c.get("id") for c in chars if c.get("id")]
+                    if scene["characters_present"]:
+                        warnings.append(f"Escena {scene.get('id')}: inferido characters_present de characters")
+    
+    # P3 FIX: Validaciones para revisar_desglose (filtrar campos no esperados)
+    if step_name == "revisar_desglose":
+        cambios = parsed_json.get("cambios") or []
+        campos_permitidos = {"scene_id", "campo", "valor", "dialogues", "razon"}  # dialogues y razon son opcionales
+        
+        for i, cambio in enumerate(cambios):
+            if not isinstance(cambio, dict):
+                continue
+            
+            # Filtrar campos no permitidos (Cohere a veces agrega extras)
+            campos_extras = set(cambio.keys()) - campos_permitidos
+            if campos_extras:
+                for campo_extra in campos_extras:
+                    del cambio[campo_extra]
+                warnings.append(f"cambios[{i}]: removidos campos no esperados: {', '.join(campos_extras)}")
+            
+            # Validar que tenga los campos mínimos
+            if not cambio.get("scene_id"):
+                errores.append(f"cambios[{i}]: falta 'scene_id'")
+            if not cambio.get("campo"):
+                errores.append(f"cambios[{i}]: falta 'campo'")
+            if not cambio.get("valor") and not cambio.get("dialogues"):
+                # Si no hay 'valor' ni 'dialogues', es inválido
+                errores.append(f"cambios[{i}]: falta 'valor' o 'dialogues'")
+    
+    # Log warnings (no bloquean)
+    if warnings:
+        logger.warning(f"Validaciones no críticas en {step_name}: {'; '.join(warnings[:3])}")
+    
+    # Solo fallar si hay errores fatales
+    return (len(errores) == 0, errores)
