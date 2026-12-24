@@ -26,7 +26,7 @@ from .types import (
     LLMRequest, LLMResponse, QuotaExhaustedError, RateLimitError,
     ServerError, TimeoutError,
 )
-from .validators import validar
+from .validators import validar_cambios_aplicados, validar
 
 # ---------------------------------------------------------------------------
 # Instancias únicas de cada proveedor

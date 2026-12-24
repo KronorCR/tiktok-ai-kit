@@ -9,6 +9,7 @@ Uso:
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from pathlib import Path
@@ -35,6 +36,7 @@ from schemas_v2 import (
     VersionHistoria,
     _build_version_item_schema,
 )
+from telemetry import registrar_evento
 
 def _ollama_chat_con_timeout(kwargs: dict[str, Any], timeout_s: int = OLLAMA_TIMEOUT_S) -> Any:
 
@@ -1077,6 +1079,191 @@ def completar_final_video(ficha: dict[str, Any]) -> dict[str, Any]:
         ficha["estructura_narrativa"]["remate_visual"] = remate_visual
 
     return ficha
+
+
+# ========================================================================
+# FASE 1: Completar version_elegida con cambios + heredados
+# ========================================================================
+
+
+def extraer_cambios_estructurados(que_cambia: str) -> dict[str, str]:
+    """Parsea el texto libre 'que_cambia' y devuelve un dict campo→nuevo_valor.
+
+    Busca patrones como:
+      - protagonista: «Zara» → «Alex»
+      - especie: de «tiburón» a «delfín»
+      - escenas: agregar escena donde...
+      - final: nuevo desenlace con...
+
+    Devuelve {campo: nuevo_valor} para cada cambio detectado.
+    """
+    cambios = {}
+    texto = que_cambia.strip().lower()
+    lineas = [ln.strip() for ln in texto.split("\n") if ln.strip()]
+
+    # Patrón: "protagonista: «X» → «Y»" o "protagonista: de X a Y"
+    patron_flecha = re.compile(
+        r"^(?P<campo>\w+):\s*(?:«|de\s+)?(?P<antes>.+?)(?:»)?\s*(?:→|a)\s*(?:«)?(?P<despues>.+?)(?:»)?$",
+        re.IGNORECASE,
+    )
+    # Patrón: "protagonista: Y" (sin «antes»)
+    patron_simple = re.compile(r"^(?P<campo>\w+):\s*(?P<valor>.+)$", re.IGNORECASE)
+
+    for ln in lineas:
+        # Intentar primero con flecha
+        m = patron_flecha.match(ln)
+        if m:
+            campo = m.group("campo").strip()
+            despues = m.group("despues").strip()
+            # Mapear alias comunes
+            if campo in ("protagonista", "personaje", "personaje_principal"):
+                cambios["personaje_principal"] = despues
+            elif campo in ("especie", "tipo"):
+                cambios["especie_protagonista"] = despues
+            elif campo in ("genero", "género", "tono"):
+                cambios["genero"] = despues
+            elif campo in ("duracion", "duración", "duracion_s"):
+                # Intentar extraer número
+                nums = re.findall(r"\d+", despues)
+                if nums:
+                    cambios["duracion_s"] = int(nums[0])
+            elif campo in ("escenas", "estructura", "beats"):
+                cambios["escenas"] = despues
+            elif campo in ("final", "desenlace", "cliffhanger"):
+                cambios["final"] = despues
+            else:
+                # Campo desconocido, guardar tal cual
+                cambios[campo] = despues
+            continue
+
+        # Intentar patrón simple
+        m = patron_simple.match(ln)
+        if m:
+            campo = m.group("campo").strip()
+            valor = m.group("valor").strip()
+            if campo in ("protagonista", "personaje", "personaje_principal"):
+                cambios["personaje_principal"] = valor
+            elif campo in ("especie", "tipo"):
+                cambios["especie_protagonista"] = valor
+            elif campo in ("genero", "género", "tono"):
+                cambios["genero"] = valor
+            elif campo in ("duracion", "duración", "duracion_s"):
+                nums = re.findall(r"\d+", valor)
+                if nums:
+                    cambios["duracion_s"] = int(nums[0])
+            elif campo in ("escenas", "estructura", "beats"):
+                cambios["escenas"] = valor
+            elif campo in ("final", "desenlace", "cliffhanger"):
+                cambios["final"] = valor
+            else:
+                cambios[campo] = valor
+
+    return cambios
+
+
+def completar_version_canon(version: dict[str, Any], ficha: dict[str, Any]) -> None:
+    """Rellena version_elegida con TODOS los campos necesarios (cambios + heredados).
+
+    Args:
+        version: dict version_elegida (mutado in-place)
+        ficha: dict ficha_maestra con estructura completa
+
+    Efecto:
+        Actualiza version en-place con:
+        - Lo que cambió (según que_cambia)
+        - Lo que se hereda de ficha_maestra
+        - Campos calculados (duracion_sugerida_s)
+
+    Telemetría: registra evento con lista de campos heredados vs cambiados.
+    """
+    que_cambia = version.get("que_cambia") or ""
+    cambios = extraer_cambios_estructurados(que_cambia)
+
+    # Telemetría: campos antes de completar
+    campos_antes = set(version.keys())
+
+    # 1. Protagonista / especie
+    if "personaje_principal" in cambios:
+        version["personaje_principal"] = cambios["personaje_principal"]
+    elif "personaje_principal" not in version and "personaje_principal" in ficha:
+        version["personaje_principal"] = ficha["personaje_principal"]
+
+    if "especie_protagonista" in cambios:
+        version["especie_protagonista"] = cambios["especie_protagonista"]
+    elif "especie_protagonista" not in version and "especie_protagonista" in ficha:
+        version["especie_protagonista"] = ficha["especie_protagonista"]
+
+    # 2. Género / tono
+    if "genero" in cambios:
+        version["genero"] = cambios["genero"]
+    elif "genero" not in version and "genero" in ficha:
+        version["genero"] = ficha["genero"]
+
+    # 3. Duración
+    if "duracion_s" in cambios:
+        version["duracion_s"] = cambios["duracion_s"]
+    elif "duracion_s" not in version and "duracion_s" in ficha:
+        version["duracion_s"] = ficha["duracion_s"]
+
+    # 4. Escenas / beats (heredar estructura_narrativa)
+    if "escenas" in cambios:
+        # Cambio estructural: crear nueva estructura_narrativa
+        version["estructura_narrativa"] = {
+            "beats_principales": [cambios["escenas"]],
+            "cambio_estructural": True,
+        }
+    elif "estructura_narrativa" not in version and "estructura_narrativa" in ficha:
+        version["estructura_narrativa"] = ficha["estructura_narrativa"].copy()
+
+    # 5. Final / cliffhanger
+    if "final" in cambios and "estructura_narrativa" in version:
+        if isinstance(version["estructura_narrativa"], dict):
+            version["estructura_narrativa"]["cliffhanger"] = cambios["final"]
+    elif "estructura_narrativa" in version and "estructura_narrativa" in ficha:
+        # Heredar cliffhanger si no hay cambio
+        if isinstance(version["estructura_narrativa"], dict) and isinstance(
+            ficha.get("estructura_narrativa"), dict
+        ):
+            if "cliffhanger" not in version["estructura_narrativa"] and "cliffhanger" in ficha[
+                "estructura_narrativa"
+            ]:
+                version["estructura_narrativa"]["cliffhanger"] = ficha["estructura_narrativa"][
+                    "cliffhanger"
+                ]
+
+    # 6. Duracion sugerida (calcular si no existe)
+    if "duracion_sugerida_s" not in version:
+        # Calcular según beats/escenas
+        beats = []
+        if "estructura_narrativa" in version and isinstance(version["estructura_narrativa"], dict):
+            beats = version["estructura_narrativa"].get("beats_principales") or []
+        elif "estructura_narrativa" in ficha and isinstance(ficha["estructura_narrativa"], dict):
+            beats = ficha["estructura_narrativa"].get("beats_principales") or []
+
+        num_beats = len(beats) if isinstance(beats, list) else 0
+        if num_beats > 0:
+            # Regla: 12s por beat + 5s buffer
+            version["duracion_sugerida_s"] = num_beats * 12 + 5
+        elif "duracion_s" in version:
+            # Usar duración base + 10%
+            version["duracion_sugerida_s"] = int(version["duracion_s"] * 1.1)
+        elif "duracion_s" in ficha:
+            version["duracion_sugerida_s"] = int(ficha["duracion_s"] * 1.1)
+        else:
+            version["duracion_sugerida_s"] = 60  # Fallback
+
+    # Telemetría
+    campos_despues = set(version.keys())
+    heredados = list(campos_despues - campos_antes)
+    registrar_evento(
+        paso="completar_version_canon",
+        accion="completar",
+        datos={
+            "cambios": list(cambios.keys()),
+            "heredados": heredados,
+            "duracion_sugerida": version.get("duracion_sugerida_s"),
+        },
+    )
 
 
 def _resumir_tesis_corta(texto: str, max_chars: int = 200) -> str:

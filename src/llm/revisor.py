@@ -329,3 +329,132 @@ def revisar(
         instruccion = "; ".join(str(p) for p in problemas[:3])
 
     return False, instruccion or "Revisa y mejora la calidad general del contenido."
+
+
+# ===========================================================================
+# FASE 5: Validación específica de especies con regeneración automática
+# ===========================================================================
+
+
+def validar_y_corregir_especies(
+    breakdown: dict[str, Any],
+    version_elegida: dict[str, Any],
+) -> tuple[dict[str, Any], bool]:
+    """Valida que las especies en el breakdown coincidan con version_elegida.
+    
+    Si detecta divergencias, genera un hint de corrección automático.
+    
+    Args:
+        breakdown: desglose generado por el LLM
+        version_elegida: versión con especies esperadas
+    
+    Returns:
+        (breakdown_corregido, necesita_regeneracion)
+        - breakdown_corregido: mismo breakdown si OK, o con hint para regenerar
+        - necesita_regeneracion: True si se detectaron divergencias
+    """
+    from llm.validators import validar_cambios_aplicados
+    
+    divergencias = validar_cambios_aplicados(version_elegida, breakdown, "")
+    divergencias_especies = [
+        d for d in divergencias
+        if d.get("tipo") == "especie_divergente"
+    ]
+    
+    if not divergencias_especies:
+        # Sin divergencias de especies, todo OK
+        return breakdown, False
+    
+    # Construir hint de corrección
+    correcciones = []
+    for div in divergencias_especies:
+        datos = div.get("datos", {})
+        personaje_id = datos.get("personaje_id", "?")
+        esperado = datos.get("esperado", "")
+        encontrado = datos.get("encontrado", "")
+        escena_id = datos.get("escena_id", "?")
+        
+        correcciones.append(
+            f"Escena {escena_id}: {personaje_id} debe ser '{esperado}' (no '{encontrado}')"
+        )
+    
+    hint = (
+        "⚠️ CORRECCIÓN DE ESPECIES OBLIGATORIA:\n"
+        + "\n".join(f"• {c}" for c in correcciones[:5])  # max 5 para no saturar
+        + "\n\nCopia las especies EXACTAMENTE de la lista de personajes. "
+        "NO inventes sinónimos ni cambies términos."
+    )
+    
+    logger.warning(
+        "validar_y_corregir_especies: detectadas %d divergencias de especies. "
+        "Se necesita regeneración con hint.",
+        len(divergencias_especies)
+    )
+    
+    # Registrar en telemetría
+    try:
+        from telemetry import registrar_evento
+        registrar_evento(
+            paso="validar_y_corregir_especies",
+            accion="detectar_divergencias",
+            datos={
+                "num_divergencias": len(divergencias_especies),
+                "correcciones": correcciones[:5],
+            },
+        )
+    except Exception:
+        pass
+    
+    return breakdown, True
+
+
+def revisar_desglose_completo(
+    breakdown: dict[str, Any],
+    version_elegida: dict[str, Any],
+    provider_generador: str = "",
+) -> tuple[bool, str]:
+    """Revisión completa del desglose: rúbrica general + validación de especies.
+    
+    Args:
+        breakdown: desglose generado
+        version_elegida: versión con datos esperados
+        provider_generador: proveedor que generó el breakdown
+    
+    Returns:
+        (aprobado, instruccion_de_correccion)
+    """
+    # 1. Revisión con rúbrica general
+    contexto = {
+        "tesis_central": version_elegida.get("tesis_central", ""),
+        "estilo_nombre": "",  # Se pasa desde pasos_llm si está disponible
+    }
+    
+    aprobado_rubrica, instruccion_rubrica = revisar(
+        "desglose",
+        breakdown,
+        contexto,
+        provider_generador=provider_generador
+    )
+    
+    # 2. Validación específica de especies
+    _, necesita_regeneracion = validar_y_corregir_especies(breakdown, version_elegida)
+    
+    if necesita_regeneracion:
+        # Prioridad: corregir especies antes que otros problemas
+        especies_esperadas = {}
+        for p in (version_elegida.get("personajes") or []):
+            pid = p.get("id") or p.get("nombre")
+            especie = p.get("especie") or p.get("especie_o_tipo") or ""
+            if pid and especie:
+                especies_esperadas[str(pid)] = especie
+        
+        hint_especies = (
+            "CORRIGE LAS ESPECIES de los personajes:\n"
+            + "\n".join(f"  {pid}: {esp}" for pid, esp in especies_esperadas.items())
+            + "\n\nUsa EXACTAMENTE estos nombres de especies en TODAS las escenas."
+        )
+        
+        return False, hint_especies
+    
+    # 3. Si especies OK, devolver resultado de rúbrica general
+    return aprobado_rubrica, instruccion_rubrica

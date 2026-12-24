@@ -353,6 +353,14 @@ def render_sidebar(
                 else:
 
                     st.error("No se pudo leer el archivo JSON de esa sesión.")
+        
+        # FASE 4: Mostrar resumen de métricas de esta sesión
+        try:
+            from ui_warnings import mostrar_resumen_metricas
+            mostrar_resumen_metricas(proyecto.get("session_id", ""))
+        except Exception:
+            # Si falla, no mostrar métricas (no crítico)
+            pass
 
 
 def completos_listos(completados: int, total: int) -> bool:

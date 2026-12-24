@@ -57,6 +57,93 @@ from schemas_v2 import (  # noqa: E402
     _SUBSTAGE_INFO,
 )
 
+
+# ========================================================================
+# FASE 3: Normalización de especies
+# ========================================================================
+
+
+def _normalizar_especie(especie_raw: str) -> str:
+    """Normaliza nombres de especies a forma canónica para prevenir divergencias.
+    
+    Args:
+        especie_raw: especie tal como viene del LLM (ej: "Delfín", "cetaceo")
+    
+    Returns:
+        Especie normalizada (ej: "delfín")
+    
+    Ejemplos:
+        "Delfín" → "delfín"
+        "cetaceo" → "delfín"
+        "TIBURON" → "tiburón"
+        "Escualo" → "tiburón"
+        "Pulpo gigante" → "pulpo"
+    """
+    if not especie_raw:
+        return ""
+    
+    # Normalizar a minúsculas y quitar espacios extra
+    normalizado = especie_raw.strip().lower()
+    
+    # Mapa de sinónimos → forma canónica
+    normalizaciones = {
+        # Cetáceos
+        "cetaceo": "delfín",
+        "cetáceo": "delfín",
+        "ballena": "ballena",
+        "orca": "orca",
+        
+        # Tiburones
+        "tiburon": "tiburón",
+        "escualo": "tiburón",
+        "jaqueton": "tiburón",
+        "tiburón blanco": "tiburón",
+        "tiburón tigre": "tiburón",
+        
+        # Pulpos
+        "octopus": "pulpo",
+        "cefalopodo": "pulpo",
+        "cefalópodo": "pulpo",
+        "pulpo gigante": "pulpo",
+        
+        # Peces genéricos
+        "pescado": "pez",
+        "pececito": "pez",
+        
+        # Tortugas
+        "tortuga marina": "tortuga",
+        "quelonio": "tortuga",
+        
+        # Medusas
+        "aguamala": "medusa",
+        "aguamala": "medusa",
+        
+        # Rayas
+        "manta": "raya",
+        "manta raya": "raya",
+        
+        # Cangrejos
+        "cangrejo ermitaño": "cangrejo",
+        "jaiba": "cangrejo",
+        
+        # Caballitos
+        "caballito de mar": "caballito de mar",
+        "hipocampo": "caballito de mar",
+    }
+    
+    # Buscar match exacto
+    if normalizado in normalizaciones:
+        return normalizaciones[normalizado]
+    
+    # Buscar match parcial (ej: "pulpo rojo" → "pulpo")
+    for sinonimo, canonica in normalizaciones.items():
+        if sinonimo in normalizado:
+            return canonica
+    
+    # Si no hay match, devolver normalizado simple (minúsculas, sin espacios extra)
+    return normalizado
+
+
 def validar_paso_completo(proyecto: dict[str, Any], paso_id: str) -> bool:
 
     """Verifica que los datos requeridos de `paso_id` están completos y válidos."""
@@ -1507,6 +1594,9 @@ def _normalizar_version_dict(
         desc = str(p.get("descripcion_completa") or f"{nombre}, {rasgo}").strip()
 
         especie = str(p.get("especie") or p.get("especie_o_tipo") or "").strip()
+        
+        # FASE 3: Normalizar especies comunes a forma canónica
+        especie_normalizada = _normalizar_especie(especie) if especie else ""
 
         personajes_norm.append(
 
@@ -1522,7 +1612,7 @@ def _normalizar_version_dict(
 
                 "descripcion_completa": desc,
 
-                "especie": especie,
+                "especie": especie_normalizada,
 
             }
 
@@ -1596,6 +1686,16 @@ def _normalizar_version_dict(
         "duracion_motivo": str(raw.get("duracion_motivo") or "").strip(),
 
     }
+    
+    # FASE 3: Calcular duracion_sugerida_s si el LLM no la devolvió
+    if not candidato.get("duracion_sugerida_s"):
+        # Estimar basado en sinopsis (regla: 1 palabra = 0.5s lectura + 2s visual = 2.5s total)
+        sinopsis = candidato.get("sinopsis") or ""
+        num_palabras = len(sinopsis.split())
+        # Fórmula conservadora: 60s base + (palabras * 2.5) hasta max 90s
+        duracion_estimada = min(60 + int(num_palabras * 2.5), 90)
+        candidato["duracion_sugerida_s"] = duracion_estimada
+        candidato["duracion_motivo"] = f"Estimado automáticamente ({num_palabras} palabras en sinopsis)"
 
     validado = VersionHistoria.model_validate(candidato)
 
