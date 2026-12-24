@@ -121,7 +121,8 @@ def registrar_lectura_incorrecta(
 def registrar_evento(
     evento: str,
     proyecto_id: str,
-    detalles: Optional[dict[str, Any]] = None
+    detalles: Optional[dict[str, Any]] = None,
+    paso: Optional[str] = None
 ) -> None:
     """Registra un evento general del flujo.
     
@@ -129,6 +130,7 @@ def registrar_evento(
         evento: Tipo de evento (ej: "version_elegida", "desglose_generado")
         proyecto_id: session_id del proyecto
         detalles: Información adicional del evento
+        paso: Paso específico (opcional, default: "evento")
     
     Ejemplo:
         registrar_evento("version_elegida", session_id, {
@@ -138,7 +140,7 @@ def registrar_evento(
         })
     """
     registrar_metrica(
-        paso="evento",
+        paso=paso or "evento",
         proyecto_id=proyecto_id,
         metrica=evento,
         valor=detalles or {}
