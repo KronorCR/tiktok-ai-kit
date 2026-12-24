@@ -122,7 +122,7 @@ def registrar_evento(
     evento: str,
     proyecto_id: str,
     detalles: Optional[dict[str, Any]] = None,
-    paso: Optional[str] = None
+    **kwargs: Any
 ) -> None:
     """Registra un evento general del flujo.
     
@@ -130,7 +130,7 @@ def registrar_evento(
         evento: Tipo de evento (ej: "version_elegida", "desglose_generado")
         proyecto_id: session_id del proyecto
         detalles: Información adicional del evento
-        paso: Paso específico (opcional, default: "evento")
+        **kwargs: Parámetros adicionales (paso, accion, etc.)
     
     Ejemplo:
         registrar_evento("version_elegida", session_id, {
@@ -138,12 +138,24 @@ def registrar_evento(
             "titulo": "El pulpo del tesoro",
             "que_cambia": "Mecanismo: relojes → monedas"
         })
+        registrar_evento("desglose", session_id, {...}, paso="desglose", accion="generar")
     """
+    # Extraer paso si está en kwargs, sino usar "evento"
+    paso = kwargs.pop("paso", "evento")
+    
+    # Merge detalles con kwargs restantes
+    valor = detalles or {}
+    if kwargs:
+        if isinstance(valor, dict):
+            valor.update(kwargs)
+        else:
+            valor = {"valor_original": valor, **kwargs}
+    
     registrar_metrica(
-        paso=paso or "evento",
+        paso=paso,
         proyecto_id=proyecto_id,
         metrica=evento,
-        valor=detalles or {}
+        valor=valor
     )
 
 
