@@ -2968,6 +2968,79 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
 
     st.caption("Tu kit de producción completo está listo para copiar o descargar en ZIP.")
 
+    # ── Detección de Parte 2 pendiente ───────────────────────────────────
+    breakdown = proyecto.get("breakdown") or {}
+    partes = breakdown.get("partes") or []
+    parte_activa = int(breakdown.get("parte_activa") or 1)
+    
+    if len(partes) > 1 and parte_activa < len(partes):
+        # Hay partes pendientes → mostrar aviso + botón para activar siguiente
+        parte_actual_data = partes[parte_activa - 1] if (parte_activa - 1) < len(partes) else {}
+        parte_siguiente_data = partes[parte_activa] if parte_activa < len(partes) else {}
+        
+        num_escenas_actual = len(parte_actual_data.get("scenes") or [])
+        num_escenas_siguiente = len(parte_siguiente_data.get("scenes") or [])
+        dur_actual = sum(int(s.get("duration_sec") or 0) for s in (parte_actual_data.get("scenes") or []))
+        dur_siguiente = sum(int(s.get("duration_sec") or 0) for s in (parte_siguiente_data.get("scenes") or []))
+        
+        st.success(f"✅ **Parte {parte_activa} completada** ({num_escenas_actual} escenas, {dur_actual}s)")
+        st.info(f"⏭️ **Parte {parte_activa + 1} pendiente** ({num_escenas_siguiente} escenas, {dur_siguiente}s estimados)")
+        
+        col_msg, col_btn = st.columns([3, 1])
+        with col_msg:
+            st.markdown(
+                f"**Continúa con la Parte {parte_activa + 1}** para completar tu historia. "
+                f"Reutilizaremos los personajes ya creados y solo necesitarás trabajar en los nuevos escenarios."
+            )
+        with col_btn:
+            if st.button(
+                f"▶ Comenzar Parte {parte_activa + 1}",
+                key=f"p8_activar_parte_{sid}_{parte_activa + 1}",
+                type="primary",
+                use_container_width=True,
+            ):
+                # Guardar estado actual en la parte que dejamos
+                for _k in ("scenes", "hooks", "selected_hook_id", "has_cta",
+                           "characters", "total_seconds", "sequence_summary"):
+                    if _k in breakdown:
+                        partes[parte_activa - 1][_k] = breakdown[_k]
+                
+                # Activar siguiente parte
+                proyecto["breakdown"]["parte_activa"] = parte_activa + 1
+                
+                # Propagar datos de la siguiente parte al nivel raíz
+                for _k in ("scenes", "hooks", "selected_hook_id", "has_cta",
+                           "characters", "total_seconds", "sequence_summary"):
+                    if _k in parte_siguiente_data:
+                        proyecto["breakdown"][_k] = parte_siguiente_data[_k]
+                
+                # Mantener personajes (ya creados en Parte 1)
+                # NO resetear personajes_completos
+                
+                # Resetear desde Paso 5 (Escenarios) en adelante para permitir reedición
+                from pipeline_utils import invalidar_desde
+                pasos_a_limpiar = ["escenarios", "animacion", "titulo_portada", "publicacion"]
+                completos = set(proyecto.get("pasos_completos") or [])
+                for paso_id in pasos_a_limpiar:
+                    completos.discard(paso_id)
+                proyecto["pasos_completos"] = list(completos)
+                
+                # Volver a Paso 5 (Escenarios)
+                proyecto["paso_actual"] = "escenarios"
+                
+                # Limpiar flags de edición
+                proyecto["breakdown_editado"] = False
+                proyecto.pop("escenarios", None)  # Regenerar escenarios para Parte 2
+                proyecto.pop("escenarios_borrador", None)
+                proyecto.pop("planos_con_prompts", None)
+                proyecto.pop("titulo_elegido", None)
+                proyecto.pop("l7a_titulos", None)
+                
+                guardar_sesion_proyecto(proyecto)
+                st.rerun()
+        
+        st.divider()
+
     # Sección 1 → Resumen en 4 métricas
 
     c1, c2, c3, c4 = st.columns(4)
