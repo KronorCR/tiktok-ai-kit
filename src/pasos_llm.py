@@ -2027,6 +2027,20 @@ def generar_personajes_ollama(
                             "revisor personajes: fallo ignorado (%s: %s)",
                             type(_rev_err).__name__, _rev_err,
                         )
+                    
+                    # Enriquecer perfiles de voz para Flow/Veo (mejora especificidad)
+                    try:
+                        from voice_profiles import enriquecer_voces_proyecto
+                        _proyecto_temp = {"personajes_completos": fichas, "idioma": proyecto.get("idioma")}
+                        enriquecer_voces_proyecto(_proyecto_temp, forzar=False)
+                        fichas = _proyecto_temp["personajes_completos"]
+                    except Exception as _voz_err:  # noqa: BLE001
+                        import logging as _log
+                        _log.getLogger(__name__).warning(
+                            "enriquecer_voces: fallo ignorado (%s: %s)",
+                            type(_voz_err).__name__, _voz_err,
+                        )
+                    
                     return fichas, nota
 
         except Exception as _orch_err:  # noqa: BLE001

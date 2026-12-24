@@ -246,7 +246,7 @@ REGLAS
     "motivacion_y_miedo": "qué quiere conseguir a toda costa y qué teme perder",
     "contraste_visual_rol": "si es antagonista/villano o rival, cómo contrasta en silueta, paleta, postura o mirada frente al protagonista",
     "tics_o_gestos_clave": "1 o 2 manías físicas repetitivas al hablar, mentir o reaccionar",
-    "voz": "género aparente, edad, timbre, ritmo, acento",
+    "voz": "ESPECIFICACIÓN DETALLADA para Google Flow/Veo (ej: 'Female voice, mid-20s, warm and playful tone, slightly raspy, medium pace, casual urban accent' o 'Male voice, elderly, deep and gravelly, slow deliberate pace, wise storyteller tone' o 'Child voice, 8-10 years, high-pitched and energetic, fast excited pace, innocent curiosity'). SIEMPRE incluir: 1) género (male/female/child/androgynous), 2) edad aparente, 3) cualidad tonal (warm/cold/raspy/smooth/gravelly/breathy), 4) ritmo (fast/medium/slow/deliberate), 5) carácter único (playful/serious/mysterious/cheerful/menacing). Para personajes no-humanos, especificar cómo suena (ej: 'robotic monotone', 'ethereal echoing', 'gruff animal-like')",
     "relacion_con_otros": "",
     "identity_parts": {
       "head": "material exacto de la cabeza, ej: orange citrus peel, transparent blue scales, polished oak wood",
