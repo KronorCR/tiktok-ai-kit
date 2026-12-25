@@ -156,27 +156,35 @@ def _guardar_imagen_pegada(
     pil_image: Any,
     session_id: str,
     prefijo: str,
-) -> Optional[Path]:
-    """Guarda una imagen PIL (del portapapeles) en data/imagenes/<sid>/ y sube a R2."""
+) -> Optional[str]:
+    """Guarda una imagen PIL (del portapapeles) en R2 y retorna la key relativa.
+    
+    Returns:
+        Key de R2 (ej: 'imagenes/44653a440f04/personaje_frutimelón_paste.png') o None
+    """
     if pil_image is None:
         return None
     try:
         import io
-        from llm import config as _cfg
-        directorio = _cfg.IMAGENES_DIR / session_id
-        directorio.mkdir(parents=True, exist_ok=True)
-        ruta = directorio / f"{prefijo}_paste.png"
+        from llm.imagen import _subir_imagen_r2, _r2_key_imagen
+        
+        nombre = f"{prefijo}_paste.png"
         buf = io.BytesIO()
         pil_image.save(buf, format="PNG")
         data = buf.getvalue()
-        ruta.write_bytes(data)
-        # Subir también a R2 para sobrevivir reinicios de Railway
-        try:
-            from llm.imagen import _subir_imagen_r2
-            _subir_imagen_r2(session_id, ruta.name, data)
-        except Exception:
-            pass
-        return ruta
+        
+        # Subir a R2 (persistente)
+        _subir_imagen_r2(session_id, nombre, data)
+        
+        # También guardar localmente para acceso inmediato
+        from llm import config as _cfg
+        directorio = _cfg.IMAGENES_DIR / session_id
+        directorio.mkdir(parents=True, exist_ok=True)
+        ruta_local = directorio / nombre
+        ruta_local.write_bytes(data)
+        
+        # Retornar key de R2 (no Path local)
+        return _r2_key_imagen(session_id, nombre)
     except Exception:  # noqa: BLE001
         return None
 
@@ -187,8 +195,8 @@ def _render_uploader_con_paste(
     paste_key: str,
     session_id: str,
     prefijo: str,
-) -> Optional[Path]:
-    """Botón 📋 Pegar imagen desde portapapeles. Devuelve la ruta guardada o None."""
+) -> Optional[str]:
+    """Botón 📋 Pegar imagen desde portapapeles. Devuelve la key de R2 guardada o None."""
     if not _PASTE_DISPONIBLE:
         st.caption("paste N/A")
         return None
@@ -231,7 +239,7 @@ def _render_uploader_con_paste(
 def _refs_personajes(proyecto: dict[str, Any], sid: str) -> list[Path]:
     """Devuelve hasta MAX_CHAR_REFS rutas de imágenes de personajes ya generadas.
 
-    Busca primero en proyecto['imagenes_personaje'] (dict nombre->ruta),
+    Busca primero en proyecto['imagenes_personaje'] (dict nombre->key_r2),
     luego en proyecto['imagenes_plano'] para los primeros planos generados.
     Omite archivos inexistentes o vacíos.
     """
@@ -240,9 +248,10 @@ def _refs_personajes(proyecto: dict[str, Any], sid: str) -> list[Path]:
     rutas: list[Path] = []
 
     # 1. Imágenes de personajes explícitas (Paso 4) -- refs de personaje (hasta 4)
-    for ruta_str in (proyecto.get("imagenes_personaje") or {}).values():
-        p = Path(str(ruta_str))
-        if p.is_file() and p.stat().st_size > 0:
+    for key_r2 in (proyecto.get("imagenes_personaje") or {}).values():
+        # Convertir key de R2 a Path local (descarga si es necesario)
+        p = asegurar_imagen_local(sid, str(key_r2))
+        if p and p.is_file() and p.stat().st_size > 0:
             rutas.append(p)
         if len(rutas) >= MAX_CHAR_REFS:
             return rutas
@@ -250,9 +259,9 @@ def _refs_personajes(proyecto: dict[str, Any], sid: str) -> list[Path]:
     # 2. Fallback: primeras imágenes de planos ya generadas (misma sesión = consistencia aproximada)
     if len(rutas) < MAX_CHAR_REFS:
         imagenes_plano = proyecto.get("imagenes_plano") or {}
-        for ruta_str in imagenes_plano.values():
-            p = Path(str(ruta_str))
-            if p.is_file() and p.stat().st_size > 0 and p not in rutas:
+        for key_r2 in imagenes_plano.values():
+            p = asegurar_imagen_local(sid, str(key_r2))
+            if p and p.is_file() and p.stat().st_size > 0 and p not in rutas:
                 rutas.append(p)
             if len(rutas) >= MAX_CHAR_REFS:
                 break
@@ -1281,9 +1290,12 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
                     prefijo=f"personaje_{nombre_key}",
                 )
                 if ruta_nueva:
-                    proyecto.setdefault("imagenes_personaje", {})[nombre] = str(ruta_nueva)
+                    proyecto.setdefault("imagenes_personaje", {})[nombre] = ruta_nueva
                     guardar_sesion_proyecto(proyecto)
-                    st.image(str(ruta_nueva), caption=f"Ref · {nombre}", use_column_width=True)
+                    # Mostrar imagen: traer de R2 si es necesario
+                    ruta_local = asegurar_imagen_local(sid, ruta_nueva)
+                    if ruta_local and ruta_local.exists():
+                        st.image(str(ruta_local), caption=f"Ref · {nombre}", use_column_width=True)
                     st.success("Imagen guardada.")
                 _render_bloque_prompt_imagen(
                     prompt_ref,
@@ -1727,9 +1739,12 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     prefijo=f"escenario_{esc_key}",
                 )
                 if ruta_nueva:
-                    proyecto.setdefault("imagenes_escenario", {})[esc_id_str] = str(ruta_nueva)
+                    proyecto.setdefault("imagenes_escenario", {})[esc_id_str] = ruta_nueva
                     guardar_sesion_proyecto(proyecto)
-                    st.image(str(ruta_nueva), caption=f"Ref · {nombre_esc}", use_column_width=True)
+                    # Mostrar imagen: traer de R2 si es necesario
+                    ruta_local = asegurar_imagen_local(sid, ruta_nueva)
+                    if ruta_local and ruta_local.exists():
+                        st.image(str(ruta_local), caption=f"Ref · {nombre_esc}", use_column_width=True)
                     st.success("Imagen guardada.")
                 _render_bloque_prompt_imagen(
                     prompt_esc_ref,
@@ -2205,9 +2220,11 @@ def _render_planos_animacion(
 
     def _img_plano(pl: dict[str, Any]) -> Optional[Path]:
         _pid = str(pl["id"])
-        _ruta = (proyecto.get("imagenes_plano") or {}).get(_pid)
-        if _ruta and Path(_ruta).is_file():
-            return Path(_ruta)
+        _key_r2 = (proyecto.get("imagenes_plano") or {}).get(_pid)
+        if _key_r2:
+            p = asegurar_imagen_local(sid, _key_r2)
+            if p and p.is_file():
+                return p
         _esc_lista = proyecto.get("escenarios") or proyecto.get("escenarios_borrador") or []
         _esc_match = next(
             (e for e in _esc_lista if e.get("escena_id") == _pid or e.get("id") == f"E{_pid}"),
@@ -2215,9 +2232,11 @@ def _render_planos_animacion(
         )
         if _esc_match:
             _esc_id_str = str(_esc_match.get("id") or "")
-            _img_esc_path = (proyecto.get("imagenes_escenario") or {}).get(_esc_id_str)
-            if _img_esc_path and Path(_img_esc_path).is_file():
-                return Path(_img_esc_path)
+            _key_esc = (proyecto.get("imagenes_escenario") or {}).get(_esc_id_str)
+            if _key_esc:
+                p_esc = asegurar_imagen_local(sid, _key_esc)
+                if p_esc and p_esc.is_file():
+                    return p_esc
         return None
 
     _inyectar_css_g()
@@ -2310,7 +2329,11 @@ def _render_planos_animacion(
                     estilo_data=estilo_data,
                 ) if prompt_img else prompt_img
                 ruta_plano_guardada = proyecto.get("imagenes_plano", {}).get(str(pid))
-                img_previa = Path(ruta_plano_guardada) if ruta_plano_guardada and Path(ruta_plano_guardada).is_file() else None
+                img_previa = None
+                if ruta_plano_guardada:
+                    p_prev = asegurar_imagen_local(sid, ruta_plano_guardada)
+                    if p_prev and p_prev.is_file():
+                        img_previa = p_prev
                 if img_previa is None and prompt_img:
                     img_previa = imagen_existente(prompt_img, sid, f"plano_{pid}")
                 if img_previa is not None:
@@ -2347,9 +2370,12 @@ def _render_planos_animacion(
                     prefijo=f"plano_{pid}",
                 )
                 if ruta_nueva:
-                    proyecto.setdefault("imagenes_plano", {})[str(pid)] = str(ruta_nueva)
+                    proyecto.setdefault("imagenes_plano", {})[str(pid)] = ruta_nueva
                     guardar_sesion_proyecto(proyecto)
-                    st.image(str(ruta_nueva), use_column_width=True)
+                    # Mostrar imagen: traer de R2 si es necesario
+                    ruta_local = asegurar_imagen_local(sid, ruta_nueva)
+                    if ruta_local and ruta_local.exists():
+                        st.image(str(ruta_local), use_column_width=True)
                     st.success("Imagen guardada.")
                 _render_bloque_prompt_imagen(
                     prompt_img,
@@ -2939,9 +2965,12 @@ def _render_paso_7_titulo_portada(proyecto: dict[str, Any]) -> None:
             prefijo="portada",
         )
         if ruta_nueva:
-            proyecto["imagen_portada"] = str(ruta_nueva)
+            proyecto["imagen_portada"] = ruta_nueva
             guardar_sesion_proyecto(proyecto)
-            st.image(str(ruta_nueva), use_column_width=True)
+            # Mostrar imagen: traer de R2 si es necesario
+            ruta_local = asegurar_imagen_local(sid, ruta_nueva)
+            if ruta_local and ruta_local.exists():
+                st.image(str(ruta_local), use_column_width=True)
             st.success("Portada guardada.")
 
         _render_bloque_prompt_imagen(
@@ -3164,9 +3193,10 @@ def _render_paso_8_publicacion(proyecto: dict[str, Any]) -> None:
             zip_file.writestr("metadata.json", metadata_txt)
             # Imágenes si existen
             for img_dict in [proyecto.get("imagenes_personaje") or {}, proyecto.get("imagenes_escenario") or {}, proyecto.get("imagenes_plano") or {}]:
-                for nombre, ruta_str in img_dict.items():
-                    ruta = Path(ruta_str)
-                    if ruta.is_file():
+                for nombre, key_r2 in img_dict.items():
+                    # Convertir key de R2 a Path local
+                    ruta = asegurar_imagen_local(sid, key_r2)
+                    if ruta and ruta.is_file():
                         zip_file.write(ruta, f"imagenes/{ruta.name}")
         zip_buffer.seek(0)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
