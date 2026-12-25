@@ -190,6 +190,7 @@ def guardar_sesion_proyecto(proyecto: dict[str, Any]) -> None:
                 )
         
         # 3. Sincronizar imagenes_personaje a personaje.imagen_path (fix persistencia)
+        personajes = proyecto.get("personajes_completos", [])
         imagenes_pers = proyecto.get("imagenes_personaje", {})
         if imagenes_pers and personajes:
             for p in personajes:
@@ -208,7 +209,6 @@ def guardar_sesion_proyecto(proyecto: dict[str, Any]) -> None:
                     p["imagen_path"] = str(ruta_img)
         
         # 4. Guardar personajes completos
-        personajes = proyecto.get("personajes_completos", [])
         if personajes:
             conn.execute("DELETE FROM personajes_completos WHERE session_id = ?", (sid,))
             for i, p in enumerate(personajes):
