@@ -1153,17 +1153,47 @@ def asegurar_imagen_local(sid: str, ruta: str) -> "Optional[Path]":
 
     Usar para existencia y galería: cuesta microsegundos si ya está en disco,
     1 GET la primera vez tras un reinicio de Railway.
+    
+    Args:
+        sid: Session ID
+        ruta: Puede ser:
+            - Key de R2: "imagenes/44653a440f04/personaje_frutimelón_paste.png"
+            - Ruta absoluta: "/app/data/imagenes/44653a440f04/personaje_frutimelón_paste.png"
+            - Ruta relativa: "data/sessions/44653a440f04/personaje.jpg"
+    
+    Returns:
+        Path local válido o None si no se pudo obtener
     """
     from pathlib import Path as _Path
-    p = _Path(ruta)
+    from llm import config as _cfg  # type: ignore
+    
+    # 1. Si ruta es key de R2 (empieza con "imagenes/sid/"), convertir a Path local
+    if ruta.startswith("imagenes/"):
+        # Extraer nombre de archivo de la key de R2
+        # "imagenes/44653a440f04/personaje_frutimelón_paste.png" → "personaje_frutimelón_paste.png"
+        partes = ruta.split("/")
+        if len(partes) >= 3:
+            nombre_archivo = partes[-1]  # Último elemento
+            # Construir ruta local: IMAGENES_DIR/sid/nombre_archivo
+            p = _cfg.IMAGENES_DIR / sid / nombre_archivo
+        else:
+            return None
+    else:
+        # 2. Ruta tradicional (absoluta o relativa)
+        p = _Path(ruta)
+    
+    # 3. Si ya existe localmente, retornar
     if p.is_file():
         return p
+    
+    # 4. Si no existe, intentar descargar de R2
     try:
         from llm.imagen import _descargar_imagen_r2  # type: ignore
         if _descargar_imagen_r2(sid, p.name, p):
             return p
     except Exception:
         pass
+    
     return None
 
 
