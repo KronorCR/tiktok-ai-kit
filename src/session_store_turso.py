@@ -189,7 +189,25 @@ def guardar_sesion_proyecto(proyecto: dict[str, Any]) -> None:
                     (sid, paso_id)
                 )
         
-        # 3. Guardar personajes completos
+        # 3. Sincronizar imagenes_personaje a personaje.imagen_path (fix persistencia)
+        imagenes_pers = proyecto.get("imagenes_personaje", {})
+        if imagenes_pers and personajes:
+            for p in personajes:
+                nombre = str(p.get("nombre", ""))
+                nombre_key = nombre.lower().replace(" ", "_")
+                pid = str(p.get("id", ""))
+                
+                # Buscar imagen por múltiples claves
+                ruta_img = (
+                    imagenes_pers.get(nombre)  # Por nombre exacto
+                    or imagenes_pers.get(nombre_key)  # Por nombre normalizado
+                    or imagenes_pers.get(pid)  # Por ID
+                )
+                
+                if ruta_img:
+                    p["imagen_path"] = str(ruta_img)
+        
+        # 4. Guardar personajes completos
         personajes = proyecto.get("personajes_completos", [])
         if personajes:
             conn.execute("DELETE FROM personajes_completos WHERE session_id = ?", (sid,))
@@ -258,8 +276,26 @@ def guardar_sesion_proyecto(proyecto: dict[str, Any]) -> None:
                     else:
                         raise
         
-        # 4. Guardar escenarios completos
+        # 4. Sincronizar imagenes_escenario a escenario.imagen_path (fix persistencia)
+        imagenes_esc = proyecto.get("imagenes_escenario", {})
         escenarios = proyecto.get("escenarios", [])
+        if imagenes_esc and escenarios:
+            for e in escenarios:
+                eid = str(e.get("id", ""))
+                enombre = str(e.get("nombre", ""))
+                enombre_key = enombre.lower().replace(" ", "_")
+                
+                # Buscar imagen por múltiples claves
+                ruta_img_esc = (
+                    imagenes_esc.get(eid)  # Por ID
+                    or imagenes_esc.get(enombre)  # Por nombre exacto
+                    or imagenes_esc.get(enombre_key)  # Por nombre normalizado
+                )
+                
+                if ruta_img_esc:
+                    e["imagen_path"] = str(ruta_img_esc)
+        
+        # 5. Guardar escenarios completos
         if escenarios:
             conn.execute("DELETE FROM escenarios_completos WHERE session_id = ?", (sid,))
             for i, e in enumerate(escenarios):
@@ -310,7 +346,7 @@ def guardar_sesion_proyecto(proyecto: dict[str, Any]) -> None:
                     else:
                         raise
         
-        # 5. Guardar blobs JSON (campos grandes)
+        # 6. Guardar blobs JSON (campos grandes)
         conn.execute(
             """
             INSERT INTO sessions_data_blobs (
@@ -469,6 +505,17 @@ def cargar_sesion_proyecto(session_id: str) -> Optional[dict[str, Any]]:
                 })
             proyecto["personajes_completos"] = personajes
             
+            # Reconstruir imagenes_personaje desde personaje.imagen_path
+            imagenes_pers = {}
+            for p in personajes:
+                img_path = p.get("imagen_path", "")
+                if img_path:
+                    nombre = p.get("nombre", "")
+                    if nombre:
+                        imagenes_pers[nombre] = img_path
+            if imagenes_pers:
+                proyecto["imagenes_personaje"] = imagenes_pers
+            
             # Escenarios completos
             cur_esc = conn.execute(
                 "SELECT * FROM escenarios_completos WHERE session_id = ? ORDER BY orden",
@@ -484,6 +531,19 @@ def cargar_sesion_proyecto(session_id: str) -> Optional[dict[str, Any]]:
                     "imagen_path": e_row["imagen_path"] or "",
                 })
             proyecto["escenarios"] = escenarios
+            
+            # Reconstruir imagenes_escenario desde escenario.imagen_path
+            imagenes_esc = {}
+            for e in escenarios:
+                img_path_e = e.get("imagen_path", "")
+                if img_path_e:
+                    # Buscar ID del escenario (puede no estar en la tabla escenarios_completos)
+                    # Usar nombre como clave fallback
+                    enombre = e.get("nombre", "")
+                    if enombre:
+                        imagenes_esc[enombre] = img_path_e
+            if imagenes_esc:
+                proyecto["imagenes_escenario"] = imagenes_esc
             
             # Blobs JSON
             cur_blobs = conn.execute(
