@@ -1101,11 +1101,22 @@ def _render_paso_4_personajes(proyecto: dict[str, Any]) -> None:
     def _img_p4(q: dict[str, Any], q_idx: int) -> Optional[Path]:
         _nombre = str(q.get("nombre") or f"Personaje {q_idx + 1}")
         _nombre_key = _nombre.lower().replace(" ", "_")
-        _ruta = (proyecto.get("imagenes_personaje") or {}).get(_nombre)
+        _pid = str(q.get("id") or "")
+        
+        # Buscar imagen en proyecto["imagenes_personaje"] con múltiples claves
+        _imgs = proyecto.get("imagenes_personaje") or {}
+        _ruta = (
+            _imgs.get(_nombre)  # Por nombre exacto
+            or _imgs.get(_nombre_key)  # Por nombre normalizado
+            or _imgs.get(_pid)  # Por ID del personaje
+        )
+        
         if _ruta:
             p = asegurar_imagen_local(sid, str(_ruta))
             if p:
                 return p
+        
+        # Fallback: buscar por prompt en imágenes ya generadas
         _pref = str(q.get("prompt_visual_final") or q.get("ancla_consistencia") or "").strip()
         if _pref:
             return imagen_existente(_pref, sid, f"personaje_{_nombre_key}")
@@ -1750,30 +1761,31 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
 
                     def _ruta_imagen_personaje(ficha: dict[str, Any]) -> "Optional[Path]":
                         """Busca la imagen del personaje: primero en imagenes_personaje,
-                        luego via _img_p4 (imagen_existente por prompt). Devuelve Path real."""
+                        luego via imagen_existente por prompt. Devuelve Path real."""
                         _pn_f = str(ficha.get("nombre") or "")
-                        _ruta_reg = _imgs_pers.get(_pn_f)
+                        _pid_f = str(ficha.get("id") or "")
+                        _pnkey_f = _pn_f.lower().replace(" ", "_")
+                        
+                        # Buscar con múltiples claves (nombre, nombre_key, ID)
+                        _ruta_reg = (
+                            _imgs_pers.get(_pn_f)  # Por nombre exacto
+                            or _imgs_pers.get(_pnkey_f)  # Por nombre normalizado
+                            or _imgs_pers.get(_pid_f)  # Por ID
+                        )
+                        
                         if _ruta_reg:
                             _p = asegurar_imagen_local(sid, str(_ruta_reg))
                             if _p:
                                 return _p
+                        
                         # Fallback: buscar por prompt en disco/R2 (igual que paso 4)
-                        _idx_f = next(
-                            (i for i, f in enumerate(
-                                proyecto.get("personajes_completos") or
-                                proyecto.get("personajes_borrador") or []
-                            ) if str(f.get("nombre") or "") == _pn_f),
-                            None,
-                        )
-                        if _idx_f is not None:
-                            _pref_f = str(
-                                ficha.get("prompt_visual_final")
-                                or ficha.get("ancla_consistencia")
-                                or ""
-                            ).strip()
-                            _nkey_f = str(ficha.get("nombre") or f"personaje_{_idx_f}").lower().replace(" ", "_")
-                            if _pref_f:
-                                return imagen_existente(_pref_f, sid, f"personaje_{_nkey_f}")
+                        _pref_f = str(
+                            ficha.get("prompt_visual_final")
+                            or ficha.get("ancla_consistencia")
+                            or ""
+                        ).strip()
+                        if _pref_f:
+                            return imagen_existente(_pref_f, sid, f"personaje_{_pnkey_f}")
                         return None
 
                     # Chips inline estilo L: texto + "📋 img" si tiene imagen (disco O R2)
