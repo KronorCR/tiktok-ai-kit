@@ -6,7 +6,10 @@
 - `323716b`: Fix crítico persistencia de imágenes (imagen_path sync)
 - `6f22003`: Hotfix UnboundLocalError personajes
 - `e3c0348`: Fix crítico keys de R2 en lugar de rutas locales
+- `3703efa`: Fix asegurar_imagen_local() conversión keys R2 → Paths locales
 - `c273f39`: Logging diagnóstico botones copiar
+
+**Estado actual**: ✅ Todos los fixes desplegados en Railway
 
 ---
 
@@ -65,23 +68,93 @@ CHECK(escenarios.prompt_visual_final NOT LIKE '%white background%')
 **Almacena**: Archivos binarios grandes
 
 ```
-bucket: tiktok-files
-├── sessions/
-│   ├── [session_id]/
-│   │   ├── personaje_frutimelón.jpg       ← Imagen física
-│   │   ├── personaje_frutimora.jpg
-│   │   ├── escenario_la_presunción.jpg
-│   │   ├── plano_001.jpg
-│   │   └── ...
-│   └── [session_id].json                  ← Backup completo
-└── uploads/
+bucket: tiktok-files (Cloudflare R2)
+├── imagenes/                              ← Keys de imágenes (formato actual)
+│   └── [session_id]/
+│       ├── personaje_frutimelón_paste.png
+│       ├── personaje_frutimora_galán_paste.png
+│       ├── escenario_e1_paste.png
+│       └── plano_001_paste.png
+├── sessions/                              ← Backups JSON completos
+│   └── [session_id].json
+└── uploads/                               ← Temporales
     └── [temp_files]
 ```
+
+**Formato de Keys** (desde commit e3c0348):
+- Personajes: `imagenes/{session_id}/personaje_{nombre_normalizado}_paste.png`
+- Escenarios: `imagenes/{session_id}/escenario_{id}_paste.png`
+- Planos: `imagenes/{session_id}/plano_{id}_paste.png`
+- Portada: `imagenes/{session_id}/portada_paste.png`
 
 **Límites**: 
 - Max 10 MB por archivo (imágenes)
 - Max 100 MB por archivo (videos)
 - Sin límite de cantidad
+
+---
+
+## 🔗 Cómo Interactúan Turso y R2
+
+### **Guardado de Imagen (Paso 4)**
+
+```
+Usuario pega imagen
+       ↓
+_guardar_imagen_pegada()
+       ↓
+1. Guarda en R2: imagenes/44653a440f04/personaje_frutimelón_paste.png  ← PERSISTENTE
+2. Guarda en disco local: /app/data/imagenes/44653a440f04/...           ← TEMPORAL (cache)
+3. Retorna KEY de R2: "imagenes/44653a440f04/personaje_frutimelón_paste.png"
+       ↓
+proyecto["imagenes_personaje"]["Frutimelón"] = "imagenes/44653a440f04/..."
+       ↓
+guardar_sesion_proyecto()
+       ↓
+Sincroniza dict → campo imagen_path (commit 323716b)
+       ↓
+INSERT INTO personajes_completos (nombre, imagen_path, ...)
+VALUES ('Frutimelón', 'imagenes/44653a440f04/personaje_frutimelón_paste.png', ...)
+       ↓
+Turso guarda KEY de R2 (no ruta local)
+```
+
+### **Carga de Imagen (Paso 5)**
+
+```
+cargar_sesion_proyecto()
+       ↓
+SELECT * FROM personajes_completos WHERE session_id = ?
+       ↓
+Row: {nombre: "Frutimelón", imagen_path: "imagenes/44653a440f04/personaje_frutimelón_paste.png"}
+       ↓
+Reconstruir dict (commit 323716b):
+proyecto["imagenes_personaje"]["Frutimelón"] = "imagenes/44653a440f04/..."
+       ↓
+UI Paso 5: _ruta_imagen_personaje(ficha)
+       ↓
+key_r2 = proyecto["imagenes_personaje"]["Frutimelón"]
+       ↓
+asegurar_imagen_local(sid, key_r2)  ← Fix commit 3703efa
+       ↓
+1. Detecta que es key de R2 (empieza con "imagenes/")
+2. Extrae nombre: "personaje_frutimelón_paste.png"
+3. Construye Path local: /app/data/imagenes/44653a440f04/personaje_frutimelón_paste.png
+4. ¿Existe en disco local?
+   - SÍ → Retorna Path (cache hit)
+   - NO → Descarga de R2 → Guarda en disco local → Retorna Path
+       ↓
+Path válido disponible
+       ↓
+imagen_uri() genera data-URI JPEG
+       ↓
+boton_copiar_imagen() renderiza botón 📋
+```
+
+**Resultado**: 
+- Primera carga: 1 GET a R2 (~200-500ms) → cache local
+- Recargas posteriores: lee disco local (~1-5ms)
+- Redeploy: disco borrado → vuelve a descargar de R2 (automático)
 
 ---
 
@@ -566,16 +639,241 @@ Propuesta:
 
 ---
 
+## 🎯 Estado Actual del Sistema (Post-Fixes)
+
+**Última verificación**: 2024-12-25 22:30 UTC
+
+### **✅ Fixes Desplegados**
+
+| Commit | Fix | Estado | Impacto |
+|--------|-----|--------|---------|
+| `323716b` | Sincronización bidireccional dict ↔ imagen_path | ✅ Desplegado | Dict en memoria se guarda en Turso y se reconstruye al cargar |
+| `6f22003` | UnboundLocalError personajes | ✅ Desplegado | Permite guardar sin crash cuando hay imágenes |
+| `e3c0348` | Keys de R2 en lugar de rutas locales | ✅ Desplegado | Rutas persistentes que sobreviven redespliegues |
+| `3703efa` | asegurar_imagen_local() convierte keys R2 | ✅ Desplegado | Descarga automática de R2 cuando no está en cache |
+
+### **🔍 Cómo Verificar que Funciona**
+
+**1. Verificar keys de R2 en Turso**:
+```python
+python -c "
+import sys
+sys.path.insert(0, 'src')
+from session_store import cargar_sesion_proyecto
+
+proyecto = cargar_sesion_proyecto('TU_SESSION_ID')
+imgs = proyecto.get('imagenes_personaje', {})
+for nombre, key in imgs.items():
+    print(f'{nombre}: {key}')
+"
+```
+
+**Output esperado** (correcto):
+```
+Frutimelón: imagenes/44653a440f04/personaje_frutimelón_paste.png
+Frutimora Galán: imagenes/44653a440f04/personaje_frutimora_galán_paste.png
+```
+
+**Output incorrecto** (sesión pre-fix):
+```
+Frutimelón: /app/data/imagenes/44653a440f04/personaje_frutimelón_paste.png
+```
+→ Si ves rutas `/app/data/...`, la sesión es pre-e3c0348 y necesitas re-subir imágenes.
+
+---
+
+**2. Verificar que asegurar_imagen_local() funciona**:
+```python
+python -c "
+import sys
+sys.path.insert(0, 'src')
+from session_store import cargar_sesion_proyecto
+from pipeline_utils import asegurar_imagen_local
+
+sid = 'TU_SESSION_ID'
+proyecto = cargar_sesion_proyecto(sid)
+imgs = proyecto.get('imagenes_personaje', {})
+
+for nombre, key_r2 in imgs.items():
+    p = asegurar_imagen_local(sid, key_r2)
+    print(f'{nombre}:')
+    print(f'  Input: {key_r2}')
+    print(f'  Output: {p}')
+    print(f'  Exists: {p.exists() if p else False}')
+"
+```
+
+**Output esperado** (correcto):
+```
+Frutimelón:
+  Input: imagenes/44653a440f04/personaje_frutimelón_paste.png
+  Output: /app/data/imagenes/44653a440f04/personaje_frutimelón_paste.png
+  Exists: True
+```
+
+---
+
+**3. Verificar que imágenes persisten en R2**:
+```python
+python -c "
+import sys
+sys.path.insert(0, 'src')
+import storage
+
+archivos = list(storage.list_files(prefix='imagenes/TU_SESSION_ID/'))
+print(f'Archivos en R2 ({len(archivos)}):')
+for a in archivos:
+    print(f'  - {a}')
+"
+```
+
+**Output esperado**:
+```
+Archivos en R2 (3):
+  - imagenes/44653a440f04/personaje_frutimelón_paste.png
+  - imagenes/44653a440f04/personaje_frutimora_galán_paste.png
+  - imagenes/44653a440f04/personaje_berenjena_paste.png
+```
+
+---
+
+### **⚠️ Sesiones Pre-Fix**
+
+**Sesiones creadas ANTES de commit e3c0348** tienen rutas locales efímeras guardadas:
+- `imagen_path` = `/app/data/imagenes/44653a440f04/...` ❌
+- Imágenes físicas SÍ están en R2 ✅
+- Pero Turso apunta a rutas locales que se borran en cada redeploy
+
+**Solución**: Re-subir imágenes para que se guarden con keys de R2.
+
+---
+
+### **🐛 Problemas Conocidos**
+
+#### **Problema A: Sesión 44653a440f04 (hollywood-frutal)**
+
+**Síntomas**:
+- Botones 📋 NO aparecen en Paso 5
+- Muestra "⬜ sin imagen guardada"
+
+**Diagnóstico realizado**:
+- ✅ Imágenes en R2: 7 archivos
+- ✅ Keys en Turso: formato correcto
+- ✅ asegurar_imagen_local(): funciona
+- ❌ Breakdown corrupto: `scenes[].personajes = []`
+- ❌ Escenarios: `personajes_fichas = []` (vacío)
+
+**Root cause**: 
+- Sesión creada antes de implementar continuación Parte 2
+- Breakdown no tiene información de qué personajes van en cada escena
+- Sin esa relación, Paso 5 no puede mostrar botones 📋
+
+**Solución**: 
+- Crear nueva sesión (recomendado)
+- O regenerar desglose en Paso 3 (riesgoso)
+
+Ver documento completo: `DIAGNOSTICO_SESION_44653a440f04.md`
+
+---
+
+#### **Problema B: Personajes eliminados no se quitan de imagenes_personaje**
+
+**Síntoma**: 
+- Usuario elimina personaje en Paso 4
+- Imagen queda "huérfana" en R2
+- Dict `imagenes_personaje` queda con entrada para personaje eliminado
+
+**Impacto**: Bajo (solo desperdicia espacio en R2)
+
+**Solución futura**: Implementar limpieza de imágenes huérfanas al guardar.
+
+---
+
+### **📋 Checklist para Nuevas Sesiones**
+
+Cuando crees una sesión nueva, verifica:
+
+1. **Paso 3 (Desglose)**:
+   ```python
+   breakdown = proyecto.get('breakdown', {})
+   scenes = breakdown.get('scenes', [])
+   scene = scenes[0]
+   print(f"name: {scene.get('name')}")  # ← Debe tener valor
+   print(f"personajes: {scene.get('personajes')}")  # ← Debe tener ["P1", "P2"]
+   ```
+
+2. **Paso 4 (Personajes)**:
+   - Pegar imagen → "✅ Imagen guardada"
+   - NO debe aparecer error UnboundLocalError
+
+3. **Verificar Turso**:
+   ```python
+   personajes = proyecto.get('personajes_completos', [])
+   p = personajes[0]
+   print(p.get('imagen_path'))  # ← Debe ser "imagenes/sid/..."
+   ```
+
+4. **Paso 5 (Escenarios)**:
+   ```python
+   escenarios = proyecto.get('escenarios', [])
+   esc = escenarios[0]
+   fichas = esc.get('personajes_fichas', [])
+   print(len(fichas))  # ← Debe ser > 0
+   ```
+   - Debe aparecer botón 📋 junto a cada personaje
+   - Clic en 📋 → "✓ Imagen copiada"
+
+5. **Reload (F5)**:
+   - Botones 📋 deben **seguir apareciendo**
+   - NO debe decir "⬜ sin imagen guardada"
+
+---
+
+### **🎓 Lecciones Aprendidas**
+
+1. **Railway es stateless**: 
+   - Nunca guardar rutas locales absolutas en DB
+   - Siempre usar keys de storage persistente (R2)
+   - Disco local = cache temporal únicamente
+
+2. **Sincronización dual requiere cuidado**:
+   - Dict en memoria ≠ Campo en DB
+   - Necesita sincronización bidireccional explícita
+   - Guardar: dict → campo
+   - Cargar: campo → dict
+
+3. **Migraciones de formato son peligrosas**:
+   - Sesiones viejas quedan incompatibles con código nuevo
+   - Siempre validar al cargar y manejar formato viejo
+   - Documentar breaking changes en CHANGELOG
+
+4. **Diagnóstico temprano ahorra tiempo**:
+   - Scripts de verificación son esenciales
+   - Logs estructurados permiten debugging remoto
+   - Tests de integración detectan regresiones
+
+---
+
+**Generado por**: Kiro AI Agent  
+**Fecha**: 2024-12-25  
+**Versión**: 2.0 (Post-fixes 323716b, 6f22003, e3c0348, 3703efa)
+
+---
+
 ## 📚 Referencias
 
 | Documento | Propósito |
 |-----------|-----------|
 | `MIGRACION_R2_TURSO.md` | Migración de metadatos R2→Turso |
+| `DIAGNOSTICO_SESION_44653a440f04.md` | Diagnóstico completo de sesión con problemas |
+| `RESUMEN_FIX_PERSISTENCIA_IMAGENES.md` | Resumen ejecutivo de todos los fixes |
 | `sessions_schema.sql` | Schema SQL de Turso |
 | `session_store_turso.py` | Implementación de persistencia |
 | `src/pipeline_utils.py` | Funciones de imágenes (líneas 1150-1250) |
 | Commit `323716b` | Fix crítico persistencia imágenes |
-| Commit `c273f39` | Logging diagnóstico botones copiar |
+| Commit `6f22003` | Hotfix UnboundLocalError |
+| Commit `e3c0348` | Fix keys R2 vs rutas locales |
+| Commit `3703efa` | Fix asegurar_imagen_local() |
 
 ---
 
