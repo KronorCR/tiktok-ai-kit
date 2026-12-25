@@ -3,7 +3,9 @@
 **Última actualización**: 2024-12-25  
 **Commits relevantes**: 
 - `b52b375`: Migración R2→Turso inicial
-- `323716b`: Fix crítico persistencia de imágenes
+- `323716b`: Fix crítico persistencia de imágenes (imagen_path sync)
+- `6f22003`: Hotfix UnboundLocalError personajes
+- `e3c0348`: Fix crítico keys de R2 en lugar de rutas locales
 - `c273f39`: Logging diagnóstico botones copiar
 
 ---
@@ -98,11 +100,11 @@ ruta_nueva = _render_uploader_con_paste(
 )
 
 if ruta_nueva:
-    # 1. Guardar imagen física en R2
-    # → sessions/{sid}/personaje_frutimelón.jpg
+    # 1. Guardar imagen física en R2 (commit e3c0348 ⚡)
+    # → imagenes/44653a440f04/personaje_frutimelón_paste.png
     
-    # 2. Actualizar diccionario en memoria
-    proyecto["imagenes_personaje"]["Frutimelón"] = "data/sessions/abc123/personaje_frutimelón.jpg"
+    # 2. Actualizar diccionario en memoria con KEY de R2 (no Path local)
+    proyecto["imagenes_personaje"]["Frutimelón"] = ruta_nueva  # "imagenes/sid/personaje_frutimelón_paste.png"
     
     # 3. Guardar sesión
     guardar_sesion_proyecto(proyecto)
@@ -110,9 +112,9 @@ if ruta_nueva:
 
 ---
 
-### **2. Guardar sesión (commit 323716b - FIX CRÍTICO)**
+### **2. Guardar sesión (commits 323716b + e3c0348 - FIX CRÍTICO)**
 
-**ANTES del fix** (bug):
+**ANTES del fix 323716b** (bug 1 - no sincronizaba dict→campo):
 ```python
 # session_store_turso.py (VERSIÓN ANTIGUA - BUGGY)
 def guardar_sesion_proyecto(proyecto):
@@ -121,11 +123,11 @@ def guardar_sesion_proyecto(proyecto):
     for p in personajes:
         conn.execute(
             "INSERT INTO personajes_completos (..., imagen_path) VALUES (..., ?)",
-            (p.get("imagen_path", ""),)  # ← SIEMPRE VACÍO ❌
+            (p.get("imagen_path", ""),)  # ← SIEMPRE VACÍO ❌ (no sincronizaba dict)
         )
 ```
 
-**Resultado del bug**:
+**Resultado del bug 1**:
 - `proyecto["imagenes_personaje"]["Frutimelón"]` = ✅ Existe en memoria
 - `personaje.imagen_path` en Turso = ❌ `""` (vacío)
 - Imagen física en R2 = ✅ Existe
@@ -133,13 +135,51 @@ def guardar_sesion_proyecto(proyecto):
 
 ---
 
-**DESPUÉS del fix** (commit 323716b):
+**DESPUÉS del fix 323716b** (bug 2 - guardaba rutas locales efímeras):
 ```python
-# session_store_turso.py (VERSIÓN CORREGIDA)
+# _guardar_imagen_pegada() (VERSIÓN INTERMEDIA - BUGGY)
+def _guardar_imagen_pegada(pil_image, session_id, prefijo):
+    directorio = IMAGENES_DIR / session_id  # /app/data/imagenes/44653a440f04/
+    ruta = directorio / f"{prefijo}_paste.png"
+    ruta.write_bytes(data)
+    _subir_imagen_r2(session_id, ruta.name, data)  # Sube a R2
+    return ruta  # ❌ Retorna Path LOCAL (/app/data/...)
+```
+
+**Resultado del bug 2**:
+- `proyecto["imagenes_personaje"]["Frutimelón"]` = `/app/data/imagenes/44653a440f04/personaje_frutimelón_paste.png` ❌
+- `personaje.imagen_path` en Turso = `/app/data/imagenes/...` ❌ (ruta efímera)
+- Imagen física en R2 = ✅ `imagenes/44653a440f04/personaje_frutimelón_paste.png`
+- **En cada redeploy**: `/app/data/` se borra → "Sin imagen"
+
+---
+
+**DESPUÉS del fix e3c0348** (correcto):
+```python
+# _guardar_imagen_pegada() (VERSIÓN CORREGIDA)
+def _guardar_imagen_pegada(pil_image, session_id, prefijo) -> Optional[str]:
+    nombre = f"{prefijo}_paste.png"
+    buf = io.BytesIO()
+    pil_image.save(buf, format="PNG")
+    data = buf.getvalue()
+    
+    # 1. Subir a R2 (persistente)
+    _subir_imagen_r2(session_id, nombre, data)
+    
+    # 2. También guardar localmente para acceso inmediato
+    directorio = IMAGENES_DIR / session_id
+    directorio.mkdir(parents=True, exist_ok=True)
+    ruta_local = directorio / nombre
+    ruta_local.write_bytes(data)
+    
+    # 3. Retornar KEY de R2 (no Path local) ✅
+    return _r2_key_imagen(session_id, nombre)  # "imagenes/44653a440f04/personaje_frutimelón_paste.png"
+
+# session_store_turso.py (CON SINCRONIZACIÓN BIDIRECCIONAL)
 def guardar_sesion_proyecto(proyecto):
-    # 3. Sincronizar imagenes_personaje a personaje.imagen_path ⚡ NUEVO
+    # 3. Sincronizar imagenes_personaje a personaje.imagen_path ⚡ NUEVO (323716b)
+    personajes = proyecto.get("personajes_completos", [])  # ← Movido ANTES (6f22003)
     imagenes_pers = proyecto.get("imagenes_personaje", {})
-    personajes = proyecto.get("personajes_completos", [])
     
     if imagenes_pers and personajes:
         for p in personajes:
@@ -155,7 +195,7 @@ def guardar_sesion_proyecto(proyecto):
             )
             
             if ruta_img:
-                p["imagen_path"] = str(ruta_img)  # ✅ SINCRONIZA
+                p["imagen_path"] = ruta_img  # ✅ KEY de R2, no Path local
     
     # 4. Guardar personajes completos
     for p in personajes:
@@ -385,9 +425,9 @@ print(f"URI: {uri[:50]}...")  # Debe empezar con "data:image/jpeg;base64,"
 
 ---
 
-### **Problema 3: Imágenes desaparecen después de reload**
+### **Problema 3: Imágenes desaparecen después de reload (sesiones pre-fix)**
 
-**Causa**: Sesión guardada con commit PRE-323716b (imagen_path vacío)
+**Causa A**: Sesión guardada con commit PRE-323716b (imagen_path vacío)
 
 **Verificación**:
 ```sql
@@ -396,19 +436,65 @@ SELECT session_id, nombre, imagen_path
 FROM personajes_completos 
 WHERE session_id = 'TU_SESSION_ID';
 
--- Si imagen_path está vacío: sesión pre-fix
+-- Si imagen_path está vacío: sesión pre-fix 323716b
 ```
 
-**Solución**: Script de migración (ya creado):
+**Solución A**: Script de migración (ya creado):
 ```bash
 python migrate_imagenes_existentes.py TU_SESSION_ID --apply
 ```
 
 Este script:
-1. Escanea `sessions/TU_SESSION_ID/` en R2
-2. Encuentra `personaje_*.jpg`
-3. Reconstruye `imagenes_personaje`
-4. Guarda sesión (activa sincronización de fix 323716b)
+1. Escanea `imagenes/TU_SESSION_ID/` en R2
+2. Encuentra `personaje_*.png`
+3. Reconstruye `imagenes_personaje` con keys de R2
+4. Guarda sesión (activa sincronización de fix 323716b + e3c0348)
+
+---
+
+**Causa B**: Sesión guardada con commit PRE-e3c0348 (rutas locales efímeras)
+
+**Verificación**:
+```sql
+-- En Turso CLI
+SELECT session_id, nombre, imagen_path 
+FROM personajes_completos 
+WHERE session_id = 'TU_SESSION_ID';
+
+-- Si imagen_path = "/app/data/imagenes/...": sesión pre-fix e3c0348
+```
+
+**Diagnóstico**:
+- `imagen_path` tiene valor pero es **ruta local absoluta** (`/app/data/imagenes/44653a440f04/...`)
+- Railway borra `/app/data/` en cada redeploy → imágenes desaparecen
+- Imagen física **SÍ existe en R2** (`imagenes/44653a440f04/...`) pero Turso apunta a ruta local
+
+**Solución B**: Re-subir imágenes (con fix e3c0348 desplegado)
+1. Ir a Paso 4 (Personajes)
+2. Subir imágenes de nuevo
+3. Ahora se guardarán keys de R2 (`imagenes/sid/nombre.png`) en lugar de rutas locales
+4. Las imágenes sobrevivirán reinicios y redespliegues
+
+**Alternativa B**: Migración manual
+```python
+# En Railway Python console:
+from session_store import cargar_sesion_proyecto, guardar_sesion_proyecto
+
+proyecto = cargar_sesion_proyecto("TU_SESSION_ID")
+
+# Convertir rutas locales → keys de R2
+imagenes_pers = proyecto.get("imagenes_personaje", {})
+for nombre, ruta in imagenes_pers.items():
+    if ruta.startswith("/app/data/imagenes/"):
+        # Extraer nombre de archivo
+        filename = ruta.split("/")[-1]
+        # Construir key de R2
+        key_r2 = f"imagenes/TU_SESSION_ID/{filename}"
+        imagenes_pers[nombre] = key_r2
+
+guardar_sesion_proyecto(proyecto)  # Activará sincronización 323716b + e3c0348
+print("✅ Migración completada")
+```
 
 ---
 
