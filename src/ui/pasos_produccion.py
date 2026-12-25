@@ -1804,12 +1804,21 @@ def _render_paso_5_escenarios(proyecto: dict[str, Any]) -> None:
                     for _ci, _f in enumerate(_fichas_esc):
                         _pn = str(_f.get("nombre") or "")
                         _p = _ruta_imagen_personaje(_f)
+                        
+                        # Debug: mostrar estado de búsqueda
                         if not _p:
+                            st.caption(f"⬜ {_pn} (sin imagen guardada)")
                             continue
-                        _mtime = int(_p.stat().st_mtime_ns)
-                        _uri = imagen_uri(sid, str(_p), _mtime)
-                        if _uri:
-                            boton_copiar_imagen(_uri, etiqueta=f"📋 {_pn}", key=f"p5_img_{sid}_{idx}_{_ci}")
+                        
+                        try:
+                            _mtime = int(_p.stat().st_mtime_ns)
+                            _uri = imagen_uri(sid, str(_p), _mtime)
+                            if _uri:
+                                boton_copiar_imagen(_uri, etiqueta=f"📋 {_pn}", key=f"p5_img_{sid}_{idx}_{_ci}")
+                            else:
+                                st.caption(f"⚠️ {_pn} (error al generar URI)")
+                        except Exception as _e_img:
+                            st.caption(f"❌ {_pn} (error: {type(_e_img).__name__})")
             with col_b:
                 prompt_key = f"p5_prompt_{sid}_{idx}"
                 _lugar_base = str(esc.get("lugar_base") or "")
