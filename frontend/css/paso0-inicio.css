@@ -1,0 +1,563 @@
+/* ========================================
+   PASO 0: INICIO - REPLICA EXACTA DE Streamlit app_v2.py
+   src/ui/pasos_inicio.py _render_paso_0_inicio()
+   ======================================== */
+
+/* ---------------------------------------------------------------------------
+   HERO SECTION (render_hero_inicio)
+   Iframe 160px con canvas particles + glow + mesh animado
+   --------------------------------------------------------------------------- */
+
+.hero-inicio {
+    position: relative;
+    width: 100%;
+    height: 160px;
+    border-radius: 14px;
+    border: 1px solid rgba(165, 180, 252, 0.22);
+    background: linear-gradient(125deg, #0C1120 0%, #141D33 48%, #0E1528 100%);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 20px 26px;
+    margin-bottom: 1.5rem;
+}
+
+.hero-inicio::before {
+    content: '';
+    position: absolute;
+    inset: -40%;
+    background:
+        radial-gradient(circle at 22% 30%, rgba(99, 102, 241, 0.24), transparent 46%),
+        radial-gradient(circle at 78% 70%, rgba(37, 99, 235, 0.20), transparent 48%);
+    animation: meshShift 14s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+
+@keyframes meshShift {
+    0%   { transform: translate3d(-2%, -2%, 0) scale(1); }
+    100% { transform: translate3d(2%, 2%, 0) scale(1.06); }
+}
+
+.hero-inicio__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #A5B4FC;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 2;
+}
+
+.hero-inicio__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #4ADE80;
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.75);
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.hero-inicio__title {
+    font-family: var(--k-font-display);
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    color: #F8FAFC;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 2;
+}
+
+.hero-inicio__sub {
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: #A3B1C6;
+    position: relative;
+    z-index: 2;
+}
+
+/* ---------------------------------------------------------------------------
+   DESCRIPCIÓN INICIAL
+   --------------------------------------------------------------------------- */
+
+.step-description {
+    font-size: var(--k-fs-base);
+    color: var(--k-text);
+    margin-bottom: 1.5rem;
+}
+
+/* ---------------------------------------------------------------------------
+   TARJETAS DE MODO (3 columnas: Nueva historia, Remake, Segunda parte)
+   st.columns(3, gap="large") + st.container(border=True)
+   --------------------------------------------------------------------------- */
+
+.modo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.modo-card {
+    /* Replica st.container(border=True) glassmorphism */
+    background: rgba(26, 34, 53, 0.62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: var(--k-radius-lg);
+    padding: 18px 20px;
+    transition:
+        transform 180ms var(--k-ease),
+        border-color 180ms var(--k-ease),
+        box-shadow 200ms var(--k-ease);
+    animation: fadeInUp 280ms var(--k-ease) both;
+}
+
+.modo-card:hover {
+    border-color: rgba(165, 180, 252, 0.38);
+    box-shadow: 0 10px 28px rgba(8, 12, 22, 0.48), 0 0 22px rgba(99, 102, 241, 0.12);
+    transform: translateY(-2px);
+}
+
+.modo-card.activo {
+    border-color: rgba(99, 102, 241, 0.55);
+    background: rgba(99, 102, 241, 0.12);
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.14);
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+.card-header h3 {
+    font-family: var(--k-font-display);
+    font-size: var(--k-fs-md);
+    font-weight: 700;
+    color: var(--k-text);
+    margin-bottom: 8px;
+}
+
+.card-header p {
+    font-size: var(--k-fs-sm);
+    color: var(--k-text-soft);
+    line-height: 1.6;
+    margin-bottom: 8px;
+}
+
+.requisito {
+    font-size: var(--k-fs-xs);
+    color: var(--k-text-faint);
+}
+
+.requisito strong {
+    color: var(--k-text);
+    font-weight: 600;
+}
+
+/* Badge de modo activo (st.success) */
+.badge-activo {
+    display: inline-block;
+    padding: 6px 12px;
+    margin: 10px 0;
+    background: rgba(74, 222, 128, 0.12);
+    border: 1px solid rgba(74, 222, 128, 0.35);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-ok);
+    font-size: var(--k-fs-xs);
+    font-weight: 600;
+}
+
+/* Textarea para idea (Nueva historia) */
+.idea-textarea {
+    width: 100%;
+    min-height: 95px;
+    padding: 10px 12px;
+    margin: 12px 0;
+    background: var(--k-ink);
+    border: 1.5px solid var(--k-line);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-text);
+    font-family: var(--k-font-body);
+    font-size: var(--k-fs-base);
+    line-height: 1.6;
+    resize: vertical;
+    transition: border-color var(--k-dur) var(--k-ease), box-shadow var(--k-dur) var(--k-ease);
+}
+
+.idea-textarea:focus {
+    outline: none;
+    border-color: var(--k-accent);
+    box-shadow: 0 0 0 2px rgba(99,102,241,0.25);
+}
+
+.idea-textarea::placeholder {
+    color: var(--k-text-faint);
+}
+
+/* File input (Remake / Segunda parte) */
+.file-input {
+    width: 100%;
+    padding: 10px;
+    margin: 12px 0;
+    background: rgba(99,102,241,0.03);
+    border: 1.5px dashed rgba(99,102,241,0.28);
+    border-radius: var(--k-radius);
+    color: var(--k-text);
+    font-family: var(--k-font-body);
+    font-size: var(--k-fs-sm);
+    cursor: pointer;
+    transition: border-color var(--k-dur) var(--k-ease), background var(--k-dur) var(--k-ease);
+}
+
+.file-input:hover {
+    border-color: rgba(99,102,241,0.48);
+    background: rgba(99,102,241,0.06);
+}
+
+.file-label {
+    font-size: var(--k-fs-xs);
+    color: var(--k-text-soft);
+    margin: 8px 0;
+    padding: 6px 10px;
+    background: rgba(148,163,184,0.08);
+    border-radius: var(--k-radius-sm);
+}
+
+/* Indicadores de requisito (st.success / st.error) */
+.indicator-success {
+    padding: 8px 12px;
+    margin: 10px 0;
+    background: rgba(74, 222, 128, 0.12);
+    border: 1px solid rgba(74, 222, 128, 0.35);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-ok);
+    font-size: var(--k-fs-sm);
+    font-weight: 600;
+}
+
+.indicator-error {
+    padding: 8px 12px;
+    margin: 10px 0;
+    background: rgba(251, 113, 133, 0.12);
+    border: 1px solid rgba(251, 113, 133, 0.35);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-danger);
+    font-size: var(--k-fs-sm);
+    font-weight: 600;
+}
+
+/* Botón "Elegir X" en cada tarjeta */
+.btn-elegir {
+    width: 100%;
+    padding: 10px 16px;
+    margin-top: 12px;
+    border: none;
+    border-radius: var(--k-radius-sm);
+    font-family: var(--k-font-body);
+    font-size: var(--k-fs-base);
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        transform var(--k-dur) var(--k-ease),
+        box-shadow 200ms var(--k-ease),
+        filter var(--k-dur) var(--k-ease);
+}
+
+.btn-primary {
+    background: var(--k-grad);
+    color: #FFFFFF;
+    box-shadow: var(--k-shadow-accent);
+}
+
+.btn-primary:hover:not(:disabled) {
+    box-shadow: 0 8px 26px rgba(79,70,229,0.52);
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+}
+
+.btn-primary:active:not(:disabled) {
+    transform: translateY(0) scale(0.985);
+}
+
+.btn-secondary {
+    background: rgba(148,163,184,0.08);
+    color: var(--k-text-soft);
+    border: 1px solid var(--k-line);
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: rgba(148,163,184,0.14);
+    border-color: rgba(165,180,252,0.45);
+    color: var(--k-text);
+    transform: translateY(-1px);
+}
+
+.btn-secondary:active:not(:disabled) {
+    transform: translateY(0) scale(0.985);
+}
+
+.btn-elegir:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+    filter: none;
+}
+
+/* ---------------------------------------------------------------------------
+   SELECTOR DE IDIOMA
+   st.columns(len(IDIOMAS_V2)) con 4 tarjetas (es-419, en-US, fr-FR, de-DE)
+   --------------------------------------------------------------------------- */
+
+.idioma-section {
+    margin: 2rem 0;
+}
+
+.idioma-section h3 {
+    font-size: var(--k-fs-lg);
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.caption {
+    font-size: var(--k-fs-sm);
+    color: var(--k-text-soft);
+    margin-bottom: 1.5rem;
+}
+
+.idioma-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.idioma-card {
+    border: 1.5px solid var(--k-line-strong);
+    background: var(--k-surface-2);
+    border-radius: var(--k-radius);
+    padding: 12px 10px;
+    text-align: center;
+    transition:
+        border-color var(--k-dur) var(--k-ease),
+        box-shadow var(--k-dur) var(--k-ease);
+    animation: fadeInUp 340ms var(--k-ease) both;
+}
+
+.idioma-card.elegido {
+    border-color: rgba(99, 102, 241, 0.55);
+    background: rgba(99, 102, 241, 0.12);
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.16);
+}
+
+.idioma-bandera {
+    font-size: 28px;
+    line-height: 1.2;
+    margin-bottom: 6px;
+}
+
+.idioma-nombre {
+    font-family: var(--k-font-display);
+    font-weight: 700;
+    font-size: var(--k-fs-base);
+    color: var(--k-text);
+    margin-top: 4px;
+}
+
+.idioma-frase {
+    font-size: var(--k-fs-xs);
+    color: var(--k-text-soft);
+    font-style: italic;
+    margin-top: 3px;
+    min-height: 2.4em;
+    line-height: 1.2;
+}
+
+.idioma-badge {
+    color: var(--k-accent-text);
+    font-weight: 700;
+    font-size: var(--k-fs-xs);
+    margin-top: 6px;
+}
+
+.btn-idioma {
+    width: 100%;
+    padding: 6px 12px;
+    margin-top: 8px;
+    background: rgba(148,163,184,0.08);
+    color: var(--k-text);
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-sm);
+    font-family: var(--k-font-body);
+    font-size: var(--k-fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background var(--k-dur) var(--k-ease),
+        border-color var(--k-dur) var(--k-ease);
+}
+
+.btn-idioma:hover {
+    background: rgba(148,163,184,0.14);
+    border-color: rgba(165,180,252,0.45);
+}
+
+/* ---------------------------------------------------------------------------
+   SLIDER DE DURACIÓN (HTML custom fluido)
+   --------------------------------------------------------------------------- */
+
+.duracion-section {
+    margin: 2rem 0;
+}
+
+.duracion-section h3 {
+    font-size: var(--k-fs-lg);
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+}
+
+#slider-duracion-container {
+    /* Contenedor para SliderDuracion component */
+    min-height: 220px;
+}
+
+/* ---------------------------------------------------------------------------
+   BOTÓN CONTINUAR
+   --------------------------------------------------------------------------- */
+
+.continuar-section {
+    margin: 2rem 0;
+    text-align: center;
+}
+
+.mensaje-advertencia {
+    padding: 12px 16px;
+    margin-bottom: 1rem;
+    background: rgba(251, 113, 133, 0.12);
+    border: 1px solid rgba(251, 113, 133, 0.35);
+    border-left: 4px solid var(--k-danger);
+    border-radius: var(--k-radius);
+    color: var(--k-danger);
+    font-size: var(--k-fs-sm);
+    font-weight: 600;
+}
+
+.mensaje-exito {
+    padding: 12px 16px;
+    margin-bottom: 1rem;
+    background: rgba(74, 222, 128, 0.12);
+    border: 1px solid rgba(74, 222, 128, 0.35);
+    border-left: 4px solid var(--k-ok);
+    border-radius: var(--k-radius);
+    color: var(--k-ok);
+    font-size: var(--k-fs-sm);
+    font-weight: 600;
+}
+
+.btn-continuar {
+    padding: 14px 32px;
+    background: var(--k-grad);
+    color: #FFFFFF;
+    border: none;
+    border-radius: var(--k-radius-sm);
+    font-family: var(--k-font-body);
+    font-size: var(--k-fs-base);
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--k-shadow-accent);
+    transition:
+        transform var(--k-dur) var(--k-ease),
+        box-shadow 200ms var(--k-ease),
+        filter var(--k-dur) var(--k-ease);
+}
+
+.btn-continuar:hover:not(:disabled) {
+    box-shadow: 0 8px 26px rgba(79,70,229,0.52);
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+}
+
+.btn-continuar:active:not(:disabled) {
+    transform: translateY(0) scale(0.985);
+}
+
+.btn-continuar:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+    filter: none;
+}
+
+/* ---------------------------------------------------------------------------
+   SEPARADOR (st.divider() / st.markdown("---"))
+   --------------------------------------------------------------------------- */
+
+.divider {
+    border: 0;
+    border-top: 1px solid var(--k-line);
+    margin: 1.5rem 0;
+}
+
+/* ---------------------------------------------------------------------------
+   RESPONSIVE
+   --------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+    .modo-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+    
+    .idioma-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .idioma-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   ACCESIBILIDAD
+   --------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-inicio::before,
+    .hero-inicio__dot,
+    .modo-card {
+        animation: none !important;
+    }
+    
+    .btn-elegir,
+    .btn-idioma,
+    .btn-continuar {
+        transition: none !important;
+    }
+    
+    .btn-elegir:hover,
+    .btn-idioma:hover,
+    .btn-continuar:hover {
+        transform: none !important;
+    }
+}

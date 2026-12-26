@@ -59,14 +59,18 @@ export class Paso0Inicio {
   }
 
   /**
-   * Hero inicial
+   * Hero inicial (replica render_hero_inicio de theme.py)
    */
   _renderHero() {
     const hero = document.createElement('div');
     hero.className = 'hero-inicio';
     hero.innerHTML = `
-      <h1>🎬 TikTok Historia Generator</h1>
-      <p>Genera historias virales con IA para TikTok</p>
+      <div class="hero-inicio__eyebrow">
+        <span class="hero-inicio__dot" aria-hidden="true"></span>
+        Estudio de Producción Vertical · 9:16
+      </div>
+      <h1 class="hero-inicio__title">De una idea a tu próximo TikTok viral, escena por escena</h1>
+      <p class="hero-inicio__sub">Elige tu punto de partida abajo. La IA mantiene coherencia visual, personajes y ritmo listos para producir.</p>
     `;
     this.container.appendChild(hero);
   }
