@@ -1491,32 +1491,47 @@ git push origin feature/fastapi-v2
 
 ### **FASE 4: Frontend - Pasos 1-4** (5-6 días)
 
-**Estado:** ⏳ EN PROGRESO  
-**Sub-fases:** 4.1 Estilo, 4.2 Versiones, 4.3 Desglose
+**Estado:** ✅ **FASE 4.1-4.3 COMPLETADAS** | ⏳ **PENDIENTE: Testing + Paso 4 Diálogos**  
+**Sub-fases:** 4.1 ✅ Estilo, 4.2 ✅ Versiones, 4.3 ✅ Desglose, 4.4 ⏳ Diálogos
 
-#### **Objetivos:**
-- [ ] **Paso 1: Elegir Estilo** - Tarjetas de estilos visuales + modal estilo propio
-- [ ] **Paso 2: Elegir Versión** - Generar ideas, expandir, 3 versiones con loading states
-- [ ] **Paso 3: Desglose Escenas** - Tabla editable con inline editing
-- [ ] Integrar con endpoints FASE 3 (`/generar-ideas`, `/expandir-idea`, `/generar-versiones`)
-- [ ] Loading states para esperas LLM (5-30s)
-- [ ] Responsive design (desktop + mobile)
+#### **Completado:**
+- [x] **Paso 1: Elegir Estilo** - 10 estilos predefinidos + modal estilo propio (commit `747590b`)
+- [x] **Paso 2: Elegir Versión** - Flujo completo LLM (generar ideas → expandir → 3 versiones) con loading states (commit `9d1251e`)
+- [x] **Paso 3: Desglose Escenas** - Tabla editable con ContentEditable, agregar/eliminar escenas/diálogos (commit `b0b685c`)
+- [x] Integrado con endpoints FASE 3 (`/generar-ideas`, `/expandir-idea`, `/generar-versiones`)
+- [x] Loading states con progress bar fake logarítmica (rápido inicio, lento al 90%)
+- [x] Responsive design (desktop + mobile)
 
-#### **Componentes a Crear:**
+#### **Componentes Creados:**
 ```
-frontend/js/pasos/paso1-estilo.js
-frontend/js/pasos/paso2-versiones.js
-frontend/js/pasos/paso3-desglose.js
-frontend/js/components/tarjeta-estilo.js
-frontend/js/components/tarjeta-idea.js
-frontend/js/components/tarjeta-version.js
-frontend/js/components/loading-spinner.js
-frontend/js/components/tabla-escenas.js
+✅ frontend/js/pasos/paso1-estilo.js           (Lógica selección estilo)
+✅ frontend/js/pasos/paso2-versiones.js        (Flujo 3 pasos LLM)
+✅ frontend/js/pasos/paso3-desglose.js         (Tabla editable + guardar)
+✅ frontend/js/components/tarjeta-estilo.js    (Card estilo con imagen)
+✅ frontend/js/components/tarjeta-idea.js      (Card idea con botón elegir)
+✅ frontend/js/components/tarjeta-version.js   (Card versión detallada)
+✅ frontend/js/components/loading-spinner.js   (Spinner + progress bar fake)
+✅ frontend/js/components/tabla-escenas.js     (Tabla editable inline)
+✅ frontend/js/components/modal-estilo-propio.js (Formulario crear estilo)
+✅ frontend/css/paso1-estilo.css               (Grid estilos, modal)
+✅ frontend/css/paso2-versiones.css            (Tarjetas, loading)
+✅ frontend/css/paso3-desglose.css             (Tabla responsive)
+✅ frontend/assets/estilos.json                (10 estilos predefinidos)
 ```
+
+#### **Pendiente:**
+- [ ] Testing manual Paso 1-3 en navegador
+- [ ] **Paso 4: Diálogos TTS** - Panel edición diálogos con vista previa audio
+- [ ] Integrar con endpoint `/api/produccion/generar-dialogos` (cuando exista)
 
 **Ver:** `FASE_4_PLAN_DETALLADO.md` para plan completo
 
-(Paso 1: Estilo, Paso 2: Versiones, Paso 3: Desglose, Paso 4: Diálogos)
+**Commits FASE 4:**
+- `d02ab36` - docs: FASE 4 plan detallado
+- `a38b9c5` - docs: actualizar plan maestro FASE 4 iniciada
+- `747590b` - feat(fase4.1): Paso 1 Elegir Estilo completo
+- `9d1251e` - feat(fase4.2): Paso 2 Elegir Version completo con LLM
+- `b0b685c` - feat(fase4.3): Paso 3 Desglose Escenas completo
 
 ---
 
