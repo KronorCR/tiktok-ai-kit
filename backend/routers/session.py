@@ -10,6 +10,11 @@ from backend.services.session_store import (
     listar_sesiones,
     eliminar_sesion
 )
+import sys
+from pathlib import Path
+
+# Importar desde src/
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
 router = APIRouter()
 
@@ -106,3 +111,24 @@ async def delete_session(session_id: str):
     if not eliminado:
         raise HTTPException(status_code=404, detail=f"Sesión '{session_id}' no encontrada")
     return None
+
+
+@router.get("/videos-disponibles")
+async def videos_disponibles():
+    """
+    Listar videos disponibles en data/input_videos/
+    Replica session_store.py::listar_videos_disponibles()
+    
+    Returns:
+        { "videos": [{"name": "...", "path": "..."}, ...] }
+    """
+    try:
+        from session_store import listar_videos_disponibles
+        
+        videos = listar_videos_disponibles()
+        videos_data = [{"name": p.name, "path": str(p)} for p in videos]
+        
+        return {"videos": videos_data}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error listando videos: {e}")
