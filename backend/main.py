@@ -1,44 +1,38 @@
-"""
+﻿"""
 FastAPI main app - TikTok Historia Generator V2
+REESCRITO 2026-12-25 21:37 - Sin cache
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-import os
 
 app = FastAPI(
     title="TikTok Historia Generator API",
     description="REST API para generación de historias TikTok con LLMs",
-    version="2.0.0",
-    docs_url="/api/docs",  # Swagger UI
-    redoc_url="/api/redoc"  # ReDoc
+    version="2.0.1"
 )
 
-# CORS (permitir frontend)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # En producción: ["https://tu-dominio.com"]
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Health check
 @app.get("/health")
 async def health():
-    return {"status": "ok", "version": "2.0.0"}
+    return {"status": "ok", "version": "2.0.1"}
 
-# Incluir routers
-from backend.routers import session
-app.include_router(session.router, prefix="/api", tags=["Session"])
+# Importar y registrar router DESPUÉS de crear app
+from backend.routers.session import router as session_router
+app.include_router(session_router, prefix="/api", tags=["Session"])
 
-# Servir frontend estático (último, catch-all)
-app.mount("/assets", StaticFiles(directory="frontend/assets"), name="assets")
+# Frontend estático
 app.mount("/css", StaticFiles(directory="frontend/css"), name="css")
 app.mount("/js", StaticFiles(directory="frontend/js"), name="js")
 
 @app.get("/{full_path:path}")
 async def serve_frontend(full_path: str):
-    """Servir index.html para cualquier ruta (SPA)"""
     return FileResponse("frontend/index.html")

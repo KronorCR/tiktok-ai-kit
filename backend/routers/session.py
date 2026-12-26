@@ -1,12 +1,8 @@
+﻿"""
+Router para manejo de sesiones - REESCRITO 2026-12-25 21:35
 """
-Router para manejo de sesiones
-"""
-from fastapi import APIRouter, HTTPException, status
-from backend.models.schemas import (
-    SessionCreateRequest,
-    SessionUpdateRequest,
-    SessionResponse
-)
+from fastapi import APIRouter, HTTPException, status, Body, Request
+from typing import Any
 from backend.services.session_store import (
     crear_proyecto_nuevo,
     guardar_sesion_proyecto,
@@ -18,160 +14,95 @@ from backend.services.session_store import (
 router = APIRouter()
 
 
-@router.post("/session/create", response_model=SessionResponse, status_code=status.HTTP_201_CREATED)
-async def create_session(request: SessionCreateRequest):
+@router.post("/session/create", status_code=201)
+async def create_session(request: Request):
     """
-    Crear nueva sesión de proyecto.
-    
-    - **modo**: nueva_historia, remake o segunda_parte
-    - **idioma**: código de idioma (es, en, fr, pt)
-    - **duracion_s**: duración objetivo en segundos (40-120)
-    
-    Returns:
-        SessionResponse con session_id y proyecto completo
+    Crear nueva sesión - SIN validación Pydantic.
+    Acepta cualquier JSON.
     """
     try:
-        # Crear proyecto nuevo
-        proyecto = crear_proyecto_nuevo(
-            modo=request.modo,
-            idioma=request.idioma,
-            duracion_s=request.duracion_s
-        )
+        payload = await request.json()
         
-        # Guardar en disco
+        modo = payload.get("modo")
+        idioma = payload.get("idioma", "es-419")
+        duracion_s = int(payload.get("duracion_s", 72))
+        duracion_modo = payload.get("duracion_modo", "largo")
+        num_partes = int(payload.get("num_partes", 1))
+        
+        proyecto = crear_proyecto_nuevo(modo=modo, idioma=idioma, duracion_s=duracion_s)
+        proyecto["duracion_modo"] = duracion_modo
+        proyecto["num_partes"] = num_partes
+        
         guardar_sesion_proyecto(proyecto)
         
-        return SessionResponse(
-            session_id=proyecto["session_id"],
-            proyecto=proyecto,
-            created_at=proyecto.get("created_at"),
-            updated_at=proyecto.get("updated_at")
-        )
-    
+        return {
+            "session_id": proyecto["session_id"],
+            "proyecto": proyecto,
+            "created_at": proyecto.get("created_at"),
+            "updated_at": proyecto.get("updated_at")
+        }
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error al crear sesión: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 
-@router.get("/session/{session_id}", response_model=SessionResponse)
+@router.get("/session/{session_id}")
 async def get_session(session_id: str):
-    """
-    Obtener sesión existente por ID.
-    
-    - **session_id**: ID único de la sesión
-    
-    Returns:
-        SessionResponse con proyecto completo
-    
-    Raises:
-        404: Si la sesión no existe
-    """
+    """Obtener sesión por ID"""
     proyecto = cargar_sesion_proyecto(session_id)
-    
     if not proyecto:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Sesión '{session_id}' no encontrada"
-        )
+        raise HTTPException(status_code=404, detail=f"Sesión '{session_id}' no encontrada")
     
-    return SessionResponse(
-        session_id=proyecto["session_id"],
-        proyecto=proyecto,
-        created_at=proyecto.get("created_at"),
-        updated_at=proyecto.get("updated_at")
-    )
+    return {
+        "session_id": proyecto["session_id"],
+        "proyecto": proyecto,
+        "created_at": proyecto.get("created_at"),
+        "updated_at": proyecto.get("updated_at")
+    }
 
 
-@router.put("/session/update", status_code=status.HTTP_200_OK)
-async def update_session(request: SessionUpdateRequest):
-    """
-    Actualizar campos específicos de sesión existente.
-    
-    - **session_id**: ID de la sesión a actualizar
-    - **updates**: Diccionario con campos a actualizar (parcial)
-    
-    Returns:
-        SessionResponse con proyecto actualizado
-    """
+@router.put("/session/update")
+async def update_session(request: Request):
+    """Actualizar sesión - SIN validación Pydantic"""
     try:
-        # Verificar que la sesión existe
-        proyecto_actual = cargar_sesion_proyecto(request.session_id)
+        payload = await request.json()
+        session_id = payload.get("session_id")
+        updates = payload.get("updates", {})
         
+        proyecto_actual = cargar_sesion_proyecto(session_id)
         if not proyecto_actual:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Sesión '{request.session_id}' no encontrada"
-            )
+            raise HTTPException(status_code=404, detail=f"Sesión '{session_id}' no encontrada")
         
-        # Merge updates con proyecto actual
-        proyecto_actualizado = {**proyecto_actual, **request.updates}
+        proyecto_actualizado = {**proyecto_actual, **updates}
+        proyecto_actualizado["session_id"] = session_id
         
-        # Mantener session_id original
-        proyecto_actualizado["session_id"] = request.session_id
-        
-        # Guardar proyecto actualizado
         guardar_sesion_proyecto(proyecto_actualizado)
         
-        return SessionResponse(
-            session_id=proyecto_actualizado["session_id"],
-            proyecto=proyecto_actualizado,
-            created_at=proyecto_actualizado.get("created_at"),
-            updated_at=proyecto_actualizado.get("updated_at")
-        )
-    
+        return {
+            "session_id": proyecto_actualizado["session_id"],
+            "proyecto": proyecto_actualizado,
+            "created_at": proyecto_actualizado.get("created_at"),
+            "updated_at": proyecto_actualizado.get("updated_at")
+        }
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error al actualizar sesión: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 
 @router.get("/sessions/list")
 async def list_sessions():
-    """
-    Listar todas las sesiones disponibles.
-    
-    Returns:
-        dict con lista de sesiones (metadatos)
-    """
+    """Listar todas las sesiones"""
     try:
         sesiones = listar_sesiones()
-        
-        return {
-            "total": len(sesiones),
-            "sesiones": sesiones
-        }
-    
+        return {"total": len(sesiones), "sesiones": sesiones}
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error al listar sesiones: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 
-@router.delete("/session/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/session/{session_id}", status_code=204)
 async def delete_session(session_id: str):
-    """
-    Eliminar sesión por ID.
-    
-    - **session_id**: ID de la sesión a eliminar
-    
-    Returns:
-        204 No Content si se eliminó correctamente
-    
-    Raises:
-        404: Si la sesión no existe
-    """
+    """Eliminar sesión por ID"""
     eliminado = eliminar_sesion(session_id)
-    
     if not eliminado:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Sesión '{session_id}' no encontrada"
-        )
-    
+        raise HTTPException(status_code=404, detail=f"Sesión '{session_id}' no encontrada")
     return None

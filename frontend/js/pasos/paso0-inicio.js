@@ -8,10 +8,10 @@ import { getProject, setProject, getSessionId } from '../state.js';
 import { SliderDuracion } from '../components/slider-duracion.js';
 
 export class Paso0Inicio {
-  constructor(container) {
+    constructor(container) {
     this.container = container;
-    this.proyecto = getProject();
     this.sessionId = getSessionId();
+    this.proyecto = getProject() || {}; // Fallback a objeto vacío
     this.slider = null;
   }
 
