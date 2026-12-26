@@ -1,7 +1,6 @@
 /**
  * Hero Particles Canvas Animation
- * Replica el canvas de partículas de theme.py render_hero_inicio()
- * 24 puntos flotantes con movimiento suave
+ * COPIA EXACTA de theme.py render_hero_inicio() líneas 831-877
  */
 
 export class HeroParticles {
@@ -18,31 +17,46 @@ export class HeroParticles {
   }
 
   _init() {
+    // Detectar prefers-reduced-motion
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+    
     // Crear canvas
     this.canvas = document.createElement('canvas');
     this.canvas.id = 'hero-particles';
-    this.canvas.style.position = 'absolute';
-    this.canvas.style.inset = '0';
-    this.canvas.style.width = '100%';
-    this.canvas.style.height = '100%';
-    this.canvas.style.pointerEvents = 'none';
     this.canvas.setAttribute('aria-hidden', 'true');
     
     this.hero.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d');
     
-    // Resize
+    // Setup mouse tracking para glow
+    this.hero.addEventListener('pointermove', (e) => {
+      const r = this.hero.getBoundingClientRect();
+      this.hero.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      this.hero.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+    
+    // Resize handler
     this._resize();
     window.addEventListener('resize', () => this._resize());
     
-    // Crear partículas (24 puntos)
-    this._createParticles();
-    
-    // Mouse tracking para glow
-    this._setupMouseTracking();
+    // Crear partículas (24 puntos - EXACTO de theme.py)
+    this.particles = Array.from({ length: 24 }, () => ({
+      x: Math.random() * (this.w || 800),
+      y: Math.random() * (this.h || 186),
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: (Math.random() - 0.5) * 0.25,
+      r: 1 + Math.random() * 1.6,
+      a: 0.25 + Math.random() * 0.45
+    }));
     
     // Iniciar animación
     this._animate();
+    
+    // Cleanup al salir
+    window.addEventListener('unload', () => {
+      if (this.raf) cancelAnimationFrame(this.raf);
+    });
   }
 
   _resize() {
@@ -54,34 +68,10 @@ export class HeroParticles {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  _createParticles() {
-    this.particles = Array.from({ length: 24 }, () => ({
-      x: Math.random() * (this.w || 800),
-      y: Math.random() * (this.h || 160),
-      vx: (Math.random() - 0.5) * 0.35,
-      vy: (Math.random() - 0.5) * 0.25,
-      r: 1 + Math.random() * 1.6,
-      a: 0.25 + Math.random() * 0.45
-    }));
-  }
-
-  _setupMouseTracking() {
-    // Glow que sigue el mouse (CSS vars --mx, --my)
-    this.hero.addEventListener('pointermove', (e) => {
-      const rect = this.hero.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
-      this.hero.style.setProperty('--mx', `${mx}px`);
-      this.hero.style.setProperty('--my', `${my}px`);
-    });
-  }
-
   _animate() {
-    if (!this.ctx) return;
-    
     this.ctx.clearRect(0, 0, this.w, this.h);
     
-    // Dibujar cada partícula
+    // Dibujar cada partícula (EXACTO de theme.py)
     for (let i = 0; i < this.particles.length; i++) {
       const p = this.particles[i];
       
@@ -98,7 +88,7 @@ export class HeroParticles {
       // Dibujar
       this.ctx.beginPath();
       this.ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      this.ctx.fillStyle = `rgba(165, 180, 252, ${p.a})`;
+      this.ctx.fillStyle = 'rgba(165, 180, 252, ' + p.a + ')';
       this.ctx.fill();
     }
     
@@ -108,6 +98,7 @@ export class HeroParticles {
   destroy() {
     if (this.raf) {
       cancelAnimationFrame(this.raf);
+      this.raf = null;
     }
     if (this.canvas && this.canvas.parentNode) {
       this.canvas.parentNode.removeChild(this.canvas);
