@@ -5,6 +5,7 @@
 
 import { updateSession } from '../api.js';
 import { getProject, setProject, getSessionId } from '../state.js';
+import { crearBotonContinuar } from '../components/boton-continuar.js';
 
 export class Paso1Estilo {
   constructor(container) {
@@ -82,23 +83,22 @@ export class Paso1Estilo {
     // Tarjeta "Tu propio estilo"
     this._renderTarjetaCustom();
 
-    // Botón continuar (si paso completo)
-    if (this._validarPasoCompleto()) {
-      const divider2 = document.createElement('hr');
-      divider2.className = 'divider';
-      this.container.appendChild(divider2);
+    // Botón continuar (siempre visible, con validación)
+    const divider2 = document.createElement('hr');
+    divider2.className = 'divider';
+    this.container.appendChild(divider2);
 
-      const btnContinuar = document.createElement('button');
-      btnContinuar.className = 'btn-continuar';
-      btnContinuar.textContent = 'Continuar a Paso 2: Historia →';
-      btnContinuar.addEventListener('click', async () => {
+    const botonContinuar = crearBotonContinuar({
+      pasoActualId: 'estilo',
+      pasoSiguienteNum: 2,
+      pasoSiguienteNombre: 'Historia',
+      onContinuar: async () => {
         this.proyecto.paso_actual = 'historia';
         await updateSession(this.sessionId, { paso_actual: 'historia' });
         setProject(this.proyecto);
-        await window.mostrarPaso(2);
-      });
-      this.container.appendChild(btnContinuar);
-    }
+      }
+    });
+    this.container.appendChild(botonContinuar);
   }
 
   async _cargarCatalogo() {
