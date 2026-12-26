@@ -276,3 +276,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Exportar para uso externo
 window.Paso4Personajes = Paso4Personajes;
+
+// Export ES6 para app.js
+export { Paso4Personajes };

@@ -188,7 +188,11 @@ async function cargarPaso(numeroPaso) {
     case 4:
       // Cargar Paso 4 (Personajes)
       if (!window.paso4Cargado) {
-        await import('./pasos/paso4-personajes.js');
+        const timestamp = Date.now();
+        const { Paso4Personajes } = await import(`./pasos/paso4-personajes.js?v=${timestamp}`);
+        const paso4Container = document.getElementById('paso4-contenido');
+        const paso4 = new Paso4Personajes(paso4Container);
+        await paso4.render();
         window.paso4Cargado = true;
       }
       break;
