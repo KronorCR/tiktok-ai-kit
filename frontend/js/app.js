@@ -7,6 +7,7 @@ import { createSession, getSession } from './api.js';
 import { getState, setState, getSessionId, setSessionId, setProject, getProject } from './state.js';
 import { Paso0Inicio } from './pasos/paso0-inicio.js';
 import { renderSidebar } from './components/sidebar.js';
+import { renderBannerPaso } from './components/banner-paso.js';
 
 console.log('TikTok Historia Generator V2 - Loaded');
 
@@ -121,6 +122,12 @@ async function mostrarPaso(numeroPaso) {
   const pasoId = PASOS_FLUJO[numeroPaso]?.id || 'inicio';
   proyecto.paso_actual = pasoId;
   setProject(proyecto);
+
+  // Renderizar banner de paso
+  const bannerContainer = document.getElementById('banner-paso');
+  if (bannerContainer) {
+    bannerContainer.innerHTML = renderBannerPaso(pasoId);
+  }
 
   // Re-renderizar barra de progreso y sidebar
   renderBarraProgreso();

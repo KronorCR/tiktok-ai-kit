@@ -74,6 +74,141 @@
 }
 
 html, body {
+    overflow-x: hidden;
+}
+
+/* ========================================
+   BANNER DE PASO
+   ======================================== */
+
+.k-banner {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    background: linear-gradient(135deg, rgba(99,102,241,0.12) 0%, rgba(22,30,46,0.92) 65%, rgba(37,99,235,0.08) 100%);
+    border: 1px solid rgba(165,180,252,0.22);
+    border-left: 3px solid var(--k-accent);
+    border-radius: var(--k-radius-lg);
+    padding: 16px 20px;
+    margin: 4px 0 14px 0;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 28px rgba(8,12,22,0.38);
+    animation: kFadeInUp 300ms var(--k-ease) both;
+}
+
+.k-banner::after {
+    content: '';
+    position: absolute;
+    top: -40px;
+    right: -40px;
+    width: 160px;
+    height: 160px;
+    background: radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.k-banner__icono {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--k-radius);
+    background: rgba(99, 102, 241, 0.14);
+    border: 1px solid rgba(165, 180, 252, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.k-banner__svg {
+    width: 24px;
+    height: 24px;
+    animation: kSvgPulse 3.2s ease-in-out infinite;
+    transform-origin: center;
+}
+
+.k-banner__svg-orbit {
+    animation: kSvgOrbit 10s linear infinite;
+    transform-origin: 12px 12px;
+}
+
+.k-banner__paso {
+    font-size: var(--k-fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--k-accent-text);
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.k-banner__paso::before {
+    content: '';
+    display: inline-block;
+    width: 16px;
+    height: 1.5px;
+    background: var(--k-accent-text);
+    border-radius: var(--k-radius-pill);
+}
+
+.k-banner__titulo {
+    font-family: var(--k-font-display);
+    font-size: var(--k-fs-md);
+    font-weight: 700;
+    color: var(--k-text);
+    margin-bottom: 5px;
+}
+
+.k-banner__fila {
+    font-size: var(--k-fs-sm);
+    color: var(--k-text-soft);
+    line-height: 1.55;
+}
+
+.k-banner__fila b {
+    color: var(--k-text);
+    font-weight: 600;
+}
+
+/* Animaciones del banner */
+@keyframes kSvgPulse {
+    0%, 100% {
+        opacity: 0.9;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.05);
+    }
+}
+
+@keyframes kSvgOrbit {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes kFadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ========================================
+   LAYOUT Y HEADER
+   ======================================== */
+
+body {
     font-family: var(--k-font-body);
     font-size: var(--k-fs-base);
     color: var(--k-text);
