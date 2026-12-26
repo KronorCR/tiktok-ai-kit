@@ -36,8 +36,11 @@ export class HeroParticles {
       this.hero.style.setProperty('--my', (e.clientY - r.top) + 'px');
     });
     
-    // Resize handler
-    this._resize();
+    // Resize handler - esperar a que el DOM tenga dimensiones
+    // Usar requestAnimationFrame para asegurar que el layout está listo
+    requestAnimationFrame(() => {
+      this._resize();
+    });
     window.addEventListener('resize', () => this._resize());
     
     // Crear partículas (24 puntos - EXACTO de theme.py)
@@ -52,20 +55,22 @@ export class HeroParticles {
     
     // Iniciar animación
     this._animate();
-    
-    // Cleanup al salir
-    window.addEventListener('unload', () => {
-      if (this.raf) cancelAnimationFrame(this.raf);
-    });
   }
 
   _resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.w = this.canvas.clientWidth;
-    this.h = this.canvas.clientHeight;
+    
+    // Usar dimensiones del hero (parent), no del canvas
+    // El canvas tiene position:absolute entonces clientWidth es 0
+    const rect = this.hero.getBoundingClientRect();
+    this.w = rect.width || this.hero.offsetWidth || 800;
+    this.h = rect.height || this.hero.offsetHeight || 152;
+    
     this.canvas.width = this.w * dpr;
     this.canvas.height = this.h * dpr;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    
+    console.log(`Canvas resized to ${this.w}x${this.h} (physical: ${this.canvas.width}x${this.canvas.height})`);
   }
 
   _animate() {

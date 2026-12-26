@@ -43,23 +43,23 @@ function renderBarraProgreso() {
     // TODO: implementar paso_desbloqueado cuando tengamos la lógica
     const desbloqueado = true; // Por ahora todos desbloqueados
     
-    let clase = 'step-nav';
+    let clase = 'k-nav';
     let numTexto = paso.numero.toString();
     let estadoTexto = 'Disponible';
     
     if (esActual && esCompleto) {
-      clase = 'step-nav step-nav--done';
+      clase = 'k-nav k-nav--done';
       numTexto = '✓';
       estadoTexto = 'Listo';
     } else if (esActual) {
-      clase = 'step-nav step-nav--active';
+      clase = 'k-nav k-nav--active';
       estadoTexto = 'En curso';
     } else if (esCompleto) {
-      clase = 'step-nav step-nav--done';
+      clase = 'k-nav k-nav--done';
       numTexto = '✓';
       estadoTexto = 'Listo';
     } else if (!desbloqueado) {
-      clase = 'step-nav step-nav--pend';
+      clase = 'k-nav k-nav--pend';
       estadoTexto = '🔒';
     }
     
@@ -71,9 +71,9 @@ function renderBarraProgreso() {
     stepItem.className = 'step-item';
     stepItem.innerHTML = `
       <div class="${clase}">
-        <div class="step-nav__num">${numTexto}</div>
-        <div class="step-nav__label">${etiqueta}</div>
-        <div class="step-nav__estado">${estadoTexto}</div>
+        <div class="k-nav__num">${numTexto}</div>
+        <div class="k-nav__label">${etiqueta}</div>
+        <div class="k-nav__estado">${estadoTexto}</div>
       </div>
       <button class="step-btn" 
               data-paso="${paso.numero}"

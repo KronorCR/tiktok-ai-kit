@@ -258,97 +258,143 @@ h3 {
 
 /* ========================================
    BARRA DE PROGRESO SUPERIOR (8 PASOS)
+   COPIA EXACTA de ui/theme.py .k-nav
    ======================================== */
 
 .progress-bar {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: repeat(9, 1fr);
     gap: 0.5rem;
-    margin-bottom: 2rem;
-    padding-bottom: 2rem;
-    border-bottom: 1px solid var(--k-line);
+    margin-bottom: 1.5rem;
 }
 
 .step-item {
-    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
 }
 
-.step-nav {
+/* Estilos k-nav EXACTOS de theme.py líneas 467-536 */
+.k-nav {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.5rem;
-    padding: 1rem 0.5rem;
+    justify-content: center;
+    gap: 4px;
+    padding: 9px 6px 8px;
+    min-height: 76px;
     border-radius: var(--k-radius);
-    background: var(--k-surface-2);
+    text-align: center;
     border: 1px solid var(--k-line);
-    transition: all var(--k-dur) var(--k-ease);
+    background: rgba(26, 34, 53, 0.65);
+    transition:
+        border-color var(--k-dur) var(--k-ease),
+        box-shadow var(--k-dur) var(--k-ease),
+        transform var(--k-dur) var(--k-ease);
 }
 
-.step-nav--active {
-    background: var(--k-grad);
-    border-color: var(--k-accent);
-    box-shadow: var(--k-shadow-accent);
+.k-nav:hover {
+    border-color: rgba(99, 102, 241, 0.38);
+    box-shadow: 0 4px 18px rgba(99, 102, 241, 0.12);
+    transform: translateY(-1px);
 }
 
-.step-nav--done {
-    background: var(--k-surface);
-    border-color: var(--k-ok);
-}
-
-.step-nav--pend {
-    opacity: 0.5;
-}
-
-.step-nav__num {
-    width: 32px;
-    height: 32px;
+.k-nav__num {
+    width: 26px;
+    height: 26px;
+    border-radius: var(--k-radius-sm);
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.1);
+    font-family: var(--k-font-display);
     font-weight: 700;
-    font-size: var(--k-fs-md);
-}
-
-.step-nav--active .step-nav__num {
-    background: rgba(255,255,255,0.25);
-}
-
-.step-nav--done .step-nav__num {
-    background: var(--k-ok-fill);
-}
-
-.step-nav__label {
     font-size: var(--k-fs-sm);
-    font-weight: 600;
-}
-
-.step-nav__estado {
-    font-size: var(--k-fs-xs);
+    background: rgba(148, 163, 184, 0.10);
     color: var(--k-text-soft);
 }
 
-.step-nav--active .step-nav__estado {
-    color: var(--k-text);
+.k-nav--active {
+    border-color: rgba(99, 102, 241, 0.55);
+    background: rgba(99, 102, 241, 0.12);
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.14);
 }
 
+.k-nav--active .k-nav__num {
+    background: var(--k-grad);
+    color: #FFFFFF;
+}
+
+.k-nav--done {
+    border-color: rgba(34, 197, 94, 0.35);
+    background: rgba(34, 197, 94, 0.07);
+}
+
+.k-nav--done .k-nav__num {
+    background: rgba(34, 197, 94, 0.16);
+    color: var(--k-ok);
+}
+
+.k-nav--pend {
+    background: rgba(17, 24, 39, 0.40);
+    border-color: rgba(148, 163, 184, 0.10);
+}
+
+.k-nav--pend:hover {
+    border-color: rgba(148, 163, 184, 0.10);
+    box-shadow: none;
+    transform: none;
+}
+
+.k-nav__label {
+    font-size: var(--k-fs-xs);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--k-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    padding: 0 2px;
+}
+
+.k-nav__estado {
+    font-size: var(--k-fs-xs);
+    letter-spacing: 0.25px;
+    text-transform: uppercase;
+    color: var(--k-text-soft);
+}
+
+.k-nav--pend .k-nav__label,
+.k-nav--pend .k-nav__estado,
+.k-nav--pend .k-nav__num {
+    color: var(--k-text-faint);
+}
+
+.k-nav--active .k-nav__estado {
+    color: var(--k-accent-text);
+}
+
+.k-nav--done .k-nav__estado {
+    color: var(--k-ok);
+}
+
+/* Botón de navegación */
 .step-btn {
-    margin-top: 0.5rem;
-    padding: 0.4rem 1rem;
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.375rem 0.75rem;
     border: none;
     border-radius: var(--k-radius-sm);
-    background: rgba(255,255,255,0.1);
+    background: rgba(148, 163, 184, 0.12);
     color: var(--k-text);
-    font-size: var(--k-fs-sm);
+    font-size: var(--k-fs-xs);
     font-weight: 600;
     cursor: pointer;
     transition: all var(--k-dur) var(--k-ease);
 }
 
 .step-btn:hover:not(:disabled) {
-    background: rgba(255,255,255,0.2);
+    background: rgba(148, 163, 184, 0.20);
 }
 
 .step-btn:disabled {
@@ -657,41 +703,7 @@ h3 {
     font-weight: 500;
 }
 
-/* Sección continuar */
-.continuar-section {
-    margin-top: 40px;
-    padding: 24px;
-    background: #f8f9fa;
-    border-radius: 12px;
-    text-align: center;
-}
-
-.mensaje-advertencia {
-    padding: 16px;
-    background: #fff3cd;
-    border: 2px solid #ffc107;
-    border-radius: 8px;
-    color: #856404;
-    font-weight: 600;
-    margin-bottom: 16px;
-}
-
-.mensaje-exito {
-    padding: 16px;
-    background: #d4edda;
-    border: 2px solid #28a745;
-    border-radius: 8px;
-    color: #155724;
-    font-weight: 600;
-    margin-bottom: 16px;
-}
-
-.btn-continuar {
-    padding: 16px 32px;
-    font-size: 18px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    border: none;
+/* Sección continuar - estilos en paso0-inicio.css */
     border-radius: 12px;
     cursor: pointer;
     font-weight: 700;
@@ -699,16 +711,7 @@ h3 {
     box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
 }
 
-.btn-continuar:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(102, 126, 234, 0.6);
-}
-
-.btn-continuar:disabled {
-    background: #ccc;
-    cursor: not-allowed;
-    box-shadow: none;
-}
+/* btn-continuar estilos movidos a paso0-inicio.css */
 
 .modo-card.activo {
     border-color: #0068C9;
