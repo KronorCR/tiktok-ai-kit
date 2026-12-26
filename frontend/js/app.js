@@ -1,5 +1,5 @@
 /**
- * app.js - Inicialización de la aplicación
+ * app.js - Inicialización y navegación de la aplicación
  */
 
 import { createSession, getSession } from './api.js';
@@ -7,6 +7,65 @@ import { getState, setState, getSessionId, setSessionId, setProject } from './st
 import { Paso0Inicio } from './pasos/paso0-inicio.js';
 
 console.log('TikTok Historia Generator V2 - Loaded');
+
+/**
+ * Obtener paso actual desde URL
+ */
+function getPasoActual() {
+  const urlParams = new URLSearchParams(window.location.search);
+  return parseInt(urlParams.get('paso') || '0');
+}
+
+/**
+ * Mostrar paso específico
+ */
+function mostrarPaso(numeroPaso) {
+  // Ocultar todos los pasos
+  document.querySelectorAll('[id^="paso"]').forEach(div => {
+    div.style.display = 'none';
+  });
+
+  // Mostrar paso actual
+  const pasoActual = document.getElementById(`paso${numeroPaso}-contenido`);
+  if (pasoActual) {
+    pasoActual.style.display = 'block';
+  }
+
+  // Cargar script del paso si es necesario
+  cargarPaso(numeroPaso);
+}
+
+/**
+ * Cargar dinámicamente el script del paso
+ */
+async function cargarPaso(numeroPaso) {
+  switch(numeroPaso) {
+    case 0:
+      // Paso 0 ya se carga en init()
+      break;
+    
+    case 1:
+      // Cargar Paso 1 (Estilo)
+      if (!window.paso1Cargado) {
+        await import('./pasos/paso1-estilo.js');
+        window.paso1Cargado = true;
+      }
+      break;
+    
+    case 2:
+      // Futuro: Cargar Paso 2 (Versiones)
+      console.log('Paso 2 aún no implementado');
+      break;
+    
+    case 3:
+      // Futuro: Cargar Paso 3 (Desglose)
+      console.log('Paso 3 aún no implementado');
+      break;
+    
+    default:
+      console.warn('Paso no reconocido:', numeroPaso);
+  }
+}
 
 /**
  * Inicializar aplicación
@@ -53,9 +112,20 @@ async function init() {
       setProject(proyecto);
     }
 
-    // Renderizar Paso 0
-    const paso0 = new Paso0Inicio(appContainer);
+    // Renderizar Paso 0 en su contenedor
+    const paso0Container = document.getElementById('paso0-contenido');
+    const paso0 = new Paso0Inicio(paso0Container);
     paso0.render();
+
+    // Mostrar paso actual según URL
+    const pasoActual = getPasoActual();
+    mostrarPaso(pasoActual);
+
+    // Escuchar cambios de URL (navegación)
+    window.addEventListener('popstate', () => {
+      const nuevoPaso = getPasoActual();
+      mostrarPaso(nuevoPaso);
+    });
 
   } catch (err) {
     console.error('Error inicializando app:', err);
@@ -72,4 +142,7 @@ async function init() {
 
 // Iniciar cuando el DOM esté listo
 document.addEventListener('DOMContentLoaded', init);
+
+// Exportar para uso global
+window.mostrarPaso = mostrarPaso;
 

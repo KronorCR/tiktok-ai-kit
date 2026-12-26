@@ -1,0 +1,331 @@
+/* ========================================
+   Paso 1: Elegir Estilo
+   ======================================== */
+
+.paso-header {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.paso-header h2 {
+    color: var(--text);
+    font-size: 32px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.paso-descripcion {
+    color: var(--text-secondary);
+    font-size: 16px;
+    margin: 0;
+}
+
+.estilos-acciones {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 24px;
+}
+
+/* ========================================
+   Grid de Estilos
+   ======================================== */
+
+.estilos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+@media (max-width: 768px) {
+    .estilos-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ========================================
+   Tarjeta Estilo
+   ======================================== */
+
+.tarjeta-estilo {
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    min-height: 180px;
+}
+
+.tarjeta-estilo:hover {
+    border-color: var(--secondary);
+    box-shadow: 0 4px 12px rgba(0, 104, 201, 0.15);
+    transform: translateY(-2px);
+}
+
+.tarjeta-estilo.seleccionada {
+    border-color: var(--primary);
+    background: rgba(0, 104, 201, 0.03);
+    box-shadow: 0 4px 16px rgba(0, 104, 201, 0.25);
+}
+
+.tarjeta-estilo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.tarjeta-estilo-categoria {
+    display: inline-block;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 4px;
+}
+
+.tarjeta-estilo-check {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: transparent;
+    font-weight: bold;
+    transition: all 0.3s ease;
+}
+
+.tarjeta-estilo.seleccionada .tarjeta-estilo-check {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+.tarjeta-estilo-titulo {
+    color: var(--text);
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 8px 0;
+}
+
+.tarjeta-estilo-descripcion {
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0 0 12px 0;
+}
+
+.tarjeta-estilo-ejemplos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.tarjeta-estilo-ejemplos-label {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.tarjeta-estilo-ejemplo {
+    display: inline-block;
+    background: var(--bg-secondary);
+    color: var(--text);
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+/* ========================================
+   Modal Estilo Propio
+   ======================================== */
+
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1000;
+}
+
+.modal.activo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(2px);
+}
+
+.modal-contenido {
+    position: relative;
+    background: var(--bg);
+    border-radius: 12px;
+    max-width: 600px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    animation: modalSlideIn 0.3s ease;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 24px 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.modal-header h2 {
+    color: var(--text);
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.modal-cerrar {
+    background: none;
+    border: none;
+    font-size: 32px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+}
+
+.modal-cerrar:hover {
+    background: var(--bg-secondary);
+    color: var(--text);
+}
+
+.modal-body {
+    padding: 24px;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+/* ========================================
+   Formulario
+   ======================================== */
+
+.form-grupo {
+    margin-bottom: 20px;
+}
+
+.form-grupo label {
+    display: block;
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.form-grupo input[type="text"],
+.form-grupo textarea {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--bg);
+    transition: border-color 0.2s ease;
+}
+
+.form-grupo input[type="text"]:focus,
+.form-grupo textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+.form-grupo textarea {
+    resize: vertical;
+    min-height: 60px;
+}
+
+.form-ayuda {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 12px;
+    margin-top: 6px;
+    font-style: italic;
+}
+
+/* ========================================
+   Navegación
+   ======================================== */
+
+.paso-navegacion {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+}
+
+@media (max-width: 768px) {
+    .paso-navegacion {
+        flex-direction: column;
+    }
+}
+
+/* ========================================
+   Error
+   ======================================== */
+
+.error-mensaje {
+    text-align: center;
+    padding: 40px 20px;
+}
+
+.error-icono {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 16px;
+}
+
+.error-mensaje p {
+    color: var(--text-secondary);
+    font-size: 16px;
+}

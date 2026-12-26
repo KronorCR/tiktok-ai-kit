@@ -5,10 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TikTok Historia Generator</title>
     <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/paso1-estilo.css">
 </head>
 <body>
     <div id="app">
-        <!-- El contenido se renderiza dinámicamente desde app.js -->
+        <div class="container">
+            <header class="app-header">
+                <h1>🎬 TikTok Historia Generator</h1>
+                <p class="app-subtitle">Crea historias virales con IA</p>
+            </header>
+
+            <!-- Paso 0: Inicio (ya existe) -->
+            <div id="paso0-contenido" style="display: none;">
+                <!-- Contenido del slider de duración -->
+            </div>
+
+            <!-- Paso 1: Elegir Estilo -->
+            <div id="paso1-contenido" style="display: none;">
+                <!-- Contenido se renderiza desde paso1-estilo.js -->
+            </div>
+
+            <!-- Paso 2: Elegir Versión (futuro) -->
+            <div id="paso2-contenido" style="display: none;">
+                <!-- Contenido se renderizará desde paso2-versiones.js -->
+            </div>
+
+            <!-- Paso 3: Desglose (futuro) -->
+            <div id="paso3-contenido" style="display: none;">
+                <!-- Contenido se renderizará desde paso3-desglose.js -->
+            </div>
+        </div>
     </div>
     
     <script type="module" src="/js/app.js"></script>

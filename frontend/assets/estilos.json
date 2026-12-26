@@ -1,0 +1,84 @@
+{
+  "estilos": [
+    {
+      "id": "animales_marinos",
+      "nombre": "Animales Marinos",
+      "descripcion": "Criaturas del océano en aventuras submarinas",
+      "categoria": "Naturaleza",
+      "style_prompt": "Underwater scene with marine animals, coral reefs, oceanic environment, blue tones, aquatic creatures, submarine atmosphere",
+      "ejemplos": ["Pulpo detective", "Ballena sabia", "Pez explorador"]
+    },
+    {
+      "id": "medieval_fantasy",
+      "nombre": "Medieval Fantástico",
+      "descripcion": "Caballeros, dragones y magia en reinos antiguos",
+      "categoria": "Fantasía",
+      "style_prompt": "Medieval fantasy setting, knights, castles, dragons, magical elements, ancient kingdoms, epic atmosphere",
+      "ejemplos": ["Caballero valiente", "Dragón sabio", "Mago aprendiz"]
+    },
+    {
+      "id": "espacio_ciencia_ficcion",
+      "nombre": "Espacio Sci-Fi",
+      "descripcion": "Naves espaciales, aliens y exploraciones galácticas",
+      "categoria": "Ciencia Ficción",
+      "style_prompt": "Space science fiction, spaceships, aliens, futuristic technology, galaxies, cosmic environment, sci-fi atmosphere",
+      "ejemplos": ["Astronauta explorador", "Alien diplomático", "Robot asistente"]
+    },
+    {
+      "id": "ciudad_moderna",
+      "nombre": "Ciudad Moderna",
+      "descripcion": "Vida urbana contemporánea con personajes cotidianos",
+      "categoria": "Realista",
+      "style_prompt": "Modern city setting, urban environment, contemporary life, realistic characters, buildings, streets, everyday situations",
+      "ejemplos": ["Detective urbano", "Chef innovador", "Artista callejero"]
+    },
+    {
+      "id": "selva_aventura",
+      "nombre": "Selva y Aventura",
+      "descripcion": "Animales salvajes en expediciones por la jungla",
+      "categoria": "Naturaleza",
+      "style_prompt": "Jungle adventure, wild animals, tropical forest, expedition atmosphere, lush vegetation, exotic creatures",
+      "ejemplos": ["Jaguar explorador", "Mono curioso", "Loro guía"]
+    },
+    {
+      "id": "terror_psicologico",
+      "nombre": "Terror Psicológico",
+      "descripcion": "Atmósferas inquietantes y suspenso narrativo",
+      "categoria": "Terror",
+      "style_prompt": "Psychological horror atmosphere, dark tones, suspenseful environment, eerie settings, mysterious characters, tension",
+      "ejemplos": ["Casa embrujada", "Sombra perseguidora", "Espejo maldito"]
+    },
+    {
+      "id": "comedia_caricatura",
+      "nombre": "Comedia Caricatura",
+      "descripcion": "Personajes exagerados en situaciones cómicas",
+      "categoria": "Comedia",
+      "style_prompt": "Cartoon comedy style, exaggerated characters, funny situations, bright colors, humorous atmosphere, animated style",
+      "ejemplos": ["Chef torpe", "Detective despistado", "Superhéroe novato"]
+    },
+    {
+      "id": "western_desierto",
+      "nombre": "Western Desierto",
+      "descripcion": "Vaqueros y duelos en el salvaje oeste",
+      "categoria": "Western",
+      "style_prompt": "Western desert setting, cowboys, old west towns, desert landscapes, saloons, duels, frontier atmosphere",
+      "ejemplos": ["Vaquero solitario", "Sheriff justo", "Forajido arrepentido"]
+    },
+    {
+      "id": "anime_japon",
+      "nombre": "Anime Japonés",
+      "descripcion": "Estilo anime con estética japonesa contemporánea",
+      "categoria": "Anime",
+      "style_prompt": "Japanese anime style, contemporary Japan setting, anime characters, urban Tokyo, traditional elements mixed with modern",
+      "ejemplos": ["Estudiante héroe", "Ninja moderno", "Idol cantante"]
+    },
+    {
+      "id": "steampunk_victoriano",
+      "nombre": "Steampunk Victoriano",
+      "descripcion": "Era victoriana con tecnología a vapor retro-futurista",
+      "categoria": "Steampunk",
+      "style_prompt": "Steampunk Victorian era, steam-powered technology, retro-futuristic machines, brass and copper aesthetics, industrial atmosphere",
+      "ejemplos": ["Inventor genial", "Piloto de aeronave", "Mecánico experto"]
+    }
+  ]
+}
