@@ -1,57 +1,468 @@
-/* styles.css */
+/* ========================================
+   VARIABLES CSS - TEMA STREAMLIT
+   ======================================== */
+
+:root {
+    /* Colores base Streamlit */
+    --primary-color: #FF4B4B;
+    --background-color: #0E1117;
+    --secondary-background-color: #262730;
+    --text-color: #FAFAFA;
+    --font: "Source Sans Pro", sans-serif;
+    
+    /* Superficie y fondos */
+    --k-ink: #0C1120;
+    --k-ink-deep: #080C16;
+    --k-surface: #1A2235;
+    --k-surface-2: #161E2E;
+    
+    /* Texto */
+    --k-text: #E2E8F0;
+    --k-text-soft: #A3B1C6;
+    --k-text-faint: #8B9AB3;
+    
+    /* Acento indigo (blend azul + violeta) */
+    --k-accent: #6366F1;
+    --k-accent-text: #A5B4FC;
+    --k-grad: linear-gradient(135deg, #2563EB, #4F46E5);
+    --k-shadow-accent: 0 4px 16px rgba(79,70,229,.35);
+    
+    /* Estados */
+    --k-ok: #4ADE80;
+    --k-ok-fill: #22C55E;
+    --k-danger: #FB7185;
+    
+    /* Líneas */
+    --k-line: rgba(148,163,184,.14);
+    --k-line-strong: rgba(148,163,184,.24);
+    
+    /* Tipografía */
+    --k-font-display: 'Archivo', system-ui, sans-serif;
+    --k-font-body: 'Space Grotesk', system-ui, sans-serif;
+    --k-fs-xl: 2rem;
+    --k-fs-lg: 1.375rem;
+    --k-fs-md: 1.0625rem;
+    --k-fs-base: .9375rem;
+    --k-fs-sm: .84375rem;
+    --k-fs-xs: .71875rem;
+    
+    /* Forma */
+    --k-radius-sm: 8px;
+    --k-radius: 12px;
+    --k-radius-lg: 14px;
+    --k-radius-pill: 999px;
+    
+    /* Movimiento */
+    --k-ease: cubic-bezier(.4,0,.2,1);
+    --k-dur: 160ms;
+}
+
+/* ========================================
+   RESET Y BASE
+   ======================================== */
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
-body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: #f5f5f5;
-    color: #262730;
-    padding: 20px;
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+html, body {
+    font-family: var(--k-font-body);
+    font-size: var(--k-fs-base);
+    color: var(--k-text);
+    background-color: var(--k-ink);
+    background-image:
+        radial-gradient(ellipse 75% 45% at 18% 0%, rgba(99,102,241,0.09) 0%, transparent 62%),
+        radial-gradient(ellipse 60% 40% at 85% 12%, rgba(37,99,235,0.06) 0%, transparent 65%);
 }
 
-#app {
-    max-width: 1200px;
-    margin: 0 auto;
-    background: white;
-    padding: 40px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+h1, h2, h3, h4 {
+    font-family: var(--k-font-display);
+    color: var(--k-text);
 }
 
 h1 {
-    color: #0068C9;
-    margin-bottom: 20px;
+    font-size: var(--k-fs-xl);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
 }
 
-button {
-    background: #0068C9;
-    color: white;
+h2 {
+    font-size: var(--k-fs-lg);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+h3 {
+    font-size: var(--k-fs-md);
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+/* ========================================
+   CONTENEDOR PRINCIPAL
+   ======================================== */
+
+#app {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 3.5rem 2rem 3rem;
+}
+
+.container {
+    width: 100%;
+}
+
+/* ========================================
+   BARRA DE PROGRESO SUPERIOR (8 PASOS)
+   ======================================== */
+
+.progress-bar {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--k-line);
+}
+
+.step-item {
+    text-align: center;
+}
+
+.step-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 0.5rem;
+    border-radius: var(--k-radius);
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+    transition: all var(--k-dur) var(--k-ease);
+}
+
+.step-nav--active {
+    background: var(--k-grad);
+    border-color: var(--k-accent);
+    box-shadow: var(--k-shadow-accent);
+}
+
+.step-nav--done {
+    background: var(--k-surface);
+    border-color: var(--k-ok);
+}
+
+.step-nav--pend {
+    opacity: 0.5;
+}
+
+.step-nav__num {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    font-weight: 700;
+    font-size: var(--k-fs-md);
+}
+
+.step-nav--active .step-nav__num {
+    background: rgba(255,255,255,0.25);
+}
+
+.step-nav--done .step-nav__num {
+    background: var(--k-ok-fill);
+}
+
+.step-nav__label {
+    font-size: var(--k-fs-sm);
+    font-weight: 600;
+}
+
+.step-nav__estado {
+    font-size: var(--k-fs-xs);
+    color: var(--k-text-soft);
+}
+
+.step-nav--active .step-nav__estado {
+    color: var(--k-text);
+}
+
+.step-btn {
+    margin-top: 0.5rem;
+    padding: 0.4rem 1rem;
     border: none;
-    padding: 12px 24px;
-    border-radius: 6px;
+    border-radius: var(--k-radius-sm);
+    background: rgba(255,255,255,0.1);
+    color: var(--k-text);
+    font-size: var(--k-fs-sm);
+    font-weight: 600;
     cursor: pointer;
-    font-size: 16px;
-    font-weight: 500;
+    transition: all var(--k-dur) var(--k-ease);
 }
 
-button:hover {
-    background: #0056a3;
+.step-btn:hover:not(:disabled) {
+    background: rgba(255,255,255,0.2);
 }
 
-pre {
-    background: #f0f2f6;
-    padding: 16px;
-    border-radius: 6px;
-    margin-top: 16px;
-    overflow-x: auto;
+.step-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
 }
 
-/* ========== PASO 0: INICIO ========== */
+/* ========================================
+   HEADER
+   ======================================== */
 
-/* Hero */
+.app-header {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.app-header h1 {
+    margin-bottom: 0.5rem;
+}
+
+.app-subtitle {
+    font-size: var(--k-fs-lg);
+    color: var(--k-text-soft);
+}
+
+/* ========================================
+   PASO 0: CONFIGURACIÓN INICIAL
+   ======================================== */
+
+.hero-inicio {
+    text-align: center;
+    margin-bottom: 2.5rem;
+}
+
+.hero-inicio h1 {
+    margin-bottom: 0.5rem;
+}
+
+.hero-inicio p {
+    font-size: var(--k-fs-lg);
+    color: var(--k-text-soft);
+}
+
+.step-description {
+    font-size: var(--k-fs-base);
+    color: var(--k-text-soft);
+    margin-bottom: 1.5rem;
+}
+
+/* Grid de tarjetas modo (3 columnas, como st.columns) */
+.modo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+@media (max-width: 1024px) {
+    .modo-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Tarjeta de modo (replica st.container(border=True)) */
+.modo-card {
+    background: var(--k-surface);
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius);
+    padding: 1.5rem;
+    transition: all var(--k-dur) var(--k-ease);
+}
+
+.modo-card:hover {
+    border-color: var(--k-line-strong);
+}
+
+.modo-card.activo {
+    background: var(--k-surface-2);
+    border-color: var(--k-accent);
+    box-shadow: var(--k-shadow-accent);
+}
+
+.card-header h3 {
+    margin-bottom: 0.75rem;
+}
+
+.card-header p {
+    color: var(--k-text-soft);
+    font-size: var(--k-fs-sm);
+    margin-bottom: 0.5rem;
+}
+
+.requisito {
+    display: block;
+    font-size: var(--k-fs-xs);
+    color: var(--k-text-faint);
+    margin-bottom: 1rem;
+}
+
+.requisito strong {
+    color: var(--k-text-soft);
+}
+
+/* Badge activo (replica st.success) */
+.badge-activo {
+    display: inline-block;
+    padding: 0.4rem 0.8rem;
+    background: rgba(74, 222, 128, 0.15);
+    border: 1px solid var(--k-ok);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-ok);
+    font-size: var(--k-fs-sm);
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+/* Textarea idea (replica st.text_area) */
+.idea-textarea {
+    width: 100%;
+    padding: 0.75rem;
+    background: var(--k-ink-deep);
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-text);
+    font-family: var(--k-font-body);
+    font-size: var(--k-fs-base);
+    resize: vertical;
+    transition: border-color var(--k-dur) var(--k-ease);
+}
+
+.idea-textarea:focus {
+    outline: none;
+    border-color: var(--k-accent);
+    box-shadow: 0 0 0 1px var(--k-accent);
+}
+
+.idea-textarea::placeholder {
+    color: var(--k-text-faint);
+}
+
+/* File input (replica st.file_uploader) */
+.file-input {
+    width: 100%;
+    padding: 0.75rem;
+    background: var(--k-ink-deep);
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-text);
+    font-size: var(--k-fs-sm);
+    cursor: pointer;
+    margin-bottom: 0.75rem;
+}
+
+.file-input::file-selector-button {
+    padding: 0.5rem 1rem;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-text);
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 0.75rem;
+}
+
+.file-input::file-selector-button:hover {
+    background: var(--k-surface-2);
+}
+
+.file-label {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    background: rgba(99, 102, 241, 0.1);
+    border-radius: var(--k-radius-sm);
+    font-size: var(--k-fs-sm);
+    color: var(--k-accent-text);
+    margin-bottom: 0.75rem;
+}
+
+/* Indicadores de estado */
+.indicator-success {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: rgba(74, 222, 128, 0.15);
+    border: 1px solid var(--k-ok);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-ok);
+    font-size: var(--k-fs-sm);
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.indicator-error {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: rgba(251, 113, 133, 0.15);
+    border: 1px solid var(--k-danger);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-danger);
+    font-size: var(--k-fs-sm);
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+/* Botones de modo */
+.btn-elegir {
+    width: 100%;
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: var(--k-radius-sm);
+    font-size: var(--k-fs-base);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--k-dur) var(--k-ease);
+}
+
+.btn-primary {
+    background: var(--k-grad);
+    color: var(--k-text);
+    box-shadow: var(--k-shadow-accent);
+}
+
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(79,70,229,.45);
+}
+
+.btn-secondary {
+    background: var(--k-surface-2);
+    color: var(--k-text);
+    border: 1px solid var(--k-line);
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: var(--k-surface);
+    border-color: var(--k-line-strong);
+}
+
+.btn-elegir:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Divider (replica st.divider()) */
+.divider {
+    height: 1px;
+    background: var(--k-line);
+    border: none;
+    margin: 2rem 0;
+}
 .hero-inicio {
     text-align: center;
     margin-bottom: 40px;

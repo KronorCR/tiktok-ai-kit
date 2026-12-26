@@ -1,5 +1,6 @@
 /**
  * app.js - Inicialización y navegación de la aplicación
+ * Replica la estructura de app_v2.py con 8 pasos
  */
 
 import { createSession, getSession } from './api.js';
@@ -7,6 +8,88 @@ import { getState, setState, getSessionId, setSessionId, setProject } from './st
 import { Paso0Inicio } from './pasos/paso0-inicio.js';
 
 console.log('TikTok Historia Generator V2 - Loaded');
+
+// Definición de los 8 pasos (replica PASOS_FLUJO de constants.py)
+const PASOS_FLUJO = [
+  { id: 'inicio', numero: 0, nombre: 'Inicio', corto: '0. Inicio' },
+  { id: 'estilo', numero: 1, nombre: 'Estilo', corto: '1. Estilo' },
+  { id: 'historia', numero: 2, nombre: 'Historia', corto: '2. Historia' },
+  { id: 'desglose', numero: 3, nombre: 'Desglose', corto: '3. Desglose' },
+  { id: 'personajes', numero: 4, nombre: 'Personajes', corto: '4. Personajes' },
+  { id: 'escenarios', numero: 5, nombre: 'Escenarios', corto: '5. Escenarios' },
+  { id: 'animacion', numero: 6, nombre: 'Animación', corto: '6. Animación' },
+  { id: 'titulo', numero: 7, nombre: 'Título', corto: '7. Título' }
+];
+
+/**
+ * Renderizar barra de progreso superior (replica _render_barra_progreso)
+ */
+function renderBarraProgreso() {
+  const barraContainer = document.getElementById('progress-bar');
+  if (!barraContainer) return;
+  
+  const proyecto = getState('proyecto') || {};
+  const pasoActual = proyecto.paso_actual || 'inicio';
+  const pasosCompletos = new Set(proyecto.pasos_completos || []);
+  
+  barraContainer.innerHTML = '';
+  
+  PASOS_FLUJO.forEach(paso => {
+    const esActual = paso.id === pasoActual;
+    const esCompleto = pasosCompletos.has(paso.id);
+    // TODO: implementar paso_desbloqueado cuando tengamos la lógica
+    const desbloqueado = true; // Por ahora todos desbloqueados
+    
+    let clase = 'step-nav';
+    let numTexto = paso.numero.toString();
+    let estadoTexto = 'Disponible';
+    
+    if (esActual && esCompleto) {
+      clase = 'step-nav step-nav--done';
+      numTexto = '✓';
+      estadoTexto = 'Listo';
+    } else if (esActual) {
+      clase = 'step-nav step-nav--active';
+      estadoTexto = 'En curso';
+    } else if (esCompleto) {
+      clase = 'step-nav step-nav--done';
+      numTexto = '✓';
+      estadoTexto = 'Listo';
+    } else if (!desbloqueado) {
+      clase = 'step-nav step-nav--pend';
+      estadoTexto = '🔒';
+    }
+    
+    const etiqueta = paso.corto.includes('. ') 
+      ? paso.corto.split('. ')[1] 
+      : paso.nombre;
+    
+    const stepItem = document.createElement('div');
+    stepItem.className = 'step-item';
+    stepItem.innerHTML = `
+      <div class="${clase}">
+        <div class="step-nav__num">${numTexto}</div>
+        <div class="step-nav__label">${etiqueta}</div>
+        <div class="step-nav__estado">${estadoTexto}</div>
+      </div>
+      <button class="step-btn" 
+              data-paso="${paso.numero}"
+              ${!desbloqueado || esActual ? 'disabled' : ''}>
+        ${esActual ? 'Aquí' : 'Ir'}
+      </button>
+    `;
+    
+    barraContainer.appendChild(stepItem);
+    
+    // Event listener para navegación
+    const btn = stepItem.querySelector('.step-btn');
+    btn.addEventListener('click', () => {
+      if (!btn.disabled) {
+        mostrarPaso(paso.numero);
+      }
+    });
+  });
+}
 
 /**
  * Obtener paso actual desde URL
@@ -30,6 +113,15 @@ function mostrarPaso(numeroPaso) {
   if (pasoActual) {
     pasoActual.style.display = 'block';
   }
+
+  // Actualizar proyecto.paso_actual
+  const proyecto = getState('proyecto') || {};
+  const pasoId = PASOS_FLUJO[numeroPaso]?.id || 'inicio';
+  proyecto.paso_actual = pasoId;
+  setProject(proyecto);
+
+  // Re-renderizar barra de progreso
+  renderBarraProgreso();
 
   // Cargar script del paso si es necesario
   cargarPaso(numeroPaso);
@@ -111,7 +203,9 @@ async function init() {
         idioma: 'es-419',
         duracion_s: 72,
         duracion_modo: 'largo',
-        num_partes: 1
+        num_partes: 1,
+        paso_actual: 'inicio',
+        pasos_completos: []
       });
       sessionId = response.session_id;
       proyecto = response.proyecto;
@@ -126,28 +220,36 @@ async function init() {
       setProject(proyecto);
     }
 
+    // Renderizar barra de progreso
+    renderBarraProgreso();
+
     // Renderizar Paso 0 en su contenedor
     const paso0Container = document.getElementById('paso0-contenido');
     const paso0 = new Paso0Inicio(paso0Container);
     paso0.render();
 
-    // Mostrar paso actual según URL
-    const pasoActual = getPasoActual();
-    mostrarPaso(pasoActual);
+    // Mostrar paso actual según URL o proyecto
+    const urlParams = new URLSearchParams(window.location.search);
+    const pasoUrl = parseInt(urlParams.get('paso') || '0');
+    const pasoActualId = proyecto.paso_actual || 'inicio';
+    const pasoActualNum = PASOS_FLUJO.findIndex(p => p.id === pasoActualId);
+    
+    mostrarPaso(pasoUrl || pasoActualNum || 0);
 
     // Escuchar cambios de URL (navegación)
     window.addEventListener('popstate', () => {
-      const nuevoPaso = getPasoActual();
+      const urlParams = new URLSearchParams(window.location.search);
+      const nuevoPaso = parseInt(urlParams.get('paso') || '0');
       mostrarPaso(nuevoPaso);
     });
 
   } catch (err) {
     console.error('Error inicializando app:', err);
     appContainer.innerHTML = `
-      <div style="color: #721c24; background: #f8d7da; padding: 20px; border-radius: 8px; margin: 20px;">
+      <div style="color: #FB7185; background: rgba(251,113,133,0.15); padding: 20px; border-radius: 12px; margin: 20px; border: 1px solid #FB7185;">
         <h2>❌ Error de conexión</h2>
         <p>No se pudo conectar con el backend. Asegúrate de que FastAPI esté corriendo:</p>
-        <pre style="background: white; padding: 10px; border-radius: 4px; margin-top: 10px;">.\\.venv\\Scripts\\uvicorn backend.main:app --reload --port 8000</pre>
+        <pre style="background: var(--k-ink-deep); padding: 10px; border-radius: 8px; margin-top: 10px; color: var(--k-text);">.\\.venv\\Scripts\\uvicorn backend.main:app --reload --port 8000</pre>
         <p style="margin-top: 12px;">Error: ${err.message}</p>
       </div>
     `;
