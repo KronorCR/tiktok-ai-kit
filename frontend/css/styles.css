@@ -48,3 +48,276 @@ pre {
     margin-top: 16px;
     overflow-x: auto;
 }
+
+/* ========== PASO 0: INICIO ========== */
+
+/* Hero */
+.hero-inicio {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.hero-inicio h1 {
+    font-size: 48px;
+    margin-bottom: 12px;
+    color: #0068C9;
+}
+
+.hero-inicio p {
+    font-size: 18px;
+    color: #666;
+}
+
+.step-description {
+    font-size: 16px;
+    color: #666;
+    margin-bottom: 24px;
+}
+
+/* Grid de tarjetas de modo (3 columnas) */
+.modo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 32px;
+}
+
+@media (max-width: 1024px) {
+    .modo-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Tarjeta de modo */
+.modo-card {
+    border: 1.5px solid #e0e0e0;
+    background: #fafafa;
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.modo-card.activo {
+    border-color: #0068C9;
+    background: rgba(0, 104, 201, 0.05);
+    box-shadow: 0 0 20px rgba(0, 104, 201, 0.16);
+}
+
+.modo-card .card-header h3 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #262730;
+    margin-bottom: 8px;
+}
+
+.modo-card .card-header p {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 8px;
+}
+
+.modo-card .requisito {
+    font-size: 12px;
+    color: #888;
+}
+
+.badge-activo {
+    background: #d4edda;
+    color: #155724;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 12px 0;
+    text-align: center;
+}
+
+/* Textarea para idea (Nueva historia) */
+.idea-textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+    margin: 12px 0;
+}
+
+.idea-textarea:focus {
+    outline: none;
+    border-color: #0068C9;
+}
+
+/* Input de archivo */
+.file-input {
+    width: 100%;
+    padding: 8px;
+    margin: 12px 0;
+    font-size: 14px;
+}
+
+/* Indicadores de requisito */
+.indicator-success {
+    background: #d4edda;
+    color: #155724;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    margin: 8px 0;
+}
+
+.indicator-error {
+    background: #f8d7da;
+    color: #721c24;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    margin: 8px 0;
+}
+
+/* Botones de tarjeta */
+.btn-elegir {
+    width: 100%;
+    padding: 12px;
+    margin-top: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.btn-primary {
+    background: #0068C9;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #0056a3;
+}
+
+.btn-secondary {
+    background: #e0e0e0;
+    color: #262730;
+}
+
+.btn-secondary:hover {
+    background: #c0c0c0;
+}
+
+.btn-elegir:disabled {
+    background: #f0f0f0;
+    color: #aaa;
+    cursor: not-allowed;
+}
+
+/* Separador */
+.divider {
+    border: none;
+    border-top: 1px solid #e0e0e0;
+    margin: 32px 0;
+}
+
+/* Sección de idioma */
+.idioma-section {
+    margin-bottom: 32px;
+}
+
+.idioma-section h3 {
+    font-size: 24px;
+    color: #262730;
+    margin-bottom: 8px;
+}
+
+.idioma-section .caption {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 20px;
+}
+
+/* Grid de idiomas (4 columnas) */
+.idioma-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+@media (max-width: 768px) {
+    .idioma-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* Tarjeta de idioma */
+.idioma-card {
+    border: 1.5px solid #e0e0e0;
+    background: #fafafa;
+    border-radius: 10px;
+    padding: 16px 12px;
+    text-align: center;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.idioma-card.elegido {
+    border-color: #0068C9;
+    background: rgba(0, 104, 201, 0.12);
+    box-shadow: 0 0 20px rgba(0, 104, 201, 0.16);
+}
+
+.idioma-bandera {
+    font-size: 32px;
+    line-height: 1.2;
+    margin-bottom: 8px;
+}
+
+.idioma-nombre {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: #262730;
+    margin-bottom: 6px;
+}
+
+.idioma-frase {
+    font-size: 12px;
+    color: #666;
+    font-style: italic;
+    margin-bottom: 12px;
+    min-height: 36px;
+}
+
+.idioma-badge {
+    color: #0068C9;
+    font-weight: 700;
+    font-size: 11px;
+    margin-top: 8px;
+}
+
+.btn-idioma {
+    width: 100%;
+    padding: 8px;
+    font-size: 14px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    background: #0068C9;
+    color: white;
+    font-weight: 600;
+}
+
+.btn-idioma:hover {
+    background: #0056a3;
+}
+
+/* Sección de duración */
+.duracion-section {
+    margin-bottom: 32px;
+}
+
+.duracion-section h3 {
+    font-size: 24px;
+    color: #262730;
+    margin-bottom: 24px;
+}

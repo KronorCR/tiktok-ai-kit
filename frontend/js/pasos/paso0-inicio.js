@@ -1,0 +1,400 @@
+/**
+ * Paso 0: Configuración inicial (modo, idioma, duración)
+ * Replica src/ui/pasos_inicio.py líneas 342-840
+ */
+
+import { updateSession } from '../api.js';
+import { getProject, setProject, getSessionId } from '../state.js';
+import { SliderDuracion } from '../components/slider-duracion.js';
+
+export class Paso0Inicio {
+  constructor(container) {
+    this.container = container;
+    this.proyecto = getProject();
+    this.sessionId = getSessionId();
+    this.slider = null;
+  }
+
+  /**
+   * Renderizar todo el Paso 0
+   */
+  render() {
+    this.container.innerHTML = '';
+    
+    // Hero
+    this._renderHero();
+    
+    // Título de configuración
+    const title = document.createElement('p');
+    title.textContent = 'Configura tu video en 3 pasos (todo visible):';
+    title.className = 'step-description';
+    this.container.appendChild(title);
+    
+    // Tarjetas de modo (3 columnas)
+    this._renderModoCards();
+    
+    // Separador
+    const divider1 = document.createElement('hr');
+    divider1.className = 'divider';
+    this.container.appendChild(divider1);
+    
+    // Selector de idioma
+    this._renderIdiomaSelector();
+    
+    // Separador
+    const divider2 = document.createElement('hr');
+    divider2.className = 'divider';
+    this.container.appendChild(divider2);
+    
+    // Slider de duración
+    this._renderDuracionSlider();
+  }
+
+  /**
+   * Hero inicial
+   */
+  _renderHero() {
+    const hero = document.createElement('div');
+    hero.className = 'hero-inicio';
+    hero.innerHTML = `
+      <h1>🎬 TikTok Historia Generator</h1>
+      <p>Genera historias virales con IA para TikTok</p>
+    `;
+    this.container.appendChild(hero);
+  }
+
+  /**
+   * Tarjetas de modo: Nueva historia, Remake, Segunda parte
+   */
+  _renderModoCards() {
+    const MODOS_INFO = {
+      nueva_historia: {
+        icono: '✨',
+        titulo: 'Nueva historia',
+        descripcion: 'Crea una historia original desde cero con tu idea.',
+        requiere: 'Tu idea (obligatoria)'
+      },
+      remake: {
+        icono: '🔄',
+        titulo: 'Remake',
+        descripcion: 'Adapta un video existente con cambios creativos.',
+        requiere: 'Video de referencia'
+      },
+      segunda_parte: {
+        icono: '➕',
+        titulo: 'Segunda parte',
+        descripcion: 'Continúa una historia que ya empezaste.',
+        requiere: 'Video de la primera parte'
+      }
+    };
+
+    const grid = document.createElement('div');
+    grid.className = 'modo-grid';
+
+    for (const [modo, info] of Object.entries(MODOS_INFO)) {
+      const card = this._createModoCard(modo, info);
+      grid.appendChild(card);
+    }
+
+    this.container.appendChild(grid);
+  }
+
+  /**
+   * Crear tarjeta de modo individual
+   */
+  _createModoCard(modo, info) {
+    const modoActual = this.proyecto?.modo || null;
+    const esActivo = modoActual === modo;
+
+    const card = document.createElement('div');
+    card.className = `modo-card ${esActivo ? 'activo' : ''}`;
+    
+    // Header
+    const header = document.createElement('div');
+    header.className = 'card-header';
+    header.innerHTML = `
+      <h3>${info.icono} ${info.titulo}</h3>
+      <p>${info.descripcion}</p>
+      <span class="requisito">Requisito: <strong>${info.requiere}</strong></span>
+    `;
+    card.appendChild(header);
+
+    // Badge activo
+    if (esActivo) {
+      const badge = document.createElement('div');
+      badge.className = 'badge-activo';
+      badge.textContent = 'Modo seleccionado actualmente';
+      card.appendChild(badge);
+    }
+
+    // Contenido específico por modo
+    if (modo === 'nueva_historia') {
+      this._addNuevaHistoriaContent(card, esActivo);
+    } else if (modo === 'remake') {
+      this._addRemakeContent(card, esActivo);
+    } else if (modo === 'segunda_parte') {
+      this._addSegundaParteContent(card, esActivo);
+    }
+
+    return card;
+  }
+
+  /**
+   * Contenido de tarjeta "Nueva historia"
+   */
+  _addNuevaHistoriaContent(card, esActivo) {
+    const idea = this.proyecto?.idea_inicial || '';
+    
+    // Textarea para idea
+    const textarea = document.createElement('textarea');
+    textarea.className = 'idea-textarea';
+    textarea.placeholder = 'Ej. Una zanahoria descubre que su vecino es espía...';
+    textarea.rows = 4;
+    textarea.value = idea;
+    textarea.addEventListener('input', (e) => {
+      // Guardar en memoria temporal (no al backend aún)
+      if (!this.proyecto) this.proyecto = {};
+      this.proyecto.idea_inicial = e.target.value;
+    });
+    card.appendChild(textarea);
+
+    // Botón "Elegir Nueva historia"
+    const btnElegir = document.createElement('button');
+    btnElegir.className = `btn-elegir ${esActivo ? 'btn-primary' : 'btn-secondary'}`;
+    btnElegir.textContent = 'Elegir Nueva historia';
+    btnElegir.addEventListener('click', async () => {
+      const ideaTexto = textarea.value.trim();
+      if (!ideaTexto) {
+        alert('⚠️ Escribe una idea antes de continuar. Sin idea no hay historia.');
+        return;
+      }
+      await this._seleccionarModo('nueva_historia', { idea_inicial: ideaTexto });
+    });
+    card.appendChild(btnElegir);
+  }
+
+  /**
+   * Contenido de tarjeta "Remake"
+   */
+  _addRemakeContent(card, esActivo) {
+    // Input de archivo
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'video/*';
+    fileInput.className = 'file-input';
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        // TODO FASE 3: Implementar upload de video
+        console.log('Video seleccionado:', file.name);
+      }
+    });
+    card.appendChild(fileInput);
+
+    // Indicador de requisito
+    const videoOk = !!this.proyecto?.video_referencia;
+    const indicator = document.createElement('div');
+    indicator.className = videoOk ? 'indicator-success' : 'indicator-error';
+    indicator.textContent = videoOk ? '✅ Video listo' : '⚠️ Falta video (obligatorio para Remake)';
+    card.appendChild(indicator);
+
+    // Botón "Elegir Remake"
+    const btnElegir = document.createElement('button');
+    btnElegir.className = `btn-elegir ${esActivo ? 'btn-primary' : 'btn-secondary'}`;
+    btnElegir.textContent = 'Elegir Remake';
+    btnElegir.disabled = !videoOk;
+    btnElegir.title = videoOk ? 'Haz clic para elegir este modo' : 'Sube un video primero';
+    btnElegir.addEventListener('click', async () => {
+      await this._seleccionarModo('remake', {});
+    });
+    card.appendChild(btnElegir);
+  }
+
+  /**
+   * Contenido de tarjeta "Segunda parte"
+   */
+  _addSegundaParteContent(card, esActivo) {
+    // Input de archivo
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'video/*';
+    fileInput.className = 'file-input';
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        // TODO FASE 3: Implementar upload de video
+        console.log('Video primera parte seleccionado:', file.name);
+      }
+    });
+    card.appendChild(fileInput);
+
+    // Indicador de requisito
+    const videoOk = !!this.proyecto?.video_referencia;
+    const indicator = document.createElement('div');
+    indicator.className = videoOk ? 'indicator-success' : 'indicator-error';
+    indicator.textContent = videoOk ? '✅ Video listo' : '⚠️ Falta video (obligatorio para Segunda parte)';
+    card.appendChild(indicator);
+
+    // Botón "Elegir Segunda parte"
+    const btnElegir = document.createElement('button');
+    btnElegir.className = `btn-elegir ${esActivo ? 'btn-primary' : 'btn-secondary'}`;
+    btnElegir.textContent = 'Elegir Segunda parte';
+    btnElegir.disabled = !videoOk;
+    btnElegir.title = videoOk ? 'Haz clic para elegir este modo' : 'Sube el video de la primera parte primero';
+    btnElegir.addEventListener('click', async () => {
+      await this._seleccionarModo('segunda_parte', {});
+    });
+    card.appendChild(btnElegir);
+  }
+
+  /**
+   * Selector de idioma (4 tarjetas: es-419, en-US, fr-FR, de-DE)
+   */
+  _renderIdiomaSelector() {
+    const section = document.createElement('div');
+    section.className = 'idioma-section';
+
+    const title = document.createElement('h3');
+    title.textContent = '2️⃣ ¿En qué idioma quieres tu TikTok?';
+    section.appendChild(title);
+
+    const caption = document.createElement('p');
+    caption.className = 'caption';
+    caption.textContent = 'Diálogos, voces y publicación. El video original puede estar en cualquier idioma.';
+    section.appendChild(caption);
+
+    const IDIOMAS_V2 = {
+      'es-419': { bandera: '🇲🇽', nombre: 'Español', frase: '🤔 ¡Neta, en serio? ¡Ese es MI pastel! 😤' },
+      'en-US': { bandera: '🇺🇸', nombre: 'Inglés', frase: '😂 Bro, for real? That\'s MY cake! 😤' },
+      'fr-FR': { bandera: '🇫🇷', nombre: 'Francés', frase: '😅 T\'es sérieux, là ? C\'est mon gâteau ! 😤' },
+      'de-DE': { bandera: '🇩🇪', nombre: 'Alemán', frase: '😤 Alter, echt jetzt? Das ist MEIN Kuchen! 😤' }
+    };
+
+    const grid = document.createElement('div');
+    grid.className = 'idioma-grid';
+
+    const idiomaActual = this.proyecto?.idioma || 'es-419';
+
+    for (const [codigo, data] of Object.entries(IDIOMAS_V2)) {
+      const elegido = idiomaActual === codigo;
+      
+      const card = document.createElement('div');
+      card.className = `idioma-card ${elegido ? 'elegido' : ''}`;
+      card.innerHTML = `
+        <div class="idioma-bandera">${data.bandera}</div>
+        <div class="idioma-nombre">${data.nombre}</div>
+        <div class="idioma-frase">${data.frase}</div>
+        ${elegido ? '<div class="idioma-badge">✓ ELEGIDO</div>' : ''}
+      `;
+
+      const btn = document.createElement('button');
+      btn.className = 'btn-idioma';
+      btn.textContent = elegido ? '✅' : 'Elegir';
+      btn.addEventListener('click', async () => {
+        await this._seleccionarIdioma(codigo);
+      });
+      card.appendChild(btn);
+
+      grid.appendChild(card);
+    }
+
+    section.appendChild(grid);
+    this.container.appendChild(section);
+  }
+
+  /**
+   * Slider de duración con slider-duracion.js
+   */
+  _renderDuracionSlider() {
+    const section = document.createElement('div');
+    section.className = 'duracion-section';
+
+    const title = document.createElement('h3');
+    title.textContent = '3️⃣ ¿Qué duración objetivo para tu video?';
+    section.appendChild(title);
+
+    // Contenedor para slider
+    const sliderContainer = document.createElement('div');
+    sliderContainer.id = 'slider-duracion-container';
+    section.appendChild(sliderContainer);
+
+    this.container.appendChild(section);
+
+    // Inicializar slider
+    const duracionActual = this.proyecto?.duracion_s || 72;
+    this.slider = new SliderDuracion(sliderContainer, duracionActual, async (nuevaDuracion) => {
+      await this._actualizarDuracion(nuevaDuracion);
+    });
+    this.slider.render();
+  }
+
+  /**
+   * Seleccionar modo y guardar en backend
+   */
+  async _seleccionarModo(modo, extraData = {}) {
+    try {
+      const updates = {
+        modo,
+        ...extraData
+      };
+
+      await updateSession(this.sessionId, updates);
+      
+      // Actualizar estado local
+      this.proyecto = { ...this.proyecto, ...updates };
+      setProject(this.proyecto);
+      
+      // Re-renderizar
+      this.render();
+    } catch (err) {
+      console.error('Error seleccionando modo:', err);
+      alert('Error al guardar. Intenta de nuevo.');
+    }
+  }
+
+  /**
+   * Seleccionar idioma y guardar en backend
+   */
+  async _seleccionarIdioma(codigo) {
+    try {
+      await updateSession(this.sessionId, { idioma: codigo });
+      
+      // Actualizar estado local
+      this.proyecto = { ...this.proyecto, idioma: codigo };
+      setProject(this.proyecto);
+      
+      // Re-renderizar
+      this.render();
+    } catch (err) {
+      console.error('Error seleccionando idioma:', err);
+      alert('Error al guardar. Intenta de nuevo.');
+    }
+  }
+
+  /**
+   * Actualizar duración y calcular partes sugeridas
+   */
+  async _actualizarDuracion(nuevaDuracion) {
+    try {
+      // Calcular partes (réplica de sugerir_partes_paso_0)
+      const umbral = 72 * 1.15; // 82.8
+      const numPartes = nuevaDuracion <= umbral ? 1 : 2;
+
+      const updates = {
+        duracion_s: nuevaDuracion,
+        duracion_modo: nuevaDuracion <= 50 ? 'corto' : 'largo',
+        num_partes: numPartes
+      };
+
+      await updateSession(this.sessionId, updates);
+      
+      // Actualizar estado local
+      this.proyecto = { ...this.proyecto, ...updates };
+      setProject(this.proyecto);
+      
+      console.log(`Duración actualizada: ${nuevaDuracion}s, partes sugeridas: ${numPartes}`);
+    } catch (err) {
+      console.error('Error actualizando duración:', err);
+    }
+  }
+}
