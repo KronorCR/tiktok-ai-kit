@@ -203,6 +203,25 @@ export class Paso0Inicio {
       await this._seleccionarModo('nueva_historia', { idea_inicial: ideaTexto });
     });
     card.appendChild(btnElegir);
+
+    // Botón "✨ Expandir idea → ficha" (solo si modo activo + hay idea)
+    if (esActivo && idea.trim()) {
+      const btnExpandir = document.createElement('button');
+      btnExpandir.className = 'btn-elegir btn-secondary';
+      btnExpandir.textContent = '✨ Expandir idea → ficha';
+      btnExpandir.style.marginTop = '8px';
+      btnExpandir.title = 'Genera personajes, hook, arco y beats desde tu premisa';
+      btnExpandir.addEventListener('click', async () => {
+        await this._expandirIdea(textarea.value.trim());
+      });
+      card.appendChild(btnExpandir);
+    }
+
+    // Formulario editable de ficha expandida (si existe)
+    const fichaExp = this.proyecto?.ficha_expandida;
+    if (fichaExp && esActivo) {
+      this._renderFichaExpandida(card, fichaExp);
+    }
   }
 
   /**
@@ -596,5 +615,100 @@ export class Paso0Inicio {
     section.appendChild(btnContinuar);
 
     this.container.appendChild(section);
+  }
+
+  /**
+   * Expandir idea simple a ficha completa con LLM
+   */
+  async _expandirIdea(idea) {
+    try {
+      const loading = document.createElement('div');
+      loading.className = 'loading-modal';
+      loading.innerHTML = '<div class="loading-content"><p>⏳ Expandiendo idea con IA...</p></div>';
+      document.body.appendChild(loading);
+
+      // Llamar endpoint
+      const response = await fetch('/api/historia/expandir-idea', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          idea: idea,
+          estilo_data: this.proyecto?.estilo_data,
+          duracion_s: this.proyecto?.duracion_s || 60
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const ficha = data.ficha || {};
+
+      // Guardar ficha en proyecto
+      this.proyecto.ficha_expandida = ficha;
+      await updateSession(this.sessionId, { ficha_expandida: ficha });
+      setProject(this.proyecto);
+
+      // Remover loading y re-renderizar
+      loading.remove();
+      this.render();
+
+    } catch (err) {
+      console.error('Error expandiendo idea:', err);
+      alert(`No se pudo expandir la idea: ${err.message}`);
+      const loading = document.querySelector('.loading-modal');
+      if (loading) loading.remove();
+    }
+  }
+
+  /**
+   * Renderizar formulario editable de ficha expandida
+   * (Streamlit pasos_inicio.py líneas 494-610)
+   */
+  _renderFichaExpandida(card, ficha) {
+    const divider = document.createElement('hr');
+    divider.className = 'divider';
+    card.appendChild(divider);
+
+    const titulo = document.createElement('p');
+    titulo.className = 'ficha-titulo';
+    titulo.textContent = '📋 Ficha generada';
+    card.appendChild(titulo);
+
+    const caption = document.createElement('p');
+    caption.className = 'caption';
+    caption.textContent = '(edita antes de continuar)';
+    caption.style.marginBottom = '12px';
+    card.appendChild(caption);
+
+    // TODO: Implementar formulario completo con expanders
+    // Por ahora solo mostrar resumen
+    const resumen = document.createElement('div');
+    resumen.className = 'ficha-resumen';
+    resumen.innerHTML = `
+      <p><strong>Tesis:</strong> ${ficha.tesis_central || '—'}</p>
+      <p><strong>Hook:</strong> ${ficha.hook_texto || '—'}</p>
+      <p><strong>Personajes:</strong> ${(ficha.personajes || []).length}</p>
+      <p><strong>Beats:</strong> ${(ficha.planos || []).length}</p>
+    `;
+    card.appendChild(resumen);
+
+    // Botón "Guardar cambios en ficha"
+    const btnGuardar = document.createElement('button');
+    btnGuardar.className = 'btn-elegir btn-primary';
+    btnGuardar.textContent = '💾 Guardar cambios en ficha';
+    btnGuardar.style.marginTop = '12px';
+    btnGuardar.addEventListener('click', async () => {
+      // Propagar como ficha_maestra
+      this.proyecto.ficha_maestra = this.proyecto.ficha_expandida;
+      await updateSession(this.sessionId, { 
+        ficha_expandida: this.proyecto.ficha_expandida,
+        ficha_maestra: this.proyecto.ficha_expandida
+      });
+      setProject(this.proyecto);
+      alert('✅ Ficha guardada. Ya puedes generar las versiones de historia.');
+    });
+    card.appendChild(btnGuardar);
   }
 }
