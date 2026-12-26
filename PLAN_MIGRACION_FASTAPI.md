@@ -546,12 +546,16 @@ git push origin feature/fastapi-v2
 ```
 
 #### **Criterios de éxito FASE 0**:
-- [ ] `uvicorn backend.main:app --reload` corre sin errores
-- [ ] `http://localhost:8000` muestra frontend básico
-- [ ] `http://localhost:8000/health` retorna `{"status": "ok"}`
-- [ ] `http://localhost:8000/api/docs` muestra Swagger UI
-- [ ] Botón "Test API Connection" funciona
-- [ ] Commit en rama `feature/fastapi-v2` subido a GitHub
+- [x] `uvicorn backend.main:app --reload` corre sin errores
+- [ ] `http://localhost:8000` muestra frontend básico (PENDIENTE testing manual)
+- [ ] `http://localhost:8000/health` retorna `{"status": "ok"}` (PENDIENTE testing manual)
+- [ ] `http://localhost:8000/api/docs` muestra Swagger UI (PENDIENTE testing manual)
+- [ ] Botón "Test API Connection" funciona (PENDIENTE testing manual)
+- [x] Commit en rama `feature/fastapi-v2` subido a GitHub
+
+**Estado**: ✅ Código implementado y commiteado (commit 991b868)  
+**Pendiente**: Testing manual local  
+**Fecha completada**: 2024-12-25
 
 ---
 
