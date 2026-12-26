@@ -1469,11 +1469,20 @@ git push origin feature/fastapi-v2
 ### **FASE 3: Backend - Endpoints Historia/Estilo** (3-4 días)
 
 #### **Objetivos**:
-- ✅ Crear endpoint `/api/generar-estilo`
-- ✅ Crear endpoint `/api/generar-historia`
-- ✅ Migrar `pasos_llm.py` (funciones de generación LLM)
-- ✅ Integrar con Gemini/Groq APIs
-- ✅ Probar con Postman
+- [x] Crear endpoint `/api/historia/generar-ideas` (generar 3 premisas)
+- [x] Crear endpoint `/api/historia/expandir-idea` (idea → ficha completa)
+- [x] Crear endpoint `/api/historia/generar-versiones` (3 versiones historia)
+- [x] Integrar funciones reales de `src/historia.py`:
+  - [x] `_generar_3_ideas()` línea 915
+  - [x] `generar_ficha_desde_idea()` línea 1294
+  - [x] `generar_3_versiones_ollama()` línea 282
+- [x] Usar orchestrator LLM unificado (Groq→Gemini→Ollama)
+- [x] Documentar responses reales con ejemplos JSON
+- [ ] Probar con APIs reales (Gemini/Groq) - pendiente validación usuario
+
+**Estado**: ✅ Integración completa, pendiente testing con LLMs reales
+**Commit**: `0e2c8cf` - "feat(fase3): Integracion completa LLM historia"
+**Docs**: Ver `FASE_3_INICIADA.md` para detalles y ejemplos de responses
 
 (Continúa con endpoints de cada paso...)
 
@@ -1688,7 +1697,11 @@ git push origin feature/fastapi-v2
 
 ---
 
-### **TESTING - Reglas mínimas**:
+### **TESTING - Reglas mínimas**:❌ Error de conexión
+No se pudo conectar con el backend. Asegúrate de que FastAPI esté corriendo:
+
+.\.venv\Scripts\uvicorn backend.main:app --reload --port 8000
+Error: Cannot set properties of null (setting 'innerHTML')
 
 1. **Test cada endpoint backend**
    ```python
