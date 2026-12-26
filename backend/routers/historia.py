@@ -174,3 +174,176 @@ async def generar_personajes(request: Request):
     except Exception as e:
         logger.error(f"Error generando personajes: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/extraer-frames")
+async def extraer_frames(video_path: str):
+    """
+    Extraer micro-frames del video (1 cada 1-2 segundos)
+    
+    Query params:
+        video_path: str - Ruta al video (puede incluir prefijo 'uploaded_')
+    
+    Returns:
+        { "frames": [{"index": 0, "timestamp_s": 0.0, "timestamp_fmt": "00:00", "url": "/frames/..."}] }
+    """
+    try:
+        from constants import get_input_videos_dir
+        from ui.pasos_inicio import obtener_o_extraer_frames
+        
+        # Limpiar prefijo 'uploaded_' si existe
+        video_name = Path(video_path).name
+        if video_name.startswith('uploaded_'):
+            video_name = video_name.replace('uploaded_', '', 1)
+        
+        # Buscar en input_videos
+        video_full_path = get_input_videos_dir() / video_name
+        
+        if not video_full_path.exists():
+            # Intentar como path absoluto
+            video_full_path = Path(video_path)
+            if not video_full_path.exists():
+                raise HTTPException(
+                    status_code=404, 
+                    detail=f"Video no encontrado: {video_name} (buscado en {get_input_videos_dir()})"
+                )
+        
+        logger.info(f"Extrayendo frames de: {video_full_path}")
+        
+        # Extraer frames con ffmpeg
+        frames = obtener_o_extraer_frames(video_full_path)
+        
+        if not frames:
+            raise HTTPException(status_code=500, detail="No se pudieron extraer frames del video")
+        
+        # Obtener video_stem para construir URL correcta
+        video_stem = video_full_path.stem
+        
+        # Convertir rutas a URLs servibles
+        frames_response = []
+        for fr in frames:
+            frames_response.append({
+                "index": fr["index"],
+                "timestamp_s": fr["timestamp_s"],
+                "timestamp_fmt": fr["timestamp_fmt"],
+                "url": f"/frames/{video_stem}/{fr['path'].name}"  # Incluir video_stem en URL
+            })
+        
+        logger.info(f"Extraídos {len(frames_response)} frames exitosamente")
+        
+        return {"frames": frames_response}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error extrayendo frames: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/prompt-extraccion-gemini")
+async def prompt_extraccion_gemini():
+    """
+    Obtener el prompt de extracción para copiar y usar en Gemini
+    
+    Returns:
+        { "prompt": "..." }
+    """
+    try:
+        from ui.pasos_inicio import GEMINI_EXTRACTION_PROMPT
+        
+        return {"prompt": GEMINI_EXTRACTION_PROMPT}
+        
+    except Exception as e:
+        logger.error(f"Error obteniendo prompt: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/generar-versiones-remake")
+async def generar_versiones_remake(request: Request):
+    """
+    Generar 3 versiones de Remake/Segunda Parte desde ficha de Gemini
+    
+    Body:
+        session_id: str
+        ficha_maestra: dict (JSON de Gemini)
+        estilo_data: dict
+        excluded_angles: list (opcional)
+        modo: str ("remake" o "segunda_parte")
+    
+    Returns:
+        { "versiones": [{...}, {...}, {...}] }
+    """
+    try:
+        payload = await request.json()
+        session_id = payload.get("session_id")
+        ficha_maestra = payload.get("ficha_maestra")
+        estilo_data = payload.get("estilo_data")
+        excluded_angles = payload.get("excluded_angles", [])
+        modo = payload.get("modo", "remake")
+        
+        if not ficha_maestra:
+            raise HTTPException(status_code=400, detail="ficha_maestra requerida")
+        
+        # Importar funciones de src/
+        from historia import generar_3_versiones_ollama
+        
+        versiones = generar_3_versiones_ollama(
+            ficha_maestra=ficha_maestra,
+            estilo_data=estilo_data,
+            excluded_angles=excluded_angles,
+            motor="gemini",
+            modo=modo,
+            chat_fn=None,
+            version=None
+        )
+        
+        return {"versiones": versiones}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error generando versiones remake: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/generar-desglose")
+async def generar_desglose(request: Request):
+    """
+    Generar desglose escena por escena (Paso 3)
+    
+    Body:
+        proyecto: dict (con version_elegida, estilo_data, duracion_s, etc.)
+    
+    Returns:
+        { "breakdown": {
+            "characters": [...],
+            "hooks": [...],
+            "selected_hook_id": "...",
+            "scenes": [...],
+            "duracion_sugerida_s": int,
+            "duracion_motivo": str
+        } }
+    """
+    try:
+        payload = await request.json()
+        proyecto = payload.get("proyecto", {})
+        
+        if not proyecto:
+            raise HTTPException(status_code=400, detail="proyecto requerido")
+        
+        # Importar función real de src/pasos_llm.py
+        from pasos_llm import generar_desglose_ollama
+        
+        logger.info(f"Generando desglose para proyecto: {proyecto.get('session_id')}")
+        
+        breakdown_dict = generar_desglose_ollama(proyecto)
+        
+        logger.info(f"Desglose generado con {len(breakdown_dict.get('scenes', []))} escenas")
+        
+        return {"breakdown": breakdown_dict}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error generando desglose: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))

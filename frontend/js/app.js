@@ -161,9 +161,14 @@ async function cargarPaso(numeroPaso) {
       break;
     
     case 2:
-      // Cargar Paso 2 (Versiones)
+      // Cargar Paso 2 (Versiones/Historia)
       if (!window.paso2Cargado) {
-        await import('./pasos/paso2-versiones.js');
+        // Cache-bust: agregar timestamp para forzar recarga
+        const timestamp = Date.now();
+        const { Paso2Versiones } = await import(`./pasos/paso2-versiones.js?v=${timestamp}`);
+        const paso2Container = document.getElementById('paso2-contenido');
+        const paso2 = new Paso2Versiones(paso2Container);
+        await paso2.render();
         window.paso2Cargado = true;
       }
       break;
@@ -171,7 +176,11 @@ async function cargarPaso(numeroPaso) {
     case 3:
       // Cargar Paso 3 (Desglose)
       if (!window.paso3Cargado) {
-        await import('./pasos/paso3-desglose.js');
+        const timestamp = Date.now();
+        const { Paso3Desglose } = await import(`./pasos/paso3-desglose.js?v=${timestamp}`);
+        const paso3Container = document.getElementById('paso3-contenido');
+        const paso3 = new Paso3Desglose(paso3Container);
+        await paso3.render();
         window.paso3Cargado = true;
       }
       break;

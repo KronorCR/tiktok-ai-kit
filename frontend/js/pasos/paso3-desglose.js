@@ -1,250 +1,538 @@
 /**
- * Paso 3: Desglose de Escenas
- * Muestra tabla editable de escenas/planos con diálogos
+ * Paso 3: Desglose escena por escena
+ * Replica src/ui/pasos_produccion.py::_render_paso_3_desglose()
  */
 
-import TablaEscenas from '../components/tabla-escenas.js';
-import { getState, setState } from '../state.js';
-import { updateSession, getSessionId } from '../api.js';
+import { updateSession } from '../api.js';
+import { getProject, setProject, getSessionId } from '../state.js';
 
-class Paso3Desglose {
-    constructor() {
-        this.escenas = [];
-        this.tabla = null;
-        this.cambiosSinGuardar = false;
+export class Paso3Desglose {
+  constructor(container) {
+    this.container = container;
+    this.sessionId = getSessionId();
+    this.proyecto = getProject() || {};
+    this.breakdown = null;
+    this.isGenerating = false;
+  }
+
+  async render() {
+    this.container.innerHTML = '';
+    
+    // Verificar que haya versión elegida
+    if (!this.proyecto.version_elegida) {
+      const error = document.createElement('div');
+      error.className = 'mensaje-advertencia';
+      error.textContent = '⚠️ Debes elegir una versión de historia en el Paso 2 primero';
+      this.container.appendChild(error);
+      
+      const btnVolver = document.createElement('button');
+      btnVolver.className = 'btn-secondary';
+      btnVolver.textContent = '⬅ Volver al Paso 2';
+      btnVolver.addEventListener('click', () => window.mostrarPaso(2));
+      this.container.appendChild(btnVolver);
+      return;
     }
-
-    async init() {
-        this.cargarDatos();
-        this.render();
-        this.attachEventListeners();
+    
+    // Header con caption y botón regenerar
+    this._renderHeader();
+    
+    // Cargar breakdown existente o generar nuevo
+    this.breakdown = this.proyecto.breakdown;
+    
+    if (!this.breakdown && !this.isGenerating) {
+      await this._generarDesglose();
     }
-
-    cargarDatos() {
-        const state = getState();
-        
-        // Obtener escenas desde la versión elegida o ficha
-        if (state.version_seleccionada && state.version_seleccionada.planos) {
-            this.escenas = state.version_seleccionada.planos;
-        } else if (state.ficha && state.ficha.planos) {
-            this.escenas = state.ficha.planos;
-        } else {
-            this.escenas = [];
-        }
-
-        // Si hay escenas editadas previamente guardadas, restaurarlas
-        if (state.escenas_editadas) {
-            this.escenas = state.escenas_editadas;
-        }
-
-        console.log('Escenas cargadas:', this.escenas.length);
+    
+    if (this.breakdown) {
+      this._renderBreakdown();
     }
+  }
 
-    render() {
-        const container = document.getElementById('paso3-contenido');
-        if (!container) {
-            console.error('Contenedor paso3-contenido no encontrado');
-            return;
-        }
-
-        container.innerHTML = `
-            <div class="paso-header">
-                <h2>Desglose de Escenas</h2>
-                <p class="paso-descripcion">
-                    Revisa y edita las escenas y diálogos de tu historia
-                </p>
-            </div>
-
-            <div class="desglose-info">
-                <div class="desglose-info-item">
-                    <span class="desglose-info-label">Total de escenas:</span>
-                    <span class="desglose-info-valor">${this.escenas.length}</span>
-                </div>
-                <div class="desglose-info-item">
-                    <span class="desglose-info-label">Duración total:</span>
-                    <span class="desglose-info-valor">${this.calcularDuracionTotal()}s</span>
-                </div>
-                <div class="desglose-info-item cambios-indicador" style="display: none;">
-                    <span class="desglose-info-label">⚠️</span>
-                    <span class="desglose-info-valor">Cambios sin guardar</span>
-                </div>
-            </div>
-
-            <div class="desglose-acciones">
-                <button id="btnGuardarCambios" class="btn btn-success" disabled>
-                    💾 Guardar Cambios
-                </button>
-            </div>
-
-            <div id="tablaEscenasContainer">
-                <!-- Tabla se renderiza aquí -->
-            </div>
-
-            <div class="paso-navegacion">
-                <button id="btnAnteriorPaso3" class="btn btn-secundario">
-                    ⬅ Anterior
-                </button>
-                <button id="btnSiguientePaso3" class="btn btn-primario">
-                    Siguiente ➡
-                </button>
-            </div>
-        `;
-
-        this.renderizarTabla();
+  /**
+   * Header con caption y botón regenerar
+   */
+  _renderHeader() {
+    const header = document.createElement('div');
+    header.className = 'desglose-header';
+    
+    const caption = document.createElement('p');
+    caption.className = 'intro-text';
+    caption.textContent = 'Personajes, selector de hook de Escena 1 y guion escena por escena.';
+    header.appendChild(caption);
+    
+    // Solo mostrar botón regenerar si ya hay breakdown
+    if (this.proyecto.breakdown) {
+      const btnRegenerar = document.createElement('button');
+      btnRegenerar.className = 'btn-secondary btn-regenerar';
+      btnRegenerar.textContent = '🔄 Regenerar';
+      btnRegenerar.addEventListener('click', async () => {
+        this.breakdown = null;
+        this.proyecto.breakdown = null;
+        await this._generarDesglose();
+      });
+      header.appendChild(btnRegenerar);
     }
+    
+    this.container.appendChild(header);
+  }
 
-    renderizarTabla() {
-        const container = document.getElementById('tablaEscenasContainer');
-        
-        if (this.escenas.length === 0) {
-            container.innerHTML = `
-                <div class="mensaje-vacio">
-                    <p>No hay escenas disponibles. Vuelve al paso anterior para generar una versión.</p>
-                </div>
-            `;
-            return;
-        }
-
-        this.tabla = new TablaEscenas(this.escenas, (escenasEditadas) => {
-            this.onEscenasActualizadas(escenasEditadas);
-        });
-
-        container.innerHTML = '';
-        container.appendChild(this.tabla.render());
+  /**
+   * Generar desglose con LLM
+   */
+  async _generarDesglose() {
+    if (this.isGenerating) return;
+    
+    this.isGenerating = true;
+    
+    try {
+      // Mostrar loading
+      const loading = document.createElement('div');
+      loading.className = 'loading-desglose';
+      loading.setAttribute('role', 'status');
+      loading.setAttribute('aria-live', 'polite');
+      loading.innerHTML = `
+        <div class="loading-content">
+          <div class="spinner"></div>
+          <p>⏳ Generando desglose escena por escena con IA...</p>
+          <p class="loading-caption">Esto puede tomar 30-60 segundos</p>
+        </div>
+      `;
+      this.container.appendChild(loading);
+      
+      // Llamar endpoint
+      const response = await fetch('/api/historia/generar-desglose', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ proyecto: this.proyecto })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `HTTP ${response.status}`);
+      }
+      
+      const data = await response.json();
+      this.breakdown = data.breakdown;
+      
+      // Guardar en proyecto y sesión
+      this.proyecto.breakdown = this.breakdown;
+      await updateSession(this.sessionId, { 
+        breakdown: this.breakdown,
+        pasos_completos: [...new Set([...(this.proyecto.pasos_completos || []), 'desglose'])],
+        paso_actual: 'personajes'
+      });
+      setProject(this.proyecto);
+      
+      // Remover loading y renderizar
+      loading.remove();
+      this.render();
+      
+    } catch (err) {
+      console.error('Error generando desglose:', err);
+      
+      // Remover loading y mostrar error
+      const loading = this.container.querySelector('.loading-desglose');
+      if (loading) loading.remove();
+      
+      const errorDiv = document.createElement('div');
+      errorDiv.className = 'error-desglose';
+      errorDiv.innerHTML = `
+        <p class="form-error">❌ No se pudo generar el desglose: ${err.message}</p>
+        <button class="btn-primary btn-reintentar">🔄 Reintentar generación</button>
+      `;
+      
+      const btnReintentar = errorDiv.querySelector('.btn-reintentar');
+      btnReintentar.addEventListener('click', async () => {
+        errorDiv.remove();
+        await this._generarDesglose();
+      });
+      
+      this.container.appendChild(errorDiv);
+      
+    } finally {
+      this.isGenerating = false;
     }
+  }
 
-    attachEventListeners() {
-        // Guardar cambios
-        document.getElementById('btnGuardarCambios')?.addEventListener('click', () => {
-            this.guardarCambios();
-        });
+  /**
+   * Renderizar breakdown completo
+   */
+  _renderBreakdown() {
+    // Sugerencia de duración (si existe)
+    this._renderSugerenciaDuracion();
+    
+    // Bloque 1: Personajes
+    this._renderPersonajes();
+    
+    // Bloque 2: Selector de Hook
+    this._renderSelectorHook();
+    
+    // Bloque 3: Escenas
+    this._renderEscenas();
+    
+    // Botón continuar
+    this._renderContinuar();
+  }
 
-        // Navegación
-        document.getElementById('btnAnteriorPaso3')?.addEventListener('click', () => {
-            this.irAPasoAnterior();
-        });
-
-        document.getElementById('btnSiguientePaso3')?.addEventListener('click', () => {
-            this.irASiguientePaso();
-        });
-
-        // Advertencia al salir con cambios sin guardar
-        window.addEventListener('beforeunload', (e) => {
-            if (this.cambiosSinGuardar) {
-                e.preventDefault();
-                e.returnValue = 'Tienes cambios sin guardar. ¿Seguro que quieres salir?';
-            }
-        });
+  /**
+   * Sugerencia de ajuste de duración
+   */
+  _renderSugerenciaDuracion() {
+    const duracionObjetivo = parseInt(this.proyecto.duracion_s || 60);
+    const duracionSugerida = this.breakdown.duracion_sugerida_s;
+    const resuelto = this.breakdown._duracion_sugerida_resuelta;
+    
+    if (!duracionSugerida || resuelto) {
+      // Mostrar caption de duración actual
+      const totalReal = this.breakdown.scenes.reduce((sum, s) => sum + parseInt(s.duration_sec || 0), 0);
+      const caption = document.createElement('p');
+      caption.className = 'caption';
+      caption.innerHTML = `⏱️ Duración evaluada: <strong>${duracionObjetivo}s</strong> objetivo · suma real del desglose: <strong>${totalReal}s</strong> (ritmo adecuado).`;
+      this.container.appendChild(caption);
+      return;
     }
-
-    onEscenasActualizadas(escenasEditadas) {
-        this.escenas = escenasEditadas;
-        this.cambiosSinGuardar = true;
-
-        // Mostrar indicador de cambios sin guardar
-        document.querySelector('.cambios-indicador').style.display = 'flex';
-        
-        // Habilitar botón guardar
-        document.getElementById('btnGuardarCambios').disabled = false;
-    }
-
-    async guardarCambios() {
-        // Validar antes de guardar
-        const validacion = this.tabla.validar();
-        
-        if (!validacion.valido) {
-            alert('Por favor corrige los siguientes errores:\n\n' + validacion.errores.join('\n'));
-            return;
-        }
-
-        const btnGuardar = document.getElementById('btnGuardarCambios');
-        btnGuardar.disabled = true;
-        btnGuardar.textContent = '💾 Guardando...';
-
-        try {
-            // Guardar en sessionStorage
-            setState({ escenas_editadas: this.escenas });
-
-            // Guardar en backend (sesión)
-            const sessionId = getSessionId();
-            if (sessionId) {
-                await updateSession(sessionId, {
-                    escenas_editadas: this.escenas
-                });
-            }
-
-            this.cambiosSinGuardar = false;
-            
-            // Ocultar indicador
-            document.querySelector('.cambios-indicador').style.display = 'none';
-            
-            // Feedback visual
-            btnGuardar.textContent = '✓ Guardado';
-            btnGuardar.classList.remove('btn-success');
-            btnGuardar.classList.add('btn-secundario');
-            
-            setTimeout(() => {
-                btnGuardar.textContent = '💾 Guardar Cambios';
-                btnGuardar.classList.remove('btn-secundario');
-                btnGuardar.classList.add('btn-success');
-            }, 2000);
-
-            console.log('Cambios guardados exitosamente');
-
-        } catch (error) {
-            console.error('Error guardando cambios:', error);
-            alert('No se pudieron guardar los cambios. Intenta de nuevo.');
-            
-            btnGuardar.disabled = false;
-            btnGuardar.textContent = '💾 Guardar Cambios';
-        }
-    }
-
-    calcularDuracionTotal() {
-        return this.escenas.reduce((total, escena) => {
-            return total + (escena.duracion_s || 0);
-        }, 0);
-    }
-
-    irAPasoAnterior() {
-        if (this.cambiosSinGuardar) {
-            if (!confirm('Tienes cambios sin guardar. ¿Quieres volver sin guardar?')) {
-                return;
-            }
-        }
-
-        // Volver al Paso 2 (versiones)
-        window.location.href = '/?paso=2';
-    }
-
-    irASiguientePaso() {
-        if (this.cambiosSinGuardar) {
-            alert('Guarda los cambios antes de continuar');
-            return;
-        }
-
-        // Validar antes de continuar
-        const validacion = this.tabla.validar();
-        if (!validacion.valido) {
-            alert('Por favor corrige los errores en la tabla antes de continuar');
-            return;
-        }
-
-        // Ir al Paso 4 (futuro: diálogos detallados o producción)
-        alert('¡Paso 3 completado! El Paso 4 se implementará próximamente.');
-        // window.location.href = '/?paso=4';
-    }
-}
-
-// Inicializar cuando el DOM esté listo
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        const paso3 = new Paso3Desglose();
-        paso3.init();
+    
+    // Mostrar sugerencia de ajuste
+    const motivo = this.breakdown.duracion_motivo || 'diálogos y pausas más naturales';
+    
+    const sugerencia = document.createElement('div');
+    sugerencia.className = 'sugerencia-duracion';
+    sugerencia.innerHTML = `
+      <p class="sugerencia-texto">
+        ⏱️ <strong>Ajuste de duración sugerido:</strong> Tu objetivo actual es <strong>${duracionObjetivo}s</strong>, 
+        pero al armar los diálogos reales la IA recomienda <strong>${duracionSugerida}s</strong> (${motivo}).
+      </p>
+      <div class="sugerencia-botones">
+        <button class="btn-primary btn-aceptar-duracion">✅ Usar ${duracionSugerida}s y reajustar desglose</button>
+        <button class="btn-secondary btn-mantener-duracion">Mantener ${duracionObjetivo}s</button>
+      </div>
+    `;
+    
+    const btnAceptar = sugerencia.querySelector('.btn-aceptar-duracion');
+    btnAceptar.addEventListener('click', async () => {
+      this.proyecto.duracion_s = duracionSugerida;
+      this.proyecto.breakdown = null;
+      await updateSession(this.sessionId, { duracion_s: duracionSugerida, breakdown: null });
+      setProject(this.proyecto);
+      this.render();
     });
-} else {
-    const paso3 = new Paso3Desglose();
-    paso3.init();
-}
+    
+    const btnMantener = sugerencia.querySelector('.btn-mantener-duracion');
+    btnMantener.addEventListener('click', async () => {
+      this.breakdown._duracion_sugerida_resuelta = true;
+      this.proyecto.breakdown = this.breakdown;
+      await updateSession(this.sessionId, { breakdown: this.breakdown });
+      setProject(this.proyecto);
+      this.render();
+    });
+    
+    this.container.appendChild(sugerencia);
+  }
 
-export default Paso3Desglose;
+  /**
+   * Bloque 1: Personajes
+   */
+  _renderPersonajes() {
+    const section = document.createElement('div');
+    section.className = 'personajes-section';
+    
+    const titulo = document.createElement('h3');
+    titulo.textContent = '1. Tus personajes';
+    section.appendChild(titulo);
+    
+    const characters = this.breakdown.characters || [];
+    
+    if (characters.length === 0) {
+      const mensaje = document.createElement('p');
+      mensaje.className = 'caption';
+      mensaje.textContent = 'No se generaron personajes en este desglose.';
+      section.appendChild(mensaje);
+      this.container.appendChild(section);
+      return;
+    }
+    
+    // Grid de personajes (4 por fila)
+    for (let i = 0; i < characters.length; i += 4) {
+      const fila = characters.slice(i, i + 4);
+      const grid = document.createElement('div');
+      grid.className = 'personajes-grid';
+      grid.style.gridTemplateColumns = `repeat(${fila.length}, 1fr)`;
+      
+      for (const char of fila) {
+        const card = this._crearTarjetaPersonaje(char);
+        grid.appendChild(card);
+      }
+      
+      section.appendChild(grid);
+    }
+    
+    // Info sobre edición
+    const info = document.createElement('div');
+    info.className = 'info-personajes';
+    info.textContent = '💡 ¿Cambiar fruta, rol o añadir personaje? Escríbelo en la caja de correcciones al final.';
+    section.appendChild(info);
+    
+    this.container.appendChild(section);
+  }
+
+  /**
+   * Crear tarjeta de personaje individual
+   */
+  _crearTarjetaPersonaje(char) {
+    const card = document.createElement('div');
+    card.className = 'personaje-card';
+    
+    const nombre = document.createElement('h4');
+    nombre.textContent = char.nombre || 'Personaje';
+    card.appendChild(nombre);
+    
+    // Chip de rasgo
+    if (char.rasgo) {
+      const chip = document.createElement('span');
+      chip.className = 'k-chip chip-rasgo';
+      chip.textContent = char.rasgo;
+      card.appendChild(chip);
+    }
+    
+    // Metadatos
+    const meta = document.createElement('p');
+    meta.className = 'personaje-meta';
+    meta.innerHTML = `
+      <strong>ID:</strong> <code>${char.id || '—'}</code><br>
+      <strong>Rol:</strong> ${char.rol || '—'}<br>
+      <strong>Edad:</strong> ${char.edad_aparente || '—'}
+    `;
+    card.appendChild(meta);
+    
+    return card;
+  }
+
+  /**
+   * Bloque 2: Selector de Hook (Escena 1)
+   */
+  _renderSelectorHook() {
+    const section = document.createElement('div');
+    section.className = 'hooks-section';
+    
+    const titulo = document.createElement('h3');
+    titulo.textContent = '2. Selector de HOOK (Escena 1)';
+    section.appendChild(titulo);
+    
+    const hooks = this.breakdown.hooks || [];
+    const selectedHookId = this.breakdown.selected_hook_id;
+    
+    if (hooks.length === 0) {
+      const mensaje = document.createElement('p');
+      mensaje.className = 'caption';
+      mensaje.textContent = 'No se generaron hooks alternativos.';
+      section.appendChild(mensaje);
+      this.container.appendChild(section);
+      return;
+    }
+    
+    // Grid de hooks
+    const grid = document.createElement('div');
+    grid.className = 'hooks-grid';
+    grid.style.gridTemplateColumns = `repeat(${hooks.length}, 1fr)`;
+    
+    for (const hook of hooks) {
+      const card = this._crearTarjetaHook(hook, selectedHookId);
+      grid.appendChild(card);
+    }
+    
+    section.appendChild(grid);
+    this.container.appendChild(section);
+  }
+
+  /**
+   * Crear tarjeta de hook individual
+   */
+  _crearTarjetaHook(hook, selectedHookId) {
+    const esElegido = hook.id === selectedHookId;
+    
+    const card = document.createElement('div');
+    card.className = `hook-card ${esElegido ? 'hook-card--elegido' : ''}`;
+    
+    const categoria = document.createElement('div');
+    categoria.className = 'hook-categoria';
+    categoria.textContent = `${hook.categoria || 'Hook'} ${esElegido ? '✅' : ''}`;
+    card.appendChild(categoria);
+    
+    const preview = document.createElement('div');
+    preview.className = 'hook-preview';
+    preview.textContent = hook.texto_preview || '';
+    card.appendChild(preview);
+    
+    const btn = document.createElement('button');
+    btn.className = `btn-elegir-hook ${esElegido ? 'btn-primary' : 'btn-secondary'}`;
+    btn.textContent = esElegido ? '✅ Elegido' : 'Elegir';
+    btn.addEventListener('click', async () => {
+      await this._seleccionarHook(hook);
+    });
+    card.appendChild(btn);
+    
+    return card;
+  }
+
+  /**
+   * Seleccionar hook y actualizar Escena 1
+   */
+  async _seleccionarHook(hook) {
+    try {
+      // Actualizar breakdown
+      this.breakdown.selected_hook_id = hook.id;
+      
+      // Actualizar diálogo de Escena 1 con el hook elegido
+      const escena1 = this.breakdown.scenes[0];
+      if (escena1) {
+        escena1.dialogo = hook.dialogo || escena1.dialogo;
+      }
+      
+      // Guardar en proyecto
+      this.proyecto.breakdown = this.breakdown;
+      await updateSession(this.sessionId, { breakdown: this.breakdown });
+      setProject(this.proyecto);
+      
+      // Re-renderizar
+      this.render();
+      
+      // Mostrar mensaje de éxito
+      const mensaje = document.createElement('div');
+      mensaje.className = 'mensaje-exito';
+      mensaje.textContent = 'Se actualizó el diálogo de la Escena 1.';
+      this.container.insertBefore(mensaje, this.container.firstChild);
+      
+      // Remover mensaje después de 3s
+      setTimeout(() => mensaje.remove(), 3000);
+      
+    } catch (err) {
+      console.error('Error seleccionando hook:', err);
+      alert(`Error al guardar: ${err.message}`);
+    }
+  }
+
+  /**
+   * Bloque 3: Escenas
+   */
+  _renderEscenas() {
+    const section = document.createElement('div');
+    section.className = 'escenas-section';
+    
+    const titulo = document.createElement('h3');
+    titulo.textContent = '3. Escenas';
+    section.appendChild(titulo);
+    
+    const scenes = this.breakdown.scenes || [];
+    
+    if (scenes.length === 0) {
+      const mensaje = document.createElement('p');
+      mensaje.className = 'caption';
+      mensaje.textContent = 'No se generaron escenas en este desglose.';
+      section.appendChild(mensaje);
+      this.container.appendChild(section);
+      return;
+    }
+    
+    // Renderizar cada escena
+    for (const scene of scenes) {
+      const card = this._crearTarjetaEscena(scene);
+      section.appendChild(card);
+    }
+    
+    this.container.appendChild(section);
+  }
+
+  /**
+   * Crear tarjeta de escena individual
+   */
+  _crearTarjetaEscena(scene) {
+    const card = document.createElement('div');
+    card.className = 'escena-card';
+    
+    // Header
+    const header = document.createElement('div');
+    header.className = 'escena-header';
+    header.innerHTML = `
+      <h4>Escena ${scene.scene_number || '?'}</h4>
+      <span class="escena-duracion">${scene.duration_sec || 0}s</span>
+    `;
+    card.appendChild(header);
+    
+    // Título
+    const titulo = document.createElement('div');
+    titulo.className = 'escena-titulo';
+    titulo.textContent = scene.title || '—';
+    card.appendChild(titulo);
+    
+    // Descripción
+    const descripcion = document.createElement('div');
+    descripcion.className = 'escena-descripcion';
+    descripcion.textContent = scene.description || '—';
+    card.appendChild(descripcion);
+    
+    // Diálogo (si existe)
+    if (scene.dialogo && scene.dialogo.trim()) {
+      const dialogoSection = document.createElement('div');
+      dialogoSection.className = 'escena-dialogo';
+      
+      const dialogoLabel = document.createElement('strong');
+      dialogoLabel.textContent = 'Diálogo:';
+      dialogoSection.appendChild(dialogoLabel);
+      
+      const dialogoTexto = document.createElement('p');
+      dialogoTexto.textContent = scene.dialogo;
+      dialogoSection.appendChild(dialogoTexto);
+      
+      card.appendChild(dialogoSection);
+    }
+    
+    // Metadatos
+    const meta = document.createElement('div');
+    meta.className = 'escena-meta';
+    
+    // Personajes involucrados
+    if (scene.characters_involved && scene.characters_involved.length > 0) {
+      const personajes = document.createElement('div');
+      personajes.innerHTML = `<strong>Personajes:</strong> ${scene.characters_involved.join(', ')}`;
+      meta.appendChild(personajes);
+    }
+    
+    // Visual cues
+    if (scene.visual_cues && scene.visual_cues.length > 0) {
+      const cues = document.createElement('div');
+      cues.innerHTML = `<strong>Cues visuales:</strong> ${scene.visual_cues.join(', ')}`;
+      meta.appendChild(cues);
+    }
+    
+    card.appendChild(meta);
+    
+    return card;
+  }
+
+  /**
+   * Botón continuar al Paso 4
+   */
+  _renderContinuar() {
+    if (!this.breakdown) return;
+    
+    const divider = document.createElement('hr');
+    divider.className = 'divider';
+    this.container.appendChild(divider);
+    
+    const section = document.createElement('div');
+    section.className = 'continuar-section';
+    
+    const btnContinuar = document.createElement('button');
+    btnContinuar.className = 'btn-continuar';
+    btnContinuar.textContent = 'Continuar a Paso 4: Personajes →';
+    btnContinuar.addEventListener('click', async () => {
+      this.proyecto.paso_actual = 'personajes';
+      await updateSession(this.sessionId, { paso_actual: 'personajes' });
+      setProject(this.proyecto);
+      await window.mostrarPaso(4);
+    });
+    section.appendChild(btnContinuar);
+    
+    this.container.appendChild(section);
+  }
+}
