@@ -51,15 +51,23 @@
 ## ⏳ EN PROGRESO
 
 ### Paso 1: Estilo
-**Cobertura:** ~40%
+**Cobertura:** ~95%
 
-✅ CSS base (`paso1-estilo.css`)  
-❌ Loop categorías con grid 3x3  
-❌ Tarjetas estilos con preview  
-❌ Modal "Ver estilo" con navegación anterior/siguiente  
-❌ Chips `ideal_para`  
-❌ Tarjeta "Tu propio estilo" con file uploader  
-❌ Botón "Continuar a Paso 2"  
+✅ CSS completo (`paso1-estilo.css`)  
+✅ Endpoint `/api/catalogo-estilos`  
+✅ Loop categorías con grid 3x3  
+✅ Tarjetas estilos con preview gradient  
+✅ Modal "Ver estilo" con navegación anterior/siguiente  
+✅ Chips `ideal_para`  
+✅ Botón "Elegir estilo" actualiza proyecto  
+✅ Tarjeta "Tu propio estilo" con file uploader  
+✅ Text input notas custom  
+✅ Preview imagen custom  
+✅ Botón "Continuar a Paso 2"  
+
+❌ **Faltantes Paso 1:**
+- Cargar imágenes reales de preview desde disco (actualmente placeholder gradient)
+- Upload real imagen custom al backend (actualmente URL.createObjectURL local)  
 
 ---
 
@@ -102,12 +110,12 @@
 | Paso | CSS | JS | Backend | Cobertura |
 |------|-----|----|---------|-----------| 
 | 0 - Inicio | ✅ 100% | ✅ 85% | ✅ 90% | **85%** |
-| 1 - Estilo | ✅ 100% | ❌ 20% | ❌ 30% | **40%** |
+| 1 - Estilo | ✅ 100% | ✅ 95% | ✅ 100% | **95%** |
 | 2 - Historia | ✅ 100% | ❌ 0% | ✅ 80% | **30%** |
 | 3 - Desglose | ✅ 100% | ❌ 20% | ✅ 70% | **50%** |
 | 4 - Personajes | ✅ 100% | ❌ 20% | ✅ 80% | **50%** |
 
-**Promedio Pasos 0-4:** ~51%
+**Promedio Pasos 0-4:** ~62%
 
 ---
 
@@ -153,6 +161,7 @@
 - `1ca7dde` - Botón sugerir ideas
 - `1ac2298` - Botón expandir idea
 - `e7459ab` - Endpoint videos disponibles
+- `eda4a0e` - **Paso 1 Estilo completo** ⭐
 - `97fefe7` - CSS Paso 0 completo
 - `b1f2b6f` - Refactor CSS Pasos 1-4
 
@@ -168,4 +177,4 @@
 
 ---
 
-**Última actualización:** Paso 0 85% completo, continuando con faltantes menores antes de Paso 1.
+**Última actualización:** Paso 0 al 85%, Paso 1 al 95% ✅ COMPLETADO. Promedio Pasos 0-4: 62%. Siguiente: Paso 2 (Historia).
