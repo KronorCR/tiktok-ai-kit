@@ -1580,6 +1580,56 @@ def calcular_sugerencia_duracion(objetivo_s: int, sugerida_s: Any) -> Optional[i
     return sug
 
 
+def sugerir_partes_paso_0(
+    duracion_s: int,
+    material_estimado_s: Optional[int] = None,
+) -> int:
+    """Sugiere número de partes según duración objetivo del usuario (Paso 0).
+    
+    Esta función es una sugerencia TEMPRANA antes del desglose.
+    El cálculo definitivo lo hace _calcular_partes en Paso 3 (pasos_llm.py).
+    
+    Args:
+        duracion_s: Duración objetivo elegida en Paso 0 (40, 72, 90, etc.)
+        material_estimado_s: Duración real del video original (opcional, solo remake/segunda_parte)
+    
+    Returns:
+        1 o 2 (máximo 2 partes en Paso 0 para no abrumar al usuario)
+    
+    Examples:
+        >>> sugerir_partes_paso_0(40)   # corto <10K
+        1
+        >>> sugerir_partes_paso_0(72)   # largo 1+ min
+        1
+        >>> sugerir_partes_paso_0(83)   # justo en umbral
+        1
+        >>> sugerir_partes_paso_0(84)   # supera umbral 72*(1+0.15)=83s
+        2
+        >>> sugerir_partes_paso_0(90)   # excede umbral
+        2
+        >>> sugerir_partes_paso_0(138)
+        2
+        >>> sugerir_partes_paso_0(180)  # ceil(180/72)=3 → cap a 2
+        2
+        >>> sugerir_partes_paso_0(72, material_estimado_s=138)  # video largo
+        2
+    """
+    material = material_estimado_s if material_estimado_s else duracion_s
+    
+    # Rango óptimo por parte: 60-72s (tolerancia 15% = hasta 83s)
+    OBJETIVO_POR_PARTE = 72
+    TOLERANCIA = 0.15
+    
+    umbral = OBJETIVO_POR_PARTE * (1.0 + TOLERANCIA)  # ~83s
+    
+    if material <= umbral:
+        return 1
+    
+    # ceil(material / objetivo), máximo 2 en Paso 0 (evitar abrumar)
+    partes = int(-(-material // OBJETIVO_POR_PARTE))
+    return min(2, partes)
+
+
 def _normalizar_version_dict(
 
     raw: dict[str, Any],

@@ -347,7 +347,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
     render_hero_inicio()
 
-    st.write("Elige cómo quieres iniciar tu nuevo video para TikTok:")
+    st.write("Configura tu video en 3 pasos (todo visible):")
 
     col1, col2, col3 = st.columns(3, gap="large")
 
@@ -421,7 +421,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 key="btn_modo_nueva_historia",
 
-                type="primary",
+                type="primary" if es_activo else "secondary",
 
                 use_container_width=True,
 
@@ -440,10 +440,7 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                     proyecto["idea_inicial"] = idea.strip()
 
-                    marcar_paso_completo(proyecto, "inicio")
-
-                    proyecto["paso_actual"] = "estilo"
-
+                    # NO marcar paso completo aquí, solo guardar el modo
                     guardar_sesion_proyecto(proyecto)
 
                     st.rerun()
@@ -600,9 +597,13 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
             video_remake = _seleccionar_video_en_tarjeta("remake", "paso0_remake", proyecto)
 
-            if video_remake:
-
-                st.info(f"Video listo: `{Path(video_remake).name}`")
+            # MEJORA 3: Indicador visual de requisito
+            video_ok = video_remake is not None
+            
+            if video_ok:
+                st.success("✅ Video listo")
+            else:
+                st.error("⚠️ Falta video (obligatorio para Remake)")
 
             if st.button(
 
@@ -612,32 +613,27 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 type="primary" if es_activo else "secondary",
 
+                disabled=not video_ok,  # ✅ MEJORA 3: Deshabilitar sin video
+
                 use_container_width=True,
+                
+                help="Sube un video primero" if not video_ok else "Haz clic para elegir este modo",
 
             ):
 
-                if video_remake:
+                # Ya no necesita if video_remake (siempre True aquí por disabled)
+                # Limpiar datos del pipeline si cambió el video o el modo
+                if proyecto.get("video_referencia") != video_remake or proyecto.get("modo") != "remake":
+                    invalidar_desde(proyecto, "inicio")
 
-                    # Limpiar datos del pipeline si cambió el video o el modo
-                    if proyecto.get("video_referencia") != video_remake or proyecto.get("modo") != "remake":
-                        invalidar_desde(proyecto, "inicio")
+                proyecto["modo"] = "remake"
 
-                    proyecto["modo"] = "remake"
+                proyecto["video_referencia"] = video_remake
 
-                    proyecto["video_referencia"] = video_remake
+                # NO marcar paso completo aquí, solo guardar el modo
+                guardar_sesion_proyecto(proyecto)
 
-                    marcar_paso_completo(proyecto, "inicio")
-
-                    proyecto["paso_actual"] = "estilo"
-
-                    guardar_sesion_proyecto(proyecto)
-
-                    st.rerun()
-
-                else:
-
-                    # Sin video: NO marcar el paso como completo ni borrar el video anterior
-                    st.warning("Sube o selecciona un video de referencia para avanzar al Paso 1.")
+                st.rerun()
 
     # Tarjeta 3: Segunda parte
 
@@ -661,9 +657,13 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
             video_parte2 = _seleccionar_video_en_tarjeta("segunda_parte", "paso0_parte2", proyecto)
 
-            if video_parte2:
-
-                st.info(f"Video listo: `{Path(video_parte2).name}`")
+            # MEJORA 3: Indicador visual de requisito
+            video_ok = video_parte2 is not None
+            
+            if video_ok:
+                st.success("✅ Video listo")
+            else:
+                st.error("⚠️ Falta video (obligatorio para Segunda parte)")
 
             if st.button(
 
@@ -673,176 +673,302 @@ def _render_paso_0_inicio(proyecto: dict[str, Any]) -> None:
 
                 type="primary" if es_activo else "secondary",
 
+                disabled=not video_ok,  # ✅ MEJORA 3: Deshabilitar sin video
+
                 use_container_width=True,
+                
+                help="Sube el video de la primera parte primero" if not video_ok else "Haz clic para elegir este modo",
 
             ):
 
-                if video_parte2:
+                # Ya no necesita if video_parte2 (siempre True aquí por disabled)
+                # Limpiar datos del pipeline si cambió el video o el modo
+                if proyecto.get("video_referencia") != video_parte2 or proyecto.get("modo") != "segunda_parte":
+                    invalidar_desde(proyecto, "inicio")
 
-                    # Limpiar datos del pipeline si cambió el video o el modo
-                    if proyecto.get("video_referencia") != video_parte2 or proyecto.get("modo") != "segunda_parte":
-                        invalidar_desde(proyecto, "inicio")
+                proyecto["modo"] = "segunda_parte"
 
-                    proyecto["modo"] = "segunda_parte"
+                proyecto["video_referencia"] = video_parte2
 
-                    proyecto["video_referencia"] = video_parte2
-
-                    marcar_paso_completo(proyecto, "inicio")
-
-                    proyecto["paso_actual"] = "estilo"
-
-                    guardar_sesion_proyecto(proyecto)
-
-                    st.rerun()
-
-                else:
-
-                    # Sin video: NO marcar el paso como completo ni borrar el video anterior
-                    st.warning("Sube o selecciona el video de la primera parte para avanzar al Paso 1.")
-
-    if validar_paso_completo(proyecto, "inicio"):
-
-        st.divider()
-
-        # --- Idioma ---
-
-        st.markdown("### 🌐 ¿En qué idioma quieres tu TikTok?")
-
-        st.caption("Diálogos, voces y publicación. El video original puede estar en cualquier idioma.")
-
-        IDIOMAS_V2 = {
-
-            "es-419": ("🇲🇽", "Español",  "🤔 ¡Neta, en serio? ¡Ese es MI pastel! 😤"),
-
-            "en-US":  ("🇺🇸", "Inglés",   "😂 Bro, for real? That's MY cake! 😤"),
-
-            "fr-FR":  ("🇫🇷", "Francés",  "😅 T'es sérieux, là ? C'est mon gâteau ! 😤"),
-
-            "de-DE":  ("🇩🇪", "Alemán",   "😤 Alter, echt jetzt? Das ist MEIN Kuchen! 😤"),
-
-        }
-
-        idioma_actual = proyecto.get("idioma") or "es-419"
-
-        cols_idioma = st.columns(len(IDIOMAS_V2))
-
-        for col, (codigo, (bandera, nombre, frase)) in zip(cols_idioma, IDIOMAS_V2.items()):
-
-            elegido = idioma_actual == codigo
-
-            borde = "var(--k-accent)" if elegido else "var(--k-line-strong)"
-
-            fondo = "rgba(99,102,241,0.12)" if elegido else "var(--k-surface-2)"
-
-            sombra = "0 0 20px rgba(99,102,241,0.16)" if elegido else "none"
-
-            with col:
-
-                st.markdown(md_html(f"""<div style="border:1.5px solid {borde};background:{fondo};border-radius:var(--k-radius);
-
-                    padding:12px 8px;text-align:center;margin-bottom:6px;box-shadow:{sombra};
-
-                    animation:kFadeInUp 340ms var(--k-ease) both;
-
-                    transition:border-color var(--k-dur) var(--k-ease), box-shadow var(--k-dur) var(--k-ease);">
-
-                    <div style="font-size:28px;line-height:1.2">{bandera}</div>
-
-                    <div style="font-family:var(--k-font-display);font-weight:700;font-size:var(--k-fs-base);color:var(--k-text);margin-top:4px">{nombre}</div>
-
-                    <div style="font-size:var(--k-fs-xs);color:var(--k-text-soft);font-style:italic;margin-top:3px">{frase}</div>
-
-                    {"<div style='color:var(--k-accent-text);font-weight:700;font-size:var(--k-fs-xs);margin-top:6px'>✓ ELEGIDO</div>" if elegido else ""}
-
-                    </div>"""), unsafe_allow_html=True)
-
-                if st.button("Elegir" if not elegido else "✅", key=f"v2_idioma_{codigo}", use_container_width=True):
-
-                    proyecto["idioma"] = codigo
-
-                    guardar_sesion_proyecto(proyecto)
-
-                    st.rerun()
-
-        st.markdown("---")
-
-        # --- Duración ---
-
-        st.markdown("### ⏱️ ¿Qué duración quieres para tus videos?")
-
-        duracion_modo = proyecto.get("duracion_modo") or "largo"
-
-        col_d1, col_d2 = st.columns(2)
-
-        with col_d1:
-
-            borde = "var(--k-accent)" if duracion_modo == "largo" else "var(--k-line-strong)"
-
-            fondo = "rgba(99,102,241,0.12)" if duracion_modo == "largo" else "var(--k-surface-2)"
-
-            sombra = "0 0 20px rgba(99,102,241,0.16)" if duracion_modo == "largo" else "none"
-
-            st.markdown(md_html(f"""<div style="border:1.5px solid {borde};background:{fondo};border-radius:var(--k-radius);padding:14px 16px;margin-bottom:6px;box-shadow:{sombra};animation:kFadeInUp 340ms var(--k-ease) both;transition:border-color var(--k-dur) var(--k-ease), box-shadow var(--k-dur) var(--k-ease);">
-
-                <span style="background:rgba(99,102,241,0.18);color:var(--k-accent-text);border:1px solid rgba(99,102,241,0.35);border-radius:var(--k-radius-pill);padding:2px 10px;font-size:var(--k-fs-xs);font-weight:700">MÁS DE 1 MIN</span>
-
-                <div style="font-family:var(--k-font-display);font-size:var(--k-fs-md);font-weight:700;color:var(--k-text);margin-top:8px">Videos de más de 1 min</div>
-
-                <div style="font-size:var(--k-fs-sm);color:var(--k-text-soft);margin-top:4px">66 a 90 segundos por parte, 8 a 12 escenas. El formato clásico.</div>
-
-                </div>"""), unsafe_allow_html=True)
-
-            if st.button("Elegir más de 1 min", key="v2_dur_largo", use_container_width=True,
-
-                         type="primary" if duracion_modo == "largo" else "secondary"):
-
-                proyecto["duracion_modo"] = "largo"
-
-                proyecto["duracion_s"] = 72
-
+                # NO marcar paso completo aquí, solo guardar el modo
                 guardar_sesion_proyecto(proyecto)
 
                 st.rerun()
 
-        with col_d2:
+    # --- Idioma (siempre visible, NO depende de validar_paso_completo) ---
+    st.divider()
+    st.markdown("### 2️⃣ ¿En qué idioma quieres tu TikTok?")
+    st.caption("Diálogos, voces y publicación. El video original puede estar en cualquier idioma.")
 
-            borde = "var(--k-accent)" if duracion_modo == "corto" else "var(--k-line-strong)"
+    IDIOMAS_V2 = {
+        "es-419": ("🇲🇽", "Español",  "🤔 ¡Neta, en serio? ¡Ese es MI pastel! 😤"),
+        "en-US":  ("🇺🇸", "Inglés",   "😂 Bro, for real? That's MY cake! 😤"),
+        "fr-FR":  ("🇫🇷", "Francés",  "😅 T'es sérieux, là ? C'est mon gâteau ! 😤"),
+        "de-DE":  ("🇩🇪", "Alemán",   "😤 Alter, echt jetzt? Das ist MEIN Kuchen! 😤"),
+    }
 
-            fondo = "rgba(99,102,241,0.12)" if duracion_modo == "corto" else "var(--k-surface-2)"
+    idioma_actual = proyecto.get("idioma") or "es-419"
+    cols_idioma = st.columns(len(IDIOMAS_V2))
 
-            sombra = "0 0 20px rgba(99,102,241,0.16)" if duracion_modo == "corto" else "none"
+    for col, (codigo, (bandera, nombre, frase)) in zip(cols_idioma, IDIOMAS_V2.items()):
+        elegido = idioma_actual == codigo
+        borde = "var(--k-accent)" if elegido else "var(--k-line-strong)"
+        fondo = "rgba(99,102,241,0.12)" if elegido else "var(--k-surface-2)"
+        sombra = "0 0 20px rgba(99,102,241,0.16)" if elegido else "none"
 
-            st.markdown(md_html(f"""<div style="border:1.5px solid {borde};background:{fondo};border-radius:var(--k-radius);padding:14px 16px;margin-bottom:6px;box-shadow:{sombra};animation:kFadeInUp 340ms var(--k-ease) both;transition:border-color var(--k-dur) var(--k-ease), box-shadow var(--k-dur) var(--k-ease);">
-
-                <span style="background:rgba(245,158,11,0.16);color:#FCD34D;border:1px solid rgba(245,158,11,0.35);border-radius:var(--k-radius-pill);padding:2px 10px;font-size:var(--k-fs-xs);font-weight:700">MENOS DE 10K</span>
-
-                <div style="font-family:var(--k-font-display);font-size:var(--k-fs-md);font-weight:700;color:var(--k-text);margin-top:8px">Menos de 10K: video de ~40 seg</div>
-
-                <div style="font-size:var(--k-fs-sm);color:var(--k-text-soft);margin-top:4px">Para cuentas de menos de 10 000 seguidores. 4 a 6 escenas.</div>
-
+        with col:
+            st.markdown(md_html(f"""<div style="border:1.5px solid {borde};background:{fondo};border-radius:var(--k-radius);
+                padding:12px 8px;text-align:center;margin-bottom:6px;box-shadow:{sombra};
+                animation:kFadeInUp 340ms var(--k-ease) both;
+                transition:border-color var(--k-dur) var(--k-ease), box-shadow var(--k-dur) var(--k-ease);">
+                <div style="font-size:28px;line-height:1.2">{bandera}</div>
+                <div style="font-family:var(--k-font-display);font-weight:700;font-size:var(--k-fs-base);color:var(--k-text);margin-top:4px">{nombre}</div>
+                <div style="font-size:var(--k-fs-xs);color:var(--k-text-soft);font-style:italic;margin-top:3px">{frase}</div>
+                {"<div style='color:var(--k-accent-text);font-weight:700;font-size:var(--k-fs-xs);margin-top:6px'>✓ ELEGIDO</div>" if elegido else ""}
                 </div>"""), unsafe_allow_html=True)
 
-            if st.button("Elegir menos de 10K", key="v2_dur_corto", use_container_width=True,
-
-                         type="primary" if duracion_modo == "corto" else "secondary"):
-
-                proyecto["duracion_modo"] = "corto"
-
-                proyecto["duracion_s"] = 40
-
+            if st.button("Elegir" if not elegido else "✅", key=f"v2_idioma_{codigo}", use_container_width=True):
+                proyecto["idioma"] = codigo
                 guardar_sesion_proyecto(proyecto)
-
                 st.rerun()
 
-        st.markdown("---")
+    st.markdown("---")
 
-        if st.button("Continuar a Paso 1: Estilo →", type="primary", key="paso0_continuar"):
-
-            proyecto["paso_actual"] = "estilo"
-
+    # --- Duración con slider HTML fluido (MEJORA 1) ---
+    st.markdown("### 3️⃣ ¿Qué duración objetivo para tu video?")
+    
+    # Inicializar valor en session_state si no existe
+    if "duracion_temp" not in st.session_state:
+        st.session_state.duracion_temp = int(proyecto.get("duracion_s", 72))
+    
+    # Renderizar slider HTML custom fluido
+    duracion_actual = int(proyecto.get("duracion_s", 72))
+    
+    html_slider = f"""
+    <div style="margin: 20px 0;">
+        <div style="text-align: center; margin-bottom: 15px;">
+            <span style="font-size: 48px; font-weight: bold; color: #0068C9; font-family: monospace;" id="timeDisplay">
+                {duracion_actual // 60}:{duracion_actual % 60:02d}
+            </span>
+        </div>
+        
+        <div style="position: relative; margin: 20px 0;">
+            <div style="height: 60px; background: linear-gradient(to right, #1f1f1f 0%, #1f1f1f 100%); border-radius: 8px; position: relative; overflow: hidden; box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);">
+                <div style="position: absolute; top: 0; left: 0; width: 100%; height: 8px; background: repeating-linear-gradient(to right, #333 0px, #333 10px, transparent 10px, transparent 20px);"></div>
+                <div style="position: absolute; bottom: 0; left: 0; width: 100%; height: 8px; background: repeating-linear-gradient(to right, #333 0px, #333 10px, transparent 10px, transparent 20px);"></div>
+                <div id="filmProgress" style="position: absolute; top: 0; left: 0; height: 100%; background: linear-gradient(135deg, #0068C9 0%, #00A4E4 100%); width: {((duracion_actual - 40) / 80) * 100}%; transition: width 0.05s linear; box-shadow: 2px 0 8px rgba(0, 104, 201, 0.5);"></div>
+            </div>
+        </div>
+        
+        <input 
+            type="range" 
+            id="durationSlider" 
+            min="40" 
+            max="120" 
+            step="1" 
+            value="{duracion_actual}"
+            style="width: 100%; height: 8px; -webkit-appearance: none; appearance: none; background: #e0e0e0; border-radius: 4px; outline: none; cursor: pointer;"
+        >
+        
+        <div style="display: flex; justify-content: space-between; font-size: 14px; color: #666; margin-top: 8px;">
+            <span>Mínimo 0:40</span>
+            <span style="font-weight: 500;" id="currentLabel">Arrastra para ajustar</span>
+            <span>Máximo 2:00</span>
+        </div>
+        
+        <div id="contextBox" style="background: #f0f2f6; border-radius: 8px; padding: 12px 16px; margin-top: 16px;">
+            <div style="display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; color: #262730;">
+                <span style="font-size: 16px;">🎯</span>
+                <span id="contextText" style="font-weight: 500;">Duración clásica de TikTok</span>
+            </div>
+        </div>
+        
+        <div id="suggestionBox" style="background: #E3F2FD; border-left: 4px solid #0068C9; padding: 12px 16px; margin-top: 12px; border-radius: 4px;">
+            <div style="font-size: 14px; color: #0068C9; font-weight: 500;" id="suggestionText">
+                💡 Sugerencia: 1 parte
+            </div>
+        </div>
+        
+        <style>
+            #durationSlider::-webkit-slider-thumb {{
+                -webkit-appearance: none;
+                appearance: none;
+                width: 24px;
+                height: 24px;
+                background: #0068C9;
+                border: 3px solid white;
+                border-radius: 50%;
+                cursor: grab;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+                transition: transform 0.1s ease;
+            }}
+            
+            #durationSlider:active::-webkit-slider-thumb {{
+                cursor: grabbing;
+                transform: scale(1.2);
+            }}
+            
+            #durationSlider::-moz-range-thumb {{
+                width: 24px;
+                height: 24px;
+                background: #0068C9;
+                border: 3px solid white;
+                border-radius: 50%;
+                cursor: grab;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            }}
+        </style>
+        
+        <script>
+            const slider = document.getElementById('durationSlider');
+            const filmProgress = document.getElementById('filmProgress');
+            const timeDisplay = document.getElementById('timeDisplay');
+            const contextText = document.getElementById('contextText');
+            const suggestionText = document.getElementById('suggestionText');
+            const currentLabel = document.getElementById('currentLabel');
+            
+            let isDragging = false;
+            let finalValue = {duracion_actual};
+            
+            function formatTime(seconds) {{
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                return mins + ':' + (secs < 10 ? '0' : '') + secs;
+            }}
+            
+            function getContext(seconds) {{
+                if (seconds <= 50) {{
+                    return 'Video corto, ideal para un único gancho directo';
+                }} else if (seconds <= 90) {{
+                    return 'Duración clásica de TikTok, versátil y efectiva';
+                }} else {{
+                    return 'Video largo, ideal para historias complejas';
+                }}
+            }}
+            
+            function suggestParts(seconds) {{
+                const umbral = 72 * 1.15;
+                return seconds <= umbral ? 1 : 2;
+            }}
+            
+            function updateUI(value) {{
+                const percentage = ((value - 40) / 80) * 100;
+                filmProgress.style.width = percentage + '%';
+                timeDisplay.textContent = formatTime(value);
+                contextText.textContent = getContext(value);
+                currentLabel.textContent = formatTime(value);
+                
+                const parts = suggestParts(value);
+                if (parts === 1) {{
+                    suggestionText.textContent = '💡 Sugerencia: 1 parte (video completo en un solo TikTok)';
+                }} else {{
+                    suggestionText.textContent = '💡 Sugerencia: ' + parts + ' partes (dividir en mini-series)';
+                }}
+            }}
+            
+            slider.addEventListener('mousedown', () => {{ isDragging = true; }});
+            slider.addEventListener('touchstart', () => {{ isDragging = true; }});
+            
+            slider.addEventListener('input', (e) => {{
+                updateUI(parseInt(e.target.value));
+            }});
+            
+            slider.addEventListener('mouseup', (e) => {{
+                if (isDragging) {{
+                    finalValue = parseInt(e.target.value);
+                    isDragging = false;
+                    // Redondear a múltiplo de 6
+                    finalValue = Math.round(finalValue / 6) * 6;
+                    slider.value = finalValue;
+                    updateUI(finalValue);
+                    
+                    // Trigger rerun con el valor final
+                    const form = document.createElement('form');
+                    form.style.display = 'none';
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'duracion_final';
+                    input.value = finalValue;
+                    form.appendChild(input);
+                    document.body.appendChild(form);
+                    
+                    // Forzar cambio en query params para trigger rerun
+                    window.parent.postMessage({{
+                        type: 'streamlit:setComponentValue',
+                        key: 'duracion_slider_value',
+                        value: finalValue
+                    }}, '*');
+                }}
+            }});
+            
+            slider.addEventListener('touchend', (e) => {{
+                if (isDragging) {{
+                    finalValue = parseInt(slider.value);
+                    isDragging = false;
+                    finalValue = Math.round(finalValue / 6) * 6;
+                    slider.value = finalValue;
+                    updateUI(finalValue);
+                }}
+            }});
+            
+            updateUI({duracion_actual});
+        </script>
+    </div>
+    """
+    
+    st.markdown(html_slider, unsafe_allow_html=True)
+    
+    # Detectar cambio manual con botón oculto
+    col1, col2 = st.columns([3, 1])
+    with col2:
+        nueva_duracion = st.number_input(
+            "Ajuste fino",
+            min_value=40,
+            max_value=120,
+            value=duracion_actual,
+            step=6,
+            key="duracion_ajuste_fino",
+            label_visibility="collapsed"
+        )
+        
+        if nueva_duracion != proyecto.get("duracion_s"):
+            proyecto["duracion_s"] = nueva_duracion
+            proyecto["duracion_modo"] = "corto" if nueva_duracion <= 50 else "largo"
+            
+            from pipeline_utils import sugerir_partes_paso_0
+            proyecto["num_partes"] = sugerir_partes_paso_0(nueva_duracion)
+            
             guardar_sesion_proyecto(proyecto)
-
             st.rerun()
+    
+    with col1:
+        st.caption("⬅️ Usa el número si prefieres valor exacto")
+
+    st.markdown("---")
+
+    # --- Validación para continuar (todo debe estar completo) ---
+    modo_ok = proyecto.get("modo") is not None
+    idioma_ok = proyecto.get("idioma") is not None
+    duracion_ok = proyecto.get("duracion_s") is not None
+    
+    # Para nueva_historia, verificar que haya idea
+    if proyecto.get("modo") == "nueva_historia":
+        idea_ok = bool(proyecto.get("idea_inicial") and proyecto["idea_inicial"].strip())
+    else:
+        idea_ok = True  # remake/segunda_parte no requieren idea
+    
+    todo_ok = modo_ok and idioma_ok and duracion_ok and idea_ok
+
+    if todo_ok:
+        if st.button("Continuar a Paso 1: Estilo →", type="primary", key="paso0_continuar"):
+            marcar_paso_completo(proyecto, "inicio")
+            proyecto["paso_actual"] = "estilo"
+            guardar_sesion_proyecto(proyecto)
+            st.rerun()
+    else:
+        st.caption("⚠️ Completa los 3 campos (modo, idioma y duración) para continuar")
+        if proyecto.get("modo") == "nueva_historia" and not idea_ok:
+            st.caption("⚠️ Nueva historia requiere una idea escrita")
 
 # ---------------------------------------------------------------------------
 
@@ -1241,7 +1367,11 @@ def _elegir_estilo_narrativo_default(proyecto: dict[str, Any]) -> int:
     return ESTILOS_NARRATIVOS.index("HISTORIA")
 
 def _render_tab_ollama(proyecto: dict[str, Any]) -> None:
-
+    """Tab Ollama - DESHABILITADO (no se usa en producción, solo APIs Gemini/Groq).
+    
+    Esta función existe para uso futuro local pero actualmente NO se integra
+    en el flujo principal. NO agregar sugerencia de partes aquí (Fase 2).
+    """
     _modo = str(proyecto.get("modo") or "")
 
     st.subheader("Modo Ollama (gratis, local)")
@@ -1670,6 +1800,13 @@ def _render_tab_gemini(proyecto: dict[str, Any]) -> None:
             value=max(DURACION_MIN_S, min(DURACION_MAX_S, int(proyecto.get("duracion_s") or DURACION_DEFAULT_S))),
             key="gemini_nueva_historia_duracion",
         )
+        
+        # ✅ Sugerencia de partes (Fase 2)
+        if duracion_g:
+            from pipeline_utils import sugerir_partes_paso_0
+            partes_sug = sugerir_partes_paso_0(duracion_g)
+            st.caption(f"💡 Con {duracion_g}s, recomendamos **{partes_sug} parte{'s' if partes_sug > 1 else ''}**")
+        
         if st.button(
             "✨ Generar ficha y 3 versiones con Gemini",
             type="primary",

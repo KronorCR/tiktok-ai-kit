@@ -1369,3 +1369,27 @@ def test_apptest_paso7_sin_boton_portada_api(
     assert not at.session_state["proyecto"].get("imagen_portada")
     fuente = (APP_V2_PATH.parent / "ui" / "pasos_produccion.py").read_text(encoding="utf-8")
     assert "_render_bloque_prompt_imagen(" in fuente
+
+
+def test_sugerir_partes_paso_0() -> None:
+    """Test de la función sugerir_partes_paso_0 (Paso 0, sugerencia temprana)."""
+    from pipeline_utils import sugerir_partes_paso_0
+    
+    # Casos básicos
+    assert sugerir_partes_paso_0(40) == 1,   "Corto <10K ? 1 parte"
+    assert sugerir_partes_paso_0(72) == 1,   "Largo 1+ min ? 1 parte"
+    assert sugerir_partes_paso_0(83) == 1,   "Justo en umbral 72*(1+0.15) ? 1 parte"
+    
+    # Supera umbral
+    assert sugerir_partes_paso_0(84) == 2,   "84s supera umbral ? 2 partes"
+    assert sugerir_partes_paso_0(90) == 2,   "90s ? 2 partes"
+    assert sugerir_partes_paso_0(138) == 2,  "138s ? 2 partes"
+    
+    # Cap a 2 partes en Paso 0 (evitar abrumar)
+    assert sugerir_partes_paso_0(180) == 2,  "ceil(180/72)=3 ? cap a 2"
+    assert sugerir_partes_paso_0(216) == 2,  "ceil(216/72)=3 ? cap a 2"
+    
+    # Con material estimado (remake/segunda_parte)
+    assert sugerir_partes_paso_0(72, material_estimado_s=40) == 1,   "Material corto ? 1 parte"
+    assert sugerir_partes_paso_0(72, material_estimado_s=138) == 2,  "Material largo ? 2 partes"
+    assert sugerir_partes_paso_0(60, material_estimado_s=90) == 2,   "Material 90s ? 2 partes"

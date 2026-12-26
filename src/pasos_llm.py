@@ -893,12 +893,26 @@ def _normalizar_desglose(
     # Usa total_sec_original (antes del guard) para que el aviso refleje el material real.
     partes_sugeridas: int = 1
     aviso_multipart: Optional[str] = None
-    if duracion_objetivo_s:
+    
+    # ✅ MEJORA 2: Respetar elección del usuario en Paso 0 (prioridad máxima)
+    partes_previas = (preserve_from or {}).get("num_partes")
+    
+    if partes_previas and partes_previas > 1:
+        # Usuario ya eligió en Paso 0 basándose en duración objetivo
+        partes_sugeridas = partes_previas
+        aviso_multipart = (
+            f"✅ Manteniendo {partes_previas} partes según tu configuración inicial "
+            f"({duracion_objetivo_s or '?'}s objetivo). "
+            f"Esta historia tiene {len(scenes)} escenas ({total_sec_original}s material real)."
+        )
+    
+    # ✅ Calcular automáticamente solo si NO hay elección previa
+    elif duracion_objetivo_s:
         _objetivo = int(duracion_objetivo_s)
         if _objetivo > 0 and total_sec_original > _objetivo * 1.15:
             partes_sugeridas = _calcular_partes(total_sec_original, _objetivo)
             aviso_multipart = (
-                f"Esta historia tiene {len(scenes)} escenas "
+                f"ℹ️ Esta historia tiene {len(scenes)} escenas "
                 f"({total_sec_original}s duración total). "
                 f"Tu objetivo es {_objetivo}s. "
                 f"Se recomienda dividirla en {partes_sugeridas} partes con continuidad "
