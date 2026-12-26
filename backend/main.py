@@ -1,6 +1,5 @@
-﻿"""
+"""
 FastAPI main app - TikTok Historia Generator V2
-REESCRITO 2026-12-25 21:37 - Sin cache
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,8 +8,11 @@ from fastapi.responses import FileResponse
 
 app = FastAPI(
     title="TikTok Historia Generator API",
-    description="REST API para generación de historias TikTok con LLMs",
-    version="2.0.1"
+    description="REST API para generacion de historias TikTok con LLMs",
+    version="2.0.2",
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json"
 )
 
 app.add_middleware(
@@ -23,16 +25,23 @@ app.add_middleware(
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "version": "2.0.1"}
+    return {"status": "ok", "version": "2.0.2"}
 
-# Importar y registrar router DESPUÉS de crear app
+# Importar routers
 from backend.routers.session import router as session_router
-app.include_router(session_router, prefix="/api", tags=["Session"])
+from backend.routers.historia import router as historia_router
 
-# Frontend estático
+app.include_router(session_router, prefix="/api", tags=["Session"])
+app.include_router(historia_router, prefix="/api/historia", tags=["Historia"])
+
+# Frontend estatico
 app.mount("/css", StaticFiles(directory="frontend/css"), name="css")
 app.mount("/js", StaticFiles(directory="frontend/js"), name="js")
 
+# Catch-all para frontend (debe ir al FINAL, después de todos los routers)
 @app.get("/{full_path:path}")
 async def serve_frontend(full_path: str):
+    # No capturar rutas de API
+    if full_path.startswith("api/"):
+        return {"error": "Not found"}
     return FileResponse("frontend/index.html")
