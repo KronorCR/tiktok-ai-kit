@@ -937,3 +937,112 @@ h3 {
     color: #262730;
     margin-bottom: 24px;
 }
+
+/* ========================================
+   NAVEGACIÓN ENTRE PASOS (GLOBAL)
+   ======================================== */
+
+/* Sección continuar (compartida por todos los pasos) */
+.continuar-section {
+    margin: 2rem auto;
+    max-width: 600px;
+    text-align: center;
+}
+
+/* Mensajes de validación */
+.mensaje-advertencia {
+    padding: 1rem 1.5rem;
+    background: rgba(251, 113, 133, 0.1);
+    border: 1px solid var(--k-danger, #fb7185);
+    border-radius: var(--k-radius-sm, 8px);
+    color: var(--k-danger, #fb7185);
+    font-size: var(--k-fs-sm, 14px);
+    font-weight: 600;
+    margin-bottom: 1rem;
+    text-align: left;
+}
+
+.mensaje-exito {
+    padding: 1rem 1.5rem;
+    background: rgba(74, 222, 128, 0.1);
+    border: 1px solid var(--k-ok, #4ade80);
+    border-radius: var(--k-radius-sm, 8px);
+    color: var(--k-ok, #4ade80);
+    font-size: var(--k-fs-sm, 14px);
+    font-weight: 600;
+    margin-bottom: 1rem;
+    text-align: left;
+}
+
+/* Botón continuar */
+.btn-continuar {
+    width: 100%;
+    max-width: 400px;
+    padding: 1rem 2rem;
+    background: var(--k-grad, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
+    color: var(--k-text, #fff);
+    border: none;
+    border-radius: var(--k-radius-sm, 8px);
+    font-size: var(--k-fs-base, 16px);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.btn-continuar:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+}
+
+.btn-continuar:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Navegación paso (anterior/siguiente) */
+.navegacion-paso {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin: 2rem 0;
+}
+
+.btn-paso {
+    padding: 0.75rem 1.5rem;
+    border: 1px solid var(--k-line, #2d3748);
+    border-radius: var(--k-radius-sm, 8px);
+    font-size: var(--k-fs-sm, 14px);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-anterior {
+    background: var(--k-surface-2, #262730);
+    color: var(--k-text-soft, #a3b1c6);
+}
+
+.btn-anterior:hover {
+    background: var(--k-surface, #1a2235);
+    border-color: var(--k-line-strong, #3d4958);
+}
+
+.btn-siguiente {
+    background: var(--k-accent, #667eea);
+    color: var(--k-text, #fff);
+    border-color: var(--k-accent, #667eea);
+}
+
+.btn-siguiente:hover:not(:disabled) {
+    background: var(--k-accent-hover, #5568d3);
+    transform: translateY(-1px);
+}
+
+.btn-siguiente:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+

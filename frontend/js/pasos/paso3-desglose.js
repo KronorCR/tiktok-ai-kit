@@ -5,6 +5,7 @@
 
 import { updateSession } from '../api.js';
 import { getProject, setProject, getSessionId } from '../state.js';
+import { crearBotonContinuar } from '../components/boton-continuar.js';
 
 export class Paso3Desglose {
   constructor(container) {
@@ -534,20 +535,19 @@ export class Paso3Desglose {
     divider.className = 'divider';
     this.container.appendChild(divider);
     
-    const section = document.createElement('div');
-    section.className = 'continuar-section';
-    
-    const btnContinuar = document.createElement('button');
-    btnContinuar.className = 'btn-continuar';
-    btnContinuar.textContent = 'Continuar a Paso 4: Personajes →';
-    btnContinuar.addEventListener('click', async () => {
-      this.proyecto.paso_actual = 'personajes';
-      await updateSession(this.sessionId, { paso_actual: 'personajes' });
-      setProject(this.proyecto);
-      await window.mostrarPaso(4);
+    // Usar componente con validación automática
+    const botonContinuar = crearBotonContinuar({
+      pasoActualId: 'desglose',
+      pasoSiguienteNum: 4,
+      pasoSiguienteNombre: 'Personajes',
+      onContinuar: async () => {
+        // Guardar paso_actual antes de navegar
+        this.proyecto.paso_actual = 'personajes';
+        await updateSession(this.sessionId, { paso_actual: 'personajes' });
+        setProject(this.proyecto);
+      }
     });
-    section.appendChild(btnContinuar);
-    
-    this.container.appendChild(section);
+
+    this.container.appendChild(botonContinuar);
   }
 }
