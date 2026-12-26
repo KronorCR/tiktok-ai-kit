@@ -1,152 +1,174 @@
 /* ========================================
-   Paso 1: Elegir Estilo
+   PASO 1: ELEGIR ESTILO (replica Streamlit)
    ======================================== */
 
+#paso1 {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 .paso-header {
-    text-align: center;
-    margin-bottom: 32px;
+    margin-bottom: 2rem;
 }
 
 .paso-header h2 {
-    color: var(--text);
-    font-size: 32px;
-    font-weight: 600;
-    margin-bottom: 8px;
+    color: var(--k-text);
+    font-size: var(--k-fs-xl);
+    font-weight: 800;
+    margin-bottom: 0.5rem;
 }
 
 .paso-descripcion {
-    color: var(--text-secondary);
-    font-size: 16px;
-    margin: 0;
+    color: var(--k-text-soft);
+    font-size: var(--k-fs-base);
+    margin: 0 0 1.5rem 0;
 }
 
-.estilos-acciones {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 24px;
-}
-
-/* ========================================
-   Grid de Estilos
-   ======================================== */
-
+/* Grid de estilos (similar a st.columns con muchas columnas) */
 .estilos-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 20px;
-    margin-bottom: 40px;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2rem;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
+    .estilos-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
     .estilos-grid {
         grid-template-columns: 1fr;
     }
 }
 
-/* ========================================
-   Tarjeta Estilo
-   ======================================== */
-
+/* Tarjeta de estilo (replica st.container(border=True)) */
 .tarjeta-estilo {
-    background: var(--bg);
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius);
+    padding: 1.25rem;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all var(--k-dur) var(--k-ease);
     position: relative;
-    min-height: 180px;
 }
 
 .tarjeta-estilo:hover {
-    border-color: var(--secondary);
-    box-shadow: 0 4px 12px rgba(0, 104, 201, 0.15);
+    border-color: var(--k-line-strong);
     transform: translateY(-2px);
 }
 
 .tarjeta-estilo.seleccionada {
-    border-color: var(--primary);
-    background: rgba(0, 104, 201, 0.03);
-    box-shadow: 0 4px 16px rgba(0, 104, 201, 0.25);
+    background: var(--k-surface-2);
+    border-color: var(--k-accent);
+    box-shadow: var(--k-shadow-accent);
 }
 
 .tarjeta-estilo-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
+    align-items: flex-start;
+    margin-bottom: 0.75rem;
 }
 
-.tarjeta-estilo-categoria {
-    display: inline-block;
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    padding: 4px 10px;
-    border-radius: 4px;
+.tarjeta-estilo-icono {
+    font-size: 2rem;
+    line-height: 1;
 }
 
 .tarjeta-estilo-check {
     width: 24px;
     height: 24px;
-    border: 2px solid var(--border);
+    border: 2px solid var(--k-line);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     color: transparent;
-    font-weight: bold;
-    transition: all 0.3s ease;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all var(--k-dur) var(--k-ease);
+    flex-shrink: 0;
 }
 
 .tarjeta-estilo.seleccionada .tarjeta-estilo-check {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: white;
+    background: var(--k-accent);
+    border-color: var(--k-accent);
+    color: var(--k-text);
 }
 
 .tarjeta-estilo-titulo {
-    color: var(--text);
-    font-size: 20px;
-    font-weight: 600;
-    margin: 0 0 8px 0;
+    color: var(--k-text);
+    font-size: var(--k-fs-lg);
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
 }
 
 .tarjeta-estilo-descripcion {
-    color: var(--text-secondary);
-    font-size: 14px;
+    color: var(--k-text-soft);
+    font-size: var(--k-fs-sm);
     line-height: 1.5;
-    margin: 0 0 12px 0;
+    margin: 0 0 0.75rem 0;
 }
 
 .tarjeta-estilo-ejemplos {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
 }
 
 .tarjeta-estilo-ejemplos-label {
-    color: var(--text-secondary);
-    font-size: 12px;
+    color: var(--k-text-faint);
+    font-size: var(--k-fs-xs);
     font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    width: 100%;
+    margin-bottom: 0.25rem;
 }
 
 .tarjeta-estilo-ejemplo {
     display: inline-block;
-    background: var(--bg-secondary);
-    color: var(--text);
-    font-size: 12px;
-    padding: 4px 8px;
-    border-radius: 4px;
+    background: var(--k-ink-deep);
+    border: 1px solid var(--k-line);
+    color: var(--k-text-soft);
+    font-size: var(--k-fs-xs);
+    padding: 0.3rem 0.6rem;
+    border-radius: var(--k-radius-sm);
 }
 
-/* ========================================
-   Modal Estilo Propio
-   ======================================== */
+/* Botón "Tu propio estilo" */
+.btn-estilo-propio {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 1rem;
+    background: var(--k-surface);
+    border: 2px dashed var(--k-line);
+    border-radius: var(--k-radius);
+    color: var(--k-text);
+    font-size: var(--k-fs-base);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--k-dur) var(--k-ease);
+}
 
+.btn-estilo-propio:hover {
+    border-color: var(--k-accent);
+    background: var(--k-surface-2);
+    color: var(--k-accent-text);
+}
+
+/* Modal estilo propio (replica overlay Streamlit) */
 .modal {
     display: none;
     position: fixed;
@@ -154,178 +176,215 @@
     left: 0;
     width: 100%;
     height: 100%;
+    background: rgba(8, 12, 22, 0.85);
+    backdrop-filter: blur(4px);
     z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    animation: modalFadeIn 0.2s ease;
 }
 
 .modal.activo {
     display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
-.modal-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(2px);
+@keyframes modalFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 
 .modal-contenido {
-    position: relative;
-    background: var(--bg);
-    border-radius: 12px;
-    max-width: 600px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-lg);
+    padding: 2rem;
+    max-width: 540px;
     width: 90%;
-    max-height: 90vh;
+    max-height: 85vh;
     overflow-y: auto;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-    animation: modalSlideIn 0.3s ease;
+    animation: modalSlideUp 0.3s var(--k-ease);
 }
 
-@keyframes modalSlideIn {
-    from {
-        opacity: 0;
-        transform: translateY(-20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+@keyframes modalSlideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 24px 24px 20px;
-    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.5rem;
 }
 
-.modal-header h2 {
-    color: var(--text);
-    font-size: 24px;
-    font-weight: 600;
+.modal-header h3 {
+    color: var(--k-text);
+    font-size: var(--k-fs-lg);
+    font-weight: 700;
     margin: 0;
 }
 
 .modal-cerrar {
-    background: none;
-    border: none;
-    font-size: 32px;
-    color: var(--text-secondary);
-    cursor: pointer;
-    padding: 0;
     width: 32px;
     height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
-    transition: all 0.2s ease;
+    background: transparent;
+    border: none;
+    border-radius: var(--k-radius-sm);
+    color: var(--k-text-soft);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    transition: all var(--k-dur) var(--k-ease);
 }
 
 .modal-cerrar:hover {
-    background: var(--bg-secondary);
-    color: var(--text);
+    background: var(--k-ink-deep);
+    color: var(--k-text);
 }
 
 .modal-body {
-    padding: 24px;
-}
-
-.modal-footer {
     display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 24px;
+    flex-direction: column;
+    gap: 1.25rem;
 }
 
-/* ========================================
-   Formulario
-   ======================================== */
-
-.form-grupo {
-    margin-bottom: 20px;
+/* Campos de formulario (replica st.text_input, st.text_area) */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
 }
 
-.form-grupo label {
-    display: block;
-    color: var(--text);
+.form-label {
+    color: var(--k-text);
+    font-size: var(--k-fs-sm);
     font-weight: 600;
-    margin-bottom: 8px;
-    font-size: 14px;
 }
 
-.form-grupo input[type="text"],
-.form-grupo textarea {
+.form-input,
+.form-textarea {
     width: 100%;
-    padding: 12px;
-    border: 2px solid var(--border);
-    border-radius: 6px;
-    font-size: 14px;
-    font-family: inherit;
-    color: var(--text);
-    background: var(--bg);
-    transition: border-color 0.2s ease;
+    padding: 0.75rem;
+    background: var(--k-ink-deep);
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-text);
+    font-family: var(--k-font-body);
+    font-size: var(--k-fs-base);
+    transition: border-color var(--k-dur) var(--k-ease);
 }
 
-.form-grupo input[type="text"]:focus,
-.form-grupo textarea:focus {
+.form-input:focus,
+.form-textarea:focus {
     outline: none;
-    border-color: var(--primary);
+    border-color: var(--k-accent);
+    box-shadow: 0 0 0 1px var(--k-accent);
 }
 
-.form-grupo textarea {
+.form-input::placeholder,
+.form-textarea::placeholder {
+    color: var(--k-text-faint);
+}
+
+.form-textarea {
     resize: vertical;
-    min-height: 60px;
+    min-height: 100px;
 }
 
-.form-ayuda {
-    display: block;
-    color: var(--text-secondary);
-    font-size: 12px;
-    margin-top: 6px;
-    font-style: italic;
+.form-help {
+    color: var(--k-text-faint);
+    font-size: var(--k-fs-xs);
 }
 
-/* ========================================
-   Navegación
-   ======================================== */
+/* Botones del modal */
+.modal-acciones {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
 
+.btn-modal {
+    flex: 1;
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: var(--k-radius-sm);
+    font-size: var(--k-fs-base);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--k-dur) var(--k-ease);
+}
+
+.btn-modal-cancelar {
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+    color: var(--k-text);
+}
+
+.btn-modal-cancelar:hover {
+    background: var(--k-ink-deep);
+    border-color: var(--k-line-strong);
+}
+
+.btn-modal-crear {
+    background: var(--k-grad);
+    color: var(--k-text);
+    box-shadow: var(--k-shadow-accent);
+}
+
+.btn-modal-crear:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(79,70,229,.45);
+}
+
+/* Navegación entre pasos */
 .paso-navegacion {
     display: flex;
     justify-content: space-between;
-    gap: 16px;
-    margin-top: 40px;
-    padding-top: 24px;
-    border-top: 1px solid var(--border);
+    align-items: center;
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--k-line);
 }
 
-@media (max-width: 768px) {
-    .paso-navegacion {
-        flex-direction: column;
-    }
+.btn-paso {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: var(--k-radius-sm);
+    font-size: var(--k-fs-base);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--k-dur) var(--k-ease);
 }
 
-/* ========================================
-   Error
-   ======================================== */
-
-.error-mensaje {
-    text-align: center;
-    padding: 40px 20px;
+.btn-paso-anterior {
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+    color: var(--k-text);
 }
 
-.error-icono {
-    font-size: 48px;
-    display: block;
-    margin-bottom: 16px;
+.btn-paso-anterior:hover {
+    background: var(--k-surface);
+    border-color: var(--k-line-strong);
 }
 
-.error-mensaje p {
-    color: var(--text-secondary);
-    font-size: 16px;
+.btn-paso-siguiente {
+    background: var(--k-grad);
+    color: var(--k-text);
+    box-shadow: var(--k-shadow-accent);
+}
+
+.btn-paso-siguiente:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(79,70,229,.45);
+}
+
+.btn-paso:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
 }
