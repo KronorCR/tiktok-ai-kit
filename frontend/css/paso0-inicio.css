@@ -23,6 +23,15 @@
     margin-bottom: 1.5rem;
 }
 
+.hero-inicio::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(165, 180, 252, 0.16), transparent 65%);
+    pointer-events: none;
+    transition: opacity 200ms ease;
+}
+
 .hero-inicio::before {
     content: '';
     position: absolute;

@@ -6,6 +6,7 @@
 import { updateSession } from '../api.js';
 import { getProject, setProject, getSessionId } from '../state.js';
 import { SliderDuracion } from '../components/slider-duracion.js';
+import { HeroParticles } from '../components/hero-particles.js';
 
 export class Paso0Inicio {
     constructor(container) {
@@ -13,6 +14,7 @@ export class Paso0Inicio {
     this.sessionId = getSessionId();
     this.proyecto = getProject() || {}; // Fallback a objeto vac�o
     this.slider = null;
+    this.heroParticles = null;
   }
 
   /**
@@ -73,6 +75,9 @@ export class Paso0Inicio {
       <p class="hero-inicio__sub">Elige tu punto de partida abajo. La IA mantiene coherencia visual, personajes y ritmo listos para producir.</p>
     `;
     this.container.appendChild(hero);
+    
+    // Inicializar canvas de partículas
+    this.heroParticles = new HeroParticles(hero);
   }
 
   /**
