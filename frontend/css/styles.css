@@ -97,6 +97,16 @@ pre {
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
+.file-label {
+    margin: 8px 0;
+    padding: 8px 12px;
+    background: #e3f2fd;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #0068C9;
+    font-weight: 500;
+}
+
 .modo-card.activo {
     border-color: #0068C9;
     background: rgba(0, 104, 201, 0.05);

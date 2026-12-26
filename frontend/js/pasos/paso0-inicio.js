@@ -11,7 +11,7 @@ export class Paso0Inicio {
     constructor(container) {
     this.container = container;
     this.sessionId = getSessionId();
-    this.proyecto = getProject() || {}; // Fallback a objeto vac�o
+    this.proyecto = getProject() || {}; // Fallback a objeto vac�o
     this.slider = null;
   }
 
@@ -177,22 +177,44 @@ export class Paso0Inicio {
    * Contenido de tarjeta "Remake"
    */
   _addRemakeContent(card, esActivo) {
+    const videoRefKey = 'video_remake_temp';
+    const videoRef = this.proyecto?.video_referencia || sessionStorage.getItem(videoRefKey);
+    
     // Input de archivo
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.accept = 'video/*';
     fileInput.className = 'file-input';
-    fileInput.addEventListener('change', (e) => {
+    
+    // Si ya hay video, mostrar nombre
+    if (videoRef) {
+      const fileName = videoRef.split('/').pop() || videoRef;
+      const label = document.createElement('div');
+      label.className = 'file-label';
+      label.textContent = `Archivo: ${fileName}`;
+      card.appendChild(label);
+    }
+    
+    fileInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (file) {
-        // TODO FASE 3: Implementar upload de video
-        console.log('Video seleccionado:', file.name);
+        // Guardar referencia temporal en sessionStorage
+        const tempRef = `uploaded_${file.name}`;
+        sessionStorage.setItem(videoRefKey, tempRef);
+        this.proyecto = this.proyecto || {};
+        this.proyecto.video_referencia = tempRef;
+        
+        // TODO: Implementar upload real al backend cuando tengamos endpoint
+        console.log('Video seleccionado para Remake:', file.name);
+        
+        // Re-renderizar para actualizar indicador
+        this.render();
       }
     });
     card.appendChild(fileInput);
 
     // Indicador de requisito
-    const videoOk = !!this.proyecto?.video_referencia;
+    const videoOk = !!videoRef;
     const indicator = document.createElement('div');
     indicator.className = videoOk ? 'indicator-success' : 'indicator-error';
     indicator.textContent = videoOk ? '✅ Video listo' : '⚠️ Falta video (obligatorio para Remake)';
@@ -205,7 +227,7 @@ export class Paso0Inicio {
     btnElegir.disabled = !videoOk;
     btnElegir.title = videoOk ? 'Haz clic para elegir este modo' : 'Sube un video primero';
     btnElegir.addEventListener('click', async () => {
-      await this._seleccionarModo('remake', {});
+      await this._seleccionarModo('remake', { video_referencia: videoRef });
     });
     card.appendChild(btnElegir);
   }
@@ -214,22 +236,44 @@ export class Paso0Inicio {
    * Contenido de tarjeta "Segunda parte"
    */
   _addSegundaParteContent(card, esActivo) {
+    const videoRefKey = 'video_segunda_parte_temp';
+    const videoRef = this.proyecto?.video_referencia || sessionStorage.getItem(videoRefKey);
+    
     // Input de archivo
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.accept = 'video/*';
     fileInput.className = 'file-input';
-    fileInput.addEventListener('change', (e) => {
+    
+    // Si ya hay video, mostrar nombre
+    if (videoRef) {
+      const fileName = videoRef.split('/').pop() || videoRef;
+      const label = document.createElement('div');
+      label.className = 'file-label';
+      label.textContent = `Archivo: ${fileName}`;
+      card.appendChild(label);
+    }
+    
+    fileInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (file) {
-        // TODO FASE 3: Implementar upload de video
+        // Guardar referencia temporal en sessionStorage
+        const tempRef = `uploaded_${file.name}`;
+        sessionStorage.setItem(videoRefKey, tempRef);
+        this.proyecto = this.proyecto || {};
+        this.proyecto.video_referencia = tempRef;
+        
+        // TODO: Implementar upload real al backend cuando tengamos endpoint
         console.log('Video primera parte seleccionado:', file.name);
+        
+        // Re-renderizar para actualizar indicador
+        this.render();
       }
     });
     card.appendChild(fileInput);
 
     // Indicador de requisito
-    const videoOk = !!this.proyecto?.video_referencia;
+    const videoOk = !!videoRef;
     const indicator = document.createElement('div');
     indicator.className = videoOk ? 'indicator-success' : 'indicator-error';
     indicator.textContent = videoOk ? '✅ Video listo' : '⚠️ Falta video (obligatorio para Segunda parte)';
@@ -242,7 +286,7 @@ export class Paso0Inicio {
     btnElegir.disabled = !videoOk;
     btnElegir.title = videoOk ? 'Haz clic para elegir este modo' : 'Sube el video de la primera parte primero';
     btnElegir.addEventListener('click', async () => {
-      await this._seleccionarModo('segunda_parte', {});
+      await this._seleccionarModo('segunda_parte', { video_referencia: videoRef });
     });
     card.appendChild(btnElegir);
   }
