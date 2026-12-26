@@ -1478,11 +1478,12 @@ git push origin feature/fastapi-v2
   - [x] `generar_3_versiones_ollama()` línea 282
 - [x] Usar orchestrator LLM unificado (Groq→Gemini→Ollama)
 - [x] Documentar responses reales con ejemplos JSON
-- [ ] Probar con APIs reales (Gemini/Groq) - pendiente validación usuario
+- [x] Probar con APIs reales (Groq) - ✅ Validado por usuario
 
-**Estado**: ✅ Integración completa, pendiente testing con LLMs reales
-**Commit**: `0e2c8cf` - "feat(fase3): Integracion completa LLM historia"
-**Docs**: Ver `FASE_3_INICIADA.md` para detalles y ejemplos de responses
+**Estado**: ✅ FASE 3 COMPLETADA - Endpoints funcionando con LLM real
+**Testing**: Endpoint `/generar-ideas` probado exitosamente, genera 3 ideas coherentes
+**Commits**: `0e2c8cf`, `a6fd24b`, `df06acf`, `0330315`, `d245c5a`, `44bb5f8`
+**Docs**: Ver `FASE_3_INSTRUCCIONES_FINALES.md` para testing completo
 
 (Continúa con endpoints de cada paso...)
 
