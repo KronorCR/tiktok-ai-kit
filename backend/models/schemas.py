@@ -12,15 +12,17 @@ from datetime import datetime
 
 class SessionCreateRequest(BaseModel):
     """Request para crear nueva sesión"""
-    modo: Literal["nueva_historia", "remake", "segunda_parte"]
-    idioma: str = Field(default="es", min_length=2, max_length=5)
-    duracion_s: int = Field(ge=40, le=120, description="Duración en segundos (40-120)")
+    modo: Optional[Literal["nueva_historia", "remake", "segunda_parte"]] = None
+    idioma: str = Field(default="es-419", min_length=2, max_length=10)
+    duracion_s: int = Field(default=72, ge=40, le=120, description="Duración en segundos (40-120)")
+    duracion_modo: Optional[str] = Field(default="largo", pattern="^(corto|largo)$")
+    num_partes: Optional[int] = Field(default=1, ge=1, le=2)
 
 
 class SessionUpdateRequest(BaseModel):
     """Request para actualizar sesión"""
     session_id: str = Field(..., min_length=1)
-    proyecto: dict[str, Any]  # Proyecto completo
+    updates: dict[str, Any]  # Campos a actualizar (parcial)
 
 
 class SessionResponse(BaseModel):

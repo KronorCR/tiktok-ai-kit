@@ -87,13 +87,13 @@ async def get_session(session_id: str):
 @router.put("/session/update", status_code=status.HTTP_200_OK)
 async def update_session(request: SessionUpdateRequest):
     """
-    Actualizar sesión existente.
+    Actualizar campos específicos de sesión existente.
     
     - **session_id**: ID de la sesión a actualizar
-    - **proyecto**: Diccionario de proyecto completo
+    - **updates**: Diccionario con campos a actualizar (parcial)
     
     Returns:
-        dict con status y session_id
+        SessionResponse con proyecto actualizado
     """
     try:
         # Verificar que la sesión existe
@@ -105,14 +105,21 @@ async def update_session(request: SessionUpdateRequest):
                 detail=f"Sesión '{request.session_id}' no encontrada"
             )
         
-        # Guardar proyecto actualizado
-        guardar_sesion_proyecto(request.proyecto)
+        # Merge updates con proyecto actual
+        proyecto_actualizado = {**proyecto_actual, **request.updates}
         
-        return {
-            "status": "ok",
-            "session_id": request.session_id,
-            "updated_at": request.proyecto.get("updated_at")
-        }
+        # Mantener session_id original
+        proyecto_actualizado["session_id"] = request.session_id
+        
+        # Guardar proyecto actualizado
+        guardar_sesion_proyecto(proyecto_actualizado)
+        
+        return SessionResponse(
+            session_id=proyecto_actualizado["session_id"],
+            proyecto=proyecto_actualizado,
+            created_at=proyecto_actualizado.get("created_at"),
+            updated_at=proyecto_actualizado.get("updated_at")
+        )
     
     except HTTPException:
         raise
