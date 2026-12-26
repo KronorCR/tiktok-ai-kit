@@ -11,11 +11,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
 # USAR SESSION_STORE_TURSO en lugar de filesystem local
 from session_store_turso import (
-    crear_sesion_proyecto as crear_sesion_turso,
+    crear_proyecto_nuevo as crear_sesion_turso,
     guardar_sesion_proyecto as guardar_sesion_turso,
     cargar_sesion_proyecto as cargar_sesion_turso,
-    listar_sesiones_recientes as listar_sesiones_turso,
-    eliminar_sesion_proyecto as eliminar_sesion_turso
+    listar_sesiones_guardadas as listar_sesiones_turso,
 )
 from pipeline_utils import sugerir_partes_paso_0
 
@@ -41,15 +40,14 @@ def crear_proyecto_nuevo(
     # Calcular número de partes sugeridas
     num_partes = sugerir_partes_paso_0(duracion_s)
     
-    # Crear proyecto usando función de Turso
-    proyecto = crear_sesion_turso(
-        session_id=session_id,
-        modo=modo,
-        idioma=idioma,
-        duracion_s=duracion_s
-    )
+    # Crear proyecto usando función de Turso (solo acepta session_id)
+    proyecto = crear_sesion_turso(session_id=session_id)
     
-    # Agregar campos adicionales que FastAPI necesita
+    # Sobrescribir con parámetros de FastAPI
+    if modo:
+        proyecto["modo"] = modo
+    proyecto["idioma"] = idioma
+    proyecto["duracion_s"] = duracion_s
     proyecto["duracion_modo"] = "corto" if duracion_s <= 50 else "largo"
     proyecto["num_partes"] = num_partes
     
@@ -89,12 +87,15 @@ def listar_sesiones() -> list[dict[str, Any]]:
     Returns:
         list: Lista de metadatos de sesiones (session_id, modo, updated_at, etc.)
     """
-    return listar_sesiones_turso(limit=100)
+    return listar_sesiones_turso()
 
 
 def eliminar_sesion(session_id: str) -> bool:
     """
     Elimina una sesión de Turso.
+    
+    NOTA: Función stub temporal - eliminar_sesion_proyecto no existe en session_store_turso.py
+    TODO: Implementar eliminación real en src/session_store_turso.py
     
     Args:
         session_id: ID de sesión a eliminar
@@ -102,9 +103,9 @@ def eliminar_sesion(session_id: str) -> bool:
     Returns:
         bool: True si se eliminó, False si no existía
     """
-    try:
-        eliminar_sesion_turso(session_id)
-        return True
-    except Exception:
-        return False
+    # Por ahora, simplemente retornar False (no implementado)
+    # En el futuro, cuando exista la función en session_store_turso.py:
+    # from session_store_turso import eliminar_sesion_proyecto
+    # return eliminar_sesion_proyecto(session_id)
+    return False
 
