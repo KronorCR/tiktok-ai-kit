@@ -53,13 +53,19 @@ async function cargarPaso(numeroPaso) {
       break;
     
     case 2:
-      // Futuro: Cargar Paso 2 (Versiones)
-      console.log('Paso 2 aún no implementado');
+      // Cargar Paso 2 (Versiones)
+      if (!window.paso2Cargado) {
+        await import('./pasos/paso2-versiones.js');
+        window.paso2Cargado = true;
+      }
       break;
     
     case 3:
-      // Futuro: Cargar Paso 3 (Desglose)
-      console.log('Paso 3 aún no implementado');
+      // Cargar Paso 3 (Desglose)
+      if (!window.paso3Cargado) {
+        await import('./pasos/paso3-desglose.js');
+        window.paso3Cargado = true;
+      }
       break;
     
     default:
