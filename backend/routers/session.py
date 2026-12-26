@@ -19,6 +19,25 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 router = APIRouter()
 
 
+@router.get("/catalogo-estilos")
+async def catalogo_estilos():
+    """
+    Cargar catálogo completo de estilos
+    Replica session_store.py::cargar_catalogo_estilos()
+    
+    Returns:
+        { "categorias": [...] }
+    """
+    try:
+        from session_store import cargar_catalogo_estilos
+        
+        catalogo = cargar_catalogo_estilos()
+        return {"categorias": catalogo}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error cargando catálogo: {e}")
+
+
 @router.post("/session/create", status_code=201)
 async def create_session(request: Request):
     """
