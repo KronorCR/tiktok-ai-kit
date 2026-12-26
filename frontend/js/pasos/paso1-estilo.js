@@ -344,6 +344,8 @@ export class Paso1Estilo {
     // File uploader
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
+    fileInput.id = 'estilo-custom-imagen';
+    fileInput.name = 'estilo_custom_imagen';
     fileInput.accept = '.png,.jpg,.jpeg,.webp';
     fileInput.className = 'file-input-custom';
     fileInput.addEventListener('change', async (e) => {
@@ -354,6 +356,8 @@ export class Paso1Estilo {
     // Text input notas
     const notasInput = document.createElement('input');
     notasInput.type = 'text';
+    notasInput.id = 'estilo-custom-notas';
+    notasInput.name = 'estilo_custom_notas';
     notasInput.className = 'input-notas-custom';
     notasInput.placeholder = 'Ej. Ilustración acuarela pastel con bordes dorados';
     notasInput.value = this.proyecto.estilo_custom_notas || '';
