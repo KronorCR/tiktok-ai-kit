@@ -11,7 +11,7 @@ app = FastAPI(
     description="REST API para generacion de historias TikTok con LLMs",
     version="2.0.2",
     docs_url="/api/docs",
-    redoc_url="/api/redoc",
+    redoc_url=None,  # ReDoc deshabilitado (bloqueado por Tracking Prevention)
     openapi_url="/api/openapi.json"
 )
 
