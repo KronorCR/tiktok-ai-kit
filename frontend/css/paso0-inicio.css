@@ -331,6 +331,46 @@
     filter: none;
 }
 
+/* Contenedor de sugerencias de ideas */
+.sugerencias-container {
+    margin: 12px 0;
+}
+
+.btn-idea-sugerida {
+    width: 100%;
+    padding: 10px 14px;
+    margin: 6px 0;
+    background: rgba(99,102,241,0.08);
+    color: var(--k-text);
+    border: 1px solid rgba(99,102,241,0.28);
+    border-radius: var(--k-radius-sm);
+    font-family: var(--k-font-body);
+    font-size: var(--k-fs-sm);
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        background var(--k-dur) var(--k-ease),
+        border-color var(--k-dur) var(--k-ease),
+        transform var(--k-dur) var(--k-ease);
+}
+
+.btn-idea-sugerida:hover {
+    background: rgba(99,102,241,0.14);
+    border-color: rgba(99,102,241,0.48);
+    transform: translateY(-1px);
+}
+
+.loading-spinner {
+    padding: 12px;
+    margin: 12px 0;
+    text-align: center;
+    color: var(--k-accent-text);
+    font-size: var(--k-fs-sm);
+    font-weight: 600;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
 /* ---------------------------------------------------------------------------
    SELECTOR DE IDIOMA
    st.columns(len(IDIOMAS_V2)) con 4 tarjetas (es-419, en-US, fr-FR, de-DE)

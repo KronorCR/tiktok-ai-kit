@@ -175,6 +175,21 @@ export class Paso0Inicio {
     });
     card.appendChild(textarea);
 
+    // Botón "💡 Sugiéreme 3 ideas"
+    const btnSugerir = document.createElement('button');
+    btnSugerir.className = 'btn-elegir btn-secondary';
+    btnSugerir.textContent = '💡 Sugiéreme 3 ideas';
+    btnSugerir.style.marginBottom = '8px';
+    btnSugerir.addEventListener('click', async () => {
+      await this._sugerirIdeas(card, textarea);
+    });
+    card.appendChild(btnSugerir);
+
+    // Contenedor para sugerencias (se llena dinámicamente)
+    const sugerenciasContainer = document.createElement('div');
+    sugerenciasContainer.className = 'sugerencias-container';
+    card.appendChild(sugerenciasContainer);
+
     // Botón "Elegir Nueva historia"
     const btnElegir = document.createElement('button');
     btnElegir.className = `btn-elegir ${esActivo ? 'btn-primary' : 'btn-secondary'}`;
@@ -188,6 +203,78 @@ export class Paso0Inicio {
       await this._seleccionarModo('nueva_historia', { idea_inicial: ideaTexto });
     });
     card.appendChild(btnElegir);
+  }
+
+  /**
+   * Sugerir 3 ideas usando LLM
+   */
+  async _sugerirIdeas(card, textarea) {
+    try {
+      // Mostrar loading
+      const loading = document.createElement('div');
+      loading.className = 'loading-spinner';
+      loading.textContent = '⏳ Generando ideas...';
+      card.appendChild(loading);
+
+      // Obtener estilo actual
+      const estiloNombre = this.proyecto?.estilo_data?.nombre || 'animales marinos';
+
+      // Llamar endpoint
+      const response = await fetch('/api/historia/generar-ideas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estilo_nombre: estiloNombre })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const ideas = data.ideas || [];
+
+      // Remover loading
+      loading.remove();
+
+      // Renderizar sugerencias
+      const container = card.querySelector('.sugerencias-container');
+      if (!container) return;
+
+      container.innerHTML = '';
+      
+      if (ideas.length === 0) {
+        container.innerHTML = '<p class="caption">No se pudieron generar ideas. Intenta de nuevo.</p>';
+        return;
+      }
+
+      const titulo = document.createElement('p');
+      titulo.className = 'caption';
+      titulo.textContent = '**Elige una idea:**';
+      titulo.style.marginTop = '12px';
+      titulo.style.fontWeight = '600';
+      container.appendChild(titulo);
+
+      ideas.forEach((ideaTexto, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-idea-sugerida';
+        btn.textContent = ideaTexto;
+        btn.addEventListener('click', () => {
+          // Poner idea en textarea
+          textarea.value = ideaTexto;
+          this.proyecto.idea_inicial = ideaTexto;
+          // Limpiar sugerencias
+          container.innerHTML = '';
+        });
+        container.appendChild(btn);
+      });
+
+    } catch (err) {
+      console.error('Error sugiriendo ideas:', err);
+      alert('No se pudieron generar ideas. Intenta de nuevo.');
+      // Remover loading si existe
+      const loading = card.querySelector('.loading-spinner');
+      if (loading) loading.remove();
+    }
   }
 
   /**
