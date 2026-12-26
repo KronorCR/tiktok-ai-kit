@@ -29,9 +29,9 @@ app.add_middleware(
 async def health():
     return {"status": "ok", "version": "2.0.0"}
 
-# Incluir routers (añadir después en FASE 1)
-# from backend.routers import session
-# app.include_router(session.router, prefix="/api", tags=["Session"])
+# Incluir routers
+from backend.routers import session
+app.include_router(session.router, prefix="/api", tags=["Session"])
 
 # Servir frontend estático (último, catch-all)
 app.mount("/assets", StaticFiles(directory="frontend/assets"), name="assets")
