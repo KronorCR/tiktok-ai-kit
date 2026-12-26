@@ -48,6 +48,14 @@ export class Paso0Inicio {
     
     // Slider de duración
     this._renderDuracionSlider();
+    
+    // Separador
+    const divider3 = document.createElement('hr');
+    divider3.className = 'divider';
+    this.container.appendChild(divider3);
+    
+    // Botón Continuar
+    this._renderContinuarButton();
   }
 
   /**
@@ -440,5 +448,57 @@ export class Paso0Inicio {
     } catch (err) {
       console.error('Error actualizando duración:', err);
     }
+  }
+
+  /**
+   * Botón "Continuar" al final del Paso 0
+   */
+  _renderContinuarButton() {
+    const section = document.createElement('div');
+    section.className = 'continuar-section';
+
+    // Validar si puede continuar
+    const modo = this.proyecto?.modo;
+    const idea = this.proyecto?.idea_inicial;
+    const videoRef = this.proyecto?.video_referencia;
+    
+    let puedeContinar = false;
+    let mensajeError = '';
+
+    if (!modo) {
+      mensajeError = '⚠️ Elige un modo primero (Nueva historia, Remake o Segunda parte)';
+    } else if (modo === 'nueva_historia' && !idea) {
+      mensajeError = '⚠️ Escribe una idea para continuar';
+    } else if ((modo === 'remake' || modo === 'segunda_parte') && !videoRef) {
+      mensajeError = '⚠️ Sube un video primero';
+    } else {
+      puedeContinar = true;
+    }
+
+    // Mensaje de estado
+    if (!puedeContinar) {
+      const mensaje = document.createElement('div');
+      mensaje.className = 'mensaje-advertencia';
+      mensaje.textContent = mensajeError;
+      section.appendChild(mensaje);
+    } else {
+      const mensaje = document.createElement('div');
+      mensaje.className = 'mensaje-exito';
+      mensaje.textContent = '✅ Todo listo para continuar';
+      section.appendChild(mensaje);
+    }
+
+    // Botón Continuar
+    const btnContinuar = document.createElement('button');
+    btnContinuar.className = 'btn-continuar';
+    btnContinuar.textContent = 'Continuar al Paso 1 (Elegir Estilo) ➡';
+    btnContinuar.disabled = !puedeContinar;
+    btnContinuar.addEventListener('click', () => {
+      // Navegar al Paso 1
+      window.mostrarPaso(1);
+    });
+    section.appendChild(btnContinuar);
+
+    this.container.appendChild(section);
   }
 }
