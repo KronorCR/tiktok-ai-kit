@@ -64,11 +64,24 @@ export class Paso3Desglose {
     if (this.proyecto.breakdown) {
       const btnRegenerar = document.createElement('button');
       btnRegenerar.className = 'btn-secondary btn-regenerar';
-      btnRegenerar.textContent = '🔄 Regenerar';
+      btnRegenerar.id = 'btn-regenerar-desglose';
+      btnRegenerar.innerHTML = '<span class="btn-text">🔄 Regenerar</span>';
       btnRegenerar.addEventListener('click', async () => {
+        // Mostrar loading en el botón
+        btnRegenerar.disabled = true;
+        btnRegenerar.setAttribute('aria-busy', 'true');
+        btnRegenerar.innerHTML = '<span class="spinner-inline"></span><span class="btn-text">Regenerando...</span>';
+        
         this.breakdown = null;
         this.proyecto.breakdown = null;
         await this._generarDesglose();
+        
+        // Restaurar botón (si aún existe en DOM)
+        if (document.getElementById('btn-regenerar-desglose')) {
+          btnRegenerar.disabled = false;
+          btnRegenerar.removeAttribute('aria-busy');
+          btnRegenerar.innerHTML = '<span class="btn-text">🔄 Regenerar</span>';
+        }
       });
       header.appendChild(btnRegenerar);
     }
@@ -453,7 +466,7 @@ export class Paso3Desglose {
     const header = document.createElement('div');
     header.className = 'escena-header';
     header.innerHTML = `
-      <h4>Escena ${scene.scene_number || '?'}</h4>
+      <h4>Escena ${scene.id || '?'}</h4>
       <span class="escena-duracion">${scene.duration_sec || 0}s</span>
     `;
     card.appendChild(header);
@@ -461,27 +474,31 @@ export class Paso3Desglose {
     // Título
     const titulo = document.createElement('div');
     titulo.className = 'escena-titulo';
-    titulo.textContent = scene.title || '—';
+    titulo.textContent = scene.titulo || '—';
     card.appendChild(titulo);
     
-    // Descripción
+    // Descripción (action)
     const descripcion = document.createElement('div');
     descripcion.className = 'escena-descripcion';
-    descripcion.textContent = scene.description || '—';
+    descripcion.textContent = scene.action || '—';
     card.appendChild(descripcion);
     
-    // Diálogo (si existe)
-    if (scene.dialogo && scene.dialogo.trim()) {
+    // Diálogos (array de {character_id, text})
+    if (scene.dialogues && scene.dialogues.length > 0) {
       const dialogoSection = document.createElement('div');
       dialogoSection.className = 'escena-dialogo';
       
       const dialogoLabel = document.createElement('strong');
-      dialogoLabel.textContent = 'Diálogo:';
+      dialogoLabel.textContent = 'Diálogos:';
       dialogoSection.appendChild(dialogoLabel);
       
-      const dialogoTexto = document.createElement('p');
-      dialogoTexto.textContent = scene.dialogo;
-      dialogoSection.appendChild(dialogoTexto);
+      for (const dlg of scene.dialogues) {
+        if (dlg.text && dlg.text.trim()) {
+          const dialogoItem = document.createElement('p');
+          dialogoItem.innerHTML = `<em>${dlg.character_id}:</em> ${dlg.text}`;
+          dialogoSection.appendChild(dialogoItem);
+        }
+      }
       
       card.appendChild(dialogoSection);
     }
@@ -490,19 +507,17 @@ export class Paso3Desglose {
     const meta = document.createElement('div');
     meta.className = 'escena-meta';
     
-    // Personajes involucrados
-    if (scene.characters_involved && scene.characters_involved.length > 0) {
+    // Personajes presentes
+    if (scene.characters_present && scene.characters_present.length > 0) {
       const personajes = document.createElement('div');
-      personajes.innerHTML = `<strong>Personajes:</strong> ${scene.characters_involved.join(', ')}`;
+      personajes.innerHTML = `<strong>Personajes:</strong> ${scene.characters_present.join(', ')}`;
       meta.appendChild(personajes);
     }
     
-    // Visual cues
-    if (scene.visual_cues && scene.visual_cues.length > 0) {
-      const cues = document.createElement('div');
-      cues.innerHTML = `<strong>Cues visuales:</strong> ${scene.visual_cues.join(', ')}`;
-      meta.appendChild(cues);
-    }
+    // Escenario y encuadre
+    const escenarioEncuadre = document.createElement('div');
+    escenarioEncuadre.innerHTML = `<strong>Escenario:</strong> ${scene.escenario || '—'} · <strong>Encuadre:</strong> ${scene.encuadre || '—'}`;
+    meta.appendChild(escenarioEncuadre);
     
     card.appendChild(meta);
     

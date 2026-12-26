@@ -1,286 +1,551 @@
 /**
- * Paso 2: Elegir Versión
- * Genera ideas, expande la elegida y genera 3 versiones de historia
+ * Paso 2: Elegir Versión/Historia
+ * Replica src/ui/pasos_inicio.py::_render_paso_2_historia() EXACTO
+ * Version: 2.0.4-nocache
  */
 
-import TarjetaIdea from '../components/tarjeta-idea.js';
-import TarjetaVersion from '../components/tarjeta-version.js';
-import LoadingSpinner from '../components/loading-spinner.js';
-import { generarIdeas, expandirIdea, generarVersiones } from '../api.js';
-import { getState, setState } from '../state.js';
+console.log('✅ paso2-versiones.js cargado - Version 2.0.4-nocache');
 
-class Paso2Versiones {
-    constructor() {
-        this.ideas = [];
-        this.ideaSeleccionada = null;
-        this.ficha = null;
-        this.versiones = [];
-        this.versionSeleccionada = null;
-        this.estadoActual = 'inicial'; // inicial, ideas, expandiendo, versiones, completado
-    }
+import { updateSession } from '../api.js';
+import { getProject, setProject, getSessionId } from '../state.js';
 
-    async init() {
-        this.render();
-        this.attachEventListeners();
-        
-        // Auto-iniciar generación de ideas
-        await this.generarIdeasInicial();
-    }
+export class Paso2Versiones {
+  constructor(container) {
+    this.container = container;
+    this.sessionId = getSessionId();
+    this.proyecto = getProject() || {};
+  }
 
-    render() {
-        const container = document.getElementById('paso2-contenido');
-        if (!container) {
-            console.error('Contenedor paso2-contenido no encontrado');
-            return;
-        }
+  async render() {
+    this.container.innerHTML = '';
 
-        container.innerHTML = `
-            <div class="paso-header">
-                <h2>Elige tu Historia</h2>
-                <p class="paso-descripcion">
-                    Selecciona una idea y elige la versión que más te guste
-                </p>
-            </div>
+    // Caption con modo y estilo actual
+    const estilo_nombre = (this.proyecto.estilo_data || {}).nombre || this.proyecto.estilo_id || '🎬';
+    const modo_titulo = this._getModoTitulo(this.proyecto.modo);
+    
+    const caption = document.createElement('p');
+    caption.className = 'intro-text';
+    caption.innerHTML = `Modo: <strong>${modo_titulo}</strong> • Estilo visual: <strong>${estilo_nombre}</strong>`;
+    this.container.appendChild(caption);
 
-            <div id="paso2-contenido-dinamico">
-                <!-- Contenido dinámico según estado -->
-            </div>
+    // Tabs: Ollama (deshabilitado) y Gemini
+    this._renderTabs();
+    
+    // Attachar event listeners después del render
+    this._attachEventListeners();
+  }
 
-            <div class="paso-navegacion" style="display: none;">
-                <button id="btnAnteriorPaso2" class="btn btn-secundario">
-                    ⬅ Anterior
-                </button>
-                <button id="btnSiguientePaso2" class="btn btn-primario" disabled>
-                    Siguiente ➡
-                </button>
-            </div>
-        `;
-    }
+  _getModoTitulo(modo) {
+    const MODOS_INFO = {
+      'nueva_historia': 'Nueva historia',
+      'remake': 'Remake',
+      'segunda_parte': 'Segunda parte'
+    };
+    return MODOS_INFO[modo] || '—';
+  }
 
-    attachEventListeners() {
-        // Navegación (se habilita cuando llegue al final)
-        document.getElementById('btnAnteriorPaso2')?.addEventListener('click', () => {
-            this.irAPasoAnterior();
-        });
+  _renderTabs() {
+    // Crear tabs (replica st.tabs)
+    const tabsContainer = document.createElement('div');
+    tabsContainer.className = 'tabs-container';
+    
+    const tabsHeader = document.createElement('div');
+    tabsHeader.className = 'tabs-header';
+    tabsHeader.innerHTML = `
+      <button class="tab-btn" data-tab="ollama">🦙 Ollama (gratis)</button>
+      <button class="tab-btn tab-btn--active" data-tab="gemini">✨ Gemini (preciso)</button>
+    `;
+    tabsContainer.appendChild(tabsHeader);
+    
+    const tabsContent = document.createElement('div');
+    tabsContent.className = 'tabs-content';
+    tabsContent.innerHTML = `
+      <div class="tab-panel" data-tab="ollama" style="display: none;">
+        ${this._renderTabOllama()}
+      </div>
+      <div class="tab-panel tab-panel--active" data-tab="gemini">
+        ${this._renderTabGemini()}
+      </div>
+    `;
+    tabsContainer.appendChild(tabsContent);
+    
+    this.container.appendChild(tabsContainer);
+  }
 
-        document.getElementById('btnSiguientePaso2')?.addEventListener('click', () => {
-            this.irASiguientePaso();
-        });
-    }
-
-    async generarIdeasInicial() {
-        const state = getState();
-        const estilo = state.estilo;
-
-        if (!estilo) {
-            this.mostrarError('No se ha seleccionado un estilo. Vuelve al paso anterior.');
-            return;
-        }
-
-        this.estadoActual = 'generando_ideas';
-        this.mostrarLoading('Generando 3 ideas con IA...', '5-10 segundos', false);
-
-        try {
-            const response = await generarIdeas(estilo.nombre);
-            this.ideas = response.ideas;
-            
-            setState({ ideas: this.ideas });
-            
-            this.estadoActual = 'ideas';
-            this.renderizarIdeas();
-        } catch (error) {
-            console.error('Error generando ideas:', error);
-            this.mostrarError(
-                'No se pudieron generar las ideas. Por favor, intenta de nuevo.',
-                () => this.generarIdeasInicial()
-            );
-        }
-    }
-
-    renderizarIdeas() {
-        const contenedor = document.getElementById('paso2-contenido-dinamico');
-        
-        contenedor.innerHTML = `
-            <div class="paso2-seccion">
-                <h3 class="paso2-seccion-titulo">Elige una idea para tu historia</h3>
-                <div id="ideasGrid" class="ideas-grid">
-                    <!-- Tarjetas se insertan aquí -->
-                </div>
-            </div>
-        `;
-
-        const grid = document.getElementById('ideasGrid');
-        
-        this.ideas.forEach((idea, index) => {
-            const tarjeta = new TarjetaIdea(idea, index, (ideaSelec, idx) => {
-                this.seleccionarIdea(ideaSelec, idx);
-            });
-            grid.appendChild(tarjeta.render());
-        });
-    }
-
-    async seleccionarIdea(idea, index) {
-        this.ideaSeleccionada = idea;
-        setState({ idea_seleccionada: idea });
-
-        // Esperar un momento para feedback visual
-        await new Promise(resolve => setTimeout(resolve, 300));
-
-        // Expandir idea a ficha completa
-        await this.expandirIdeaAFicha();
-    }
-
-    async expandirIdeaAFicha() {
-        this.estadoActual = 'expandiendo';
-        this.mostrarLoading('Expandiendo tu idea...', '10-15 segundos', true);
-
-        const state = getState();
-        const estilo = state.estilo;
-        const duracion = state.duracion_s || 72;
-
-        try {
-            const response = await expandirIdea(
-                this.ideaSeleccionada,
-                estilo,
-                duracion
-            );
-            
-            this.ficha = response.ficha;
-            setState({ ficha: this.ficha });
-
-            // Ahora generar 3 versiones
-            await this.generarVersionesHistoria();
-            
-        } catch (error) {
-            console.error('Error expandiendo idea:', error);
-            this.mostrarError(
-                'No se pudo expandir la idea. Por favor, intenta con otra idea.',
-                () => this.renderizarIdeas()
-            );
-        }
-    }
-
-    async generarVersionesHistoria() {
-        this.estadoActual = 'generando_versiones';
-        this.mostrarLoading('Generando 3 versiones...', '20-30 segundos', true);
-
-        const state = getState();
-        const estilo = state.estilo;
-        const modo = state.modo || 'nueva_historia';
-
-        try {
-            const response = await generarVersiones(this.ficha, estilo, modo);
-            this.versiones = response.versiones;
-            
-            setState({ versiones: this.versiones });
-            
-            this.estadoActual = 'versiones';
-            this.renderizarVersiones();
-            
-        } catch (error) {
-            console.error('Error generando versiones:', error);
-            this.mostrarError(
-                'No se pudieron generar las versiones. Por favor, intenta de nuevo.',
-                () => this.generarVersionesHistoria()
-            );
-        }
-    }
-
-    renderizarVersiones() {
-        const contenedor = document.getElementById('paso2-contenido-dinamico');
-        
-        contenedor.innerHTML = `
-            <div class="paso2-seccion">
-                <h3 class="paso2-seccion-titulo">Elige la versión de tu historia</h3>
-                <p class="paso2-seccion-descripcion">
-                    Cada versión tiene un enfoque narrativo diferente
-                </p>
-                <div id="versionesGrid" class="versiones-grid">
-                    <!-- Tarjetas se insertan aquí -->
-                </div>
-            </div>
-        `;
-
-        const grid = document.getElementById('versionesGrid');
-        
-        this.versiones.forEach((version, index) => {
-            const tarjeta = new TarjetaVersion(version, index, (versionSelec, idx) => {
-                this.seleccionarVersion(versionSelec, idx);
-            });
-            grid.appendChild(tarjeta.render());
-        });
-
-        // Mostrar navegación
-        document.querySelector('.paso-navegacion').style.display = 'flex';
-    }
-
-    seleccionarVersion(version, index) {
-        this.versionSeleccionada = version;
-        setState({ version_seleccionada: version });
-
-        // Habilitar botón siguiente
-        document.getElementById('btnSiguientePaso2').disabled = false;
-        
-        this.estadoActual = 'completado';
-        
-        console.log('Versión seleccionada:', version);
-    }
-
-    mostrarLoading(mensaje, tiempo_estimado, mostrar_progreso) {
-        const contenedor = document.getElementById('paso2-contenido-dinamico');
-        const spinner = new LoadingSpinner(contenedor, {
-            mensaje,
-            tiempo_estimado,
-            mostrar_progreso
-        });
-        spinner.mostrar();
-        this.spinnerActual = spinner;
-    }
-
-    mostrarError(mensaje, onReintentar = null) {
-        const contenedor = document.getElementById('paso2-contenido-dinamico');
-        contenedor.innerHTML = `
-            <div class="error-mensaje">
-                <span class="error-icono">⚠️</span>
-                <p>${mensaje}</p>
-                ${onReintentar ? `
-                    <button class="btn btn-primario" id="btnReintentar">
-                        🔄 Reintentar
-                    </button>
-                ` : ''}
-            </div>
-        `;
-
-        if (onReintentar) {
-            document.getElementById('btnReintentar').addEventListener('click', onReintentar);
-        }
-    }
-
-    irAPasoAnterior() {
-        // Volver al Paso 1 (estilo)
-        window.location.href = '/?paso=1';
-    }
-
-    irASiguientePaso() {
-        if (!this.versionSeleccionada) {
-            alert('Por favor selecciona una versión antes de continuar');
-            return;
-        }
-
-        // Ir al Paso 3 (desglose)
-        window.location.href = '/?paso=3';
-    }
-}
-
-// Inicializar cuando el DOM esté listo
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        const paso2 = new Paso2Versiones();
-        paso2.init();
+  _attachEventListeners() {
+    // Tabs
+    this.container.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const tab = e.target.dataset.tab;
+        this._switchTab(tab);
+      });
     });
-} else {
-    const paso2 = new Paso2Versiones();
-    paso2.init();
-}
+    
+    // Slider de duración (solo Nueva Historia)
+    const slider = this.container.querySelector('#gemini_duracion');
+    const display = this.container.querySelector('#duracion_display');
+    const sugerencia = this.container.querySelector('#partes_sugerencia');
+    
+    if (slider && display && sugerencia) {
+      slider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value);
+        display.textContent = val;
+        sugerencia.innerHTML = this._getPartesSugerencia(val);
+      });
+    }
+    
+    // Botón generar Nueva Historia
+    const btnGenerar = this.container.querySelector('#btn_generar_gemini');
+    if (btnGenerar) {
+      btnGenerar.addEventListener('click', () => this._generarVersionesGemini());
+    }
+    
+    // Botón extraer frames (Remake/Segunda)
+    const btnExtraerFrames = this.container.querySelector('#btn_extraer_frames');
+    if (btnExtraerFrames) {
+      btnExtraerFrames.addEventListener('click', () => this._extraerFrames());
+    }
+    
+    // Botón copiar prompt (Remake/Segunda)
+    const btnCopiarPrompt = this.container.querySelector('#btn_copiar_prompt');
+    if (btnCopiarPrompt) {
+      btnCopiarPrompt.addEventListener('click', () => this._copiarPromptExtraccion());
+    }
+    
+    // Botón generar remake (Remake/Segunda)
+    const btnGenerarRemake = this.container.querySelector('#btn_generar_remake');
+    if (btnGenerarRemake) {
+      btnGenerarRemake.addEventListener('click', () => this._generarRemakeConGemini());
+    }
+  }
 
-export default Paso2Versiones;
+  _switchTab(tabName) {
+    // Cambiar tab activo
+    this.container.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('tab-btn--active', btn.dataset.tab === tabName);
+    });
+    this.container.querySelectorAll('.tab-panel').forEach(panel => {
+      panel.style.display = panel.dataset.tab === tabName ? 'block' : 'none';
+      panel.classList.toggle('tab-panel--active', panel.dataset.tab === tabName);
+    });
+  }
+
+  _renderTabOllama() {
+    return `
+      <div class="tab-disabled-message">
+        <h3>🦙 Modo Ollama (gratis, local)</h3>
+        <p class="caption">Esta opción está deshabilitada en producción. Solo se usa Gemini API para generación de historias.</p>
+      </div>
+    `;
+  }
+
+  _renderTabGemini() {
+    const modo = this.proyecto.modo || '';
+    
+    if (modo === 'nueva_historia') {
+      return this._renderGeminiNuevaHistoria();
+    } else {
+      return this._renderGeminiRemakeOSegunda();
+    }
+  }
+
+  _renderGeminiNuevaHistoria() {
+    const idea_actual = this.proyecto.idea_inicial || '';
+    const duracion = this.proyecto.duracion_s || 72;
+    
+    return `
+      <div class="gemini-nueva-historia">
+        <h3>✨ Modo Gemini (preciso) · Nueva historia</h3>
+        <p class="caption">No necesitas un video. Escribe tu idea y Gemini genera los personajes, el arco y los beats de tu historia original.</p>
+        
+        <div class="form-group">
+          <label>Tu idea o premisa</label>
+          <textarea id="gemini_tesis" rows="4" class="form-textarea" placeholder="Ej. Una zanahoria descubre que su vecino es espía...">${idea_actual}</textarea>
+        </div>
+        
+        <div class="form-group">
+          <label>Duración objetivo (s): <span id="duracion_display">${duracion}</span></label>
+          <input type="range" id="gemini_duracion" class="form-slider" min="40" max="120" step="6" value="${duracion}">
+          <p class="caption" id="partes_sugerencia">${this._getPartesSugerencia(duracion)}</p>
+        </div>
+        
+        <button id="btn_generar_gemini" class="btn-primary">🚀 Generar 3 versiones con Gemini</button>
+        
+        <div id="versiones_container" style="display: none; margin-top: 2rem;">
+          <!-- Versiones se cargarán aquí -->
+        </div>
+      </div>
+    `;
+  }
+
+  _renderGeminiRemakeOSegunda() {
+    const video_nombre = this.proyecto.video_referencia ? 
+      this.proyecto.video_referencia.split('/').pop().split('\\').pop() : 
+      'Sin video seleccionado';
+    
+    return `
+      <div class="gemini-remake">
+        <h3>✨ Modo Gemini · ${this._getModoTitulo(this.proyecto.modo)}</h3>
+        <p class="caption">
+          Revisa los micro-fotogramas del video, copia el prompt de extracción, ejecútalo en Gemini 
+          adjuntando el video y pega el JSON resultante (editable antes de continuar).
+        </p>
+        
+        <div class="video-info">
+          <h4>Video seleccionado</h4>
+          <p><strong>${video_nombre}</strong></p>
+        </div>
+        
+        <div class="frames-section">
+          <h4>1. Grilla de micro-fotogramas del video</h4>
+          <button id="btn_extraer_frames" class="btn-secondary">🎞️ Extraer frames (cada 1-2s)</button>
+          <div id="frames_grid" class="frames-grid"></div>
+        </div>
+        
+        <div class="prompt-section">
+          <h4>2. Prompt de extracción para Gemini</h4>
+          <div class="prompt-actions">
+            <button id="btn_copiar_prompt" class="btn-secondary">📋 Copiar prompt</button>
+            <p class="caption">Copia el prompt, adjunta el video en Gemini Pro/Thinking y pega el JSON abajo.</p>
+          </div>
+          <details class="prompt-details">
+            <summary>Ver prompt completo de extracción (SPEC)</summary>
+            <textarea readonly class="prompt-spec" rows="10" id="prompt_spec_text"><!-- Se carga desde backend --></textarea>
+          </details>
+        </div>
+        
+        <div class="json-section">
+          <h4>3. Pega y revisa la ficha JSON de Gemini</h4>
+          <textarea id="gemini_ficha_json" class="form-textarea" rows="12" 
+            placeholder='{\n  "idioma": "es-419",\n  "duracion_s": 60,\n  "total_planos": 8,\n  ...\n}'>${this._getFichaJsonInicial()}</textarea>
+          <button id="btn_generar_remake" class="btn-primary">✨ Generar 3 versiones con Gemini</button>
+        </div>
+        
+        <div id="versiones_remake_container" style="display: none; margin-top: 2rem;">
+          <!-- Versiones se cargarán aquí -->
+        </div>
+      </div>
+    `;
+  }
+
+  _getFichaJsonInicial() {
+    if (this.proyecto.ficha_maestra && this.proyecto.motor === 'gemini') {
+      return JSON.stringify(this.proyecto.ficha_maestra, null, 2);
+    }
+    return '';
+  }
+
+  _getPartesSugerencia(duracion_s) {
+    const umbral = 72 * 1.15; // 82.8
+    const partes = duracion_s <= umbral ? 1 : 2;
+    return `💡 Con ${duracion_s}s, recomendamos <strong>${partes} parte${partes > 1 ? 's' : ''}</strong>`;
+  }
+
+  async _generarVersionesGemini() {
+    const tesis = this.container.querySelector('#gemini_tesis')?.value?.trim();
+    const duracion = parseInt(this.container.querySelector('#gemini_duracion')?.value || 72);
+    
+    if (!tesis) {
+      alert('⚠️ Escribe una idea antes de generar');
+      return;
+    }
+    
+    console.log('TODO: Generar 3 versiones con Gemini', { tesis, duracion });
+    // TODO: Llamar endpoint /api/historia/generar-versiones
+    alert('🚧 Función en construcción: Generar 3 versiones con Gemini');
+  }
+  
+  async _extraerFrames() {
+    if (!this.proyecto.video_referencia) {
+      alert('⚠️ No hay video seleccionado en Paso 0');
+      return;
+    }
+    
+    const btnExtraer = this.container.querySelector('#btn_extraer_frames');
+    const framesGrid = this.container.querySelector('#frames_grid');
+    
+    btnExtraer.disabled = true;
+    btnExtraer.setAttribute('aria-busy', 'true'); // Accesibilidad
+    btnExtraer.innerHTML = `
+      <span class="spinner"></span>
+      Extrayendo frames...
+    `;
+    
+    // Skeleton screen para preservar layout (UX guideline: HIGH severity)
+    framesGrid.innerHTML = `
+      <div class="frames-loading" role="status" aria-live="polite">
+        <div class="spinner-large"></div>
+        <p>Extrayendo frames del video con ffmpeg...</p>
+        <p class="caption">Esto puede tomar 10-20 segundos</p>
+      </div>
+    `;
+    framesGrid.style.display = 'block';
+    
+    try {
+      const response = await fetch(`/api/historia/extraer-frames?video_path=${encodeURIComponent(this.proyecto.video_referencia)}`);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+      }
+      
+      const data = await response.json();
+      this._renderFramesGrid(data.frames);
+      
+      btnExtraer.innerHTML = '✅ Frames extraídos';
+      btnExtraer.disabled = false;
+      btnExtraer.removeAttribute('aria-busy');
+    } catch (error) {
+      console.error('Error extrayendo frames:', error);
+      alert(`❌ Error: ${error.message}`);
+      btnExtraer.disabled = false;
+      btnExtraer.removeAttribute('aria-busy');
+      btnExtraer.innerHTML = '🎞️ Extraer frames (cada 1-2s)';
+      framesGrid.style.display = 'none';
+    }
+  }
+  
+  _renderFramesGrid(frames) {
+    const grid = this.container.querySelector('#frames_grid');
+    if (!grid || !frames || frames.length === 0) return;
+    
+    grid.innerHTML = frames.map(frame => `
+      <div class="frame-item">
+        <img src="${frame.url}" alt="Frame ${frame.index}" loading="lazy">
+        <p class="frame-caption">#${String(frame.index).padStart(2, '0')} → ${frame.timestamp_fmt}</p>
+      </div>
+    `).join('');
+    
+    grid.style.display = 'grid';
+  }
+  
+  async _copiarPromptExtraccion() {
+    try {
+      const response = await fetch('/api/historia/prompt-extraccion-gemini');
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
+      const data = await response.json();
+      await navigator.clipboard.writeText(data.prompt);
+      
+      // Mostrar prompt en el textarea
+      const promptSpec = this.container.querySelector('#prompt_spec_text');
+      if (promptSpec) {
+        promptSpec.value = data.prompt;
+      }
+      
+      // Feedback visual
+      const btn = this.container.querySelector('#btn_copiar_prompt');
+      const textoOriginal = btn.textContent;
+      btn.textContent = '✅ Prompt copiado';
+      setTimeout(() => {
+        btn.textContent = textoOriginal;
+      }, 2000);
+    } catch (error) {
+      console.error('Error copiando prompt:', error);
+      alert(`❌ Error: ${error.message}`);
+    }
+  }
+  
+  async _generarRemakeConGemini() {
+    const fichaJson = this.container.querySelector('#gemini_ficha_json')?.value?.trim();
+    
+    if (!fichaJson) {
+      alert('⚠️ Pega el JSON de respuesta de Gemini antes de continuar');
+      return;
+    }
+    
+    // Validar JSON
+    let ficha;
+    try {
+      ficha = JSON.parse(fichaJson);
+    } catch (e) {
+      alert(`❌ JSON inválido: ${e.message}`);
+      return;
+    }
+    
+    const btnGenerar = this.container.querySelector('#btn_generar_remake');
+    const versionesContainer = this.container.querySelector('#versiones_remake_container');
+    
+    btnGenerar.disabled = true;
+    btnGenerar.setAttribute('aria-busy', 'true'); // Accesibilidad
+    btnGenerar.innerHTML = `
+      <span class="spinner"></span>
+      Generando 3 versiones...
+    `;
+    
+    // Skeleton screen con role y aria-live (UX guideline: HIGH severity)
+    versionesContainer.innerHTML = `
+      <div class="versiones-loading" role="status" aria-live="polite">
+        <div class="spinner-large"></div>
+        <h3>Generando 3 versiones con LLM...</h3>
+        <p class="caption">Groq → Gemini → Ollama (orquestador inteligente)</p>
+        <p class="caption">Esto puede tomar 20-40 segundos</p>
+      </div>
+    `;
+    versionesContainer.style.display = 'block';
+    
+    try {
+      const response = await fetch('/api/historia/generar-versiones-remake', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: this.sessionId,
+          ficha_maestra: ficha,
+          estilo_data: this.proyecto.estilo_data,
+          excluded_angles: this.proyecto.excluded_angles || [],
+          modo: this.proyecto.modo
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+      }
+      
+      const data = await response.json();
+      
+      // Actualizar proyecto con versiones generadas
+      this.proyecto.motor = 'gemini';
+      this.proyecto.ficha_maestra = ficha;
+      this.proyecto.versiones_generadas = data.versiones;
+      setProject(this.proyecto);
+      
+      await updateSession(this.sessionId, this.proyecto);
+      
+      // Renderizar grid de versiones
+      this._renderGridVersiones(data.versiones);
+      
+      btnGenerar.innerHTML = '✅ Generado';
+      btnGenerar.disabled = false;
+      btnGenerar.removeAttribute('aria-busy');
+    } catch (error) {
+      console.error('Error generando versiones:', error);
+      alert(`❌ Error: ${error.message}`);
+      btnGenerar.disabled = false;
+      btnGenerar.removeAttribute('aria-busy');
+      btnGenerar.innerHTML = '✨ Generar 3 versiones con Gemini';
+      versionesContainer.style.display = 'none';
+    }
+  }
+  
+  _renderGridVersiones(versiones) {
+    const container = this.container.querySelector('#versiones_remake_container');
+    if (!container) return;
+    
+    container.innerHTML = `
+      <h3>✅ 3 versiones generadas</h3>
+      <p class="caption">Revisa cada versión y selecciona la que más te guste</p>
+      <div class="versiones-grid">
+        ${versiones.map((v, idx) => this._renderTarjetaVersion(v, idx)).join('')}
+      </div>
+      <div style="margin-top: 2rem; text-align: center;">
+        <button id="btn_elegir_version" class="btn-primary" disabled>
+          ✓ Elegir versión seleccionada
+        </button>
+      </div>
+    `;
+    
+    container.style.display = 'block';
+    
+    // Attachar eventos de selección
+    container.querySelectorAll('.tarjeta-version').forEach((card, idx) => {
+      card.addEventListener('click', () => this._seleccionarVersion(idx));
+    });
+    
+    const btnElegir = container.querySelector('#btn_elegir_version');
+    btnElegir.addEventListener('click', () => this._confirmarVersionElegida());
+  }
+  
+  _renderTarjetaVersion(version, index) {
+    // version YA viene normalizada desde src/pipeline_utils.py::_normalizar_version_dict
+    // Schema: VersionHistoria de schemas_v2.py
+    // Campos: id, angulo, titulo, tesis_central, sinopsis, personajes, gancho_final, etc.
+    
+    return `
+      <div class="tarjeta-version" data-index="${index}">
+        <div class="tarjeta-version-header">
+          <div class="tarjeta-version-numero">${version.id}</div>
+          <div class="tarjeta-version-check">✓</div>
+        </div>
+        <div class="tarjeta-version-angulo">${version.angulo}</div>
+        <h4 class="tarjeta-version-titulo">${version.titulo}</h4>
+        <div class="tarjeta-version-seccion">
+          <div class="tarjeta-version-label">Tesis Central</div>
+          <div class="tarjeta-version-contenido">${version.tesis_central}</div>
+        </div>
+        <div class="tarjeta-version-seccion">
+          <div class="tarjeta-version-label">Sinopsis</div>
+          <div class="tarjeta-version-contenido">${version.sinopsis}</div>
+        </div>
+        <div class="tarjeta-version-seccion">
+          <div class="tarjeta-version-label">Gancho Final</div>
+          <div class="tarjeta-version-contenido">${version.gancho_final}</div>
+        </div>
+        ${version.personajes && version.personajes.length > 0 ? `
+        <div class="tarjeta-version-seccion">
+          <div class="tarjeta-version-label">Personajes (${version.personajes.length})</div>
+          <div class="tarjeta-version-beats">
+            ${version.personajes.slice(0, 3).map((p, i) => `
+              <div class="tarjeta-version-beat">
+                <div class="tarjeta-version-beat-numero">${i + 1}</div>
+                <div class="tarjeta-version-beat-texto">${p.nombre} (${p.rol})</div>
+              </div>
+            `).join('')}
+            ${version.personajes.length > 3 ? `<p class="caption">+ ${version.personajes.length - 3} personajes más...</p>` : ''}
+          </div>
+        </div>
+        ` : ''}
+      </div>
+    `;
+  }
+  
+  _seleccionarVersion(index) {
+    // Remover selección previa
+    this.container.querySelectorAll('.tarjeta-version').forEach(card => {
+      card.classList.remove('seleccionada');
+    });
+    
+    // Seleccionar nueva con feedback visual
+    const card = this.container.querySelector(`.tarjeta-version[data-index="${index}"]`);
+    card.classList.add('seleccionada');
+    
+    // Scroll suave a la tarjeta seleccionada
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    
+    // Habilitar botón elegir con animación
+    const btnElegir = this.container.querySelector('#btn_elegir_version');
+    btnElegir.disabled = false;
+    btnElegir.style.animation = 'pulse 0.5s ease';
+    
+    this.versionSeleccionadaIdx = index;
+  }
+  
+  async _confirmarVersionElegida() {
+    if (this.versionSeleccionadaIdx === undefined) return;
+    
+    const versionElegida = this.proyecto.versiones_generadas[this.versionSeleccionadaIdx];
+    
+    // Feedback visual antes de guardar
+    const btnElegir = this.container.querySelector('#btn_elegir_version');
+    btnElegir.disabled = true;
+    btnElegir.innerHTML = `
+      <span class="spinner"></span>
+      Guardando selección...
+    `;
+    
+    this.proyecto.version_elegida = versionElegida;
+    this.proyecto.tesis_editada = versionElegida.tesis_central;
+    
+    setProject(this.proyecto);
+    await updateSession(this.sessionId, this.proyecto);
+    
+    // Feedback de éxito
+    btnElegir.innerHTML = '✅ Guardado';
+    
+    setTimeout(() => {
+      alert(`✅ Versión "${versionElegida.titulo}" seleccionada!\n\nPróximo paso: Desglose escena por escena`);
+      // TODO: Avanzar al Paso 3 automáticamente
+    }, 500);
+  }
+}
