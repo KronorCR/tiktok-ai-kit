@@ -320,7 +320,7 @@ async def generar_desglose(request: Request):
             "hooks": [...],
             "selected_hook_id": "...",
             "scenes": [...],
-            "duracion_sugerida_s": int,
+            "duracion_sugerida_s": int | null,  # Validada, puede ser null si rechazada
             "duracion_motivo": str
         } }
     """
@@ -331,14 +331,32 @@ async def generar_desglose(request: Request):
         if not proyecto:
             raise HTTPException(status_code=400, detail="proyecto requerido")
         
-        # Importar función real de src/pasos_llm.py
+        # Importar funciones de src/
         from pasos_llm import generar_desglose_ollama
+        from pipeline_utils import calcular_sugerencia_duracion
         
         logger.info(f"Generando desglose para proyecto: {proyecto.get('session_id')}")
         
         breakdown_dict = generar_desglose_ollama(proyecto)
         
         logger.info(f"Desglose generado con {len(breakdown_dict.get('scenes', []))} escenas")
+        
+        # Validar duracion_sugerida_s antes de retornar (misma lógica que Streamlit)
+        objetivo_s = int(proyecto.get("duracion_s") or 60)
+        sugerida_raw = breakdown_dict.get("duracion_sugerida_s")
+        
+        # Aplicar validación (rango [-10s, +15s], diferencia mínima 4s)
+        sugerida_validada = calcular_sugerencia_duracion(objetivo_s, sugerida_raw)
+        
+        if sugerida_raw and not sugerida_validada:
+            # LLM sugirió algo fuera de rango → rechazar y loguear
+            logger.warning(
+                f"Sugerencia LLM rechazada: {sugerida_raw}s fuera de rango "
+                f"[{max(20, objetivo_s - 10)}s, {objetivo_s + 15}s] para objetivo {objetivo_s}s"
+            )
+        
+        # Sobrescribir con valor validado (puede ser None si rechazada)
+        breakdown_dict["duracion_sugerida_s"] = sugerida_validada
         
         return {"breakdown": breakdown_dict}
         
