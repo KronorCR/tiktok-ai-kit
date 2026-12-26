@@ -127,6 +127,9 @@ function mostrarPaso(numeroPaso) {
   cargarPaso(numeroPaso);
 }
 
+// Exponer globalmente para que los pasos puedan llamarlo
+window.mostrarPaso = mostrarPaso;
+
 /**
  * Cargar dinámicamente el script del paso
  */
@@ -139,7 +142,10 @@ async function cargarPaso(numeroPaso) {
     case 1:
       // Cargar Paso 1 (Estilo)
       if (!window.paso1Cargado) {
-        await import('./pasos/paso1-estilo.js');
+        const { Paso1Estilo } = await import('./pasos/paso1-estilo.js');
+        const paso1Container = document.getElementById('paso1-contenido');
+        const paso1 = new Paso1Estilo(paso1Container);
+        await paso1.render();
         window.paso1Cargado = true;
       }
       break;
