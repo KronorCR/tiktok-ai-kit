@@ -91,11 +91,11 @@ export class Paso1Estilo {
       const btnContinuar = document.createElement('button');
       btnContinuar.className = 'btn-continuar';
       btnContinuar.textContent = 'Continuar a Paso 2: Historia →';
-      btnContinuar.addEventListener('click', () => {
+      btnContinuar.addEventListener('click', async () => {
         this.proyecto.paso_actual = 'historia';
-        updateSession(this.sessionId, { paso_actual: 'historia' });
+        await updateSession(this.sessionId, { paso_actual: 'historia' });
         setProject(this.proyecto);
-        window.mostrarPaso(2);
+        await window.mostrarPaso(2);
       });
       this.container.appendChild(btnContinuar);
     }

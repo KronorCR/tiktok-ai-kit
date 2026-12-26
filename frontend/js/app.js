@@ -10,7 +10,7 @@ import { renderSidebar } from './components/sidebar.js';
 
 console.log('TikTok Historia Generator V2 - Loaded');
 
-// Definición de los 8 pasos (replica PASOS_FLUJO de constants.py)
+// Definición de los 9 pasos (replica PASOS_FLUJO de constants.py)
 const PASOS_FLUJO = [
   { id: 'inicio', numero: 0, nombre: 'Inicio', corto: '0. Inicio' },
   { id: 'estilo', numero: 1, nombre: 'Estilo', corto: '1. Estilo' },
@@ -19,7 +19,8 @@ const PASOS_FLUJO = [
   { id: 'personajes', numero: 4, nombre: 'Personajes', corto: '4. Personajes' },
   { id: 'escenarios', numero: 5, nombre: 'Escenarios', corto: '5. Escenarios' },
   { id: 'animacion', numero: 6, nombre: 'Animación', corto: '6. Animación' },
-  { id: 'titulo', numero: 7, nombre: 'Título', corto: '7. Título' }
+  { id: 'titulo_portada', numero: 7, nombre: 'Títulos', corto: '7. Títulos' },
+  { id: 'publicacion', numero: 8, nombre: 'Publicación', corto: '8. Publicación' }
 ];
 
 /**
@@ -29,7 +30,7 @@ function renderBarraProgreso() {
   const barraContainer = document.getElementById('progress-bar');
   if (!barraContainer) return;
   
-  const proyecto = getState('proyecto') || {};
+  const proyecto = getProject() || {};
   const pasoActual = proyecto.paso_actual || 'inicio';
   const pasosCompletos = new Set(proyecto.pasos_completos || []);
   
@@ -84,9 +85,9 @@ function renderBarraProgreso() {
     
     // Event listener para navegación
     const btn = stepItem.querySelector('.step-btn');
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       if (!btn.disabled) {
-        mostrarPaso(paso.numero);
+        await mostrarPaso(paso.numero);
       }
     });
   });
@@ -103,7 +104,7 @@ function getPasoActual() {
 /**
  * Mostrar paso específico
  */
-function mostrarPaso(numeroPaso) {
+async function mostrarPaso(numeroPaso) {
   // Ocultar todos los pasos
   document.querySelectorAll('[id^="paso"]').forEach(div => {
     div.style.display = 'none';
@@ -116,13 +117,14 @@ function mostrarPaso(numeroPaso) {
   }
 
   // Actualizar proyecto.paso_actual
-  const proyecto = getState('proyecto') || {};
+  const proyecto = getProject() || {};
   const pasoId = PASOS_FLUJO[numeroPaso]?.id || 'inicio';
   proyecto.paso_actual = pasoId;
   setProject(proyecto);
 
-  // Re-renderizar barra de progreso
+  // Re-renderizar barra de progreso y sidebar
   renderBarraProgreso();
+  await renderSidebar();
 
   // Cargar script del paso si es necesario
   cargarPaso(numeroPaso);
@@ -229,10 +231,10 @@ async function init() {
     mostrarPaso(pasoUrl || pasoActualNum || 0);
 
     // Escuchar cambios de URL (navegación)
-    window.addEventListener('popstate', () => {
+    window.addEventListener('popstate', async () => {
       const urlParams = new URLSearchParams(window.location.search);
       const nuevoPaso = parseInt(urlParams.get('paso') || '0');
-      mostrarPaso(nuevoPaso);
+      await mostrarPaso(nuevoPaso);
     });
 
   } catch (err) {
