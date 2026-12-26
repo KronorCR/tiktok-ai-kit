@@ -163,7 +163,7 @@ export class Paso1Estilo {
     btn.addEventListener('click', () => {
       const idx = this.estilosRegulares.findIndex(e => e.id === estilo.id);
       this.modalIdx = idx >= 0 ? idx : 0;
-      this._mostrarModalEstilo();
+      this._mostrarModalEstilo(btn); // Pasar referencia para devolver focus
     });
     card.appendChild(btn);
 
@@ -205,21 +205,25 @@ export class Paso1Estilo {
     return tags.map(tag => `<span class="k-chip">${tag}</span>`).join('');
   }
 
-  _mostrarModalEstilo() {
+  _mostrarModalEstilo(abridor = null) {
     const estilo = this.estilosRegulares[this.modalIdx];
     if (!estilo) return;
 
     // Crear modal overlay
     const modal = document.createElement('div');
     modal.className = 'modal-overlay';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'modal-titulo-estilo');
+    
     modal.innerHTML = `
       <div class="modal-content modal-estilo">
         <div class="modal-header">
           <div>
-            <h3 class="modal-titulo">${estilo.nombre}</h3>
+            <h3 class="modal-titulo" id="modal-titulo-estilo">${estilo.nombre}</h3>
             <p class="modal-caption">Categoría: <strong>${estilo.categoria}</strong></p>
           </div>
-          <div class="modal-posicion">${this.modalIdx + 1} / ${this.estilosRegulares.length}</div>
+          <div class="modal-posicion" aria-live="polite">${this.modalIdx + 1} / ${this.estilosRegulares.length}</div>
         </div>
 
         <div class="modal-preview">
@@ -262,26 +266,73 @@ export class Paso1Estilo {
 
     document.body.appendChild(modal);
 
+    // Focus trap: obtener elementos focuseables
+    const modalContent = modal.querySelector('.modal-content');
+    const focusableElements = modalContent.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    const firstFocusable = focusableElements[0];
+    const lastFocusable = focusableElements[focusableElements.length - 1];
+
+    // Mover focus al primer botón
+    firstFocusable?.focus();
+
+    // Manejar Tab para atrapar focus
+    const handleTab = (e) => {
+      if (e.key === 'Tab') {
+        if (e.shiftKey) {
+          if (document.activeElement === firstFocusable) {
+            e.preventDefault();
+            lastFocusable.focus();
+          }
+        } else {
+          if (document.activeElement === lastFocusable) {
+            e.preventDefault();
+            firstFocusable.focus();
+          }
+        }
+      }
+    };
+
+    // Cerrar modal
+    const cerrarModal = () => {
+      modal.remove();
+      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener('keydown', handleTab);
+      // Devolver focus al elemento que abrió el modal
+      abridor?.focus();
+    };
+
+    // Manejar Escape
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        cerrarModal();
+      }
+    };
+
+    document.addEventListener('keydown', handleEscape);
+    document.addEventListener('keydown', handleTab);
+
     // Event listeners
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.remove();
+      if (e.target === modal) cerrarModal();
     });
 
     document.getElementById('modal-anterior').addEventListener('click', () => {
-      modal.remove();
+      cerrarModal();
       this.modalIdx = (this.modalIdx - 1 + this.estilosRegulares.length) % this.estilosRegulares.length;
-      this._mostrarModalEstilo();
+      this._mostrarModalEstilo(abridor);
     });
 
     document.getElementById('modal-siguiente').addEventListener('click', () => {
-      modal.remove();
+      cerrarModal();
       this.modalIdx = (this.modalIdx + 1) % this.estilosRegulares.length;
-      this._mostrarModalEstilo();
+      this._mostrarModalEstilo(abridor);
     });
 
     document.getElementById('modal-elegir').addEventListener('click', async () => {
       await this._elegirEstilo(estilo);
-      modal.remove();
+      cerrarModal();
       this.render();
     });
   }

@@ -306,7 +306,7 @@ export class Paso0Inicio {
     // Input de archivo
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
-    fileInput.accept = 'video/*';
+    fileInput.accept = 'video/mp4,video/mov,video/webm,video/avi';
     fileInput.className = 'file-input';
     
     // Si ya hay video, mostrar nombre
@@ -318,9 +318,39 @@ export class Paso0Inicio {
       card.appendChild(label);
     }
     
+    // Contenedor de errores inline
+    const errorContainer = document.createElement('div');
+    errorContainer.className = 'inline-error-container';
+    
     fileInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
+      
+      // Limpiar errores previos
+      errorContainer.innerHTML = '';
+      
       if (file) {
+        // Validar formato
+        const validFormats = ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-msvideo'];
+        if (!validFormats.includes(file.type)) {
+          const error = document.createElement('p');
+          error.className = 'form-error';
+          error.textContent = '⚠️ El archivo debe ser un video MP4, MOV, WEBM o AVI';
+          errorContainer.appendChild(error);
+          fileInput.value = ''; // Limpiar input inválido
+          return;
+        }
+        
+        // Validar tamaño (máx 500MB)
+        const maxSize = 500 * 1024 * 1024; // 500MB en bytes
+        if (file.size > maxSize) {
+          const error = document.createElement('p');
+          error.className = 'form-error';
+          error.textContent = `⚠️ El video es demasiado grande (${(file.size / (1024 * 1024)).toFixed(1)}MB). Máximo permitido: 500MB`;
+          errorContainer.appendChild(error);
+          fileInput.value = ''; // Limpiar input inválido
+          return;
+        }
+        
         // Guardar referencia temporal en sessionStorage
         const tempRef = `uploaded_${file.name}`;
         sessionStorage.setItem(videoRefKey, tempRef);
@@ -335,21 +365,35 @@ export class Paso0Inicio {
       }
     });
     card.appendChild(fileInput);
+    card.appendChild(errorContainer);
 
     // Indicador de requisito
     const videoOk = !!videoRef;
     const indicator = document.createElement('div');
-    indicator.className = videoOk ? 'indicator-success' : 'indicator-error';
-    indicator.textContent = videoOk ? '✅ Video listo' : '⚠️ Falta video (obligatorio para Remake)';
+    indicator.className = videoOk ? 'indicator-success' : 'indicator-warning';
+    indicator.textContent = videoOk ? '✅ Video listo' : '📎 Sube un video para continuar';
     card.appendChild(indicator);
 
-    // Botón "Elegir Remake"
+    // Botón "Elegir Remake" - SIEMPRE HABILITADO, valida al hacer clic
     const btnElegir = document.createElement('button');
     btnElegir.className = `btn-elegir ${esActivo ? 'btn-primary' : 'btn-secondary'}`;
     btnElegir.textContent = 'Elegir Remake';
-    btnElegir.disabled = !videoOk;
-    btnElegir.title = videoOk ? 'Haz clic para elegir este modo' : 'Sube un video primero';
     btnElegir.addEventListener('click', async () => {
+      // Validar al hacer clic
+      if (!videoRef) {
+        // Limpiar errores previos
+        errorContainer.innerHTML = '';
+        
+        const error = document.createElement('p');
+        error.className = 'form-error';
+        error.textContent = '⚠️ Sube un video primero para continuar con este modo';
+        errorContainer.appendChild(error);
+        
+        // Focus en file input para ayudar al usuario
+        fileInput.focus();
+        return;
+      }
+      
       await this._seleccionarModo('remake', { video_referencia: videoRef });
     });
     card.appendChild(btnElegir);
@@ -365,7 +409,7 @@ export class Paso0Inicio {
     // Input de archivo
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
-    fileInput.accept = 'video/*';
+    fileInput.accept = 'video/mp4,video/mov,video/webm,video/avi';
     fileInput.className = 'file-input';
     
     // Si ya hay video, mostrar nombre
@@ -377,9 +421,39 @@ export class Paso0Inicio {
       card.appendChild(label);
     }
     
+    // Contenedor de errores inline
+    const errorContainer = document.createElement('div');
+    errorContainer.className = 'inline-error-container';
+    
     fileInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
+      
+      // Limpiar errores previos
+      errorContainer.innerHTML = '';
+      
       if (file) {
+        // Validar formato
+        const validFormats = ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-msvideo'];
+        if (!validFormats.includes(file.type)) {
+          const error = document.createElement('p');
+          error.className = 'form-error';
+          error.textContent = '⚠️ El archivo debe ser un video MP4, MOV, WEBM o AVI';
+          errorContainer.appendChild(error);
+          fileInput.value = ''; // Limpiar input inválido
+          return;
+        }
+        
+        // Validar tamaño (máx 500MB)
+        const maxSize = 500 * 1024 * 1024; // 500MB en bytes
+        if (file.size > maxSize) {
+          const error = document.createElement('p');
+          error.className = 'form-error';
+          error.textContent = `⚠️ El video es demasiado grande (${(file.size / (1024 * 1024)).toFixed(1)}MB). Máximo permitido: 500MB`;
+          errorContainer.appendChild(error);
+          fileInput.value = ''; // Limpiar input inválido
+          return;
+        }
+        
         // Guardar referencia temporal en sessionStorage
         const tempRef = `uploaded_${file.name}`;
         sessionStorage.setItem(videoRefKey, tempRef);
@@ -394,21 +468,35 @@ export class Paso0Inicio {
       }
     });
     card.appendChild(fileInput);
+    card.appendChild(errorContainer);
 
     // Indicador de requisito
     const videoOk = !!videoRef;
     const indicator = document.createElement('div');
-    indicator.className = videoOk ? 'indicator-success' : 'indicator-error';
-    indicator.textContent = videoOk ? '✅ Video listo' : '⚠️ Falta video (obligatorio para Segunda parte)';
+    indicator.className = videoOk ? 'indicator-success' : 'indicator-warning';
+    indicator.textContent = videoOk ? '✅ Video listo' : '📎 Sube el video de la primera parte';
     card.appendChild(indicator);
 
-    // Botón "Elegir Segunda parte"
+    // Botón "Elegir Segunda parte" - SIEMPRE HABILITADO, valida al hacer clic
     const btnElegir = document.createElement('button');
     btnElegir.className = `btn-elegir ${esActivo ? 'btn-primary' : 'btn-secondary'}`;
     btnElegir.textContent = 'Elegir Segunda parte';
-    btnElegir.disabled = !videoOk;
-    btnElegir.title = videoOk ? 'Haz clic para elegir este modo' : 'Sube el video de la primera parte primero';
     btnElegir.addEventListener('click', async () => {
+      // Validar al hacer clic
+      if (!videoRef) {
+        // Limpiar errores previos
+        errorContainer.innerHTML = '';
+        
+        const error = document.createElement('p');
+        error.className = 'form-error';
+        error.textContent = '⚠️ Sube el video de la primera parte para continuar';
+        errorContainer.appendChild(error);
+        
+        // Focus en file input para ayudar al usuario
+        fileInput.focus();
+        return;
+      }
+      
       await this._seleccionarModo('segunda_parte', { video_referencia: videoRef });
     });
     card.appendChild(btnElegir);

@@ -73,10 +73,20 @@
     animation: fadeInUp 280ms var(--k-ease) both;
 }
 
-.estilo-card:hover {
-    border-color: rgba(165, 180, 252, 0.38);
-    box-shadow: 0 10px 28px rgba(8, 12, 22, 0.48), 0 0 22px rgba(99, 102, 241, 0.12);
-    transform: translateY(-2px);
+/* Hover states solo en dispositivos con hover preciso */
+@media (hover: hover) and (pointer: fine) {
+    .estilo-card:hover {
+        border-color: rgba(165, 180, 252, 0.38);
+        box-shadow: 0 10px 28px rgba(8, 12, 22, 0.48), 0 0 22px rgba(99, 102, 241, 0.12);
+        transform: translateY(-2px);
+    }
+}
+
+/* Active state para móvil/touch */
+@media (hover: none) {
+    .estilo-card:active {
+        transform: scale(0.98);
+    }
 }
 
 .estilo-card--elegido {
@@ -141,6 +151,14 @@
 /* Chips ideal_para */
 .estilo-card__chips {
     margin-bottom: 12px;
+}
+
+.k-chip {
+    display: inline-block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
 }
 
 /* Botón ver estilo */
@@ -346,9 +364,16 @@
     transition: border-color var(--k-dur) var(--k-ease), background var(--k-dur) var(--k-ease);
 }
 
-.file-input-custom:hover {
-    border-color: rgba(99,102,241,0.48);
-    background: rgba(99,102,241,0.06);
+.file-input-custom:focus-visible {
+    outline: 2px solid var(--k-accent);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .file-input-custom:hover {
+        border-color: rgba(99,102,241,0.48);
+        background: rgba(99,102,241,0.06);
+    }
 }
 
 .input-notas-custom {
@@ -368,6 +393,11 @@
     outline: none;
     border-color: var(--k-accent);
     box-shadow: 0 0 0 2px rgba(99,102,241,0.25);
+}
+
+.input-notas-custom:focus-visible {
+    outline: 2px solid var(--k-accent);
+    outline-offset: 2px;
 }
 
 .input-notas-custom::placeholder {
