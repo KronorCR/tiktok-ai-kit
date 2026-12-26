@@ -1491,14 +1491,15 @@ git push origin feature/fastapi-v2
 
 ### **FASE 4: Frontend - Pasos 1-4** (5-6 días)
 
-**Estado:** ✅ **FASE 4.1-4.3 COMPLETADAS** | ⏳ **PENDIENTE: Testing + Paso 4 Diálogos**  
-**Sub-fases:** 4.1 ✅ Estilo, 4.2 ✅ Versiones, 4.3 ✅ Desglose, 4.4 ⏳ Diálogos
+**Estado:** ✅ **FASE 4 COMPLETADA** | ⏳ **PENDIENTE: Testing completo**  
+**Sub-fases:** 4.1 ✅ Estilo, 4.2 ✅ Versiones, 4.3 ✅ Desglose, 4.4 ✅ Personajes
 
 #### **Completado:**
 - [x] **Paso 1: Elegir Estilo** - 10 estilos predefinidos + modal estilo propio (commit `747590b`)
 - [x] **Paso 2: Elegir Versión** - Flujo completo LLM (generar ideas → expandir → 3 versiones) con loading states (commit `9d1251e`)
 - [x] **Paso 3: Desglose Escenas** - Tabla editable con ContentEditable, agregar/eliminar escenas/diálogos (commit `b0b685c`)
-- [x] Integrado con endpoints FASE 3 (`/generar-ideas`, `/expandir-idea`, `/generar-versiones`)
+- [x] **Paso 4: Personajes** - Fichas completas editables con LLM (commit `c759e2d`)
+- [x] Integrado con endpoints FASE 3 (`/generar-ideas`, `/expandir-idea`, `/generar-versiones`, `/generar-personajes`)
 - [x] Loading states con progress bar fake logarítmica (rápido inicio, lento al 90%)
 - [x] Responsive design (desktop + mobile)
 
@@ -1507,22 +1508,25 @@ git push origin feature/fastapi-v2
 ✅ frontend/js/pasos/paso1-estilo.js           (Lógica selección estilo)
 ✅ frontend/js/pasos/paso2-versiones.js        (Flujo 3 pasos LLM)
 ✅ frontend/js/pasos/paso3-desglose.js         (Tabla editable + guardar)
+✅ frontend/js/pasos/paso4-personajes.js       (Fichas personajes con LLM)
 ✅ frontend/js/components/tarjeta-estilo.js    (Card estilo con imagen)
 ✅ frontend/js/components/tarjeta-idea.js      (Card idea con botón elegir)
 ✅ frontend/js/components/tarjeta-version.js   (Card versión detallada)
 ✅ frontend/js/components/loading-spinner.js   (Spinner + progress bar fake)
 ✅ frontend/js/components/tabla-escenas.js     (Tabla editable inline)
+✅ frontend/js/components/ficha-personaje.js   (Ficha personaje completa editable)
 ✅ frontend/js/components/modal-estilo-propio.js (Formulario crear estilo)
 ✅ frontend/css/paso1-estilo.css               (Grid estilos, modal)
 ✅ frontend/css/paso2-versiones.css            (Tarjetas, loading)
 ✅ frontend/css/paso3-desglose.css             (Tabla responsive)
+✅ frontend/css/paso4-personajes.css           (Fichas personajes)
 ✅ frontend/assets/estilos.json                (10 estilos predefinidos)
+✅ backend/routers/historia.py                 (Endpoint /generar-personajes)
 ```
 
 #### **Pendiente:**
-- [ ] Testing manual Paso 1-3 en navegador
-- [ ] **Paso 4: Diálogos TTS** - Panel edición diálogos con vista previa audio
-- [ ] Integrar con endpoint `/api/produccion/generar-dialogos` (cuando exista)
+- [ ] Testing manual Paso 1-4 en navegador (flujo completo)
+- [ ] Validar latencias LLM en Paso 4 (20-30s esperados)
 
 **Ver:** `FASE_4_PLAN_DETALLADO.md` para plan completo
 
@@ -1532,6 +1536,7 @@ git push origin feature/fastapi-v2
 - `747590b` - feat(fase4.1): Paso 1 Elegir Estilo completo
 - `9d1251e` - feat(fase4.2): Paso 2 Elegir Version completo con LLM
 - `b0b685c` - feat(fase4.3): Paso 3 Desglose Escenas completo
+- `c759e2d` - feat(fase4.4): Paso 4 Personajes completo con LLM
 
 ---
 
