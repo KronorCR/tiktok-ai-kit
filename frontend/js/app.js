@@ -68,6 +68,14 @@ async function cargarPaso(numeroPaso) {
       }
       break;
     
+    case 4:
+      // Cargar Paso 4 (Personajes)
+      if (!window.paso4Cargado) {
+        await import('./pasos/paso4-personajes.js');
+        window.paso4Cargado = true;
+      }
+      break;
+    
     default:
       console.warn('Paso no reconocido:', numeroPaso);
   }

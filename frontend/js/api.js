@@ -165,3 +165,28 @@ export async function generarVersiones(ficha, estiloData = null, modo = 'nueva_h
   return response.json();
 }
 
+/**
+ * Generar fichas completas de personajes (Paso 4)
+ * @param {Object} desglose - Desglose con characters
+ * @param {Object} versionElegida - Versión elegida en Paso 2
+ * @param {Object} estiloData - Datos del estilo
+ * @returns {Promise<Object>} { personajes: [{...}, {...}] }
+ */
+export async function generarPersonajes(desglose, versionElegida, estiloData) {
+  const response = await fetch(`${API_BASE}/historia/generar-personajes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ 
+      desglose,
+      version_elegida: versionElegida,
+      estilo_data: estiloData
+    })
+  });
+  
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`HTTP ${response.status}: ${error}`);
+  }
+  
+  return response.json();
+}

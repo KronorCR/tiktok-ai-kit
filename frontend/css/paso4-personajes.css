@@ -1,0 +1,537 @@
+/* ============================================
+   PASO 4: PERSONAJES
+   ============================================ */
+
+#paso4 {
+    padding: 2rem 1rem;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+#paso4 h2 {
+    font-size: 2rem;
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+#paso4 .descripcion {
+    text-align: center;
+    color: var(--text-secondary);
+    margin-bottom: 2rem;
+    font-size: 1.1rem;
+}
+
+/* Stats personajes */
+.personajes-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+    padding: 1rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.stat-item {
+    text-align: center;
+    color: white;
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    margin-bottom: 0.5rem;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+/* Lista de personajes */
+.personajes-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+/* Ficha de personaje */
+.ficha-personaje {
+    background: var(--surface-color);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.ficha-personaje:hover {
+    border-color: var(--primary-color);
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.15);
+}
+
+.ficha-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    cursor: pointer;
+}
+
+.personaje-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex: 1;
+}
+
+.personaje-nombre {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    min-width: 150px;
+    transition: all 0.2s ease;
+}
+
+.personaje-nombre:hover,
+.personaje-nombre:focus {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.5);
+    outline: none;
+}
+
+.personaje-rol {
+    padding: 0.5rem 1rem;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.personaje-rol:hover {
+    background: rgba(255, 255, 255, 0.3);
+    border-color: white;
+}
+
+.btn-colapsar {
+    padding: 0.5rem 1rem;
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-colapsar:hover {
+    background: rgba(255, 255, 255, 0.3);
+    border-color: white;
+}
+
+.icono-colapsar {
+    display: inline-block;
+    transition: transform 0.3s ease;
+}
+
+.ficha-personaje.colapsada .icono-colapsar {
+    transform: rotate(-90deg);
+}
+
+.ficha-personaje.colapsada .ficha-contenido {
+    display: none;
+}
+
+/* Contenido de la ficha */
+.ficha-contenido {
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* Secciones */
+.seccion {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.seccion-grupo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+
+.seccion-titulo {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.seccion-destacada {
+    background: rgba(102, 126, 234, 0.05);
+    border: 2px solid var(--primary-color);
+    border-radius: 8px;
+    padding: 1.5rem;
+}
+
+.seccion-destacada .seccion-titulo {
+    color: var(--primary-color);
+    font-size: 1.2rem;
+}
+
+/* Campo editable */
+.campo-editable {
+    min-height: 2.5rem;
+    padding: 0.75rem;
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    background: white;
+    cursor: text;
+    transition: all 0.2s ease;
+    line-height: 1.6;
+}
+
+.campo-editable:hover {
+    border-color: var(--secondary-color);
+}
+
+.campo-editable:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+.campo-editable[contenteditable="true"]:empty:before {
+    content: attr(data-placeholder);
+    color: #adb5bd;
+    font-style: italic;
+}
+
+.campo-editable.ancla {
+    min-height: 4rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+/* Contador de palabras */
+.palabra-cuenta {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    text-align: right;
+    margin-top: 0.5rem;
+}
+
+.palabra-cuenta.palabras-ok {
+    color: var(--success-color);
+    font-weight: 600;
+}
+
+.palabra-cuenta.palabras-warning {
+    color: var(--warning-color);
+    font-weight: 600;
+}
+
+/* Grupo de campos */
+.campo-grupo {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.campo-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.campo-item.campo-completo {
+    grid-column: 1 / -1;
+}
+
+.campo-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+/* Reglas de continuidad */
+.reglas-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.regla-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: #f8f9fa;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+}
+
+.regla-texto {
+    flex: 1;
+    min-height: 1.5rem;
+    padding: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: text;
+    transition: all 0.2s ease;
+}
+
+.regla-texto:hover {
+    border-color: var(--border-color);
+    background: white;
+}
+
+.regla-texto:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    background: white;
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.1);
+}
+
+.btn-eliminar-regla {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    color: var(--danger-color);
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-eliminar-regla:hover {
+    background: rgba(220, 53, 69, 0.1);
+    transform: scale(1.1);
+}
+
+.btn-agregar-regla {
+    padding: 0.75rem;
+    background: white;
+    border: 2px dashed var(--border-color);
+    border-radius: 6px;
+    color: var(--primary-color);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-agregar-regla:hover {
+    border-color: var(--primary-color);
+    background: rgba(0, 123, 255, 0.05);
+}
+
+/* Prompt visual final */
+.seccion-prompt {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+    border: 2px solid var(--border-color);
+}
+
+.prompt-box {
+    background: #2d2d2d;
+    padding: 1rem;
+    border-radius: 6px;
+    margin: 1rem 0;
+    overflow-x: auto;
+}
+
+.prompt-box code {
+    color: #f8f8f2;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.btn-copiar-prompt {
+    padding: 0.75rem 1.5rem;
+    background: var(--primary-gradient);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-copiar-prompt:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4);
+}
+
+.btn-copiar-prompt.copiado {
+    background: var(--success-color);
+}
+
+/* Nota de coherencia grupal */
+.personajes-nota {
+    background: rgba(255, 193, 7, 0.1);
+    border: 2px solid var(--warning-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.personajes-nota h4 {
+    color: var(--warning-color);
+    margin: 0 0 1rem 0;
+    font-size: 1.2rem;
+}
+
+.nota-texto {
+    min-height: 4rem;
+    padding: 1rem;
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    background: white;
+    cursor: text;
+    transition: all 0.2s ease;
+    line-height: 1.6;
+}
+
+.nota-texto:hover {
+    border-color: var(--warning-color);
+}
+
+.nota-texto:focus {
+    outline: none;
+    border-color: var(--warning-color);
+    box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.1);
+}
+
+.nota-texto[contenteditable="true"]:empty:before {
+    content: attr(data-placeholder);
+    color: #adb5bd;
+    font-style: italic;
+}
+
+/* Navegación */
+.paso-navegacion {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2rem;
+}
+
+.btn-paso {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.8rem 1.5rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-anterior {
+    background: var(--surface-color);
+    color: var(--text-primary);
+    border: 2px solid var(--border-color);
+}
+
+.btn-anterior:hover {
+    background: #e9ecef;
+    transform: translateX(-3px);
+}
+
+.btn-siguiente {
+    background: var(--primary-gradient);
+    color: white;
+}
+
+.btn-siguiente:hover {
+    transform: translateX(3px);
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4);
+}
+
+/* Mensaje de error */
+.mensaje-error {
+    text-align: center;
+    padding: 2rem;
+    background: rgba(220, 53, 69, 0.1);
+    border: 2px solid var(--danger-color);
+    border-radius: 12px;
+    margin: 2rem 0;
+}
+
+.mensaje-error p {
+    color: var(--danger-color);
+    font-size: 1.1rem;
+    margin-bottom: 1.5rem;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .seccion-grupo {
+        grid-template-columns: 1fr;
+    }
+    
+    .campo-grupo {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    #paso4 {
+        padding: 1rem 0.5rem;
+    }
+    
+    .personajes-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .ficha-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .personaje-info {
+        flex-direction: column;
+        align-items: flex-start;
+        width: 100%;
+    }
+    
+    .ficha-contenido {
+        padding: 1rem;
+    }
+    
+    .paso-navegacion {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .btn-paso {
+        width: 100%;
+        justify-content: center;
+    }
+}

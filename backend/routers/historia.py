@@ -123,3 +123,54 @@ async def generar_versiones(request: Request):
     except Exception as e:
         logger.error(f"Error generando versiones: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/generar-personajes")
+async def generar_personajes(request: Request):
+    """
+    Generar fichas completas de personajes (Paso 4)
+    
+    Body:
+        desglose: dict (con breakdown.characters)
+        version_elegida: dict
+        estilo_data: dict
+    
+    Returns:
+        { "personajes": [{...}, {...}, ...] }
+    """
+    try:
+        payload = await request.json()
+        desglose = payload.get("desglose", {})
+        version_elegida = payload.get("version_elegida", {})
+        estilo_data = payload.get("estilo_data", {})
+        
+        if not desglose:
+            raise HTTPException(status_code=400, detail="desglose requerido")
+        
+        # Importar funcion real de src/pasos_llm.py
+        from pasos_llm import generar_personajes_ollama, _normalizar_personajes_resultado
+        from historia import ensamblar_prompt_escenario
+        
+        # Extraer personajes del desglose
+        characters_raw = desglose.get("characters", [])
+        if not characters_raw:
+            return {"personajes": []}
+        
+        # Generar fichas completas con LLM
+        personajes_completos = generar_personajes_ollama(
+            breakdown=desglose,
+            version_elegida=version_elegida,
+            estilo_data=estilo_data,
+            chat_fn=None
+        )
+        
+        # Normalizar resultado
+        personajes_normalizados = _normalizar_personajes_resultado(personajes_completos)
+        
+        return {"personajes": personajes_normalizados}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error generando personajes: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
