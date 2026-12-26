@@ -1,0 +1,206 @@
+﻿C:\ProyectoTikTok\.venv\Scripts\python.exe : 
+C:\ProyectoTikTok\.venv\Lib\site-packages\pytest_asyncio\plugin.py:208: 
+PytestDeprecationWarning: The configuration option 
+"asyncio_default_fixture_loop_scope" is unset.
+En línea: 1 Carácter: 66
++ ... ectoTikTok; C:\ProyectoTikTok\.venv\Scripts\python.exe -m pytest test ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\ProyectoTikT...cope" is unset. 
+   :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+The event loop scope for asynchronous fixtures will default to the fixture 
+caching scope. Future versions of pytest-asyncio will default the loop scope 
+for asynchronous fixtures to function scope. Set the default fixture loop 
+scope explicitly in order to avoid unexpected behavior in the future. Valid 
+fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-8.3.4, pluggy-1.7.0 -- C:\ProyectoTikTok\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\ProyectoTikTok
+configfile: pytest.ini
+plugins: anyio-4.16.0, platformdirs-4.16.0, asyncio-0.24.0, cov-6.0.0
+asyncio: mode=Mode.STRICT, default_loop_scope=None
+collecting ... collected 6 items
+
+tests/test_baseline_quick.py::test_detectar_cambios_no_propagados FAILED [ 16%]
+tests/test_baseline_quick.py::test_detectar_especie_divergente PASSED    [ 33%]
+tests/test_baseline_quick.py::test_detectar_dialogos_exceden_tiempo FAILED [ 50%]
+tests/test_baseline_quick.py::test_detectar_duracion_sugerida_ignorada PASSED [ 66%]
+tests/test_baseline_quick.py::test_detectar_respuestas_truncadas FAILED  [ 83%]
+tests/test_baseline_quick.py::test_baseline_no_problemas FAILED          [100%]
+
+================================== FAILURES ===================================
+_____________________ test_detectar_cambios_no_propagados _____________________
+
+    def test_detectar_cambios_no_propagados():
+        """Verifica que detecta menciones del valor 'antes' en escenas."""
+        proyecto = {
+            "version_elegida": {
+                "que_cambia": "Mecanismo: en vez de relojes, ahora vende monedas de oro"
+            },
+            "breakdown": {
+                "scenes": [
+                    {
+                        "id": 1,
+                        "action": "Octavio encuentra un reloj oxidado",  # \u2190 Menciona "reloj"
+                        "dialogues": []
+                    },
+                    {
+                        "id": 2,
+                        "action": "Octavio vende monedas de oro",  # \u2190 Correcto
+                        "dialogues": []
+                    }
+                ]
+            }
+        }
+    
+        problemas = detectar_cambios_no_propagados(proyecto)
+    
+        # Debe detectar 1 problema en escena 1
+>       assert len(problemas) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\test_baseline_quick.py:50: AssertionError
+____________________ test_detectar_dialogos_exceden_tiempo ____________________
+
+    def test_detectar_dialogos_exceden_tiempo():
+        """Verifica que detecta dißlogos que no caben en tiempo asignado."""
+        proyecto = {
+            "breakdown": {
+                "scenes": [
+                    {
+                        "id": 1,
+                        "duration_sec": 6,
+                        "dialogues": [
+                            {
+                                "character_id": "P1",
+                                "text": "Una dos tres cuatro cinco seis"  # 6 palabras = ~2.4s + 3s acci¾n + 1s = 6.4s (cabe)
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "duration_sec": 6,
+                        "dialogues": [
+                            {
+                                "character_id": "P1",
+                                "text": "Uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince"  # 15 palabras = ~6s + 3s + 1s = 10s (NO cabe)
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    
+        problemas = detectar_dialogos_exceden_tiempo(proyecto)
+    
+        # Debe detectar 1 problema en escena 2
+>       assert len(problemas) == 1
+E       AssertionError: assert 2 == 1
+E        +  where 2 = len([{'duration_sec': 6, 'escena_id': 1, 'exceso_segundos': 0.4, 'severidad': 'media', ...}, {'duration_sec': 6, 'escena_id': 2, 'exceso_segundos': 4.0, 'severidad': 'alta', ...}])
+
+tests\test_baseline_quick.py:114: AssertionError
+_____________________ test_detectar_respuestas_truncadas ______________________
+
+    def test_detectar_respuestas_truncadas():
+        """Verifica que detecta respuestas LLM truncadas."""
+        proyecto = {
+            "breakdown": {
+                "scenes": [
+                    {"id": 1, "dialogues": [{"text": "Hola"}]},
+                    {"id": 2, "dialogues": []}  # \u2190 Sin di\xe1logos (posible truncamiento)
+                ]
+            },
+            "personajes_completos": [
+                {"id": "P1", "prompt_visual_final": "Cinematic portrait..."},
+                {"id": "P2", "prompt_visual_final": ""}  # \u2190 Vac\xedo (truncado)
+            ]
+        }
+    
+        problemas = detectar_respuestas_truncadas(proyecto)
+    
+        # Debe detectar 2 problemas (escena sin dißlogos + personaje sin prompt)
+>       assert len(problemas) == 2
+E       AssertionError: assert 3 == 2
+E        +  where 3 = len([{'esperado_minimo': 4, 'num_escenas': 2, 'paso': 'desglose', 'severidad': 'alta', ...}, {'escena_id': 2, 'paso': 'desglose', 'problema': '┌ltima escena sin dißlogos', 'severidad': 'media', ...}, {'paso': 'personajes', 'personaje_id': 'P2', 'problema': 'Falta prompt_visual_final', 'severidad': 'alta', ...}])
+
+tests\test_baseline_quick.py:158: AssertionError
+_________________________ test_baseline_no_problemas __________________________
+
+    def test_baseline_no_problemas():
+        """Verifica que proyecto perfecto no genera problemas."""
+        proyecto = {
+            "duracion_s": 60,
+            "version_elegida": {
+                "que_cambia": "Ninguno ù adaptaci¾n fiel",  # Sin cambios
+                "personajes": [
+                    {"id": "P1", "especie": "pulpo"}
+                ],
+                "duracion_sugerida_s": 60  # Coincide con objetivo
+            },
+            "breakdown": {
+                "characters": [
+                    {"id": "P1", "especie": "pulpo"}  # Misma especie
+                ],
+                "scenes": [
+                    {
+                        "id": 1,
+                        "duration_sec": 6,
+                        "dialogues": [
+                            {"character_id": "P1", "text": "Hola"}  # 1 palabra, cabe perfectamente
+                        ]
+                    }
+                ],
+                "total_seconds": 60
+            },
+            "personajes_completos": [
+                {
+                    "id": "P1",
+                    "especie": "pulpo",
+                    "ancla_consistencia": "Pulpo morado con tentßculos",  # Menciona "pulpo"
+                    "prompt_visual_final": "Cinematic portrait..."
+                }
+            ]
+        }
+    
+        # Ejecutar todos los detectores
+        cambios = detectar_cambios_no_propagados(proyecto)
+        especies = detectar_especie_divergente(proyecto)
+        dialogos = detectar_dialogos_exceden_tiempo(proyecto)
+        duracion = detectar_duracion_sugerida_ignorada(proyecto)
+        truncadas = detectar_respuestas_truncadas(proyecto)
+    
+        # No debe haber problemas
+        assert len(cambios) == 0
+        assert len(especies) == 0
+        assert len(dialogos) == 0
+        assert len(duracion) == 0
+>       assert len(truncadas) == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = len([{'esperado_minimo': 4, 'num_escenas': 1, 'paso': 'desglose', 'severidad': 'alta', ...}])
+
+tests\test_baseline_quick.py:211: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\cacheprovider.py:475
+  C:\ProyectoTikTok\.venv\Lib\site-packages\_pytest\cacheprovider.py:475: PytestCacheWarning: could not create cache path C:\ProyectoTikTok\.pytest_cache\v\cache\nodeids: [WinError 5] Acceso denegado: 'C:\\ProyectoTikTok\\.pytest_cache\\v\\cache'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+.venv\Lib\site-packages\_pytest\cacheprovider.py:429
+  C:\ProyectoTikTok\.venv\Lib\site-packages\_pytest\cacheprovider.py:429: PytestCacheWarning: could not create cache path C:\ProyectoTikTok\.pytest_cache\v\cache\lastfailed: [WinError 5] Acceso denegado: 'C:\\ProyectoTikTok\\.pytest_cache\\v\\cache'
+    config.cache.set("cache/lastfailed", self.lastfailed)
+
+.venv\Lib\site-packages\_pytest\stepwise.py:51
+  C:\ProyectoTikTok\.venv\Lib\site-packages\_pytest\stepwise.py:51: PytestCacheWarning: could not create cache path C:\ProyectoTikTok\.pytest_cache\v\cache\stepwise: [WinError 5] Acceso denegado: 'C:\\ProyectoTikTok\\.pytest_cache\\v\\cache'
+    session.config.cache.set(STEPWISE_CACHE_DIR, [])
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_baseline_quick.py::test_detectar_cambios_no_propagados - as...
+FAILED tests/test_baseline_quick.py::test_detectar_dialogos_exceden_tiempo - ...
+FAILED tests/test_baseline_quick.py::test_detectar_respuestas_truncadas - Ass...
+FAILED tests/test_baseline_quick.py::test_baseline_no_problemas - AssertionEr...
+=================== 4 failed, 2 passed, 3 warnings in 1.29s ===================

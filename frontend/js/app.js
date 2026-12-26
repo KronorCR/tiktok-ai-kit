@@ -4,8 +4,9 @@
  */
 
 import { createSession, getSession } from './api.js';
-import { getState, setState, getSessionId, setSessionId, setProject } from './state.js';
+import { getState, setState, getSessionId, setSessionId, setProject, getProject } from './state.js';
 import { Paso0Inicio } from './pasos/paso0-inicio.js';
+import { renderSidebar } from './components/sidebar.js';
 
 console.log('TikTok Historia Generator V2 - Loaded');
 
@@ -186,48 +187,33 @@ async function init() {
   const appContainer = document.getElementById('app');
   
   try {
-    // Verificar si existe sesión en estado local
-    let sessionId = getSessionId();
-    let proyecto = null;
+    // LÓGICA REPLICADA DE app_v2.py:
+    // SIEMPRE crear proyecto nuevo al inicio
+    // El usuario puede cargar sesión existente desde el sidebar
+    
+    console.log('Creando nueva sesión...');
+    const response = await createSession({
+      modo: null,
+      idioma: 'es-419',
+      duracion_s: 72,
+      duracion_modo: 'largo',
+      num_partes: 1,
+      paso_actual: 'inicio',
+      pasos_completos: []
+    });
+    
+    const sessionId = response.session_id;
+    const proyecto = response.proyecto;
+    
+    // Guardar en estado local
+    setSessionId(sessionId);
+    setProject(proyecto);
+    
+    console.log('Nueva sesión creada:', sessionId);
 
-    if (sessionId) {
-      // Intentar cargar sesión existente
-      try {
-        const response = await getSession(sessionId);
-        proyecto = response.proyecto;
-        console.log('Sesión existente cargada:', sessionId);
-      } catch (err) {
-        console.warn('Sesión no encontrada, creando nueva:', err);
-        sessionId = null;
-      }
-    }
-
-    // Si no hay sesión válida, crear nueva
-    if (!sessionId) {
-      const response = await createSession({
-        modo: null,
-        idioma: 'es-419',
-        duracion_s: 72,
-        duracion_modo: 'largo',
-        num_partes: 1,
-        paso_actual: 'inicio',
-        pasos_completos: []
-      });
-      sessionId = response.session_id;
-      proyecto = response.proyecto;
-      
-      // Guardar en estado local
-      setSessionId(sessionId);
-      setProject(proyecto);
-      
-      console.log('Nueva sesión creada:', sessionId);
-    } else {
-      // Actualizar estado local
-      setProject(proyecto);
-    }
-
-    // Renderizar barra de progreso
+    // Renderizar barra de progreso y sidebar
     renderBarraProgreso();
+    await renderSidebar();
 
     // Renderizar Paso 0 en su contenedor
     const paso0Container = document.getElementById('paso0-contenido');

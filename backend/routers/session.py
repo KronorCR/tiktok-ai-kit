@@ -23,17 +23,31 @@ router = APIRouter()
 async def catalogo_estilos():
     """
     Cargar catálogo completo de estilos
-    Replica session_store.py::cargar_catalogo_estilos()
+    Lee directamente data/estilos_catalogo.json
     
     Returns:
         { "categorias": [...] }
     """
     try:
-        from session_store import cargar_catalogo_estilos
+        import json
+        from pathlib import Path
         
-        catalogo = cargar_catalogo_estilos()
+        # Leer directamente el JSON sin imports problemáticos
+        catalogo_path = Path(__file__).parent.parent.parent / "data" / "estilos_catalogo.json"
+        
+        if not catalogo_path.is_file():
+            raise HTTPException(status_code=404, detail="Catálogo no encontrado")
+        
+        with open(catalogo_path, 'r', encoding='utf-8') as f:
+            catalogo = json.load(f)
+        
+        if not isinstance(catalogo, list):
+            raise HTTPException(status_code=500, detail="Formato de catálogo inválido")
+        
         return {"categorias": catalogo}
         
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error cargando catálogo: {e}")
 

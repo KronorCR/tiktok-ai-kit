@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Import Paso1Estilo</title>
+</head>
+<body>
+    <h1>Test de importación</h1>
+    <div id="output"></div>
+    
+    <script type="module">
+        const output = document.getElementById('output');
+        
+        try {
+            output.innerHTML += '<p>Intentando importar paso1-estilo.js...</p>';
+            
+            const module = await import('./js/pasos/paso1-estilo.js');
+            output.innerHTML += '<p>✓ Módulo cargado</p>';
+            output.innerHTML += `<p>Exports: ${Object.keys(module).join(', ')}</p>`;
+            
+            if (module.Paso1Estilo) {
+                output.innerHTML += '<p>✓ Paso1Estilo existe</p>';
+                output.innerHTML += `<p>Tipo: ${typeof module.Paso1Estilo}</p>`;
+                
+                // Intentar instanciar
+                const container = document.createElement('div');
+                const instance = new module.Paso1Estilo(container);
+                output.innerHTML += '<p>✓ Instancia creada correctamente</p>';
+            } else {
+                output.innerHTML += '<p>✗ Paso1Estilo no encontrado en el módulo</p>';
+            }
+            
+        } catch (err) {
+            output.innerHTML += `<p style="color: red;">✗ ERROR: ${err.message}</p>`;
+            output.innerHTML += `<p style="color: red;">Stack: ${err.stack}</p>`;
+            console.error('Error completo:', err);
+        }
+    </script>
+</body>
+</html>

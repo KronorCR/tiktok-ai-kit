@@ -1,0 +1,14 @@
+@echo off
+set TURSO_DATABASE_URL=libsql://tiktokia-tiktokia.aws-us-east-1.turso.io
+set TURSO_AUTH_TOKEN=eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTgwOTY0MjAsImlkIjoiMDFhMjVjZWEtNzQwMS03NjYzLTgwZWMtY2NlOTZkYzEwMjM5Iiwia2lkIjoiVWplU3gxQUpkRXB4dHVFYjJkcTRlQTQ5bHc5Tno2Y1RiS05lV2w0a0E0TSIsInJpZCI6IjFlZDBjNTU0LTk4MjUtNDRmNi1iYWU1LTg5YjZkYzAxOGE5ZiJ9.jRd2zUPLEedl6xl57pbM_d8ItyVG9ulcCcDWjm7UgHXUJZnnQdlvJ4wsxgWlPW1PJ-Oa3f6kmgTeBD0CShoqBA
+
+echo Instalando libsql-experimental...
+.\.venv\Scripts\pip.exe install libsql-experimental
+
+echo.
+echo Ejecutando diagnostico...
+.\.venv\Scripts\python.exe query_turso_frutas.py
+
+echo.
+echo Resultado:
+type DIAGNOSTICO_COMPLETO_FRUTAS.md

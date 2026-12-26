@@ -1,0 +1,1353 @@
+...........FF...EE.EEF.FF.EEEE.....F.F...F.FF...........F.F.FFFF........ [  9%]
+....FFFF.F.F..F.FFF.FF............FFFFFFFFF..F.F.FFFFF.FFFFFFF.......... [ 18%]
+...FF.......FFFFFFFFFs..FFFFFFFF..................F..................... [ 27%]
+.......FF............FF...F...F...................F........F............ [ 36%]
+....FF...............FFFF............FFFFFFF..........................F. [ 45%]
+........................................................................ [ 54%]
+........................................................................ [ 63%]
+........................................................................ [ 72%]
+........................................................................ [ 81%]
+.................F.............F...F......FFFFFFFFFF.F..FF.............. [ 90%]
+...............F..F...........FF.FFFFFFFFFFFF........................... [ 99%]
+...FF                                                                    [100%]
+=================================== ERRORS ====================================
+__ ERROR at setup of TestVideoGeneration.test_generate_video_validates_input __
+tests\test_api_integration.py:28: in mock_db
+    with patch("libsql_experimental.connect") as mock:
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py:1451: in __enter__
+    self.target = self.getter()
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\pkgutil.py:513: in resolve_name
+    mod = importlib.import_module(modname)
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1324: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'libsql_experimental'
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vacío)
+______ ERROR at setup of TestVideoGeneration.test_generate_video_success ______
+tests\test_api_integration.py:28: in mock_db
+    with patch("libsql_experimental.connect") as mock:
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py:1451: in __enter__
+    self.target = self.getter()
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\pkgutil.py:513: in resolve_name
+    mod = importlib.import_module(modname)
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1324: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'libsql_experimental'
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vacío)
+_____________ ERROR at setup of TestMetrics.test_metrics_overview _____________
+tests\test_api_integration.py:28: in mock_db
+    with patch("libsql_experimental.connect") as mock:
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py:1451: in __enter__
+    self.target = self.getter()
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\pkgutil.py:513: in resolve_name
+    mod = importlib.import_module(modname)
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1324: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'libsql_experimental'
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vacío)
+______________ ERROR at setup of TestMetrics.test_metrics_cached ______________
+tests\test_api_integration.py:28: in mock_db
+    with patch("libsql_experimental.connect") as mock:
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py:1451: in __enter__
+    self.target = self.getter()
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\pkgutil.py:513: in resolve_name
+    mod = importlib.import_module(modname)
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1324: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'libsql_experimental'
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vacío)
+_______________ ERROR at setup of test_generate_video_con_auth ________________
+tests\test_api_videos.py:32: in api_key
+    conn.execute(
+E   sqlite3.OperationalError: no such table: api_keys
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vac\xedo)\n\u26a0\ufe0f  no such table: main.api_keys\n\u26a0\ufe0f  no such table: main.video_jobs\n\u26a0\ufe0f  no such table: main.video_jobs\n\u2705 Schema de API inicializado correctamente
+______________ ERROR at setup of test_generate_video_sin_prompt _______________
+tests\test_api_videos.py:32: in api_key
+    conn.execute(
+E   sqlite3.OperationalError: no such table: api_keys
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vac\xedo)\n\u26a0\ufe0f  no such table: main.api_keys\n\u26a0\ufe0f  no such table: main.video_jobs\n\u26a0\ufe0f  no such table: main.video_jobs\n\u2705 Schema de API inicializado correctamente
+___________________ ERROR at setup of test_get_video_status ___________________
+tests\test_api_videos.py:32: in api_key
+    conn.execute(
+E   sqlite3.OperationalError: no such table: api_keys
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vac\xedo)\n\u26a0\ufe0f  no such table: main.api_keys\n\u26a0\ufe0f  no such table: main.video_jobs\n\u26a0\ufe0f  no such table: main.video_jobs\n\u2705 Schema de API inicializado correctamente
+______________ ERROR at setup of test_get_video_status_not_found ______________
+tests\test_api_videos.py:32: in api_key
+    conn.execute(
+E   sqlite3.OperationalError: no such table: api_keys
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vac\xedo)\n\u26a0\ufe0f  no such table: main.api_keys\n\u26a0\ufe0f  no such table: main.video_jobs\n\u26a0\ufe0f  no such table: main.video_jobs\n\u2705 Schema de API inicializado correctamente
+================================== FAILURES ===================================
+____________________ TestHealthEndpoints.test_health_check ____________________
+tests\test_api_integration.py:45: in test_health_check
+    assert data["status"] == "healthy"
+E   AssertionError: assert 'ok' == 'healthy'
+E     
+E     - healthy
+E     + ok
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vacío)
+---------------------------- Captured stdout call -----------------------------
+[2m2026-12-24T06:46:32.986853Z[0m [[32m[1minfo     [0m] [1mrequest_started               [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35mNone[0m [36mcontent_type[0m=[35mNone[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/health[0m [36mrequest_id[0m=[35m0a919827-8ea0-460f-b768-2b7e0d8a180a[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+[2m2026-12-24T06:46:32.986853Z[0m [[32m[1minfo     [0m] [1mrequest_completed             [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35m82[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mlatency_ms[0m=[35m0[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/health[0m [36mrequest_id[0m=[35m0a919827-8ea0-460f-b768-2b7e0d8a180a[0m [36mstatus_code[0m=[35m200[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+____________________ TestHealthEndpoints.test_status_check ____________________
+tests\test_api_integration.py:53: in test_status_check
+    assert "api" in data
+E   AssertionError: assert 'api' in {'services': {'database': 'sqlite', 'llm_providers': {'cohere': False, 'deepseek': False, 'gemini': False}, 'providers...': {'available_gb': 17.68, 'percent': 43.8, 'total_gb': 31.46}}, 'timestamp': '2026-12-24T06:46:33.271091+00:00Z', ...}
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vacío)
+---------------------------- Captured stdout call -----------------------------
+[2m2026-12-24T06:46:33.168740Z[0m [[32m[1minfo     [0m] [1mrequest_started               [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35mNone[0m [36mcontent_type[0m=[35mNone[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/status[0m [36mrequest_id[0m=[35md4ebed9a-6b41-4d9d-b0dd-1151a7ed9450[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+[2m2026-12-24T06:46:33.271091Z[0m [[32m[1minfo     [0m] [1mrequest_completed             [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35m352[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mlatency_ms[0m=[35m102[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/status[0m [36mrequest_id[0m=[35md4ebed9a-6b41-4d9d-b0dd-1151a7ed9450[0m [36mstatus_code[0m=[35m200[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+______________ TestSecurityHeaders.test_security_headers_present ______________
+tests\test_api_integration.py:171: in test_security_headers_present
+    assert "X-Content-Type-Options" in response.headers
+E   AssertionError: assert 'X-Content-Type-Options' in Headers([('Content-Type', 'application/json'), ('Content-Length', '131'), ('X-RateLimit-Limit', '300'), ('X-RateLimit-...Retry-After', '3599'), ('Access-Control-Allow-Origin', '*'), ('X-Request-ID', '1c9e1bc7-5faa-426d-bc01-43bdaa0722c7')])
+E    +  where Headers([('Content-Type', 'application/json'), ('Content-Length', '131'), ('X-RateLimit-Limit', '300'), ('X-RateLimit-...Retry-After', '3599'), ('Access-Control-Allow-Origin', '*'), ('X-Request-ID', '1c9e1bc7-5faa-426d-bc01-43bdaa0722c7')]) = <WrapperTestResponse streamed [429 TOO MANY REQUESTS]>.headers
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vacío)
+---------------------------- Captured stdout call -----------------------------
+[2m2026-12-24T06:46:33.836710Z[0m [[32m[1minfo     [0m] [1mrequest_started               [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35mNone[0m [36mcontent_type[0m=[35mNone[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/health[0m [36mrequest_id[0m=[35m1c9e1bc7-5faa-426d-bc01-43bdaa0722c7[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+[2m2026-12-24T06:46:33.836710Z[0m [[32m[1minfo     [0m] [1mrequest_completed             [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35m131[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mlatency_ms[0m=[35m0[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/health[0m [36mrequest_id[0m=[35m1c9e1bc7-5faa-426d-bc01-43bdaa0722c7[0m [36mstatus_code[0m=[35m429[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+______________ TestAdminEndpoints.test_admin_requires_admin_key _______________
+tests\test_api_integration.py:191: in test_admin_requires_admin_key
+    assert response.status_code == 401
+E   assert 404 == 401
+E    +  where 404 = <WrapperTestResponse streamed [404 NOT FOUND]>.status_code
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vacío)
+---------------------------- Captured stdout call -----------------------------
+[2m2026-12-24T06:46:33.886132Z[0m [[32m[1minfo     [0m] [1mrequest_started               [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35mNone[0m [36mcontent_type[0m=[35mNone[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/admin/health/dashboard[0m [36mrequest_id[0m=[35m01e0627d-8e0e-4f75-821d-0154d0e23b79[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+[2m2026-12-24T06:46:33.886132Z[0m [[32m[1minfo     [0m] [1mrequest_completed             [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35m80[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mlatency_ms[0m=[35m0[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/admin/health/dashboard[0m [36mrequest_id[0m=[35m01e0627d-8e0e-4f75-821d-0154d0e23b79[0m [36mstatus_code[0m=[35m404[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+_______________ TestAdminEndpoints.test_admin_health_dashboard ________________
+tests\test_api_integration.py:200: in test_admin_health_dashboard
+    assert response.status_code in [200, 401]
+E   assert 404 in [200, 401]
+E    +  where 404 = <WrapperTestResponse streamed [404 NOT FOUND]>.status_code
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vacío)
+---------------------------- Captured stdout call -----------------------------
+[2m2026-12-24T06:46:33.902914Z[0m [[32m[1minfo     [0m] [1mrequest_started               [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35mNone[0m [36mcontent_type[0m=[35mNone[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/admin/health/dashboard[0m [36mrequest_id[0m=[35m20f7e889-7d2a-4970-ac56-413e9e168e35[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+[2m2026-12-24T06:46:33.902914Z[0m [[32m[1minfo     [0m] [1mrequest_completed             [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35m80[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mlatency_ms[0m=[35m0[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/admin/health/dashboard[0m [36mrequest_id[0m=[35m20f7e889-7d2a-4970-ac56-413e9e168e35[0m [36mstatus_code[0m=[35m404[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+________________________ test_import_app_v2_sin_error _________________________
+tests\test_app_v2.py:193: in test_import_app_v2_sin_error
+    assert importados.isdisjoint(prohibidos), (
+E   AssertionError: app_v2.py solo debe importar el backend permitido ['constants', 'db', 'historia', 'llm', 'pasos_llm', 'pipeline_utils', 'produccion', 'schemas_v2', 'session_store', 'shared_imports']: {'logging_config'}
+E   assert False
+E    +  where False = <built-in method isdisjoint of set object at 0x0000015C0E8ACE40>({'benchmark_p0a', 'budget', 'config', 'db_cloud', 'ingest_bd', 'init_api_schema', ...})
+E    +    where <built-in method isdisjoint of set object at 0x0000015C0E8ACE40> = {'__future__', 'constants', 'copy', 'datetime', 'historia', 'html', ...}.isdisjoint
+---------------------------- Captured stdout call -----------------------------
+2026-12-24T06:46:34.453608Z [info     ] logging_configured             app=tiktok-ai-kit environment=development ip=127.0.0.1 method=POST path=/api/videos/generate production=False request_id=abd90b42-1eee-4748-b8ec-cdb6dcf8e2b6 service=streamlit user_agent=Werkzeug/3.1.9
+---------------------------- Captured stderr call -----------------------------
+2026-12-24 01:46:34.453 No runtime found, using MemoryCacheStorageManager
+2026-12-24 01:46:34.469 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+___________________ test_catalogo_estilos_y_schema_sin_defs ___________________
+tests\test_app_v2.py:255: in test_catalogo_estilos_y_schema_sin_defs
+    assert len(catalogo) == 6
+E   AssertionError: assert 7 == 6
+E    +  where 7 = len([{'categoria': 'Realistas', 'descripcion_categoria': 'Parece una pelÃƒÂ\xadcula de verdad.', 'estilos': [{'categoria':...Â\xads moderno y realista.', 'fruit_mode': 'ninguna', 'id': 'cucarachas', ...}, ...], 'nombre': 'Grilla general'}, ...])
+____________ test_apptest_flujo_paso0_paso1_paso2_gemini_y_manual _____________
+tests\test_app_v2.py:391: in test_apptest_flujo_paso0_paso1_paso2_gemini_y_manual
+    at.button(key="btn_ver_estilo_fruta_disney").click().run()
+.venv\Lib\site-packages\streamlit\testing\v1\element_tree.py:256: in __call__
+    raise KeyError(key)
+E   KeyError: 'btn_ver_estilo_fruta_disney'
+---------------------------- Captured stdout call -----------------------------
+2026-12-24T06:46:34.684044Z [info     ] logging_configured             app=tiktok-ai-kit environment=development production=False service=streamlit
+2026-12-24T06:46:34.686719Z [info     ] streamlit_app_started          app=tiktok-ai-kit environment=development service=streamlit
+2026-12-24T06:46:34.687231Z [info     ] creating_new_project           app=tiktok-ai-kit environment=development service=streamlit
+2026-12-24T06:46:34.689520Z [info     ] project_created                app=tiktok-ai-kit environment=development modo=None service=streamlit session_id=46aaa522dc94
+2026-12-24T06:46:34.761661Z [info     ] logging_configured             app=tiktok-ai-kit environment=development production=False service=streamlit
+2026-12-24T06:46:34.762668Z [info     ] streamlit_app_started          app=tiktok-ai-kit environment=development service=streamlit
+2026-12-24T06:46:34.786030Z [info     ] logging_configured             app=tiktok-ai-kit environment=development production=False service=streamlit
+2026-12-24T06:46:34.787040Z [info     ] streamlit_app_started          app=tiktok-ai-kit environment=development service=streamlit
+---------------------------- Captured stderr call -----------------------------
+2026-12-24 01:46:34.658 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+______________________ test_schemas_y_logica_pasos_3_4_5 ______________________
+tests\test_app_v2.py:777: in test_schemas_y_logica_pasos_3_4_5
+    bd = app_v2.generar_desglose_ollama(
+src\pasos_llm.py:1259: in generar_desglose_ollama
+    mensajes = _construir_prompt_desglose(proyecto)
+src\pasos_llm.py:918: in _construir_prompt_desglose
+    req = _build_desglose(proyecto, provider="ollama")
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+_____________________ test_apptest_pasos_3_4_5_completos ______________________
+tests\test_app_v2.py:859: in test_apptest_pasos_3_4_5_completos
+    assert mock_orch.call_count >= 1  # Fase 7: generador + revisor si hay providers
+E   AssertionError: assert 0 >= 1
+E    +  where 0 = <MagicMock name='call' id='1494895672640'>.call_count
+---------------------------- Captured stdout call -----------------------------
+2026-12-24T06:46:35.520531Z [info     ] logging_configured             app=tiktok-ai-kit environment=development production=False service=streamlit
+2026-12-24T06:46:35.521037Z [info     ] streamlit_app_started          app=tiktok-ai-kit environment=development service=streamlit
+2026-12-24T06:46:37.636332Z [info     ] logging_configured             app=tiktok-ai-kit environment=development production=False service=streamlit
+2026-12-24T06:46:37.637621Z [info     ] streamlit_app_started          app=tiktok-ai-kit environment=development service=streamlit
+---------------------------- Captured stderr call -----------------------------
+2026-12-24 01:46:35.503 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:35.503 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+------------------------------ Captured log call ------------------------------
+WARNING  pasos_llm:pasos_llm.py:1249 generar_desglose_ollama: orquestador falló (TypeError: registrar_evento() got an unexpected keyword argument 'paso').
+WARNING  pasos_llm:pasos_llm.py:1249 generar_desglose_ollama: orquestador falló (TypeError: registrar_evento() got an unexpected keyword argument 'paso').
+_____________________ test_detectar_cambios_no_propagados _____________________
+tests\test_baseline_quick.py:50: in test_detectar_cambios_no_propagados
+    assert len(problemas) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+____________________ test_detectar_dialogos_exceden_tiempo ____________________
+tests\test_baseline_quick.py:114: in test_detectar_dialogos_exceden_tiempo
+    assert len(problemas) == 1
+E   AssertionError: assert 2 == 1
+E    +  where 2 = len([{'duration_sec': 6, 'escena_id': 1, 'exceso_segundos': 0.4, 'severidad': 'media', ...}, {'duration_sec': 6, 'escena_id': 2, 'exceso_segundos': 4.0, 'severidad': 'alta', ...}])
+_____________________ test_detectar_respuestas_truncadas ______________________
+tests\test_baseline_quick.py:158: in test_detectar_respuestas_truncadas
+    assert len(problemas) == 2
+E   AssertionError: assert 3 == 2
+E    +  where 3 = len([{'esperado_minimo': 4, 'num_escenas': 2, 'paso': 'desglose', 'severidad': 'alta', ...}, {'escena_id': 2, 'paso': 'des... ...}, {'paso': 'personajes', 'personaje_id': 'P2', 'problema': 'Falta prompt_visual_final', 'severidad': 'alta', ...}])
+_________________________ test_baseline_no_problemas __________________________
+tests\test_baseline_quick.py:211: in test_baseline_no_problemas
+    assert len(truncadas) == 0
+E   AssertionError: assert 1 == 0
+E    +  where 1 = len([{'esperado_minimo': 4, 'num_escenas': 1, 'paso': 'desglose', 'severidad': 'alta', ...}])
+__________________________ test_budget_check_passes ___________________________
+tests\test_budget.py:20: in test_budget_check_passes
+    assert result.returncode == 0, (
+E   AssertionError: budget.py --check falló (rc=1):
+E     stdout:
+E     
+E     ============================================================
+E       budget.py -- Verificación de cifras del proyecto
+E     ============================================================
+E     
+E     stderr:
+E     Traceback (most recent call last):
+E       File "C:\ProyectoTikTok\src\budget.py", line 286, in <module>
+E         main()
+E       File "C:\ProyectoTikTok\src\budget.py", line 277, in main
+E         all_ok = print_report(checks)
+E                  ^^^^^^^^^^^^^^^^^^^^
+E       File "C:\ProyectoTikTok\src\budget.py", line 181, in print_report
+E         print("\n\U0001f4e6 TOKENS POR KIT")
+E       File "C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\encodings\cp1252.py", line 19, in encode
+E         return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     UnicodeEncodeError: 'charmap' codec can't encode character '\U0001f4e6' in position 2: character maps to <undefined>
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['C:\\ProyectoTikTok\\.venv\\Scripts\\python.exe', 'C:\\ProyectoTikTok\\src\\budget.py', '--chec...EncodeError: \'charmap\' codec can\'t encode character \'\\U0001f4e6\' in position 2: character maps to <undefined>\n').returncode
+___________________________ test_budget_json_output ___________________________
+tests\test_budget.py:36: in test_budget_json_output
+    data = json.loads(result.stdout)
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\json\__init__.py:346: in loads
+    return _default_decoder.decode(s)
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\json\decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+C:\Users\USUARIO\AppData\Local\Programs\Python\Python312\Lib\json\decoder.py:356: in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+E   json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+__________________ test_catalogo_tiene_veinticuatro_estilos ___________________
+tests\test_catalogo.py:29: in test_catalogo_tiene_veinticuatro_estilos
+    assert len(_estilos()) == 24
+E   AssertionError: assert 58 == 24
+E    +  where 58 = len([{'categoria': 'Realistas', 'descripcion': 'Conserva tu video tal como es: mismos colores, rostros y escenas, sin tran...idos y cotidianos: cocinas, salas y calles de barrio.', 'fruit_mode': 'ninguna', 'id': 'humano-3d-pelicula', ...}, ...])
+E    +    where [{'categoria': 'Realistas', 'descripcion': 'Conserva tu video tal como es: mismos colores, rostros y escenas, sin tran...idos y cotidianos: cocinas, salas y calles de barrio.', 'fruit_mode': 'ninguna', 'id': 'humano-3d-pelicula', ...}, ...] = _estilos()
+________________ test_todo_estilo_pasa_el_contrato_estilo_pack ________________
+tests\test_catalogo.py:42: in test_todo_estilo_pasa_el_contrato_estilo_pack
+    assert not rotos, f"estilos incompletos: {rotos}"
+E   AssertionError: estilos incompletos: {'original': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'original', 'nombr...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'original', 'nombr...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'original', 'nombr...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'original', 'nombr...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'pelicula_realista': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'pelicula_realista...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'pelicula_realista...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'pelicula_realista...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'pelicula_realista...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'hiperrealista': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'hiperrealista', '...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'hiperrealista', '...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'hiperrealista', '...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'hiperrealista', '...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'humano-realista': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'humano-realista',...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'humano-realista',...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'humano-realista',...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'humano-realista',...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'gorditos-mexicanos': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'gorditos-mexicano...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'gorditos-mexicano...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'gorditos-mexicano...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'gorditos-mexicano...categoria': 'Realistas'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'humano-3d-pelicula': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'humano-3d-pelicul...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'humano-3d-pelicul...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'humano-3d-pelicul...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'humano-3d-pelicul...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'cartoon-exagerado': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'cartoon-exagerado...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'cartoon-exagerado...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'cartoon-exagerado...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'cartoon-exagerado...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'cuento-de-hadas': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'cuento-de-hadas',...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'cuento-de-hadas',...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'cuento-de-hadas',...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'cuento-de-hadas',...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'humano-videojuego': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'humano-videojuego...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'humano-videojuego...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'humano-videojuego...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'humano-videojuego...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'humanoide-frutal': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'humanoide-frutal'...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'humanoide-frutal'...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'humanoide-frutal'...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'humanoide-frutal'...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'ps2-humanos': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'ps2-humanos', 'no...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'ps2-humanos', 'no...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'ps2-humanos', 'no...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'ps2-humanos', 'no...ia': 'Humanos animados'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'frutas-grotescas': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'frutas-grotescas'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'frutas-grotescas'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'frutas-grotescas'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'frutas-grotescas'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'animales-marinos': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'animales-marinos'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'animales-marinos'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'animales-marinos'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'animales-marinos'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'encanto': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'encanto', 'nombre...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'encanto', 'nombre...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'encanto', 'nombre...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'encanto', 'nombre...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'hollywood-frutal': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'hollywood-frutal'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'hollywood-frutal'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'hollywood-frutal'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'hollywood-frutal'...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'hiperrealista-pixar': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'hiperrealista-pix...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'hiperrealista-pix...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'hiperrealista-pix...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'hiperrealista-pix...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'fruta-humana': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'fruta-humana', 'n...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'fruta-humana', 'n...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'fruta-humana', 'n...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'fruta-humana', 'n...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'fruta-disney': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'fruta-disney', 'n...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'fruta-disney', 'n...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'fruta-disney', 'n...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'fruta-disney', 'n...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'animales': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'animales', 'nombr...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'animales', 'nombr...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'animales', 'nombr...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'animales', 'nombr...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'chibi-fruta': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'chibi-fruta', 'no...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'chibi-fruta', 'no...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'chibi-fruta', 'no...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'chibi-fruta', 'no...arÃƒÂ\\xads moderno)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'monstruos-tiernos': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'monstruos-tiernos...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'monstruos-tiernos...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'monstruos-tiernos...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'monstruos-tiernos...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'bebes-dragon': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'bebes-dragon', 'n...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'bebes-dragon', 'n...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'bebes-dragon', 'n...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'bebes-dragon', 'n...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'elementales': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'elementales', 'no...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'elementales', 'no...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'elementales', 'no...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'elementales', 'no...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'robots-vintage': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'robots-vintage', ...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'robots-vintage', ...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'robots-vintage', ...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'robots-vintage', ...a': 'FantÃƒÂ¡stico'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'cabezas-de-telefono': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'cabezas-de-telefo... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'cabezas-de-telefo... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'cabezas-de-telefo... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'cabezas-de-telefo... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'bubble-tea': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'bubble-tea', 'nom... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'bubble-tea', 'nom... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'bubble-tea', 'nom... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'bubble-tea', 'nom... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'cafe-gourmet': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'cafe-gourmet', 'n... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'cafe-gourmet', 'n... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'cafe-gourmet', 'n... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'cafe-gourmet', 'n... (ParÃƒÂ\\xads real)'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'videojuego': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'videojuego', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'videojuego', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'videojuego', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'videojuego', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'robot': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'robot', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'robot', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'robot', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'robot', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'galaxia': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'galaxia', 'nombre...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'galaxia', 'nombre...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'galaxia', 'nombre...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'galaxia', 'nombre...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'cine-negro': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'cine-negro', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'cine-negro', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'cine-negro', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'cine-negro', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'y2k': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'y2k', 'nombre': '...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'y2k', 'nombre': '...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'y2k', 'nombre': '...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'y2k', 'nombre': '...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'cucarachas': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'cucarachas', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'cucarachas', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'cucarachas', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'cucarachas', 'nom...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'gatos': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'gatos', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'gatos', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'gatos', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'gatos', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'perros': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'perros', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'perros', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'perros', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'perros', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'neon': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'neon', 'nombre': ...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'neon', 'nombre': ...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'neon', 'nombre': ...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'neon', 'nombre': ...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'terror': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'terror', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'terror', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'terror', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'terror', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'anime': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'anime', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'anime', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'anime', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'anime', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'anos-80': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'anos-80', 'nombre...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'anos-80', 'nombre...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'anos-80', 'nombre...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'anos-80', 'nombre...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'comics': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'comics', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'comics', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'comics', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'comics', 'nombre'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'ps2': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'ps2', 'nombre': '...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'ps2', 'nombre': '...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'ps2', 'nombre': '...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'ps2', 'nombre': '...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'pixel-art': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'pixel-art', 'nomb...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'pixel-art', 'nomb...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'pixel-art', 'nomb...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'pixel-art', 'nomb...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'simulacion-vida': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'simulacion-vida',...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'simulacion-vida',...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'simulacion-vida',...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'simulacion-vida',...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'cubos': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'cubos', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'cubos', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'cubos', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'cubos', 'nombre':...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'fruta-disfrazada': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'fruta-disfrazada'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'fruta-disfrazada'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'fruta-disfrazada'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'fruta-disfrazada'...oria': 'Grilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'oro-y-cromo': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'oro-y-cromo', 'no...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'oro-y-cromo', 'no...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'oro-y-cromo', 'no...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'oro-y-cromo', 'no...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'holografico': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'holografico', 'no...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'holografico', 'no...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'holografico', 'no...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'holografico', 'no...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'cristal': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'cristal', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'cristal', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'cristal', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'cristal', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'frasco': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'frasco', 'nombre'...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'frasco', 'nombre'...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'frasco', 'nombre'...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'frasco', 'nombre'...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'plastilina': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'plastilina', 'nom...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'plastilina', 'nom...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'plastilina', 'nom...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'plastilina', 'nom...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'peluche': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'peluche', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'peluche', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'peluche', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'peluche', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'gomita': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'gomita', 'nombre'...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'gomita', 'nombre'...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'gomita', 'nombre'...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'gomita', 'nombre'...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'estatua-marmol': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'estatua-marmol', ...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'estatua-marmol', ...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'estatua-marmol', ...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'estatua-marmol', ...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'bloques-juguete': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'bloques-juguete',...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'bloques-juguete',...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'bloques-juguete',...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'bloques-juguete',...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'lava': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'lava', 'nombre': ...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'lava', 'nombre': ...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'lava', 'nombre': ...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'lava', 'nombre': ...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'crochet': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'crochet', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'crochet', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'crochet', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'crochet', 'nombre...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'globo': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'globo', 'nombre':...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'globo', 'nombre':...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'globo', 'nombre':...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'globo', 'nombre':...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], 'piedra-preciosa': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': 'piedra-preciosa',...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncasting_rule\n  Field required [type=missing, input_value={'id': 'piedra-preciosa',...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nleak_terms\n  Field required [type=missing, input_value={'id': 'piedra-preciosa',...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nveo\n  Field required [type=missing, input_value={'id': 'piedra-preciosa',...ategoria': 'Materiales'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"]}
+E   assert not {'animales': ["4 validation errors for EstiloPack\ntipo_personaje\n  Field required [type=missing, input_value={'id': ...rilla general'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"], ...}
+____________ test_tipo_personaje_de_cada_estilo_existe_en_la_tabla ____________
+tests\test_catalogo.py:52: in test_tipo_personaje_de_cada_estilo_existe_en_la_tabla
+    assert not faltantes, f"tipos sin regla: {faltantes}"
+E   AssertionError: tipos sin regla: [('original', None), ('pelicula_realista', None), ('hiperrealista', None), ('humano-realista', None), ('gorditos-mexicanos', None), ('humano-3d-pelicula', None), ('cartoon-exagerado', None), ('cuento-de-hadas', None), ('humano-videojuego', None), ('humanoide-frutal', None), ('ps2-humanos', None), ('frutas-grotescas', None), ('animales-marinos', None), ('encanto', None), ('hollywood-frutal', None), ('hiperrealista-pixar', None), ('fruta-humana', None), ('fruta-disney', None), ('animales', None), ('chibi-fruta', None), ('monstruos-tiernos', None), ('bebes-dragon', None), ('elementales', None), ('robots-vintage', None), ('cabezas-de-telefono', None), ('bubble-tea', None), ('cafe-gourmet', None), ('videojuego', None), ('robot', None), ('galaxia', None), ('cine-negro', None), ('y2k', None), ('cucarachas', None), ('gatos', None), ('perros', None), ('neon', None), ('terror', None), ('anime', None), ('anos-80', None), ('comics', None), ('ps2', None), ('pixel-art', None), ('simulacion-vida', None), ('cubos', None), ('fruta-disfrazada', None), ('oro-y-cromo', None), ('holografico', None), ('cristal', None), ('frasco', None), ('plastilina', None), ('peluche', None), ('gomita', None), ('estatua-marmol', None), ('bloques-juguete', None), ('lava', None), ('crochet', None), ('globo', None), ('piedra-preciosa', None)]
+E   assert not [('original', None), ('pelicula_realista', None), ('hiperrealista', None), ('humano-realista', None), ('gorditos-mexicanos', None), ('humano-3d-pelicula', None), ...]
+_________________ test_tabla_de_tipos_cubre_los_catorce_tipos _________________
+tests\test_catalogo.py:57: in test_tabla_de_tipos_cubre_los_catorce_tipos
+    assert tipos_en_catalogo == set(_tipos().keys())
+E   AssertionError: assert {None} == {'antropomorf...tesanal', ...}
+E     
+E     Extra items in the left set:
+E     None
+E     Extra items in the right set:
+E     'humano_artesanal'
+E     'humano_inspirado_en_fruta'
+E     'humano_estilizado'...
+E     
+E     ...Full output truncated (12 lines hidden), use '-vv' to show
+_____________ test_leak_terms_no_incluye_terminos_del_propio_tipo _____________
+tests\test_catalogo.py:99: in test_leak_terms_no_incluye_terminos_del_propio_tipo
+    propios = set(tipos[estilo["tipo_personaje"]].get("leak_terms", []))
+E   KeyError: 'tipo_personaje'
+_____________ test_max_words_per_clip_coherente_con_timing_y_wps ______________
+tests\test_catalogo.py:124: in test_max_words_per_clip_coherente_con_timing_y_wps
+    assert actual == esperado, (
+E   AssertionError: original: max_words_per_clip=None, esperado 22 (floor(8 * 2.75))
+E   assert None == 22
+__________________ test_estilos_especificos_no_son_genericos __________________
+tests\test_catalogo.py:183: in test_estilos_especificos_no_son_genericos
+    assert palabra.lower() in ident, (
+E   AssertionError: encanto: identity_lock_default no contiene 'embroidered' — puede ser texto genérico
+E   assert 'embroidered' in ''
+E    +  where 'embroidered' = <built-in method lower of str object at 0x0000015C0D4A87F0>()
+E    +    where <built-in method lower of str object at 0x0000015C0D4A87F0> = 'embroidered'.lower
+_________________ test_todos_los_estilos_tienen_camera_policy _________________
+tests\test_catalogo.py:301: in test_todos_los_estilos_tienen_camera_policy
+    assert not sin_policy, f"Estilos sin camera_policy: {sin_policy}"
+E   AssertionError: Estilos sin camera_policy: ['original', 'pelicula_realista', 'hiperrealista', 'humano-realista', 'gorditos-mexicanos', 'humano-3d-pelicula', 'cartoon-exagerado', 'cuento-de-hadas', 'humano-videojuego', 'humanoide-frutal', 'ps2-humanos', 'frutas-grotescas', 'animales-marinos', 'encanto', 'hollywood-frutal', 'hiperrealista-pixar', 'fruta-humana', 'fruta-disney', 'animales', 'chibi-fruta', 'monstruos-tiernos', 'bebes-dragon', 'elementales', 'robots-vintage', 'cabezas-de-telefono', 'bubble-tea', 'cafe-gourmet', 'videojuego', 'robot', 'galaxia', 'cine-negro', 'y2k', 'cucarachas', 'gatos', 'perros', 'neon', 'terror', 'anime', 'anos-80', 'comics', 'ps2', 'pixel-art', 'simulacion-vida', 'cubos', 'fruta-disfrazada', 'oro-y-cromo', 'holografico', 'cristal', 'frasco', 'plastilina', 'peluche', 'gomita', 'estatua-marmol', 'bloques-juguete', 'lava', 'crochet', 'globo', 'piedra-preciosa']
+E   assert not ['original', 'pelicula_realista', 'hiperrealista', 'humano-realista', 'gorditos-mexicanos', 'humano-3d-pelicula', ...]
+_____________________ test_camera_policy_valores_validos ______________________
+tests\test_catalogo.py:307: in test_camera_policy_valores_validos
+    f"{e['id']}: {e['veo'].get('camera_policy')!r}"
+E   KeyError: 'veo'
+____________________ test_camera_lock_coherente_con_policy ____________________
+tests\test_catalogo.py:324: in test_camera_lock_coherente_con_policy
+    assert not errores, "camera_lock no coincide con camera_policy:\n" + "\n".join(errores)
+E   AssertionError: camera_lock no coincide con camera_policy:
+E     'original': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'pelicula_realista': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'hiperrealista': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'humano-realista': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'gorditos-mexicanos': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'humano-3d-pelicula': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'cartoon-exagerado': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'cuento-de-hadas': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'humano-videojuego': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'humanoide-frutal': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'ps2-humanos': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'frutas-grotescas': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'animales-marinos': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'encanto': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'hollywood-frutal': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'hiperrealista-pixar': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'fruta-humana': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'fruta-disney': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'animales': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'chibi-fruta': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'monstruos-tiernos': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'bebes-dragon': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'elementales': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'robots-vintage': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'cabezas-de-telefono': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'bubble-tea': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'cafe-gourmet': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'videojuego': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'robot': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'galaxia': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'cine-negro': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'y2k': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'cucarachas': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'gatos': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'perros': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'neon': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'terror': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'anime': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'anos-80': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'comics': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'ps2': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'pixel-art': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'simulacion-vida': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'cubos': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'fruta-disfrazada': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'oro-y-cromo': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'holografico': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'cristal': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'frasco': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'plastilina': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'peluche': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'gomita': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'estatua-marmol': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'bloques-juguete': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'lava': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'crochet': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'globo': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E     'piedra-preciosa': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''
+E   assert not ["'original': policy='locked' expected='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identic...cted='Fixed tripod camera, no zoom, no push-in, no pan, no cuts. End framing identical to start framing.' got=''", ...]
+_____________________ test_style_prompt_longitud_en_rango _____________________
+tests\test_catalogo.py:347: in test_style_prompt_longitud_en_rango
+    assert not fuera, "style_prompt fuera del rango 150-350:\n" + "\n".join(fuera)
+E   AssertionError: style_prompt fuera del rango 150-350:
+E     'gorditos-mexicanos': 410 chars
+E     'humano-3d-pelicula': 502 chars
+E     'humanoide-frutal': 454 chars
+E     'frutas-grotescas': 443 chars
+E     'elementales': 940 chars
+E     'robots-vintage': 132 chars
+E     'bubble-tea': 134 chars
+E     'videojuego': 141 chars
+E     'robot': 113 chars
+E     'galaxia': 118 chars
+E     'cine-negro': 147 chars
+E     'y2k': 147 chars
+E     'cucarachas': 146 chars
+E     'perros': 144 chars
+E     'neon': 140 chars
+E     'terror': 124 chars
+E     'anime': 136 chars
+E     'anos-80': 124 chars
+E     'pixel-art': 146 chars
+E     'estatua-marmol': 147 chars
+E   assert not ["'gorditos-mexicanos': 410 chars", "'humano-3d-pelicula': 502 chars", "'humanoide-frutal': 454 chars", "'frutas-grotescas': 443 chars", "'elementales': 940 chars", "'robots-vintage': 132 chars", ...]
+__________________ test_no_signo_interrogacion_sin_apertura ___________________
+tests\test_encoding_tildes.py:31: in test_no_signo_interrogacion_sin_apertura
+    assert not fallos, (
+E   AssertionError: Textos con encoding roto (?Letra o Letra?-espacio) en src/:
+E     api/routes/admin.py:136: GET /api/admin/logs/errors?limit=50
+E     api/routes/metrics.py:92: ?days=7
+E     api/routes/metrics.py:167: ?days=7
+E     api/routes/videos.py:246: GET /api/videos?page=1&per_page=20&status=completed
+E   assert not ['api/routes/admin.py:136: GET /api/admin/logs/errors?limit=50', 'api/routes/metrics.py:92: ?days=7', 'api/routes/metrics.py:167: ?days=7', 'api/routes/videos.py:246: GET /api/videos?page=1&per_page=20&status=completed']
+________________ test_golden_historia_system[animales_marinos] ________________
+tests\test_golden_build_request.py:129: in test_golden_historia_system
+    assert req.system == esperado, (
+E   AssertionError: [historia system · animales_marinos]
+E     Actual (primeros 400 chars):
+E     Eres un showrunner experto en guiones virales para TikTok en español.
+E     
+E     TAREA
+E     Desde una idea original, propones 3 versiones de una misma historia. Las 3 comparten tesis y reparto; cambian el camino para llegar a la misma tesis.
+E     
+E     DEFINICIONES
+E     - Mecanismo: el objeto o acción concreta que mueve el conflicto.
+E     - Regla: la condición que gobierna el conflicto (quién decide, qué se exige, qué plazo o límit
+E     
+E     Esperado (primeros 400 chars):
+E     Eres un showrunner experto en guiones virales para TikTok en español.
+E     
+E     TAREA
+E     Desde una idea original, propones 3 versiones de una misma historia. Las 3 comparten tesis y reparto; cambian el camino para llegar a la misma tesis.
+E     
+E     DEFINICIONES
+E     - Mecanismo: el objeto o acción concreta que mueve el conflicto.
+E     - Regla: la condición que gobierna el conflicto (quién decide, qué se exige, qué plazo o límit
+E   assert 'Eres un show...ra|aventura).' == 'Eres un show...ra|aventura).'
+E     
+E     Skipping 1275 identical leading characters in diff, use -v to show
+E       cional.
+E     + - Aplica el look visual de Animales marinos a cada personaje manteniéndolo coherente con su rol y edad. Un grupo del original se describe como un personaje colectivo.
+E     + - PROHIBIDO: No fruit, no human heads, no underwater scenes, no flat 2D look.
+E     - - Convierte a cada personaje en un animal marino joven, coherente con su personalidad, y nómbralo; el cuerpo completo sigue siendo ese animal antropomórfico, nunca un humano con disfraz.
+E     - - PROHIBIDO: No human head, no land animals, no realistic animal...
+E     
+E     ...Full output truncated (23 lines hidden), use '-vv' to show
+________________ test_golden_historia_system[piedra_preciosa] _________________
+tests\test_golden_build_request.py:129: in test_golden_historia_system
+    assert req.system == esperado, (
+E   AssertionError: [historia system · piedra_preciosa]
+E     Actual (primeros 400 chars):
+E     Eres un showrunner experto en guiones virales para TikTok en español.
+E     
+E     TAREA
+E     Desde una idea original, propones 3 versiones de una misma historia. Las 3 comparten tesis y reparto; cambian el camino para llegar a la misma tesis.
+E     
+E     DEFINICIONES
+E     - Mecanismo: el objeto o acción concreta que mueve el conflicto.
+E     - Regla: la condición que gobierna el conflicto (quién decide, qué se exige, qué plazo o límit
+E     
+E     Esperado (primeros 400 chars):
+E     Eres un showrunner experto en guiones virales para TikTok en español.
+E     
+E     TAREA
+E     Desde una idea original, propones 3 versiones de una misma historia. Las 3 comparten tesis y reparto; cambian el camino para llegar a la misma tesis.
+E     
+E     DEFINICIONES
+E     - Mecanismo: el objeto o acción concreta que mueve el conflicto.
+E     - Regla: la condición que gobierna el conflicto (quién decide, qué se exige, qué plazo o límit
+E   assert 'Eres un show...ra|aventura).' == 'Eres un show...ra|aventura).'
+E     
+E     Skipping 1275 identical leading characters in diff, use -v to show
+E       cional.
+E     + - Aplica el look visual de Piedra preciosa a cada personaje manteniéndolo coherente con su rol y edad. Un grupo del original se describe como un personaje colectivo.
+E     + - PROHIBIDO: No fruit, no opaque stones, no rough uncut gems, no dark tone.
+E     - - El personaje es un adulto vestido cuya cabeza es el objeto emblema del estilo (gema, bebida o grano) bien pulida; cara grabada en el frente, sin rasgos humanos fuera del objeto.
+E     - - PROHIBIDO: No dull or matte textures, no cracked or broken gems, no real...
+E     
+E     ...Full output truncated (23 lines hidden), use '-vv' to show
+_______________ test_golden_historia_system[pelicula_realista] ________________
+tests\test_golden_build_request.py:120: in test_golden_historia_system
+    estilo_data = CAT[nombre]
+E   KeyError: 'Película realista'
+_________________ test_golden_historia_user[animales_marinos] _________________
+tests\test_golden_build_request.py:149: in test_golden_historia_user
+    assert req.prompt == esperado, (
+E   AssertionError: [historia user · animales_marinos]
+E     Actual (primeros 400 chars):
+E     Modo: nueva_historia
+E     Duración objetivo del usuario: 60s
+E     Estilo visual: Animales marinos
+E     Reglas de aspecto: 3D Pixar-style animated scene in a modern near-photorealistic Paris: anthropomorphic sea animals (shark, octopus, sea turtle, orca, crab) with the real animal's head and skin texture, highly expressive faces, modern street clothes.
+E     
+E     TESIS CENTRAL (copia exacta en tesis_central de las 3 versio
+E     
+E     Esperado (primeros 400 chars):
+E     Modo: nueva_historia
+E     Duración objetivo del usuario: 60s
+E     Estilo visual: Animales marinos
+E     Reglas de aspecto: Vibrant underwater CGI world. Anthropomorphic marine animals with expressive faces, smooth rounded bodies and saturated colors. Soft caustic lighting through clear tropical water. Coral reef sets with pastel pinks, teals and yellows. Clean outlines, Pixar-quality shading. Stylized glossy skin
+E   assert 'Modo: nueva_...sorprendida\n' == 'Modo: nueva_...sorprendida\n'
+E     
+E     Skipping 97 identical leading characters in diff, use -v to show
+E     -  aspecto: Vibrant underwater CGI world. Anthropomorphic marine animals with expressive faces, smooth rounded bodies and saturated colors. Soft caustic lighting through clear tropical water. Coral reef sets with pastel pinks, teals and yellows. Clean outlines, Pixar-quality shading. Stylized glossy skin and fin textures. No photorealism, no dark water.
+E     +  aspecto: 3D Pixar-style animated scene in a modern near-photorealistic Paris: anthropomorphic sea animals (shark, octopus, sea turtle, orca, crab) with th...
+E     
+E     ...Full output truncated (15 lines hidden), use '-vv' to show
+_________________ test_golden_historia_user[piedra_preciosa] __________________
+tests\test_golden_build_request.py:149: in test_golden_historia_user
+    assert req.prompt == esperado, (
+E   AssertionError: [historia user · piedra_preciosa]
+E     Actual (primeros 400 chars):
+E     Modo: nueva_historia
+E     Duración objetivo del usuario: 60s
+E     Estilo visual: Piedra preciosa
+E     Reglas de aspecto: 3D Pixar-style evening scene, characters with faceted ruby, emerald, sapphire gemstone heads in luxury attire, sparkling refractions, jealous tension, candlelight reflections.
+E     
+E     TESIS CENTRAL (copia exacta en tesis_central de las 3 versiones): La amistad vence al miedo
+E     Arco emocional del protag
+E     
+E     Esperado (primeros 400 chars):
+E     Modo: nueva_historia
+E     Duración objetivo del usuario: 60s
+E     Estilo visual: Piedra preciosa
+E     Reglas de aspecto: Anthropomorphic gemstone characters with faceted crystalline skin, translucent depth and prismatic light effects. Rich jewel-tone palette: emerald greens, sapphire blues, ruby reds. Smooth 3D surfaces with sharp specular highlights and internal light scatter. Dark velvety backgrounds to emphas
+E   assert 'Modo: nueva_...sorprendida\n' == 'Modo: nueva_...sorprendida\n'
+E     
+E     Skipping 96 identical leading characters in diff, use -v to show
+E     -  aspecto: Anthropomorphic gemstone characters with faceted crystalline skin, translucent depth and prismatic light effects. Rich jewel-tone palette: emerald greens, sapphire blues, ruby reds. Smooth 3D surfaces with sharp specular highlights and internal light scatter. Dark velvety backgrounds to emphasize gem glow. No organic textures, no dirt.
+E     +  aspecto: 3D Pixar-style evening scene, characters with faceted ruby, emerald, sapphire gemstone heads in luxury attire, sparkling refractions, jealous tension, ...
+E     
+E     ...Full output truncated (15 lines hidden), use '-vv' to show
+________________ test_golden_historia_user[pelicula_realista] _________________
+tests\test_golden_build_request.py:140: in test_golden_historia_user
+    estilo_data = CAT[nombre]
+E   KeyError: 'Película realista'
+_______________ test_golden_personajes_system[animales_marinos] _______________
+tests\test_golden_build_request.py:175: in test_golden_personajes_system
+    assert req.system == esperado, (
+E   AssertionError: [personajes system · animales_marinos]
+E     Actual (primeros 400 chars):
+E     Eres un Director de Arte y Character Designer para videos cortos con IA (Animales marinos).
+E     FORMATO FIJO VERTICAL 9:16 (1080×1920 px): diseña siluetas, rasgos faciales y detalles de vestuario que se lean con claridad en plano medio móvil.
+E     Genera fichas de personajes precisas y coherentes en es-419.
+E     Reglas visuales del estilo: 3D Pixar-style animated scene in a modern near-photorealistic Paris: ant
+E     
+E     Esperado (primeros 400 chars):
+E     Eres un Director de Arte y Character Designer para videos cortos con IA (Animales marinos).
+E     FORMATO FIJO VERTICAL 9:16 (1080×1920 px): diseña siluetas, rasgos faciales y detalles de vestuario que se lean con claridad en plano medio móvil.
+E     Genera fichas de personajes precisas y coherentes en es-419.
+E     Reglas visuales del estilo: Vibrant underwater CGI world. Anthropomorphic marine animals with expres
+E   assert 'Eres un Dire...me al schema.' == 'Eres un Dire...me al schema.'
+E     
+E     Skipping 318 identical leading characters in diff, use -v to show
+E     + l estilo: 3D Pixar-style animated scene in a modern near-photorealistic Paris: anthropomorphic sea animals (shark, octopus, sea turtle, orca, crab) with the real animal's head and skin texture, highly expressive faces, modern street clothes.
+E     + - PROHIBIDO: No fruit, no human heads, no underwater scenes, no flat 2D look.
+E     - l estilo: Vibrant underwater CGI world. Anthropomorphic marine animals with expressive faces, smooth rounded bodies and saturated colors. Soft caustic lighting through clear tropical wate...
+E     
+E     ...Full output truncated (19 lines hidden), use '-vv' to show
+_______________ test_golden_personajes_system[piedra_preciosa] ________________
+tests\test_golden_build_request.py:175: in test_golden_personajes_system
+    assert req.system == esperado, (
+E   AssertionError: [personajes system · piedra_preciosa]
+E     Actual (primeros 400 chars):
+E     Eres un Director de Arte y Character Designer para videos cortos con IA (Piedra preciosa).
+E     FORMATO FIJO VERTICAL 9:16 (1080×1920 px): diseña siluetas, rasgos faciales y detalles de vestuario que se lean con claridad en plano medio móvil.
+E     Genera fichas de personajes precisas y coherentes en es-419.
+E     Reglas visuales del estilo: 3D Pixar-style evening scene, characters with faceted ruby, emerald, sapp
+E     
+E     Esperado (primeros 400 chars):
+E     Eres un Director de Arte y Character Designer para videos cortos con IA (Piedra preciosa).
+E     FORMATO FIJO VERTICAL 9:16 (1080×1920 px): diseña siluetas, rasgos faciales y detalles de vestuario que se lean con claridad en plano medio móvil.
+E     Genera fichas de personajes precisas y coherentes en es-419.
+E     Reglas visuales del estilo: Anthropomorphic gemstone characters with faceted crystalline skin, transl
+E   assert 'Eres un Dire...me al schema.' == 'Eres un Dire...me al schema.'
+E     
+E     Skipping 317 identical leading characters in diff, use -v to show
+E     + l estilo: 3D Pixar-style evening scene, characters with faceted ruby, emerald, sapphire gemstone heads in luxury attire, sparkling refractions, jealous tension, candlelight reflections.
+E     + - PROHIBIDO: No fruit, no opaque stones, no rough uncut gems, no dark tone.
+E     - l estilo: Anthropomorphic gemstone characters with faceted crystalline skin, translucent depth and prismatic light effects. Rich jewel-tone palette: emerald greens, sapphire blues, ruby reds. Smooth 3D surfaces with sharp specular highlights and...
+E     
+E     ...Full output truncated (19 lines hidden), use '-vv' to show
+______________ test_golden_personajes_system[pelicula_realista] _______________
+tests\test_golden_build_request.py:165: in test_golden_personajes_system
+    estilo_data = CAT[nombre]
+E   KeyError: 'Película realista'
+_______________ test_golden_personajes_user[pelicula_realista] ________________
+tests\test_golden_build_request.py:186: in test_golden_personajes_user
+    estilo_data = CAT[nombre]
+E   KeyError: 'Película realista'
+_______ test_historia_no_contiene_texto_gemas[pelicula_realista-system] _______
+tests\test_golden_build_request.py:218: in test_historia_no_contiene_texto_gemas
+    estilo_data = CAT[nombre]
+E   KeyError: 'Película realista'
+_________ test_personajes_no_contiene_texto_gemas[pelicula_realista] __________
+tests\test_golden_build_request.py:235: in test_personajes_no_contiene_texto_gemas
+    estilo_data = CAT[nombre]
+E   KeyError: 'Película realista'
+________ test_golden_historia_nueva_historia_system[animales_marinos] _________
+tests\test_golden_build_request.py:336: in test_golden_historia_nueva_historia_system
+    assert req.system == esperado, (
+E   AssertionError: [historia nueva_historia system · animales_marinos]
+E     Actual:
+E     Eres un showrunner experto en guiones virales para TikTok en español.
+E     
+E     TAREA
+E     Desde una idea original, propones 3 versiones de una misma historia. Las 3 comparten tesis y reparto; cambian el camino para llegar a la misma tesis.
+E     
+E     DEFINICIONES
+E     - Mecanismo: el objeto o acción concreta que mueve el conflicto.
+E     - Regla: la condición que gobierna el conflicto (quién decide, qué se exige, qué plazo o límite hay).
+E     - Arco emocional: el recorrido emocional del protagonista. No cambia en ninguna versión.
+E     - Tesis central: se copia EXACTA en las 3 versiones, y cada versión debe demostrarla por un camino dist
+E     
+E     Esperado:
+E     Eres un showrunner experto en guiones virales para TikTok en español.
+E     
+E     TAREA
+E     Desde una idea original, propones 3 versiones de una misma historia. Las 3 comparten tesis y reparto; cambian el camino para llegar a la misma tesis.
+E     
+E     DEFINICIONES
+E     - Mecanismo: el objeto o acción concreta que mueve el conflicto.
+E     - Regla: la condición que gobierna el conflicto (quién decide, qué se exige, qué plazo o límite hay).
+E     - Arco emocional: el recorrido emocional del protagonista. No cambia en ninguna versión.
+E     - Tesis central: se copia EXACTA en las 3 versiones, y cada versión debe demostrarla por un camino dist
+E   assert 'Eres un show...ra|aventura).' == 'Eres un show...ra|aventura).'
+E     
+E     Skipping 1275 identical leading characters in diff, use -v to show
+E       cional.
+E     + - Aplica el look visual de Animales marinos a cada personaje manteniéndolo coherente con su rol y edad. Un grupo del original se describe como un personaje colectivo.
+E     + - PROHIBIDO: No fruit, no human heads, no underwater scenes, no flat 2D look.
+E     - - Convierte a cada personaje en un animal marino joven, coherente con su personalidad, y nómbralo; el cuerpo completo sigue siendo ese animal antropomórfico, nunca un humano con disfraz.
+E     - - PROHIBIDO: No human head, no land animals, no realistic animal...
+E     
+E     ...Full output truncated (23 lines hidden), use '-vv' to show
+_________ test_golden_historia_nueva_historia_user[animales_marinos] __________
+tests\test_golden_build_request.py:355: in test_golden_historia_nueva_historia_user
+    assert req.prompt == esperado, (
+E   AssertionError: [historia nueva_historia user · animales_marinos]
+E     Actual:
+E     Modo: nueva_historia
+E     Duración objetivo del usuario: 60s
+E     Estilo visual: Animales marinos
+E     Reglas de aspecto: 3D Pixar-style animated scene in a modern near-photorealistic Paris: anthropomorphic sea animals (shark, octopus, sea turtle, orca, crab) with the real animal's head and skin texture, highly expressive faces, modern street clothes.
+E     
+E     TESIS CENTRAL (copia exacta en tesis_central de las 3 versiones): Un pez descubre que la confianza se gana bajo el agua
+E     Arco emocional del protagonista: Desconfianza \u2192 confirmaci\xf3n \u2192 alianza inesperada
+E     Mecanismo original: Un paquete sellado bajo el coral
+E     Regla
+E     
+E     Esperado:
+E     Modo: nueva_historia
+E     Duración objetivo del usuario: 60s
+E     Estilo visual: Animales marinos
+E     Reglas de aspecto: Vibrant underwater CGI world. Anthropomorphic marine animals with expressive faces, smooth rounded bodies and saturated colors. Soft caustic lighting through clear tropical water. Coral reef sets with pastel pinks, teals and yellows. Clean outlines, Pixar-quality shading. Stylized glossy skin and fin textures. No photorealism, no dark water.
+E     
+E     TESIS CENTRAL (copia exacta en tesis_central de las 3 versiones): Un pez descubre que la confianza se gana bajo el agua
+E     Arco emocional del protagoni
+E   assert 'Modo: nueva_...en el fondo\n' == 'Modo: nueva_...en el fondo\n'
+E     
+E     Skipping 97 identical leading characters in diff, use -v to show
+E     -  aspecto: Vibrant underwater CGI world. Anthropomorphic marine animals with expressive faces, smooth rounded bodies and saturated colors. Soft caustic lighting through clear tropical water. Coral reef sets with pastel pinks, teals and yellows. Clean outlines, Pixar-quality shading. Stylized glossy skin and fin textures. No photorealism, no dark water.
+E     +  aspecto: 3D Pixar-style animated scene in a modern near-photorealistic Paris: anthropomorphic sea animals (shark, octopus, sea turtle, orca, crab) with th...
+E     
+E     ...Full output truncated (20 lines hidden), use '-vv' to show
+________ test_golden_desglose_nueva_historia_system[animales_marinos] _________
+tests\test_golden_build_request.py:366: in test_golden_desglose_nueva_historia_system
+    req = build_desglose_request(proyecto)
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+_________ test_golden_desglose_nueva_historia_user[animales_marinos] __________
+tests\test_golden_build_request.py:385: in test_golden_desglose_nueva_historia_user
+    req = build_desglose_request(proyecto)
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+___________ test_desglose_nueva_historia_no_menciona_video_original ___________
+tests\test_golden_build_request.py:415: in test_desglose_nueva_historia_no_menciona_video_original
+    req = build_desglose_request(proyecto)
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+_______________ test_desglose_nueva_historia_usa_hook_apertura ________________
+tests\test_golden_build_request.py:425: in test_desglose_nueva_historia_usa_hook_apertura
+    req = build_desglose_request(proyecto)
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+______________ test_desglose_nueva_historia_usa_beats_como_guia _______________
+tests\test_golden_build_request.py:436: in test_desglose_nueva_historia_usa_beats_como_guia
+    req = build_desglose_request(proyecto)
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+___________ test_desglose_segunda_parte_no_copia_planos_originales ____________
+tests\test_golden_build_request.py:486: in test_desglose_segunda_parte_no_copia_planos_originales
+    req = build_desglose_request(dict(PROYECTO_DESGLOSE_SEGUNDA_PARTE))
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+____________ test_desglose_segunda_parte_incluye_bloque_ya_ocurrio ____________
+tests\test_golden_build_request.py:494: in test_desglose_segunda_parte_incluye_bloque_ya_ocurrio
+    req = build_desglose_request(dict(PROYECTO_DESGLOSE_SEGUNDA_PARTE))
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+___________ test_desglose_segunda_parte_usa_hook_apertura_como_hook ___________
+tests\test_golden_build_request.py:503: in test_desglose_segunda_parte_usa_hook_apertura_como_hook
+    req = build_desglose_request(dict(PROYECTO_DESGLOSE_SEGUNDA_PARTE))
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+___________ test_desglose_segunda_parte_num_escenas_desde_duracion ____________
+tests\test_golden_build_request.py:513: in test_desglose_segunda_parte_num_escenas_desde_duracion
+    req = build_desglose_request(dict(PROYECTO_DESGLOSE_SEGUNDA_PARTE))
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+_______ test_construir_prompt_desglose_delega_en_build_desglose_request _______
+tests\test_golden_build_request.py:713: in test_construir_prompt_desglose_delega_en_build_desglose_request
+    mensajes = _construir_prompt_desglose(proyecto)
+src\pasos_llm.py:918: in _construir_prompt_desglose
+    req = _build_desglose(proyecto, provider="ollama")
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+________ test_construir_prompt_desglose_segunda_parte_no_copia_planos _________
+tests\test_golden_build_request.py:736: in test_construir_prompt_desglose_segunda_parte_no_copia_planos
+    mensajes = _construir_prompt_desglose(proyecto)
+src\pasos_llm.py:918: in _construir_prompt_desglose
+    req = _build_desglose(proyecto, provider="ollama")
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+_______________ test_golden_prompt[animales_marinos__personaje] _______________
+tests\test_golden_prompts.py:161: in test_golden_prompt
+    estilos = _estilos_referencia()
+tests\test_golden_prompts.py:48: in _estilos_referencia
+    assert not faltan, f"estilos de referencia ausentes en el catálogo: {faltan}"
+E   AssertionError: estilos de referencia ausentes en el catálogo: ['animales_marinos', 'piedra_preciosa']
+E   assert not ['animales_marinos', 'piedra_preciosa']
+_______________ test_golden_prompt[animales_marinos__escenario] _______________
+tests\test_golden_prompts.py:161: in test_golden_prompt
+    estilos = _estilos_referencia()
+tests\test_golden_prompts.py:48: in _estilos_referencia
+    assert not faltan, f"estilos de referencia ausentes en el catálogo: {faltan}"
+E   AssertionError: estilos de referencia ausentes en el catálogo: ['animales_marinos', 'piedra_preciosa']
+E   assert not ['animales_marinos', 'piedra_preciosa']
+__________________ test_golden_prompt[animales_marinos__veo] __________________
+tests\test_golden_prompts.py:161: in test_golden_prompt
+    estilos = _estilos_referencia()
+tests\test_golden_prompts.py:48: in _estilos_referencia
+    assert not faltan, f"estilos de referencia ausentes en el catálogo: {faltan}"
+E   AssertionError: estilos de referencia ausentes en el catálogo: ['animales_marinos', 'piedra_preciosa']
+E   assert not ['animales_marinos', 'piedra_preciosa']
+_______________ test_golden_prompt[piedra_preciosa__personaje] ________________
+tests\test_golden_prompts.py:161: in test_golden_prompt
+    estilos = _estilos_referencia()
+tests\test_golden_prompts.py:48: in _estilos_referencia
+    assert not faltan, f"estilos de referencia ausentes en el catálogo: {faltan}"
+E   AssertionError: estilos de referencia ausentes en el catálogo: ['animales_marinos', 'piedra_preciosa']
+E   assert not ['animales_marinos', 'piedra_preciosa']
+_______________ test_golden_prompt[piedra_preciosa__escenario] ________________
+tests\test_golden_prompts.py:161: in test_golden_prompt
+    estilos = _estilos_referencia()
+tests\test_golden_prompts.py:48: in _estilos_referencia
+    assert not faltan, f"estilos de referencia ausentes en el catálogo: {faltan}"
+E   AssertionError: estilos de referencia ausentes en el catálogo: ['animales_marinos', 'piedra_preciosa']
+E   assert not ['animales_marinos', 'piedra_preciosa']
+__________________ test_golden_prompt[piedra_preciosa__veo] ___________________
+tests\test_golden_prompts.py:161: in test_golden_prompt
+    estilos = _estilos_referencia()
+tests\test_golden_prompts.py:48: in _estilos_referencia
+    assert not faltan, f"estilos de referencia ausentes en el catálogo: {faltan}"
+E   AssertionError: estilos de referencia ausentes en el catálogo: ['animales_marinos', 'piedra_preciosa']
+E   assert not ['animales_marinos', 'piedra_preciosa']
+______________ test_golden_prompt[pelicula_realista__personaje] _______________
+tests\test_golden_prompts.py:161: in test_golden_prompt
+    estilos = _estilos_referencia()
+tests\test_golden_prompts.py:48: in _estilos_referencia
+    assert not faltan, f"estilos de referencia ausentes en el catálogo: {faltan}"
+E   AssertionError: estilos de referencia ausentes en el catálogo: ['animales_marinos', 'piedra_preciosa']
+E   assert not ['animales_marinos', 'piedra_preciosa']
+______________ test_golden_prompt[pelicula_realista__escenario] _______________
+tests\test_golden_prompts.py:161: in test_golden_prompt
+    estilos = _estilos_referencia()
+tests\test_golden_prompts.py:48: in _estilos_referencia
+    assert not faltan, f"estilos de referencia ausentes en el catálogo: {faltan}"
+E   AssertionError: estilos de referencia ausentes en el catálogo: ['animales_marinos', 'piedra_preciosa']
+E   assert not ['animales_marinos', 'piedra_preciosa']
+_________________ test_golden_prompt[pelicula_realista__veo] __________________
+tests\test_golden_prompts.py:161: in test_golden_prompt
+    estilos = _estilos_referencia()
+tests\test_golden_prompts.py:48: in _estilos_referencia
+    assert not faltan, f"estilos de referencia ausentes en el catálogo: {faltan}"
+E   AssertionError: estilos de referencia ausentes en el catálogo: ['animales_marinos', 'piedra_preciosa']
+E   assert not ['animales_marinos', 'piedra_preciosa']
+________________________ test_db_isolated_crea_tablas _________________________
+tests\test_isolated_example.py:21: in test_db_isolated_crea_tablas
+    assert "estilos" in tables, "Tabla estilos debe existir"
+E   AssertionError: Tabla estilos debe existir
+E   assert 'estilos' in {'bloques_esqueleto', 'errores_corrida', 'guiones_virales', 'personajes', 'provider_metrics', 'proyectos', ...}
+_____________________ test_db_isolated_no_comparte_estado _____________________
+tests\test_isolated_example.py:31: in test_db_isolated_no_comparte_estado
+    conn.execute("""
+E   sqlite3.OperationalError: table proyectos has no column named tipo_historia
+_____________________ test_mock_llm_call_usa_golden_files _____________________
+tests\test_isolated_example.py:50: in test_mock_llm_call_usa_golden_files
+    request = LLMRequest(prompt="Test prompt", max_tokens=100)
+E   TypeError: LLMRequest.__init__() got an unexpected keyword argument 'max_tokens'
+______________________ test_mock_llm_call_no_gasta_cuota ______________________
+tests\test_isolated_example.py:69: in test_mock_llm_call_no_gasta_cuota
+    request = LLMRequest(prompt=f"Test {i}", max_tokens=100)
+E   TypeError: LLMRequest.__init__() got an unexpected keyword argument 'max_tokens'
+____________________________ test_db_y_llm_juntos _____________________________
+tests\test_isolated_example.py:87: in test_db_y_llm_juntos
+    request = LLMRequest(prompt="Generate story", max_tokens=500)
+E   TypeError: LLMRequest.__init__() got an unexpected keyword argument 'max_tokens'
+________ test_mock_llm_maneja_multiples_pasos[desglose_nueva_historia] ________
+tests\test_isolated_example.py:118: in test_mock_llm_maneja_multiples_pasos
+    request = LLMRequest(prompt=f"Test for {step_name}", max_tokens=100)
+E   TypeError: LLMRequest.__init__() got an unexpected keyword argument 'max_tokens'
+_____________ test_mock_llm_maneja_multiples_pasos[expandir_idea] _____________
+tests\test_isolated_example.py:118: in test_mock_llm_maneja_multiples_pasos
+    request = LLMRequest(prompt=f"Test for {step_name}", max_tokens=100)
+E   TypeError: LLMRequest.__init__() got an unexpected keyword argument 'max_tokens'
+___________ test_mock_llm_maneja_multiples_pasos[generar_dialogos] ____________
+tests\test_isolated_example.py:118: in test_mock_llm_maneja_multiples_pasos
+    request = LLMRequest(prompt=f"Test for {step_name}", max_tokens=100)
+E   TypeError: LLMRequest.__init__() got an unexpected keyword argument 'max_tokens'
+__________________ test_obtener_metricas_periodo_estructura ___________________
+tests\test_metrics.py:114: in test_obtener_metricas_periodo_estructura
+    metrics = obtener_metricas_periodo(dias=7)
+E   TypeError: obtener_metricas_periodo() got an unexpected keyword argument 'dias'
+_ TestBug1HintNoSeDuplica.test_reintento_usa_prompt_original_mas_hint_una_vez _
+tests\test_orchestrator_bugs.py:120: in test_reintento_usa_prompt_original_mas_hint_una_vez
+    assert len(prov._calls) == 2
+E   AssertionError: assert 1 == 2
+E    +  where 1 = len([LLMRequest(system='sistema', prompt='prompt base', step_name='historia', json_schema={'type': 'object', 'properties':...}, 'required': ['version_1', 'version_2', 'version_3']}, temperature=0.5, max_output_tokens=2000, model_override=None)])
+E    +    where [LLMRequest(system='sistema', prompt='prompt base', step_name='historia', json_schema={'type': 'object', 'properties':...}, 'required': ['version_1', 'version_2', 'version_3']}, temperature=0.5, max_output_tokens=2000, model_override=None)] = <tests.test_orchestrator_bugs.FakeProvider object at 0x0000015C0EC10B00>._calls
+__ TestBug1HintNoSeDuplica.test_segundo_proveedor_no_recibe_hint_del_primero __
+tests\test_orchestrator_bugs.py:149: in test_segundo_proveedor_no_recibe_hint_del_primero
+    assert len(prov_gemini._calls) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+E    +    where [] = <tests.test_orchestrator_bugs.FakeProvider object at 0x0000015C0EC105C0>._calls
+_ TestValidadorPersonajesNuevaHistoria.test_nueva_historia_sin_ficha_usa_version _
+tests\test_orchestrator_bugs.py:344: in test_nueva_historia_sin_ficha_usa_version
+    from llm.validators import validar_personajes
+E   ImportError: cannot import name 'validar_personajes' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_ TestValidadorPersonajesNuevaHistoria.test_nueva_historia_falta_personaje_de_version _
+tests\test_orchestrator_bugs.py:363: in test_nueva_historia_falta_personaje_de_version
+    from llm.validators import validar_personajes
+E   ImportError: cannot import name 'validar_personajes' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_____________ TestFase1Cadenas.test_chains_sin_ollama_por_defecto _____________
+tests\test_orchestrator_bugs.py:443: in test_chains_sin_ollama_por_defecto
+    assert CHAINS["revisar_desglose"] == ["deepseek", "gemini", "cohere"]
+E   AssertionError: assert ['gemini', 'd...ek', 'cohere'] == ['deepseek', ...ni', 'cohere']
+E     
+E     At index 0 diff: 'gemini' != 'deepseek'
+E     Use -v to get more diff
+_ TestFase1RevisarParches.test_validator_acepta_parches_validos_y_rechaza_campo_raro _
+tests\test_orchestrator_bugs.py:489: in test_validator_acepta_parches_validos_y_rechaza_campo_raro
+    from llm.validators import validar_revisar_patches
+E   ImportError: cannot import name 'validar_revisar_patches' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_ TestLLMRequestNoMessages.test_orchestrator_registra_request_por_cada_intento _
+tests\test_orchestrator_bugs.py:767: in test_orchestrator_registra_request_por_cada_intento
+    assert resp.attempts == 2
+E   AssertionError: assert 1 == 2
+E    +  where 1 = LLMResponse(text='{}', parsed_json={}, provider='gemini', model='m', tokens_in=10, tokens_out=10, latency_ms=10, attempts=1, degraded=False, fallback_reason=None).attempts
+______________ test_orquestador_error_lanza_runtime_error_claro _______________
+src\pasos_llm.py:978: in generar_desglose_ollama
+    completar_version_canon(_version_orq, _ficha_orq)
+src\historia.py:1258: in completar_version_canon
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+
+The above exception was the direct cause of the following exception:
+tests\test_pasos_llm_fase5.py:84: in test_orquestador_error_lanza_runtime_error_claro
+    generar_desglose_ollama(proyecto)
+src\pasos_llm.py:1253: in generar_desglose_ollama
+    raise RuntimeError(
+E   RuntimeError: El desglose no pudo generarse: TypeError: registrar_evento() got an unexpected keyword argument 'paso'. Revisa la conexión con el modelo y vuelve a intentarlo.
+
+During handling of the above exception, another exception occurred:
+tests\test_pasos_llm_fase5.py:88: in test_orquestador_error_lanza_runtime_error_claro
+    assert "ConnectionError" in str(e)
+E   assert 'ConnectionError' in "El desglose no pudo generarse: TypeError: registrar_evento() got an unexpected keyword argument 'paso'. Revisa la conexión con el modelo y vuelve a intentarlo."
+E    +  where "El desglose no pudo generarse: TypeError: registrar_evento() got an unexpected keyword argument 'paso'. Revisa la conexión con el modelo y vuelve a intentarlo." = str(RuntimeError("El desglose no pudo generarse: TypeError: registrar_evento() got an unexpected keyword argument 'paso'. Revisa la conexión con el modelo y vuelve a intentarlo."))
+------------------------------ Captured log call ------------------------------
+WARNING  pasos_llm:pasos_llm.py:1249 generar_desglose_ollama: orquestador falló (TypeError: registrar_evento() got an unexpected keyword argument 'paso').
+_______________ test_normalizar_desglose_sin_escenas_no_crashea _______________
+tests\test_pasos_llm_produccion.py:120: in test_normalizar_desglose_sin_escenas_no_crashea
+    result = pasos_llm._normalizar_desglose(raw, version_elegida=version)
+src\pasos_llm.py:560: in _normalizar_desglose
+    raise ValueError(
+E   ValueError: _normalizar_desglose recibió un dict sin 'scenes'. Claves presentes: ['characters', 'scenes', 'has_cta']. El desglose no puede normalizarse sin escenas.
+___________ test_construir_prompt_desglose_sin_duracion_usa_default ___________
+tests\test_pasos_llm_produccion.py:145: in test_construir_prompt_desglose_sin_duracion_usa_default
+    messages = pasos_llm._construir_prompt_desglose(proyecto)
+src\pasos_llm.py:918: in _construir_prompt_desglose
+    req = _build_desglose(proyecto, provider="ollama")
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+__________________ test_prompt_desglose_no_pide_cubrir_todos __________________
+tests\test_pasos_llm_produccion.py:509: in test_prompt_desglose_no_pide_cubrir_todos
+    req = build_desglose_request(proyecto)
+src\llm\steps.py:502: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+_______ test_prompt_desglose_nueva_historia_no_menciona_video_original ________
+tests\test_pasos_llm_produccion.py:548: in test_prompt_desglose_nueva_historia_no_menciona_video_original
+    req = build_desglose_request(_proyecto_base_desglose("nueva_historia"))
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+______ test_prompt_desglose_nueva_historia_usa_hook_apertura_de_version _______
+tests\test_pasos_llm_produccion.py:560: in test_prompt_desglose_nueva_historia_usa_hook_apertura_de_version
+    req = build_desglose_request(_proyecto_base_desglose("nueva_historia"))
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+____________ test_prompt_desglose_remake_mantiene_frases_de_video _____________
+tests\test_pasos_llm_produccion.py:570: in test_prompt_desglose_remake_mantiene_frases_de_video
+    req = build_desglose_request(_proyecto_base_desglose("remake"))
+src\llm\steps.py:533: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+________ test_build_desglose_request_multipart_sistema_contiene_parte _________
+tests\test_pasos_llm_produccion.py:735: in test_build_desglose_request_multipart_sistema_contiene_parte
+    req = build_desglose_request(proy, num_parte=2, total_partes=3)
+src\llm\steps.py:502: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+_________ test_build_desglose_request_parte1_sin_continuidad_usuario __________
+tests\test_pasos_llm_produccion.py:745: in test_build_desglose_request_parte1_sin_continuidad_usuario
+    req = build_desglose_request(proy, num_parte=1, total_partes=2)
+src\llm\steps.py:502: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+_______ test_build_desglose_request_parte2_incluye_continuidad_usuario ________
+tests\test_pasos_llm_produccion.py:755: in test_build_desglose_request_parte2_incluye_continuidad_usuario
+    req = build_desglose_request(proy, num_parte=2, total_partes=2)
+src\llm\steps.py:502: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+____________ test_build_desglose_request_parte_usa_planos_activos _____________
+tests\test_pasos_llm_produccion.py:766: in test_build_desglose_request_parte_usa_planos_activos
+    req = build_desglose_request(proy, planos_parte=planos_parte, num_parte=1, total_partes=2)
+src\llm\steps.py:502: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+_______________ test_generar_desglose_multipart_hace_n_llamadas _______________
+src\pasos_llm.py:1138: in generar_desglose_ollama
+    completar_version_canon(_version_orq_mp, _ficha_orq)
+src\historia.py:1258: in completar_version_canon
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+
+The above exception was the direct cause of the following exception:
+tests\test_pasos_llm_produccion.py:800: in test_generar_desglose_multipart_hace_n_llamadas
+    result = generar_desglose_ollama(proy)
+src\pasos_llm.py:1253: in generar_desglose_ollama
+    raise RuntimeError(
+E   RuntimeError: El desglose no pudo generarse: TypeError: registrar_evento() got an unexpected keyword argument 'paso'. Revisa la conexión con el modelo y vuelve a intentarlo.
+------------------------------ Captured log call ------------------------------
+WARNING  pasos_llm:pasos_llm.py:1249 generar_desglose_ollama: orquestador falló (TypeError: registrar_evento() got an unexpected keyword argument 'paso').
+___________ test_generar_desglose_una_parte_no_agrega_clave_partes ____________
+src\pasos_llm.py:978: in generar_desglose_ollama
+    completar_version_canon(_version_orq, _ficha_orq)
+src\historia.py:1258: in completar_version_canon
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+
+The above exception was the direct cause of the following exception:
+tests\test_pasos_llm_produccion.py:828: in test_generar_desglose_una_parte_no_agrega_clave_partes
+    result = generar_desglose_ollama(proy)
+src\pasos_llm.py:1253: in generar_desglose_ollama
+    raise RuntimeError(
+E   RuntimeError: El desglose no pudo generarse: TypeError: registrar_evento() got an unexpected keyword argument 'paso'. Revisa la conexión con el modelo y vuelve a intentarlo.
+------------------------------ Captured log call ------------------------------
+WARNING  pasos_llm:pasos_llm.py:1249 generar_desglose_ollama: orquestador falló (TypeError: registrar_evento() got an unexpected keyword argument 'paso').
+_________________ test_generar_desglose_multipart_ids_unicos __________________
+src\pasos_llm.py:1138: in generar_desglose_ollama
+    completar_version_canon(_version_orq_mp, _ficha_orq)
+src\historia.py:1258: in completar_version_canon
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+
+The above exception was the direct cause of the following exception:
+tests\test_pasos_llm_produccion.py:861: in test_generar_desglose_multipart_ids_unicos
+    result = generar_desglose_ollama(proy)
+src\pasos_llm.py:1253: in generar_desglose_ollama
+    raise RuntimeError(
+E   RuntimeError: El desglose no pudo generarse: TypeError: registrar_evento() got an unexpected keyword argument 'paso'. Revisa la conexión con el modelo y vuelve a intentarlo.
+------------------------------ Captured log call ------------------------------
+WARNING  pasos_llm:pasos_llm.py:1249 generar_desglose_ollama: orquestador falló (TypeError: registrar_evento() got an unexpected keyword argument 'paso').
+_______________ test_rate_limit_ip_allows_requests_under_limit ________________
+tests\test_rate_limit.py:23: in test_rate_limit_ip_allows_requests_under_limit
+    assert response.status_code == 200
+E   assert 429 == 200
+E    +  where 429 = <WrapperTestResponse streamed [429 TOO MANY REQUESTS]>.status_code
+---------------------------- Captured stdout setup ----------------------------
+[INFO] Sentry no configurado (SENTRY_DSN vacío)
+---------------------------- Captured stdout call -----------------------------
+[2m2026-12-24T06:46:51.900986Z[0m [[32m[1minfo     [0m] [1mrequest_started               [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35mNone[0m [36mcontent_type[0m=[35mNone[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/health[0m [36mrequest_id[0m=[35mb1bed837-daf1-4c53-8f06-aa99ffab282a[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+[2m2026-12-24T06:46:51.902079Z[0m [[32m[1minfo     [0m] [1mrequest_completed             [0m [36mapp[0m=[35mtiktok-ai-kit[0m [36mcontent_length[0m=[35m131[0m [36menvironment[0m=[35mdevelopment[0m [36mip[0m=[35m127.0.0.1[0m [36mlatency_ms[0m=[35m1[0m [36mmethod[0m=[35mGET[0m [36mpath[0m=[35m/api/health[0m [36mrequest_id[0m=[35mb1bed837-daf1-4c53-8f06-aa99ffab282a[0m [36mstatus_code[0m=[35m429[0m [36muser_agent[0m=[35mWerkzeug/3.1.9[0m
+_______________________ test_hook_categorias_unificadas _______________________
+tests\test_ui_pasos_inicio.py:313: in test_hook_categorias_unificadas
+    from llm.validators import HOOK_CATEGORIAS_VALIDAS as VAL_CATS
+E   ImportError: cannot import name 'HOOK_CATEGORIAS_VALIDAS' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_________ test_regenerar_parte_llama_orquestador_con_planos_correctos _________
+tests\test_ui_pasos_produccion.py:249: in test_regenerar_parte_llama_orquestador_con_planos_correctos
+    result = regenerar_parte(proyecto, 2)
+src\pasos_llm.py:1387: in regenerar_parte
+    _req = _build(
+src\llm\steps.py:502: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+________________ test_cargar_sesion_actualiza_estado_y_limpia _________________
+tests\test_ui_sidebar.py:124: in test_cargar_sesion_actualiza_estado_y_limpia
+    ui_sidebar.render_sidebar(
+src\ui\sidebar.py:280: in render_sidebar
+    st.info(
+E   AttributeError: type object '_St' has no attribute 'info'
+---------------------------- Captured stderr call -----------------------------
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Session state does not function when running a script without `streamlit run`
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-24 01:46:53.852 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+_____________ test_remake_exige_todos_los_personajes_de_la_ficha ______________
+tests\test_validators_fase4.py:64: in test_remake_exige_todos_los_personajes_de_la_ficha
+    from llm.validators import validar_desglose
+E   ImportError: cannot import name 'validar_desglose' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+___________ test_nueva_historia_solo_exige_personajes_de_la_version ___________
+tests\test_validators_fase4.py:81: in test_nueva_historia_solo_exige_personajes_de_la_version
+    from llm.validators import validar_desglose
+E   ImportError: cannot import name 'validar_desglose' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+___________ test_segunda_parte_solo_exige_personajes_de_la_version ____________
+tests\test_validators_fase4.py:97: in test_segunda_parte_solo_exige_personajes_de_la_version
+    from llm.validators import validar_desglose
+E   ImportError: cannot import name 'validar_desglose' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_________ test_nueva_historia_falla_si_falta_personaje_de_la_version __________
+tests\test_validators_fase4.py:112: in test_nueva_historia_falla_si_falta_personaje_de_la_version
+    from llm.validators import validar_desglose
+E   ImportError: cannot import name 'validar_desglose' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_____________ test_continuacion_ok_con_cliffhanger_y_sin_overlap ______________
+tests\test_validators_fase4.py:139: in test_continuacion_ok_con_cliffhanger_y_sin_overlap
+    from llm.validators import validar_continuacion
+E   ImportError: cannot import name 'validar_continuacion' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_______________ test_continuacion_falla_si_copia_video_anterior _______________
+tests\test_validators_fase4.py:156: in test_continuacion_falla_si_copia_video_anterior
+    from llm.validators import validar_continuacion
+E   ImportError: cannot import name 'validar_continuacion' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_____________ test_continuacion_falla_si_no_menciona_cliffhanger ______________
+tests\test_validators_fase4.py:177: in test_continuacion_falla_si_no_menciona_cliffhanger
+    from llm.validators import validar_continuacion
+E   ImportError: cannot import name 'validar_continuacion' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+___________ test_continuacion_cliffhanger_vacio_no_exige_referencia ___________
+tests\test_validators_fase4.py:195: in test_continuacion_cliffhanger_vacio_no_exige_referencia
+    from llm.validators import validar_continuacion
+E   ImportError: cannot import name 'validar_continuacion' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_____________________ test_continuacion_sin_escenas_falla _____________________
+tests\test_validators_fase4.py:210: in test_continuacion_sin_escenas_falla
+    from llm.validators import validar_continuacion
+E   ImportError: cannot import name 'validar_continuacion' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+________________ test_continuacion_exportada_desde_validators _________________
+tests\test_validators_fase4.py:220: in test_continuacion_exportada_desde_validators
+    assert hasattr(validators, "validar_continuacion"), "validar_continuacion no exportada"
+E   AssertionError: validar_continuacion no exportada
+E   assert False
+E    +  where False = hasattr(<module 'llm.validators' from 'C:\\ProyectoTikTok\\src\\llm\\validators.py'>, 'validar_continuacion')
+__________ test_validar_segunda_parte_falla_si_copia_video_original ___________
+tests\test_validators_fase4.py:320: in test_validar_segunda_parte_falla_si_copia_video_original
+    assert not ok, "Debe fallar porque copia el video original"
+E   AssertionError: Debe fallar porque copia el video original
+E   assert not True
+_______ test_validar_continuacion_detecta_solapamiento_con_clave_accion _______
+tests\test_validators_fase4.py:363: in test_validar_continuacion_detecta_solapamiento_con_clave_accion
+    from llm.validators import validar_continuacion
+E   ImportError: cannot import name 'validar_continuacion' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+__________ test_validar_personajes_prioriza_version_en_segunda_parte __________
+tests\test_validators_fase4.py:390: in test_validar_personajes_prioriza_version_en_segunda_parte
+    from llm.validators import validar_personajes
+E   ImportError: cannot import name 'validar_personajes' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+__________________ test_chains_groq_excluido_de_pasos_largos __________________
+tests\test_veo_pipeline.py:521: in test_chains_groq_excluido_de_pasos_largos
+    assert "groq" not in chain, (
+E   AssertionError: CHAINS['desglose'] incluye 'groq' -- Groq trunca a 950 tokens (bug 2.3)
+E   assert 'groq' not in ['gemini', 'deepseek', 'cohere', 'groq']
+________________ test_veo_clips_validator_rechaza_clips_vacios ________________
+tests\test_veo_pipeline.py:544: in test_veo_clips_validator_rechaza_clips_vacios
+    assert not ok
+E   assert not True
+_______________ test_build_historia_usa_casting_rule_del_estilo _______________
+tests\test_veo_pipeline.py:696: in test_build_historia_usa_casting_rule_del_estilo
+    from steps import build_historia_request  # type: ignore
+src\llm\steps.py:12: in <module>
+    from .types import LLMRequest
+E   ImportError: attempted relative import with no known parent package
+_________________ test_build_historia_usa_casting_rule_humano _________________
+tests\test_veo_pipeline.py:723: in test_build_historia_usa_casting_rule_humano
+    from steps import build_historia_request  # type: ignore
+src\llm\steps.py:12: in <module>
+    from .types import LLMRequest
+E   ImportError: attempted relative import with no known parent package
+_______________ test_build_desglose_usa_tipo_en_vez_de_especie ________________
+tests\test_veo_pipeline.py:756: in test_build_desglose_usa_tipo_en_vez_de_especie
+    from steps import build_desglose_request  # type: ignore
+src\llm\steps.py:12: in <module>
+    from .types import LLMRequest
+E   ImportError: attempted relative import with no known parent package
+_______________ test_validar_sinopsis_cuenta_palabras_no_chars ________________
+tests\test_veo_pipeline.py:787: in test_validar_sinopsis_cuenta_palabras_no_chars
+    from llm.validators import validar_historia, HISTORIA_MIN_PALABRAS
+E   ImportError: cannot import name 'validar_historia' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+____________________ test_validar_hook_categoria_invalido _____________________
+tests\test_veo_pipeline.py:810: in test_validar_hook_categoria_invalido
+    from llm.validators import validar_historia
+E   ImportError: cannot import name 'validar_historia' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+________________________ test_validar_tesis_distintas _________________________
+tests\test_veo_pipeline.py:835: in test_validar_tesis_distintas
+    from llm.validators import validar_historia
+E   ImportError: cannot import name 'validar_historia' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_____________________ test_validar_desglose_suma_duracion _____________________
+tests\test_veo_pipeline.py:863: in test_validar_desglose_suma_duracion
+    from llm.validators import validar_desglose
+E   ImportError: cannot import name 'validar_desglose' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+___________ test_validar_desglose_numero_escenas_dentro_tolerancia ____________
+tests\test_veo_pipeline.py:898: in test_validar_desglose_numero_escenas_dentro_tolerancia
+    from llm.validators import validar_desglose
+E   ImportError: cannot import name 'validar_desglose' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+____________ test_validar_desglose_numero_escenas_fuera_tolerancia ____________
+tests\test_veo_pipeline.py:914: in test_validar_desglose_numero_escenas_fuera_tolerancia
+    from llm.validators import validar_desglose
+E   ImportError: cannot import name 'validar_desglose' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+__________________ test_validar_desglose_personaje_faltante ___________________
+tests\test_veo_pipeline.py:928: in test_validar_desglose_personaje_faltante
+    from llm.validators import validar_desglose
+E   ImportError: cannot import name 'validar_desglose' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+________________ test_validar_desglose_dialogo_excede_palabras ________________
+tests\test_veo_pipeline.py:940: in test_validar_desglose_dialogo_excede_palabras
+    from llm.validators import validar_desglose
+E   ImportError: cannot import name 'validar_desglose' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_________________ test_validar_desglose_dialogo_dentro_limite _________________
+tests\test_veo_pipeline.py:953: in test_validar_desglose_dialogo_dentro_limite
+    from llm.validators import validar_desglose
+E   ImportError: cannot import name 'validar_desglose' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+_____________________ test_validar_veo_palabras_por_clip ______________________
+tests\test_veo_pipeline.py:968: in test_validar_veo_palabras_por_clip
+    from llm.validators import validar_veo_clips
+E   ImportError: cannot import name 'validar_veo_clips' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+________________________ test_validar_veo_palabras_ok _________________________
+tests\test_veo_pipeline.py:980: in test_validar_veo_palabras_ok
+    from llm.validators import validar_veo_clips
+E   ImportError: cannot import name 'validar_veo_clips' from 'llm.validators' (C:\ProyectoTikTok\src\llm\validators.py)
+________________ test_resumir_tesis_corta_y_especie_bloqueada _________________
+tests\test_veo_pipeline.py:1663: in test_resumir_tesis_corta_y_especie_bloqueada
+    req_d = build_desglose_request(proy)
+src\llm\steps.py:502: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+__________________ test_tono_se_propaga_por_todo_el_pipeline __________________
+tests\test_veo_pipeline.py:1699: in test_tono_se_propaga_por_todo_el_pipeline
+    assert "comedia_negra" in build_desglose_request(proy).system
+src\llm\steps.py:520: in build_desglose_request
+    registrar_evento(
+E   TypeError: registrar_evento() got an unexpected keyword argument 'paso'
+============================== warnings summary ===============================
+tests/test_metrics.py: 3 warnings
+tests/test_orchestrator_bugs.py: 15 warnings
+tests/test_sugerir_ideas_flujo.py: 6 warnings
+  C:\ProyectoTikTok\src\llm\metrics.py:35: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp = datetime.utcnow().isoformat()
+
+.venv\Lib\site-packages\_pytest\cacheprovider.py:475
+  C:\ProyectoTikTok\.venv\Lib\site-packages\_pytest\cacheprovider.py:475: PytestCacheWarning: could not create cache path C:\ProyectoTikTok\.pytest_cache\v\cache\nodeids: [WinError 5] Acceso denegado: 'C:\\ProyectoTikTok\\.pytest_cache\\v\\cache'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+.venv\Lib\site-packages\_pytest\cacheprovider.py:429
+  C:\ProyectoTikTok\.venv\Lib\site-packages\_pytest\cacheprovider.py:429: PytestCacheWarning: could not create cache path C:\ProyectoTikTok\.pytest_cache\v\cache\lastfailed: [WinError 5] Acceso denegado: 'C:\\ProyectoTikTok\\.pytest_cache\\v\\cache'
+    config.cache.set("cache/lastfailed", self.lastfailed)
+
+.venv\Lib\site-packages\_pytest\stepwise.py:51
+  C:\ProyectoTikTok\.venv\Lib\site-packages\_pytest\stepwise.py:51: PytestCacheWarning: could not create cache path C:\ProyectoTikTok\.pytest_cache\v\cache\stepwise: [WinError 5] Acceso denegado: 'C:\\ProyectoTikTok\\.pytest_cache\\v\\cache'
+    session.config.cache.set(STEPWISE_CACHE_DIR, [])
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_api_integration.py::TestHealthEndpoints::test_health_check
+FAILED tests/test_api_integration.py::TestHealthEndpoints::test_status_check
+FAILED tests/test_api_integration.py::TestSecurityHeaders::test_security_headers_present
+FAILED tests/test_api_integration.py::TestAdminEndpoints::test_admin_requires_admin_key
+FAILED tests/test_api_integration.py::TestAdminEndpoints::test_admin_health_dashboard
+FAILED tests/test_app_v2.py::test_import_app_v2_sin_error - AssertionError: a...
+FAILED tests/test_app_v2.py::test_catalogo_estilos_y_schema_sin_defs - Assert...
+FAILED tests/test_app_v2.py::test_apptest_flujo_paso0_paso1_paso2_gemini_y_manual
+FAILED tests/test_app_v2.py::test_schemas_y_logica_pasos_3_4_5 - TypeError: r...
+FAILED tests/test_app_v2.py::test_apptest_pasos_3_4_5_completos - AssertionEr...
+FAILED tests/test_baseline_quick.py::test_detectar_cambios_no_propagados - as...
+FAILED tests/test_baseline_quick.py::test_detectar_dialogos_exceden_tiempo - ...
+FAILED tests/test_baseline_quick.py::test_detectar_respuestas_truncadas - Ass...
+FAILED tests/test_baseline_quick.py::test_baseline_no_problemas - AssertionEr...
+FAILED tests/test_budget.py::test_budget_check_passes - AssertionError: budge...
+FAILED tests/test_budget.py::test_budget_json_output - json.decoder.JSONDecod...
+FAILED tests/test_catalogo.py::test_catalogo_tiene_veinticuatro_estilos - Ass...
+FAILED tests/test_catalogo.py::test_todo_estilo_pasa_el_contrato_estilo_pack
+FAILED tests/test_catalogo.py::test_tipo_personaje_de_cada_estilo_existe_en_la_tabla
+FAILED tests/test_catalogo.py::test_tabla_de_tipos_cubre_los_catorce_tipos - ...
+FAILED tests/test_catalogo.py::test_leak_terms_no_incluye_terminos_del_propio_tipo
+FAILED tests/test_catalogo.py::test_max_words_per_clip_coherente_con_timing_y_wps
+FAILED tests/test_catalogo.py::test_estilos_especificos_no_son_genericos - As...
+FAILED tests/test_catalogo.py::test_todos_los_estilos_tienen_camera_policy - ...
+FAILED tests/test_catalogo.py::test_camera_policy_valores_validos - KeyError:...
+FAILED tests/test_catalogo.py::test_camera_lock_coherente_con_policy - Assert...
+FAILED tests/test_catalogo.py::test_style_prompt_longitud_en_rango - Assertio...
+FAILED tests/test_encoding_tildes.py::test_no_signo_interrogacion_sin_apertura
+FAILED tests/test_golden_build_request.py::test_golden_historia_system[animales_marinos]
+FAILED tests/test_golden_build_request.py::test_golden_historia_system[piedra_preciosa]
+FAILED tests/test_golden_build_request.py::test_golden_historia_system[pelicula_realista]
+FAILED tests/test_golden_build_request.py::test_golden_historia_user[animales_marinos]
+FAILED tests/test_golden_build_request.py::test_golden_historia_user[piedra_preciosa]
+FAILED tests/test_golden_build_request.py::test_golden_historia_user[pelicula_realista]
+FAILED tests/test_golden_build_request.py::test_golden_personajes_system[animales_marinos]
+FAILED tests/test_golden_build_request.py::test_golden_personajes_system[piedra_preciosa]
+FAILED tests/test_golden_build_request.py::test_golden_personajes_system[pelicula_realista]
+FAILED tests/test_golden_build_request.py::test_golden_personajes_user[pelicula_realista]
+FAILED tests/test_golden_build_request.py::test_historia_no_contiene_texto_gemas[pelicula_realista-system]
+FAILED tests/test_golden_build_request.py::test_personajes_no_contiene_texto_gemas[pelicula_realista]
+FAILED tests/test_golden_build_request.py::test_golden_historia_nueva_historia_system[animales_marinos]
+FAILED tests/test_golden_build_request.py::test_golden_historia_nueva_historia_user[animales_marinos]
+FAILED tests/test_golden_build_request.py::test_golden_desglose_nueva_historia_system[animales_marinos]
+FAILED tests/test_golden_build_request.py::test_golden_desglose_nueva_historia_user[animales_marinos]
+FAILED tests/test_golden_build_request.py::test_desglose_nueva_historia_no_menciona_video_original
+FAILED tests/test_golden_build_request.py::test_desglose_nueva_historia_usa_hook_apertura
+FAILED tests/test_golden_build_request.py::test_desglose_nueva_historia_usa_beats_como_guia
+FAILED tests/test_golden_build_request.py::test_desglose_segunda_parte_no_copia_planos_originales
+FAILED tests/test_golden_build_request.py::test_desglose_segunda_parte_incluye_bloque_ya_ocurrio
+FAILED tests/test_golden_build_request.py::test_desglose_segunda_parte_usa_hook_apertura_como_hook
+FAILED tests/test_golden_build_request.py::test_desglose_segunda_parte_num_escenas_desde_duracion
+FAILED tests/test_golden_build_request.py::test_construir_prompt_desglose_delega_en_build_desglose_request
+FAILED tests/test_golden_build_request.py::test_construir_prompt_desglose_segunda_parte_no_copia_planos
+FAILED tests/test_golden_prompts.py::test_golden_prompt[animales_marinos__personaje]
+FAILED tests/test_golden_prompts.py::test_golden_prompt[animales_marinos__escenario]
+FAILED tests/test_golden_prompts.py::test_golden_prompt[animales_marinos__veo]
+FAILED tests/test_golden_prompts.py::test_golden_prompt[piedra_preciosa__personaje]
+FAILED tests/test_golden_prompts.py::test_golden_prompt[piedra_preciosa__escenario]
+FAILED tests/test_golden_prompts.py::test_golden_prompt[piedra_preciosa__veo]
+FAILED tests/test_golden_prompts.py::test_golden_prompt[pelicula_realista__personaje]
+FAILED tests/test_golden_prompts.py::test_golden_prompt[pelicula_realista__escenario]
+FAILED tests/test_golden_prompts.py::test_golden_prompt[pelicula_realista__veo]
+FAILED tests/test_isolated_example.py::test_db_isolated_crea_tablas - Asserti...
+FAILED tests/test_isolated_example.py::test_db_isolated_no_comparte_estado - ...
+FAILED tests/test_isolated_example.py::test_mock_llm_call_usa_golden_files - ...
+FAILED tests/test_isolated_example.py::test_mock_llm_call_no_gasta_cuota - Ty...
+FAILED tests/test_isolated_example.py::test_db_y_llm_juntos - TypeError: LLMR...
+FAILED tests/test_isolated_example.py::test_mock_llm_maneja_multiples_pasos[desglose_nueva_historia]
+FAILED tests/test_isolated_example.py::test_mock_llm_maneja_multiples_pasos[expandir_idea]
+FAILED tests/test_isolated_example.py::test_mock_llm_maneja_multiples_pasos[generar_dialogos]
+FAILED tests/test_metrics.py::test_obtener_metricas_periodo_estructura - Type...
+FAILED tests/test_orchestrator_bugs.py::TestBug1HintNoSeDuplica::test_reintento_usa_prompt_original_mas_hint_una_vez
+FAILED tests/test_orchestrator_bugs.py::TestBug1HintNoSeDuplica::test_segundo_proveedor_no_recibe_hint_del_primero
+FAILED tests/test_orchestrator_bugs.py::TestValidadorPersonajesNuevaHistoria::test_nueva_historia_sin_ficha_usa_version
+FAILED tests/test_orchestrator_bugs.py::TestValidadorPersonajesNuevaHistoria::test_nueva_historia_falta_personaje_de_version
+FAILED tests/test_orchestrator_bugs.py::TestFase1Cadenas::test_chains_sin_ollama_por_defecto
+FAILED tests/test_orchestrator_bugs.py::TestFase1RevisarParches::test_validator_acepta_parches_validos_y_rechaza_campo_raro
+FAILED tests/test_orchestrator_bugs.py::TestLLMRequestNoMessages::test_orchestrator_registra_request_por_cada_intento
+FAILED tests/test_pasos_llm_fase5.py::test_orquestador_error_lanza_runtime_error_claro
+FAILED tests/test_pasos_llm_produccion.py::test_normalizar_desglose_sin_escenas_no_crashea
+FAILED tests/test_pasos_llm_produccion.py::test_construir_prompt_desglose_sin_duracion_usa_default
+FAILED tests/test_pasos_llm_produccion.py::test_prompt_desglose_no_pide_cubrir_todos
+FAILED tests/test_pasos_llm_produccion.py::test_prompt_desglose_nueva_historia_no_menciona_video_original
+FAILED tests/test_pasos_llm_produccion.py::test_prompt_desglose_nueva_historia_usa_hook_apertura_de_version
+FAILED tests/test_pasos_llm_produccion.py::test_prompt_desglose_remake_mantiene_frases_de_video
+FAILED tests/test_pasos_llm_produccion.py::test_build_desglose_request_multipart_sistema_contiene_parte
+FAILED tests/test_pasos_llm_produccion.py::test_build_desglose_request_parte1_sin_continuidad_usuario
+FAILED tests/test_pasos_llm_produccion.py::test_build_desglose_request_parte2_incluye_continuidad_usuario
+FAILED tests/test_pasos_llm_produccion.py::test_build_desglose_request_parte_usa_planos_activos
+FAILED tests/test_pasos_llm_produccion.py::test_generar_desglose_multipart_hace_n_llamadas
+FAILED tests/test_pasos_llm_produccion.py::test_generar_desglose_una_parte_no_agrega_clave_partes
+FAILED tests/test_pasos_llm_produccion.py::test_generar_desglose_multipart_ids_unicos
+FAILED tests/test_rate_limit.py::test_rate_limit_ip_allows_requests_under_limit
+FAILED tests/test_ui_pasos_inicio.py::test_hook_categorias_unificadas - Impor...
+FAILED tests/test_ui_pasos_produccion.py::test_regenerar_parte_llama_orquestador_con_planos_correctos
+FAILED tests/test_ui_sidebar.py::test_cargar_sesion_actualiza_estado_y_limpia
+FAILED tests/test_validators_fase4.py::test_remake_exige_todos_los_personajes_de_la_ficha
+FAILED tests/test_validators_fase4.py::test_nueva_historia_solo_exige_personajes_de_la_version
+FAILED tests/test_validators_fase4.py::test_segunda_parte_solo_exige_personajes_de_la_version
+FAILED tests/test_validators_fase4.py::test_nueva_historia_falla_si_falta_personaje_de_la_version
+FAILED tests/test_validators_fase4.py::test_continuacion_ok_con_cliffhanger_y_sin_overlap
+FAILED tests/test_validators_fase4.py::test_continuacion_falla_si_copia_video_anterior
+FAILED tests/test_validators_fase4.py::test_continuacion_falla_si_no_menciona_cliffhanger
+FAILED tests/test_validators_fase4.py::test_continuacion_cliffhanger_vacio_no_exige_referencia
+FAILED tests/test_validators_fase4.py::test_continuacion_sin_escenas_falla - ...
+FAILED tests/test_validators_fase4.py::test_continuacion_exportada_desde_validators
+FAILED tests/test_validators_fase4.py::test_validar_segunda_parte_falla_si_copia_video_original
+FAILED tests/test_validators_fase4.py::test_validar_continuacion_detecta_solapamiento_con_clave_accion
+FAILED tests/test_validators_fase4.py::test_validar_personajes_prioriza_version_en_segunda_parte
+FAILED tests/test_veo_pipeline.py::test_chains_groq_excluido_de_pasos_largos
+FAILED tests/test_veo_pipeline.py::test_veo_clips_validator_rechaza_clips_vacios
+FAILED tests/test_veo_pipeline.py::test_build_historia_usa_casting_rule_del_estilo
+FAILED tests/test_veo_pipeline.py::test_build_historia_usa_casting_rule_humano
+FAILED tests/test_veo_pipeline.py::test_build_desglose_usa_tipo_en_vez_de_especie
+FAILED tests/test_veo_pipeline.py::test_validar_sinopsis_cuenta_palabras_no_chars
+FAILED tests/test_veo_pipeline.py::test_validar_hook_categoria_invalido - Imp...
+FAILED tests/test_veo_pipeline.py::test_validar_tesis_distintas - ImportError...
+FAILED tests/test_veo_pipeline.py::test_validar_desglose_suma_duracion - Impo...
+FAILED tests/test_veo_pipeline.py::test_validar_desglose_numero_escenas_dentro_tolerancia
+FAILED tests/test_veo_pipeline.py::test_validar_desglose_numero_escenas_fuera_tolerancia
+FAILED tests/test_veo_pipeline.py::test_validar_desglose_personaje_faltante
+FAILED tests/test_veo_pipeline.py::test_validar_desglose_dialogo_excede_palabras
+FAILED tests/test_veo_pipeline.py::test_validar_desglose_dialogo_dentro_limite
+FAILED tests/test_veo_pipeline.py::test_validar_veo_palabras_por_clip - Impor...
+FAILED tests/test_veo_pipeline.py::test_validar_veo_palabras_ok - ImportError...
+FAILED tests/test_veo_pipeline.py::test_resumir_tesis_corta_y_especie_bloqueada
+FAILED tests/test_veo_pipeline.py::test_tono_se_propaga_por_todo_el_pipeline
+ERROR tests/test_api_integration.py::TestVideoGeneration::test_generate_video_validates_input
+ERROR tests/test_api_integration.py::TestVideoGeneration::test_generate_video_success
+ERROR tests/test_api_integration.py::TestMetrics::test_metrics_overview - Mod...
+ERROR tests/test_api_integration.py::TestMetrics::test_metrics_cached - Modul...
+ERROR tests/test_api_videos.py::test_generate_video_con_auth - sqlite3.Operat...
+ERROR tests/test_api_videos.py::test_generate_video_sin_prompt - sqlite3.Oper...
+ERROR tests/test_api_videos.py::test_get_video_status - sqlite3.OperationalEr...
+ERROR tests/test_api_videos.py::test_get_video_status_not_found - sqlite3.Ope...
+127 failed, 661 passed, 1 skipped, 27 warnings, 8 errors in 22.95s

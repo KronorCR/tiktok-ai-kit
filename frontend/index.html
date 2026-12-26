@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TikTok Historia Generator</title>
     <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/sidebar.css">
     <link rel="stylesheet" href="/css/paso0-inicio.css">
     <link rel="stylesheet" href="/css/paso1-estilo.css">
     <link rel="stylesheet" href="/css/paso2-versiones.css">
@@ -13,7 +14,14 @@
 </head>
 <body>
     <div id="app">
-        <div class="container">
+        <!-- Sidebar izquierdo -->
+        <aside id="sidebar" class="app-sidebar">
+            <!-- Se renderiza dinámicamente desde sidebar.js -->
+        </aside>
+        
+        <!-- Contenido principal -->
+        <main class="app-main">
+            <div class="container">
             <!-- Barra de progreso superior (8 pasos) -->
             <div class="progress-bar" id="progress-bar">
                 <!-- Se renderiza dinámicamente desde app.js -->
@@ -69,7 +77,8 @@
             <div id="paso8-contenido" style="display: none;">
                 <!-- Contenido del Paso 8 -->
             </div>
-        </div>
+            </div>
+        </main>
     </div>
     
     <script type="module" src="/js/app.js"></script>

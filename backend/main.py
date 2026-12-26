@@ -41,7 +41,7 @@ app.mount("/js", StaticFiles(directory="frontend/js"), name="js")
 # Catch-all para frontend (debe ir al FINAL, después de todos los routers)
 @app.get("/{full_path:path}")
 async def serve_frontend(full_path: str):
-    # No capturar rutas de API
-    if full_path.startswith("api/"):
+    # No capturar rutas de API (sin barra inicial porque full_path no la incluye)
+    if full_path.startswith("api") or full_path == "health":
         return {"error": "Not found"}
     return FileResponse("frontend/index.html")
