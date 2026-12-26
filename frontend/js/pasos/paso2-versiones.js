@@ -8,6 +8,7 @@ console.log('✅ paso2-versiones.js cargado - Version 2.0.4-nocache');
 
 import { updateSession } from '../api.js';
 import { getProject, setProject, getSessionId } from '../state.js';
+import { crearBotonContinuar } from '../components/boton-continuar.js';
 
 export class Paso2Versiones {
   constructor(container) {
@@ -543,9 +544,42 @@ export class Paso2Versiones {
     // Feedback de éxito
     btnElegir.innerHTML = '✅ Guardado';
     
+    // Renderizar botón Continuar después de guardar
     setTimeout(() => {
-      alert(`✅ Versión "${versionElegida.titulo}" seleccionada!\n\nPróximo paso: Desglose escena por escena`);
-      // TODO: Avanzar al Paso 3 automáticamente
+      this._renderBotonContinuar();
     }, 500);
+  }
+
+  /**
+   * Renderizar botón Continuar al Paso 3
+   */
+  _renderBotonContinuar() {
+    // Remover botón anterior si existe
+    const btnAnterior = this.container.querySelector('.continuar-section');
+    if (btnAnterior) btnAnterior.remove();
+
+    // Buscar contenedor de versiones
+    const container = this.container.querySelector('#versiones_remake_container');
+    if (!container) return;
+
+    // Crear divider
+    const divider = document.createElement('hr');
+    divider.className = 'divider';
+    container.appendChild(divider);
+
+    // Crear botón Continuar con validación
+    const botonContinuar = crearBotonContinuar({
+      pasoActualId: 'historia',
+      pasoSiguienteNum: 3,
+      pasoSiguienteNombre: 'Desglose',
+      onContinuar: async () => {
+        // Guardar paso_actual antes de navegar
+        this.proyecto.paso_actual = 'desglose';
+        await updateSession(this.sessionId, { paso_actual: 'desglose' });
+        setProject(this.proyecto);
+      }
+    });
+
+    container.appendChild(botonContinuar);
   }
 }
