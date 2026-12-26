@@ -88,3 +88,80 @@ export async function deleteSession(sessionId) {
   
   return response.json();
 }
+
+// ========================================
+// Endpoints de Historia (LLM)
+// ========================================
+
+/**
+ * Generar 3 ideas de premisas
+ * @param {string} estiloNombre - Nombre del estilo elegido
+ * @returns {Promise<Object>} { ideas: [str, str, str] }
+ */
+export async function generarIdeas(estiloNombre) {
+  const response = await fetch(`${API_BASE}/historia/generar-ideas`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ estilo_nombre: estiloNombre })
+  });
+  
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`HTTP ${response.status}: ${error}`);
+  }
+  
+  return response.json();
+}
+
+/**
+ * Expandir idea simple a ficha completa
+ * @param {string} idea - Idea/premisa elegida
+ * @param {Object} estiloData - Datos del estilo (opcional)
+ * @param {number} duracionS - Duración en segundos
+ * @returns {Promise<Object>} { ficha: {...} }
+ */
+export async function expandirIdea(idea, estiloData = null, duracionS = 72) {
+  const response = await fetch(`${API_BASE}/historia/expandir-idea`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ 
+      idea, 
+      estilo_data: estiloData,
+      duracion_s: duracionS
+    })
+  });
+  
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`HTTP ${response.status}: ${error}`);
+  }
+  
+  return response.json();
+}
+
+/**
+ * Generar 3 versiones de historia
+ * @param {Object} ficha - Ficha completa del paso anterior
+ * @param {Object} estiloData - Datos del estilo (opcional)
+ * @param {string} modo - Modo ('nueva_historia', 'remake', 'segunda_parte')
+ * @returns {Promise<Object>} { versiones: [{...}, {...}, {...}] }
+ */
+export async function generarVersiones(ficha, estiloData = null, modo = 'nueva_historia') {
+  const response = await fetch(`${API_BASE}/historia/generar-versiones`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ 
+      ficha,
+      estilo_data: estiloData,
+      modo
+    })
+  });
+  
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`HTTP ${response.status}: ${error}`);
+  }
+  
+  return response.json();
+}
+
