@@ -9,6 +9,9 @@ Migrar la aplicación de generación de historias TikTok de **Streamlit** a **Fa
 - ✅ **Mejor performance** (separación frontend/backend)
 - ✅ **Escalabilidad** (arquitectura REST API estándar)
 - ✅ **Mantener toda la lógica Python** (LLM, ffmpeg, Whisper, SQLite)
+- ✅ **MANTENER LA UI/UX ACTUAL** - El diseño visual debe verse igual que Streamlit
+
+**IMPORTANTE**: La migración es **técnica**, no visual. El usuario final debe ver la **misma interfaz** que ya conoce, solo más fluida y rápida.
 
 ---
 
@@ -553,9 +556,12 @@ git push origin feature/fastapi-v2
 - [ ] Botón "Test API Connection" funciona (PENDIENTE testing manual)
 - [x] Commit en rama `feature/fastapi-v2` subido a GitHub
 
-**Estado**: ✅ Código implementado y commiteado (commit 991b868)  
-**Pendiente**: Testing manual local  
-**Fecha completada**: 2024-12-25
+**Estado**: ✅ **FASE 0 COMPLETADA Y VALIDADA**  
+**Validación**: Usuario confirmó que FastAPI + frontend básico funcionan correctamente  
+**Fecha completada**: 2024-12-25  
+**Próxima fase**: FASE 1 (Backend - Endpoints de Sesión)
+
+---
 
 ---
 
@@ -789,13 +795,16 @@ git push origin feature/fastapi-v2
 ### **FASE 2: Frontend - Paso 0 (Inicio) Completo** (3-4 días)
 
 #### **Objetivos**:
+- ✅ **REPLICAR UI de Streamlit existente** (mantener diseño actual)
 - ✅ Implementar slider de duración 100% fluido (tira de película)
-- ✅ Implementar tarjetas de modo (Nueva/Remake/Segunda)
-- ✅ Implementar selector de idioma
+- ✅ Implementar tarjetas de modo (Nueva/Remake/Segunda) - **mismo diseño que Streamlit**
+- ✅ Implementar selector de idioma - **mismo diseño que Streamlit**
 - ✅ Integrar con API `/api/session/create`
 - ✅ Validación proactiva (Remake/Segunda requiere video)
 - ✅ Sugerencia de partes en tiempo real
 - ✅ Navegación al Paso 1
+
+**NOTA IMPORTANTE**: La UI debe verse **idéntica** a la versión Streamlit actual. Solo cambia la tecnología subyacente (FastAPI en lugar de Streamlit), pero el usuario no debe notar diferencia visual.
 
 #### **Tareas**:
 
