@@ -1031,6 +1031,8 @@ def generar_desglose_ollama(
             # ── Calcular número de partes ──────────────────────────────────
             _num_partes = 1
             _modo_orq = str(proyecto.get("modo") or "")
+            _sugerencia_duracion: dict[str, Any] | None = None
+            
             if _dur_orq and _planos_orq and _modo_orq not in ("nueva_historia", "segunda_parte"):
                 # segunda_parte y nueva_historia siempre generan escenas nuevas desde la
                 # sinopsis (no desde los planos del video original), por lo que el material
@@ -1042,7 +1044,43 @@ def generar_desglose_ollama(
                 )
                 if _material_s <= 0:
                     _material_s = len(_planos_orq) * 6.0
-                _num_partes = _calcular_partes(_material_s, float(_dur_orq))
+                
+                # NUEVO: Lógica inteligente de decisión
+                _diferencia_s = abs(_material_s - float(_dur_orq))
+                _diferencia_pct = (_diferencia_s / float(_dur_orq)) * 100 if _dur_orq > 0 else 0
+                
+                # Si la diferencia es < 50% del objetivo, intentar acomodar en 1 parte
+                if _diferencia_pct < 50:
+                    _num_partes = 1
+                    # Guardar sugerencia para mostrar al usuario (opcional)
+                    if _diferencia_pct > 20:
+                        _sugerencia_duracion = {
+                            "material_original_s": int(_material_s),
+                            "duracion_seleccionada_s": _dur_orq,
+                            "diferencia_s": int(_diferencia_s),
+                            "diferencia_pct": round(_diferencia_pct, 1),
+                            "recomendacion": "acomodar" if _material_s > _dur_orq else "usar_completo",
+                            "mensaje": (
+                                f"Tu video dura {int(_material_s)}s pero seleccionaste {_dur_orq}s. "
+                                f"Se intentará acomodar el contenido (puede perder {'algunas escenas' if _material_s > _dur_orq else 'potencial'}). "
+                                f"Sugerencia: {'usar ' + str(int(_material_s)) + 's completos' if _material_s > _dur_orq else 'considerar ' + str(int(_material_s)) + 's'}."
+                            )
+                        }
+                else:
+                    # Diferencia >= 50%: dividir en partes
+                    _num_partes = _calcular_partes(_material_s, float(_dur_orq))
+                    _sugerencia_duracion = {
+                        "material_original_s": int(_material_s),
+                        "duracion_seleccionada_s": _dur_orq,
+                        "diferencia_s": int(_diferencia_s),
+                        "diferencia_pct": round(_diferencia_pct, 1),
+                        "recomendacion": "dividir",
+                        "num_partes": _num_partes,
+                        "mensaje": (
+                            f"La diferencia entre tu video ({int(_material_s)}s) y la duración seleccionada ({_dur_orq}s) "
+                            f"es muy grande ({round(_diferencia_pct, 1)}%). Se dividirá en {_num_partes} partes."
+                        )
+                    }
             # nueva_historia / segunda_parte: sin planos reales, siempre una parte
 
             if _num_partes <= 1:
@@ -1147,6 +1185,10 @@ def generar_desglose_ollama(
                     idioma=_detectar_idioma(proyecto),
                 )
                 _breakdown_con_warnings["_divergencias"] = _divergencias
+                
+                # NUEVO: Agregar sugerencia de duración si existe
+                if _sugerencia_duracion:
+                    _breakdown_con_warnings["_sugerencia_duracion"] = _sugerencia_duracion
                 
                 if _divergencias:
                     import logging as _log_val
