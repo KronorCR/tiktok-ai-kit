@@ -374,7 +374,25 @@ def validar(
                     f"Considera alargar algunas escenas."
                 )
             
-            # 2. Validar diálogos por escena (relajada)
+            # 2. Validar número de escenas (tolerancia ±1)
+            num_esperado = kwargs.get("num_escenas_esperado")
+            if num_esperado is not None:
+                num_generado = len(scenes)
+                diferencia = abs(num_generado - num_esperado)
+                
+                if diferencia > 1:
+                    # ERROR si genera mucho menos/más del esperado
+                    errores.append(
+                        f"Se esperaban {num_esperado} escenas (tolerancia ±1), pero se generaron {num_generado}. "
+                        f"Ajusta el número de escenas para estar entre {num_esperado - 1} y {num_esperado + 1}."
+                    )
+                elif diferencia == 1:
+                    # WARNING si está en el límite de tolerancia (no rechazar)
+                    warnings.append(
+                        f"Se generaron {num_generado} escenas vs {num_esperado} esperadas (dentro de tolerancia ±1)"
+                    )
+            
+            # 3. Validar diálogos por escena (relajada)
             max_palabras = int(kwargs.get("max_palabras_dialogo") or 23)
             for scene in scenes:
                 escena_id = scene.get("id", "?")
@@ -391,7 +409,7 @@ def validar(
                             f"(máx {max_palabras}). Se truncará en producción."
                         )
             
-            # 3. Completar IDs faltantes automáticamente
+            # 4. Completar IDs faltantes automáticamente
             for i, scene in enumerate(scenes, 1):
                 if not scene.get("id"):
                     scene["id"] = f"S{i}"
@@ -435,3 +453,21 @@ def validar(
     
     # Solo fallar si hay errores fatales
     return (len(errores) == 0, errores)
+
+
+# ── Alias para tests ──────────────────────────────────────────────────────
+
+def validar_desglose(
+    parsed_json: dict[str, Any],
+    ficha: dict[str, Any] | None = None,
+    version: dict[str, Any] | None = None,
+    **kwargs: Any,
+) -> tuple[bool, list[str]]:
+    """Alias de compatibilidad para tests que llaman validar_desglose directamente.
+    
+    Los tests usan esta firma:
+        validar_desglose(parsed, ficha, version, duracion_objetivo_s=X, num_escenas_esperado=Y)
+    
+    Internamente delega a validar() con step_name="desglose_escenas".
+    """
+    return validar("desglose_escenas", parsed_json, ficha=ficha, version=version, **kwargs)
