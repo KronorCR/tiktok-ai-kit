@@ -351,17 +351,46 @@ export class Paso0Inicio {
           return;
         }
         
-        // Guardar referencia temporal en sessionStorage
-        const tempRef = `uploaded_${file.name}`;
-        sessionStorage.setItem(videoRefKey, tempRef);
-        this.proyecto = this.proyecto || {};
-        this.proyecto.video_referencia = tempRef;
+        // Mostrar loading
+        const loading = document.createElement('p');
+        loading.className = 'form-info';
+        loading.textContent = `⏳ Subiendo ${file.name}...`;
+        errorContainer.appendChild(loading);
+        fileInput.disabled = true;
         
-        // TODO: Implementar upload real al backend cuando tengamos endpoint
-        console.log('Video seleccionado para Remake:', file.name);
-        
-        // Re-renderizar para actualizar indicador
-        this.render();
+        try {
+          const formData = new FormData();
+          formData.append('file', file);
+          
+          const uploadResponse = await fetch('/api/session/upload-video', {
+            method: 'POST',
+            body: formData
+          });
+          
+          if (!uploadResponse.ok) {
+            const errorData = await uploadResponse.json();
+            throw new Error(errorData.detail || `HTTP ${uploadResponse.status}`);
+          }
+          
+          const uploadData = await uploadResponse.json();
+          
+          sessionStorage.setItem(videoRefKey, uploadData.filename);
+          this.proyecto = this.proyecto || {};
+          this.proyecto.video_referencia = uploadData.filename;
+          
+          console.log('Video subido:', uploadData.filename);
+          
+          this.render();
+        } catch (uploadError) {
+          console.error('Error subiendo video:', uploadError);
+          errorContainer.innerHTML = '';
+          const error = document.createElement('p');
+          error.className = 'form-error';
+          error.textContent = `❌ Error: ${uploadError.message}`;
+          errorContainer.appendChild(error);
+          fileInput.value = '';
+          fileInput.disabled = false;
+        }
       }
     });
     card.appendChild(fileInput);
@@ -454,17 +483,46 @@ export class Paso0Inicio {
           return;
         }
         
-        // Guardar referencia temporal en sessionStorage
-        const tempRef = `uploaded_${file.name}`;
-        sessionStorage.setItem(videoRefKey, tempRef);
-        this.proyecto = this.proyecto || {};
-        this.proyecto.video_referencia = tempRef;
+        // Mostrar loading
+        const loading = document.createElement('p');
+        loading.className = 'form-info';
+        loading.textContent = `⏳ Subiendo ${file.name}...`;
+        errorContainer.appendChild(loading);
+        fileInput.disabled = true;
         
-        // TODO: Implementar upload real al backend cuando tengamos endpoint
-        console.log('Video primera parte seleccionado:', file.name);
-        
-        // Re-renderizar para actualizar indicador
-        this.render();
+        try {
+          const formData = new FormData();
+          formData.append('file', file);
+          
+          const uploadResponse = await fetch('/api/session/upload-video', {
+            method: 'POST',
+            body: formData
+          });
+          
+          if (!uploadResponse.ok) {
+            const errorData = await uploadResponse.json();
+            throw new Error(errorData.detail || `HTTP ${uploadResponse.status}`);
+          }
+          
+          const uploadData = await uploadResponse.json();
+          
+          sessionStorage.setItem(videoRefKey, uploadData.filename);
+          this.proyecto = this.proyecto || {};
+          this.proyecto.video_referencia = uploadData.filename;
+          
+          console.log('Video subido:', uploadData.filename);
+          
+          this.render();
+        } catch (uploadError) {
+          console.error('Error subiendo video:', uploadError);
+          errorContainer.innerHTML = '';
+          const error = document.createElement('p');
+          error.className = 'form-error';
+          error.textContent = `❌ Error: ${uploadError.message}`;
+          errorContainer.appendChild(error);
+          fileInput.value = '';
+          fileInput.disabled = false;
+        }
       }
     });
     card.appendChild(fileInput);

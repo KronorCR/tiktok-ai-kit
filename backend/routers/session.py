@@ -1,7 +1,7 @@
-﻿"""
+"""
 Router para manejo de sesiones - REESCRITO 2026-12-25 21:35
 """
-from fastapi import APIRouter, HTTPException, status, Body, Request
+from fastapi import APIRouter, HTTPException, status, Body, Request, UploadFile, File
 from typing import Any
 from backend.services.session_store import (
     crear_proyecto_nuevo,
@@ -12,6 +12,7 @@ from backend.services.session_store import (
 )
 import sys
 from pathlib import Path
+import shutil
 
 # Importar desde src/
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
@@ -145,6 +146,61 @@ async def delete_session(session_id: str):
         raise HTTPException(status_code=404, detail=f"Sesión '{session_id}' no encontrada")
     return None
 
+
+
+
+@router.post("/session/upload-video")
+async def upload_video(file: UploadFile = File(...)):
+    """
+    Subir video de referencia para Remake/Segunda Parte
+    
+    Body:
+        file: UploadFile - Video a subir
+    
+    Returns:
+        { "filename": "...", "size_mb": float }
+    """
+    try:
+        from constants import get_input_videos_dir
+        
+        # Validar formato
+        allowed_types = ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-msvideo']
+        if file.content_type not in allowed_types:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Formato no permitido: {file.content_type}. Usa MP4, MOV, WEBM o AVI"
+            )
+        
+        # Validar tamaño (máx 500MB)
+        max_size = 500 * 1024 * 1024
+        file.file.seek(0, 2)
+        size = file.file.tell()
+        file.file.seek(0)
+        
+        if size > max_size:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Video demasiado grande: {size / (1024 * 1024):.1f}MB. Máximo: 500MB"
+            )
+        
+        # Guardar en data/input_videos/
+        input_dir = get_input_videos_dir()
+        input_dir.mkdir(parents=True, exist_ok=True)
+        
+        video_path = input_dir / file.filename
+        
+        with open(video_path, 'wb') as f:
+            shutil.copyfileobj(file.file, f)
+        
+        return {
+            "filename": file.filename,
+            "size_mb": round(size / (1024 * 1024), 2)
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error subiendo video: {str(e)}")
 
 @router.get("/videos-disponibles")
 async def videos_disponibles():
