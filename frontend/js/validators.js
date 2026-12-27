@@ -50,17 +50,20 @@ export function validarPasoCompleto(pasoId) {
  * Recolecta datos del proyecto actual desde sessionStorage
  */
 function getProyectoActual() {
+  const state = getState();
+  const proyecto = state.proyecto || {};
+  
   return {
-    modo: getState('modo'),
-    video_referencia: getState('video_referencia'),
-    estilo_id: getState('estilo')?.id,
-    estilo_custom_imagen: getState('estilo_custom_imagen'),
-    version_elegida: getState('version_elegida'),
-    breakdown: getState('desglose'),
-    personajes_completos: getState('personajes_completos'),
-    escenarios: getState('escenarios'),
-    planos_con_prompts: getState('planos_con_prompts'),
-    titulo_elegido: getState('titulo_elegido'),
+    modo: proyecto.modo,
+    video_referencia: proyecto.video_referencia,
+    estilo_id: proyecto.estilo_id,
+    estilo_custom_imagen: proyecto.estilo_custom_imagen,
+    version_elegida: proyecto.version_elegida,
+    breakdown: proyecto.breakdown,
+    personajes_completos: proyecto.personajes_completos,
+    escenarios: proyecto.escenarios,
+    planos_con_prompts: proyecto.planos_con_prompts,
+    titulo_elegido: proyecto.titulo_elegido,
   };
 }
 
