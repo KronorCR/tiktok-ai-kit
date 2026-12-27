@@ -873,19 +873,45 @@ def _normalizar_desglose(
             s["duration_sec"] = max(4, raw_dur)
     total_sec = sum(s["duration_sec"] for s in scenes)
 
-    # Aviso si el tope duro dejó el total por debajo del objetivo.
-    # Ocurre cuando el guard escaló hacia arriba (material corto) pero el tope de 8s
-    # recortó las escenas escaladas: el total queda corto en silencio.
+    # ✅ AUTO-AJUSTE: Si el desglose es muy corto, escalar duraciones proporcionalmente
     aviso_tope_corto: Optional[str] = None
     if duracion_objetivo_s and scenes:
         _obj = int(duracion_objetivo_s)
         if _obj > 0 and total_sec < _obj * 0.85:
             _deficit = _obj - total_sec
-            aviso_tope_corto = (
-                f"El desglose suma {total_sec}s pero el objetivo es {_obj}s. "
-                f"El tope de 8s por escena limitó la escala (déficit: {_deficit}s). "
-                f"Regenera con más escenas o reduce el objetivo de duración."
-            )
+            # Calcular factor de escalado para alcanzar el objetivo
+            _factor = min(_obj / total_sec if total_sec > 0 else 1.5, 1.5)  # máx 1.5x
+            
+            # Escalar cada escena proporcionalmente
+            for s in scenes:
+                _dur_original = s["duration_sec"]
+                _dur_escalada = int(round(_dur_original * _factor))
+                # Respetar límites: mín 6s, máx 10s
+                s["duration_sec"] = max(6, min(10, _dur_escalada))
+                s["_ajustada"] = True  # Marcar que fue ajustada
+            
+            # Recalcular total después del ajuste
+            _total_ajustado = sum(s["duration_sec"] for s in scenes)
+            _mejora = _total_ajustado - total_sec
+            
+            if _total_ajustado >= _obj * 0.90:
+                # Ajuste exitoso: alcanzó el 90% del objetivo
+                aviso_tope_corto = (
+                    f"ℹ️ Ajuste automático: las {len(scenes)} escenas se escalaron de {total_sec}s "
+                    f"a {_total_ajustado}s (objetivo: {_obj}s, factor: {_factor:.2f}x). "
+                    f"Puedes editar duraciones individuales si lo necesitas."
+                )
+            else:
+                # Ajuste insuficiente: necesita más escenas
+                aviso_tope_corto = (
+                    f"⚠️ Ajuste limitado: se escaló de {total_sec}s a {_total_ajustado}s "
+                    f"(objetivo: {_obj}s, déficit: {_obj - _total_ajustado}s). "
+                    f"El límite de 10s/escena impidió alcanzar el objetivo. "
+                    f"Recomendación: regenera con más escenas o ajusta el objetivo."
+                )
+            
+            # Actualizar total_sec con el valor ajustado
+            total_sec = _total_ajustado
 
     seq_summary = " → ".join(f"Escena {s['id']}" for s in scenes)
 
