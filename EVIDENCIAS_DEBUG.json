@@ -1,0 +1,12 @@
+{
+  "boton_encontrado": false,
+  "boton_visible": false,
+  "html_boton_antes": "",
+  "html_boton_despues": "",
+  "console_logs": [],
+  "errores_js": [
+    "Exception: 'str' object is not callable"
+  ],
+  "total_botones": 0,
+  "otros_botones": []
+}

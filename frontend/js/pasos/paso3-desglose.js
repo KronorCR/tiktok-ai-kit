@@ -17,6 +17,14 @@ export class Paso3Desglose {
   }
 
   async render() {
+    // 🔍 DEBUG: Log para detectar llamadas duplicadas
+    console.log('[Paso3-DEBUG] render() llamado', {
+      timestamp: new Date().toISOString(),
+      hasBreakdown: !!this.proyecto.breakdown,
+      containerChildren: this.container.children.length,
+      stackTrace: new Error().stack.slice(0, 500)
+    });
+    
     this.container.innerHTML = '';
     
     // Verificar que haya versión elegida
@@ -42,6 +50,9 @@ export class Paso3Desglose {
     
     if (!this.breakdown && !this.isGenerating) {
       await this._generarDesglose();
+      // ✅ FIX B: _generarDesglose() ya llama render() después de generar
+      // No necesitamos continuar renderizando aquí (causa duplicación)
+      return;
     }
     
     if (this.breakdown) {
@@ -247,6 +258,12 @@ export class Paso3Desglose {
    * Bloque 1: Personajes
    */
   _renderPersonajes() {
+    // 🔍 DEBUG: Detectar llamadas duplicadas
+    console.log('[Paso3-DEBUG] _renderPersonajes() llamado', {
+      numPersonajes: this.breakdown.characters?.length,
+      containerChildren: this.container.children.length
+    });
+    
     const section = document.createElement('div');
     section.className = 'personajes-section';
     

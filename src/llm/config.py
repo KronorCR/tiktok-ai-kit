@@ -34,6 +34,8 @@ GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # Si no se define en .env, hereda GEMINI_MODEL.
 GEMINI_MODEL_CREATIVE: str = os.getenv("GEMINI_MODEL_CREATIVE", "") or GEMINI_MODEL
 # Respaldo automático dentro de Gemini si el modelo principal devuelve 503/ServerError.
+# Gemini 2.0 Flash para vision multimodal (enriquecimiento visual)
+GEMINI_MODEL_VISION: str = os.getenv("GEMINI_MODEL_VISION", "gemini-2.0-flash-exp")
 GEMINI_MODEL_FALLBACK: str = os.getenv("GEMINI_MODEL_FALLBACK", "gemini-3.5-flash")
 OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "openrouter/free")
 COHERE_MODEL: str = os.getenv("COHERE_MODEL", "command-a-03-2025")
@@ -46,6 +48,7 @@ GEMINI_MODEL_BY_STEP: dict[str, str] = {
     "titulos":               GEMINI_MODEL_CREATIVE,
     "enriquecer_escenarios": GEMINI_MODEL_CREATIVE,
     "enriquecer_animacion":  GEMINI_MODEL_CREATIVE,
+    "enriquecimiento_visual": os.getenv("GEMINI_MODEL_VISION", "gemini-2.0-flash-exp"),
 }
 
 # gpt-oss razona: con esfuerzo alto gasta tokens de salida antes de escribir el
@@ -59,8 +62,9 @@ GROQ_USAR_JSON_SCHEMA: bool = os.getenv("GROQ_USAR_JSON_SCHEMA", "0").strip().lo
     "1", "true", "yes", "on",
 )
 # Presupuesto total de un paso LLM (segundos) para no congelar Streamlit.
-# 120s permite que si el primer proveedor agota su timeout (45s), el fallback aún tenga margen.
-PASO_PRESUPUESTO_S: int = int(os.getenv("PASO_PRESUPUESTO_S", "120"))
+# 180s (3min) permite completar incluso con cold start y latencias altas en Railway Free.
+# Si el primer proveedor agota su timeout (60-90s), el fallback aún tiene margen suficiente.
+PASO_PRESUPUESTO_S: int = int(os.getenv("PASO_PRESUPUESTO_S", "180"))
 # Ollama fuera de la cadena en la nube; pon 1 para usarlo en local.
 OLLAMA_INCLUIR_EN_CADENA: bool = os.getenv("OLLAMA_INCLUIR_EN_CADENA", "0").strip().lower() in (
     "1", "true", "yes", "on",
@@ -69,13 +73,14 @@ OLLAMA_INCLUIR_EN_CADENA: bool = os.getenv("OLLAMA_INCLUIR_EN_CADENA", "0").stri
 # ---------------------------------------------------------------------------
 # Timeouts (segundos)
 # ---------------------------------------------------------------------------
-TIMEOUT_GROQ_S: int = 45
-TIMEOUT_GEMINI_S: int = 60
-TIMEOUT_OPENROUTER_S: int = 45
-TIMEOUT_COHERE_S: int = 45
-TIMEOUT_DEEPSEEK_S: int = 60  # Fase 7: Similar a Gemini
-TIMEOUT_OLLAMA_S: int = 60       # 60s max; si no responde, cae a plantilla
-GEMINI_IMAGE_TIMEOUT_S: int = 120
+# Timeouts aumentados para Railway Free tier con cold start y latencias altas
+TIMEOUT_GROQ_S: int = 60       # Aumentado de 45s
+TIMEOUT_GEMINI_S: int = 90     # Aumentado de 60s (Gemini suele ser más lento en Railway)
+TIMEOUT_OPENROUTER_S: int = 60 # Aumentado de 45s
+TIMEOUT_COHERE_S: int = 60     # Aumentado de 45s
+TIMEOUT_DEEPSEEK_S: int = 90   # Aumentado de 60s (DeepSeek puede ser lento con JSONs grandes)
+TIMEOUT_OLLAMA_S: int = 60     # Sin cambios (local)
+GEMINI_IMAGE_TIMEOUT_S: int = 150  # Aumentado de 120s para enriquecimiento visual
 
 # Dict para que el orquestador consulte el timeout de cada proveedor por nombre.
 PROVIDER_TIMEOUT_S: dict[str, int] = {
@@ -110,7 +115,8 @@ MAX_RETRIES_PER_PROVIDER: int = 2       # intentos antes de pasar al siguiente
 CIRCUIT_BREAKER_TTL_S: int = 3600       # 1h: tiempo que el breaker permanece abierto
 # Tiempo mínimo restante en el presupuesto para que valga la pena intentar un
 # proveedor. Si queda menos, se salta directamente al siguiente.
-PROVIDER_MIN_BUDGET_S: float = float(os.getenv("PROVIDER_MIN_BUDGET_S", "20"))
+# Reducido a 15s para permitir intentos con proveedores más rápidos cuando queda poco tiempo.
+PROVIDER_MIN_BUDGET_S: float = float(os.getenv("PROVIDER_MIN_BUDGET_S", "15"))
 
 # ---------------------------------------------------------------------------
 # Cadenas de fallback por paso
@@ -135,6 +141,7 @@ def construir_cadenas(incluir_ollama: bool | None = None) -> dict[str, list[str]
         "revisar_desglose":        ["gemini", "deepseek", "cohere"],
         "enriquecer_escenarios":   ["gemini", "cohere", "deepseek"],
         "enriquecer_animacion":    ["gemini", "cohere", "deepseek"],
+        "enriquecimiento_visual":  ["gemini"],  # Solo Gemini Vision (multimodal)
         "veo_clips":               ["gemini", "cohere", "deepseek"],
         "chat_asistente":          ["gemini", "deepseek", "cohere"],
         "revisor":                 ["cohere", "deepseek", "gemini"],

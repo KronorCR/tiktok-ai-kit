@@ -767,7 +767,9 @@ def build_desglose_request(
         f"Ejemplo: si el personaje es 'delfín', NO escribas 'cetáceo' ni 'pez'. Si es 'pulpo', NO escribas 'cefalópodo'.\n"
         f"Copia la especie TAL CUAL aparece en la lista de personajes.\n\n"
         + negativas_desglose
-        + f"Duración total objetivo: {duracion_s}s. Número de escenas: {num_escenas}.\n"
+        + f"⚠️ NÚMERO DE ESCENAS OBLIGATORIO: Debes generar EXACTAMENTE {num_escenas} escenas (tolerancia ±1).\n"
+        f"Duración total objetivo: {duracion_s}s. Cada escena debe durar entre 6-8s (ideal 6-7s).\n"
+        f"CRÍTICO: NO generes menos de {max(4, num_escenas - 1)} ni más de {min(36, num_escenas + 1)} escenas.\n"
         f"DURACIÓN ESTRICTA: cada 'duration_sec' entre 6 y 8 segundos (ideal 6-7s). "
         f"Solo usa 9-10s si la escena genuinamente necesita más tiempo (diálogo largo, acción compleja). "
         f"La SUMA debe estar entre {duracion_s} y {duracion_s + 10}s.\n"
@@ -822,7 +824,8 @@ def build_desglose_request(
         f"Hook de apertura (usa este, categoría={hook_categoria}): {hook_texto}\n\n"
         + beats_bloque
         + dialogos_bloque
-        + f"Genera el desglose con {num_escenas} escenas cubriendo toda la historia, "
+        + f"⚠️ IMPORTANTE: Genera el desglose con EXACTAMENTE {num_escenas} escenas (ni más ni menos, tolerancia ±1). "
+        f"Cada escena cubre una parte de la historia. Total: {num_escenas} escenas cubriendo toda la historia, "
         f"3 opciones de hook y diálogos para cada escena.\n\n"
         f"EJEMPLO DE ESCENA CORRECTA (SIGUE ESTE FORMATO):\n"
         f"{{\n"

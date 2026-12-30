@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Layout - Sidebar Fixed</title>
+    <style>
+        :root {
+            --k-bg-panel: rgba(26, 34, 53, 0.45);
+            --k-line: rgba(148,163,184,0.14);
+            --k-text: #E2E8F0;
+            --k-text-soft: #A3B1C6;
+            --k-accent: #6366F1;
+            --k-accent-text: #A5B4FC;
+            --k-radius: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #0C1120;
+            color: var(--k-text);
+        }
+
+        /* Layout principal */
+        #app {
+            display: flex;
+            flex-direction: row;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        /* Sidebar fijo */
+        .app-sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+            background: var(--k-bg-panel);
+            border-right: 1px solid var(--k-line);
+            padding: 16px;
+            
+            /* Scrollbar personalizado */
+            scrollbar-width: thin;
+            scrollbar-color: rgba(99,102,241,0.3) transparent;
+        }
+
+        .app-sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .app-sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .app-sidebar::-webkit-scrollbar-thumb {
+            background: rgba(99,102,241,0.3);
+            border-radius: 3px;
+        }
+
+        /* Contenido desplazado */
+        .app-main {
+            flex: 1;
+            margin-left: 280px;
+            padding: 2rem;
+            min-height: 100vh;
+            width: calc(100% - 280px);
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            width: 100%;
+            background: rgba(26, 34, 53, 0.25);
+            border: 1px solid var(--k-line);
+            border-radius: var(--k-radius);
+            padding: 2rem;
+        }
+
+        /* Header sidebar */
+        .sidebar-header {
+            background: rgba(26, 34, 53, 0.65);
+            border: 1px solid var(--k-line);
+            border-top: 2px solid var(--k-accent);
+            border-radius: var(--k-radius);
+            padding: 12px 14px;
+            margin-bottom: 16px;
+        }
+
+        .logo {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--k-text);
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .logo-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #2563EB, #4F46E5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        /* Stepper simulado */
+        .stepper-item {
+            padding: 10px;
+            margin: 4px 0;
+            background: rgba(148,163,184,0.06);
+            border-radius: 8px;
+            font-size: 14px;
+            color: var(--k-text-soft);
+        }
+
+        .stepper-item.active {
+            background: rgba(99,102,241,0.12);
+            border: 1px solid rgba(99,102,241,0.32);
+            color: var(--k-accent-text);
+        }
+
+        /* Contenido test */
+        .test-box {
+            background: rgba(99,102,241,0.08);
+            border: 1px solid rgba(99,102,241,0.24);
+            border-radius: var(--k-radius);
+            padding: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .info {
+            font-size: 14px;
+            color: var(--k-text-soft);
+            margin: 0.5rem 0;
+        }
+
+        .success {
+            background: rgba(74, 222, 128, 0.15);
+            border: 1px solid #4ADE80;
+            border-radius: 8px;
+            padding: 1rem;
+            color: #4ADE80;
+            margin: 1rem 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .app-sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            
+            .app-sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .app-main {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app-main {
+                padding: 1rem;
+            }
+        }
+
+        /* Botón toggle móvil */
+        .toggle-btn {
+            display: none;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 110;
+            padding: 0.5rem 1rem;
+            background: var(--k-accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 1024px) {
+            .toggle-btn {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="toggle-btn" onclick="toggleSidebar()">☰</button>
+
+    <div id="app">
+        <!-- Sidebar fijo -->
+        <aside class="app-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">🎬</div>
+                    TikTok AI Kit
+                </div>
+                <div style="font-size: 12px; color: var(--k-text-soft); margin-top: 6px;">
+                    Modo: <b>Nueva historia</b>
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--k-line); margin: 12px 0;"></div>
+
+            <!-- Stepper simulado -->
+            <div class="stepper-item active">0 - Inicio</div>
+            <div class="stepper-item">1 - Estilo</div>
+            <div class="stepper-item">2 - Historia</div>
+            <div class="stepper-item">3 - Desglose</div>
+            <div class="stepper-item">4 - Personajes</div>
+            <div class="stepper-item">5 - Escenarios</div>
+            <div class="stepper-item">6 - Animación</div>
+            <div class="stepper-item">7 - Títulos</div>
+            <div class="stepper-item">8 - Publicación</div>
+
+            <div style="border-top: 1px solid var(--k-line); margin: 12px 0;"></div>
+
+            <div style="font-size: 12px; color: var(--k-text-soft); padding: 8px;">
+                💡 Scroll independiente en sidebar
+            </div>
+
+            <!-- Filler para testing scroll -->
+            <div style="height: 500px; opacity: 0.3;">
+                <div style="padding: 8px; margin: 4px 0; background: rgba(148,163,184,0.04); border-radius: 4px;">
+                    Contenido extra 1
+                </div>
+                <div style="padding: 8px; margin: 4px 0; background: rgba(148,163,184,0.04); border-radius: 4px;">
+                    Contenido extra 2
+                </div>
+                <div style="padding: 8px; margin: 4px 0; background: rgba(148,163,184,0.04); border-radius: 4px;">
+                    Contenido extra 3
+                </div>
+            </div>
+        </aside>
+
+        <!-- Contenido principal -->
+        <main class="app-main">
+            <div class="container">
+                <h1>✅ Layout Responsive - Test Exitoso</h1>
+
+                <div class="success">
+                    <strong>✓ Sidebar fijo funcionando correctamente</strong>
+                    <div style="margin-top: 0.5rem; font-size: 13px;">
+                        El sidebar está posicionado con <code>position: fixed</code> y el contenido principal tiene <code>margin-left: 280px</code>
+                    </div>
+                </div>
+
+                <div class="test-box">
+                    <h2 style="margin-bottom: 1rem;">📐 Información de Layout</h2>
+                    
+                    <div class="info">
+                        <strong>Ancho del viewport:</strong> <span id="viewport-width"></span>px
+                    </div>
+                    <div class="info">
+                        <strong>Ancho del contenedor:</strong> <span id="container-width"></span>px (max: 1280px)
+                    </div>
+                    <div class="info">
+                        <strong>Margen izquierdo del main:</strong> <span id="main-margin"></span>px
+                    </div>
+                    <div class="info">
+                        <strong>Posición del sidebar:</strong> <span id="sidebar-position"></span>
+                    </div>
+                </div>
+
+                <div class="test-box">
+                    <h2 style="margin-bottom: 1rem;">🧪 Testing Checklist</h2>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="padding: 0.5rem 0;">✅ Sidebar fijo a la izquierda</li>
+                        <li style="padding: 0.5rem 0;">✅ Scroll independiente en sidebar</li>
+                        <li style="padding: 0.5rem 0;">✅ Contenido desplazado 280px</li>
+                        <li style="padding: 0.5rem 0;">✅ Contenido centrado (max-width: 1280px)</li>
+                        <li style="padding: 0.5rem 0;">✅ No hay scroll horizontal</li>
+                        <li style="padding: 0.5rem 0;">📱 Responsive: resize la ventana &lt; 1024px</li>
+                    </ul>
+                </div>
+
+                <!-- Filler para testing scroll vertical -->
+                <div style="height: 1000px; opacity: 0.3; margin-top: 2rem;">
+                    <div style="padding: 1rem; background: rgba(148,163,184,0.04); border-radius: 8px; margin: 1rem 0;">
+                        Contenido largo para testing scroll vertical...
+                    </div>
+                    <div style="padding: 1rem; background: rgba(148,163,184,0.04); border-radius: 8px; margin: 1rem 0;">
+                        Scroll hacia abajo para verificar que el sidebar permanece fijo
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function updateInfo() {
+            document.getElementById('viewport-width').textContent = window.innerWidth;
+            
+            const container = document.querySelector('.container');
+            if (container) {
+                document.getElementById('container-width').textContent = container.offsetWidth;
+            }
+            
+            const main = document.querySelector('.app-main');
+            if (main) {
+                const style = window.getComputedStyle(main);
+                document.getElementById('main-margin').textContent = parseInt(style.marginLeft);
+            }
+            
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar) {
+                const style = window.getComputedStyle(sidebar);
+                document.getElementById('sidebar-position').textContent = style.position;
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('open');
+        }
+
+        // Update on load and resize
+        updateInfo();
+        window.addEventListener('resize', updateInfo);
+    </script>
+</body>
+</html>

@@ -1,0 +1,896 @@
+{
+  "idioma": "es-419",
+  "duracion_s": 88.3,
+  "total_planos": 11,
+  "formato": {
+    "relacion_aspecto": "9:16",
+    "fps_aprox": 24
+  },
+  "estilo_visual": {
+    "tipo_de_produccion": "animación 3D",
+    "acabado_de_render": "acabado 3D estilizado con superficies lisas y mate-satinadas, cabello con especularidad suave, profundidad de campo moderada, cámara virtual de distancia focal media a corta",
+    "paleta_global": "morado lavanda, amarillo saturado, azul cobalto y verdes de follaje con acentos rosa fucsia y naranja",
+    "tono_y_humor": "comedia juvenil satírica con giro melodramático de telenovela",
+    "subtitulos": "no visible"
+  },
+  "veo": {
+    "timing_seconds": 8,
+    "words_per_second": 2.75,
+    "performance_note": "actuación 3D exagerada con cejas marcadas, bocas amplias y gestos de manos legibles en plano entero y medio; movimiento continuo en casi todos los planos salvo cortes estáticos breves",
+    "identity_lock_default": "stylized 3D characters with smooth saturated fruit-toned skin (yellow, cobalt blue, purple, red, green), plant/fruit crowns on heads, expressive large eyes, visible fingers on hands",
+    "keep_base": "consistent fruit-toned skin textures, exact five-fingered hand counts where visible, facial proportions, consistent outfits per look, no watermarks or embedded logos",
+    "fps_generacion": 24
+  },
+  "tesis_central": "Una joven con temática de melón oculta su silueta bajo ropa holgada para probar si un chico la ama por su interior, pero descubre mediante una grabación que él finge.",
+  "estructura_narrativa": {
+    "planteamiento": "P1 oculta su figura bajo un chándal gris y sale a encontrarse con P2, mientras P2 presume ante sus amigos que la engaña.",
+    "giro": "P3 graba a P2 burlándose con sus amigos y se lo muestra a P1 en un pasillo, rompiendo su ilusión.",
+    "remate": "P1 llora en su habitación de noche y luego cambia a expresión furiosa para prometer venganza por la invitación a su casa.",
+    "mecanismo_conflicto": "El secreto de la silueta oculta de P1 y la apuesta o burla de P2 ante sus amigos.",
+    "regla_del_mundo": "La revelación de la farsa depende de evidencia grabada y de la cita vespertina acordada.",
+    "arco_emocional": "De ilusión confiada y negación defensiva a incredulidad, llanto desconsolado y furia calculada.",
+    "cliffhanger": "¿Querías una sorpresa esta tarde, Frutimora Galán? Pues prepárate porque te vas a frutiarrepentir.",
+    "hook_visual": "P1 sentada en una cama morada acomodándose el cuello del buzo gris frente a un espejo dorado.",
+    "remate_visual": "Primer plano frontal de P1 con ceño fruncido y boca abierta en gesto de amenaza.",
+    "tono_narrativo": "comedia_negra",
+    "ritmo_de_cortes": "cortes de duración media (2 a 20 segundos) con escalada dramática hacia el clímax y pausa de destello blanco antes del cierre"
+  },
+  "hook_texto": "Oculté mis fruti melones para descubrir quién me quiere de verdad. Hoy por fin le contaré mi fruti secreto al chico que me demostró que me ama por mi fruti corazón.",
+  "hook_categoria": "conflicto",
+  "cta_texto": "ninguno",
+  "personajes": [
+    {
+      "id": "P1",
+      "nombre": "Melona",
+      "rol": "protagonista",
+      "arquetipo": "la idealista en negación",
+      "especie_o_tipo": "híbrido humanoide-fruta (melón)",
+      "tipo_de_cuerpo": "humano",
+      "altura_y_complexion": "estatura media, silueta oculta bajo prendas holgadas",
+      "cabeza": "rostro ovalado estilizado con dos mitades de melón anaranjado y hojas verdes sobre la coronilla, cabello negro lacio largo y gafas negras gruesas",
+      "piel_o_superficie": "piel amarilla saturada lisa con rubor rosado tenue en mejillas",
+      "ojos_y_cejas": "ojos grandes castaños oscuros, cejas negras arqueadas muy expresivas",
+      "expresion_base": "sonrisa confiada o ceño fruncido defensivo",
+      "manos_y_extremidades": "manos amarillas de cuatro o cinco dedos visibles según el plano, postura cerrada al cruzar brazos o sujetar el cierre",
+      "postura_y_gestos": "encorvada ligeramente al escuchar críticas, erguida y con puños al defenderse",
+      "rasgo_memorable": "mitades de melón con hojas verdes en la cabeza y gafas negras",
+      "personalidad": "terca, romántica y susceptible a la traición",
+      "motivacion_y_miedo": "quiere ser amada sin juicios físicos; teme ser objeto de burla",
+      "contraste_visual_rol": "paleta amarilla y gris oscuro frente al azul cobalto de P2",
+      "tics_o_gestos_clave": "llevarse las manos al cierre del buzo o apretar los puños al discutir",
+      "voz": "Female voice, early 20s, warm and earnest tone, slightly nasal, medium pace, casual Mexican Spanish accent",
+      "relacion_con_otros": "pareja ilusionada de P2, amiga desconfiada de P3",
+      "identity_parts": {
+        "head": "smooth yellow stylized skin with two orange melon halves and green leaves on top",
+        "neck": "clothing",
+        "shoulders": "clothing",
+        "arms": "clothing",
+        "hands": "smooth yellow stylized skin",
+        "legs": "clothing"
+      },
+      "forbidden_features": "no realistic pores, no extra limbs, no missing glasses in close-ups",
+      "looks": [
+        {
+          "id": "L1",
+          "nombre": "chándal gris y bolso crema",
+          "prenda_superior": "buzo con cierre gris oscuro sobre cuello alto lila",
+          "prenda_inferior": "pantalón deportivo gris holgado",
+          "calzado": "zapatillas blancas de suela gruesa",
+          "accesorios": "gafas negras, bolso cruzado crema",
+          "colores_y_materiales": "algodón mate gris carbón, punto lila, cuero sintético crema",
+          "planos_en_que_aparece": [
+            1,
+            4,
+            5,
+            8,
+            9,
+            10,
+            11
+          ],
+          "colores_hex_ropa": {
+            "buzo": "#42424A",
+            "cuello_alto": "#9B59B6",
+            "pantalon": "#42424A"
+          },
+          "material_ropa": "Algodón fleece",
+          "textura_ropa": "Suave y afelpada"
+        }
+      ],
+      "character_concept_en": "Stylized 3D female character with smooth saturated yellow skin, long straight black hair topped with two orange melon halves and green leaves, thick black glasses, wearing an oversized charcoal zip-up hoodie over a lilac turtleneck, baggy grey sweatpants, white sneakers, and a cream crossbody bag, expressive eyebrows, full-body standing silhouette.",
+      "colores_hex": {
+        "piel": "#F5E642",
+        "cabello": "#1C1819",
+        "ojos": "#5C3317"
+      },
+      "iluminacion_personaje": {
+        "luz_clave": "Luz lateral suave en tonos morados y cálidos de habitación",
+        "luz_clave_kelvin": 3200
+      },
+      "medidas_aproximadas": {
+        "ojos": "4cm ancho"
+      }
+    },
+    {
+      "id": "P2",
+      "nombre": "Frutimora Galán",
+      "rol": "antagonista",
+      "arquetipo": "el farsante carismático",
+      "especie_o_tipo": "híbrido humanoide-fruta (arándano)",
+      "tipo_de_cuerpo": "humano",
+      "altura_y_complexion": "alto y delgado, más alto que P1",
+      "cabeza": "rostro alargado con mandíbula marcada, cabello castaño ondulado con racimo de arándanos azules",
+      "piel_o_superficie": "piel azul cobalto lisa con brillos especulares en pómulos y nudillos",
+      "ojos_y_cejas": "ojos oscuros, cejas azules/oscuras en gesto burlón o seductor",
+      "expresion_base": "sonrisa ladina y mirada condescendiente",
+      "manos_y_extremidades": "manos azules gesticulantes, reloj metálico en muñeca izquierda",
+      "postura_y_gestos": "apoyado con seguridad, señala y rodea con el brazo al presumir",
+      "rasgo_memorable": "piel azul cobalto con arándanos en la cabeza y camisa azul marino",
+      "personalidad": "manipulador, cínico y vanidoso",
+      "motivacion_y_miedo": "mantener su reputación ante sus amigos; teme quedar expuesto",
+      "contraste_visual_rol": "tono frío azul cobalto y postura dominante frente a la calidez amarilla de P1",
+      "tics_o_gestos_clave": "señalar con el índice al presumir y acariciar la mejilla con fingida ternura",
+      "voz": "Male voice, mid-20s, smooth and cocky tone, slightly smug, medium pace, casual Mexican Spanish accent",
+      "relacion_con_otros": "interés romántico falso de P1, líder del grupo de amigos",
+      "identity_parts": {
+        "head": "smooth cobalt blue skin with dark wavy hair and blueberries on crown",
+        "neck": "clothing",
+        "shoulders": "clothing",
+        "arms": "clothing",
+        "hands": "smooth cobalt blue skin with metallic wristwatch",
+        "legs": "clothing"
+      },
+      "forbidden_features": "no human skin tones, no floating accessories, no inconsistent watch placement",
+      "looks": [
+        {
+          "id": "L2",
+          "nombre": "camisa azul marino y chinos beige",
+          "prenda_superior": "camisa manga larga azul marino remangada",
+          "prenda_inferior": "pantalón chino beige",
+          "calzado": "zapatillas blancas",
+          "accesorios": "mochila oscura, reloj plateado",
+          "colores_y_materiales": "algodón azul marino, sarga beige, metal plateado",
+          "planos_en_que_aparece": [
+            2,
+            5,
+            6,
+            8
+          ],
+          "colores_hex_ropa": {
+            "camisa": "#1A253A",
+            "pantalon": "#D2B48C"
+          },
+          "material_ropa": "Algodón y lona",
+          "textura_ropa": "Ligeramente texturizada"
+        }
+      ],
+      "character_concept_en": "Stylized 3D male character with smooth cobalt blue skin, tall slender build, wavy brown hair crowned with blueberries, wearing a navy blue button-up shirt with rolled sleeves, beige chinos, white sneakers, dark backpack, and silver wristwatch, confident smirk.",
+      "colores_hex": {
+        "piel": "#1E41B5",
+        "cabello": "#3D2314",
+        "ojos": "#5C3317"
+      },
+      "iluminacion_personaje": {
+        "luz_clave": "Luz solar diurna directa exterior",
+        "luz_clave_kelvin": 5600
+      },
+      "medidas_aproximadas": {
+        "ojos": "3cm ancho"
+      }
+    },
+    {
+      "id": "P3",
+      "nombre": "Berenjena",
+      "rol": "secundario",
+      "arquetipo": "la confidente investigadora",
+      "especie_o_tipo": "híbrido humanoide-vegetal (berenjena)",
+      "tipo_de_cuerpo": "humano",
+      "altura_y_complexion": "media, similar a P1",
+      "cabeza": "cabello rizado voluminoso morado con una berenjena morada y hoja verde en la coronilla",
+      "piel_o_superficie": "piel violeta/morada lisa",
+      "ojos_y_cejas": "ojos grandes morados, cejas marcadas de vigilancia o lástima",
+      "expresion_base": "ceño de alerta o sonrisa cómplice al grabar",
+      "manos_y_extremidades": "manos moradas sosteniendo teléfono o tableta",
+      "postura_y_gestos": "se asoma tras columnas o árboles, inclina el torso al mostrar pruebas",
+      "rasgo_memorable": "rizos morados densos con berenjena en la cabeza",
+      "personalidad": "observadora, directa y leal a su grupo",
+      "motivacion_y_miedo": "sacar a la luz la mentira; teme que P1 no le crea",
+      "contraste_visual_rol": "silueta rizada de alto volumen frente al lacio de P1",
+      "tics_o_gestos_clave": "elevar el teléfono en ángulo oculto y mostrar la pantalla con el torso girado",
+      "voz": "Female voice, early 20s, direct and concerned tone, medium pace, casual Mexican Spanish accent",
+      "relacion_con_otros": "amiga de P1, observadora crítica de P2",
+      "identity_parts": {
+        "head": "smooth purple skin with dense purple curls and an eggplant with green leaf on head",
+        "neck": "clothing",
+        "shoulders": "clothing",
+        "arms": "clothing",
+        "hands": "smooth purple skin",
+        "legs": "clothing"
+      },
+      "forbidden_features": "no straight hair swap, no missing phone or tablet during reveal",
+      "looks": [
+        {
+          "id": "L3",
+          "nombre": "cazadora beige y vaqueros",
+          "prenda_superior": "chaqueta beige sobre camiseta blanca",
+          "prenda_inferior": "vaqueros oscuros",
+          "calzado": "zapatillas claras",
+          "accesorios": "smartphone negro o tableta",
+          "colores_y_materiales": "ante beige, algodón blanco, denim oscuro",
+          "planos_en_que_aparece": [
+            2,
+            3,
+            4,
+            6,
+            7,
+            8
+          ],
+          "colores_hex_ropa": {
+            "chaqueta": "#D1B18F",
+            "camiseta": "#FFFFFF",
+            "pantalon": "#23262D"
+          },
+          "material_ropa": "Lona de algodón para la chaqueta y punto de algodón para la camiseta",
+          "textura_ropa": "Textura suave y ligeramente rugosa en la chaqueta, lisa en la camiseta"
+        }
+      ],
+      "character_concept_en": "Stylized 3D female character with smooth purple skin, voluminous curly purple hair crowned with a purple eggplant and green leaf, wearing a beige jacket over a white top, dark jeans, and light sneakers, holding a smartphone or tablet.",
+      "colores_hex": {
+        "piel": "#BA26C4",
+        "cabello": "#6C0B82",
+        "ojos": "#2A0436"
+      },
+      "iluminacion_personaje": {
+        "luz_clave": "Luz natural difusa cenital y lateral, tonos cálidos de atardecer",
+        "luz_clave_kelvin": 4500
+      },
+      "medidas_aproximadas": {
+        "ojos": "3.5cm ancho"
+      }
+    }
+  ],
+  "escenarios": [
+    {
+      "id": "E1",
+      "nombre": "Dormitorio lila de día",
+      "tipo": "interior",
+      "ubicacion": "habitación residencial estilizada",
+      "arquitectura_y_decorado": "paredes lila, cortinas moradas, cama con colcha acolchada, espejo de cuerpo entero con marco dorado",
+      "elementos_de_fondo": "ventana con luz exterior, lámpara de mesa con pantalla crema, cuadros botánicos",
+      "utileria_clave": "espejo dorado, bolso crema, alfombra morada",
+      "paleta": "morado, lavanda, dorado, gris",
+      "momento_del_dia": "mañana/tarde soleada",
+      "iluminacion": "luz natural cálida lateral desde ventana combinada con luz ambiental suave",
+      "atmosfera": "íntima y preparativa",
+      "capas_profundidad": "alfombra y cama en primer plano, P1 en plano medio, espejo y ventana al fondo",
+      "temperatura_emocional": "expectativa cálida",
+      "objeto_clave_visible": "espejo de cuerpo entero",
+      "planos_en_que_aparece": [
+        1
+      ],
+      "scene_prompt_en": "Stylized 3D bedroom interior in lavender and purple tones, tufted purple bed, ornate gold-framed full-length mirror, cream handbag, warm sunlight streaming through curtains, soft shadows, vertical framing without characters.",
+      "paleta_hex": {
+        "primario": "#C895E5",
+        "secundario": "#DFB8F2"
+      },
+      "iluminacion_tecnica": {
+        "temperatura_global": "Cálida matutina",
+        "temperatura_global_kelvin": 3800
+      },
+      "materiales_superficies": {
+        "paredes": "Pintura mate lisa color lila",
+        "suelo": "Madera clara barnizada",
+        "textiles": "Lana tejida gruesa y algodón acolchado"
+      }
+    },
+    {
+      "id": "E2",
+      "nombre": "Pasillo exterior de campus",
+      "tipo": "exterior",
+      "ubicacion": "patio universitario",
+      "arquitectura_y_decorado": "columnas de concreto gris, pavimento claro, edificios al fondo",
+      "elementos_de_fondo": "árboles frondosos de hojas verdes",
+      "utileria_clave": "columnas de ocultamiento",
+      "paleta": "verde, gris concreto, azul de cielo",
+      "momento_del_dia": "mediodía soleado",
+      "iluminacion": "luz solar directa con sombras marcadas bajo el techado",
+      "atmosfera": "cotidiana y de chisme",
+      "capas_profundidad": "grupo en primer plano/medio, columnas y árboles al fondo",
+      "temperatura_emocional": "cinismo ligero",
+      "objeto_clave_visible": "columna de concreto",
+      "planos_en_que_aparece": [
+        2,
+        3
+      ],
+      "scene_prompt_en": "Stylized 3D university courtyard with grey concrete columns, paved walkway, lush green trees, bright midday sunlight and crisp shadows, vertical composition without characters.",
+      "paleta_hex": {
+        "primario": "#8DA3B0",
+        "secundario": "#B5C2CC"
+      },
+      "iluminacion_tecnica": {
+        "temperatura_global": "Luz diurna neutral de mediodía",
+        "temperatura_global_kelvin": 5500
+      },
+      "materiales_superficies": {
+        "paredes": "Concreto visto texturizado",
+        "suelo": "Pavimento de piedra clara"
+      }
+    },
+    {
+      "id": "E3",
+      "nombre": "Mesa de picnic bajo jacarandas",
+      "tipo": "exterior",
+      "ubicacion": "jardín de campus",
+      "arquitectura_y_decorado": "mesa y bancos de madera, fachada de estilo colonial al fondo",
+      "elementos_de_fondo": "ramas con flores moradas caídas en el suelo",
+      "utileria_clave": "cuadernos morados y rosados sobre la mesa",
+      "paleta": "morado floral, madera cálida, rosa",
+      "momento_del_dia": "tarde soleada",
+      "iluminacion": "luz filtrada por ramas con moteado de sombras",
+      "atmosfera": "conversación grupal y tensión",
+      "capas_profundidad": "borde de mesa en primer plano, grupo sentada en medio, edificio al fondo",
+      "temperatura_emocional": "tensión cálida",
+      "objeto_clave_visible": "cuadernos sobre la mesa",
+      "planos_en_que_aparece": [
+        4
+      ],
+      "scene_prompt_en": "Stylized 3D outdoor campus picnic table in warm wood beneath blooming purple jacaranda trees, scattered petals on ground, notebooks on table, dappled afternoon sunlight, no characters.",
+      "paleta_hex": {
+        "primario": "#9B5DE5",
+        "secundario": "#E0A9D5"
+      },
+      "iluminacion_tecnica": {
+        "temperatura_global": "Cálida de atardecer filtrada",
+        "temperatura_global_kelvin": 4200
+      },
+      "materiales_superficies": {
+        "paredes": "Fachada de ladrillo y revoque estilo colonial",
+        "suelo": "Tierra compactada y piedra con pétalos caídos",
+        "mobiliario": "Madera tratada para exteriores"
+      }
+    },
+    {
+      "id": "E4",
+      "nombre": "Sendero de flores rosas",
+      "tipo": "exterior",
+      "ubicacion": "sendero ajardinado",
+      "arquitectura_y_decorado": "camino pavimentado rodeado de arbustos y árboles en flor",
+      "elementos_de_fondo": "farolas y fachadas lejanas",
+      "utileria_clave": "ninguno",
+      "paleta": "rosa intenso, magenta, verde",
+      "momento_del_dia": "tarde luminosa",
+      "iluminacion": "luz difusa brillante con saturación romántica",
+      "atmosfera": "idílica e irónica",
+      "capas_profundidad": "sendero y flores en primer plano, pareja al centro, túnel floral al fondo",
+      "temperatura_emocional": "dulzura engañosa",
+      "objeto_clave_visible": "ninguno",
+      "planos_en_que_aparece": [
+        5
+      ],
+      "scene_prompt_en": "Stylized 3D garden walkway lined with dense pink and magenta blossoms, soft daylight, distant lampposts and building facades, romantic vertical framing without characters.",
+      "paleta_hex": {
+        "primario": "#E053A2",
+        "secundario": "#C77DFF"
+      },
+      "iluminacion_tecnica": {
+        "temperatura_global": "Dorada de tarde luminosa",
+        "temperatura_global_kelvin": 4000
+      },
+      "materiales_superficies": {
+        "paredes": "Follaje denso y vegetación florida",
+        "suelo": "Sendero de piedra adoquinada"
+      }
+    },
+    {
+      "id": "E5",
+      "nombre": "Escalinata bajo árbol frondoso",
+      "tipo": "exterior",
+      "ubicacion": "campus universitario",
+      "arquitectura_y_decorado": "escalones de piedra, tronco grueso de árbol",
+      "elementos_de_fondo": "edificios de ladrillo y escaleras",
+      "utileria_clave": "smartphone de vigilancia",
+      "paleta": "verde intenso, marrón corteza, gris",
+      "momento_del_dia": "tarde soleada",
+      "iluminacion": "contraluz y parches solares entre ramas",
+      "atmosfera": "complicidad y espionaje",
+      "capas_profundidad": "tronco a la derecha, grupo en escalinata, edificios al fondo",
+      "temperatura_emocional": "alerta irónica",
+      "objeto_clave_visible": "tronco de árbol",
+      "planos_en_que_aparece": [
+        6,
+        7
+      ],
+      "scene_prompt_en": "Stylized 3D campus steps beside a thick textured tree trunk, lush green foliage, brick buildings in background, dappled sunlight, vertical framing without characters.",
+      "paleta_hex": {
+        "primario": "#5A3825",
+        "secundario": "#7CB342"
+      },
+      "iluminacion_tecnica": {
+        "temperatura_global": "Luz natural de atardecer filtrada por follaje",
+        "temperatura_global_kelvin": 3800
+      },
+      "materiales_superficies": {
+        "suelo": "Piedra y adoquines de concreto",
+        "tronco": "Corteza de árbol rugosa y marrón",
+        "vegetacion": "Hojas verdes de árbol"
+      }
+    },
+    {
+      "id": "E6",
+      "nombre": "Corredor acristalado",
+      "tipo": "interior",
+      "ubicacion": "pasillo escolar",
+      "arquitectura_y_decorado": "ventanales altos con macetas, suelo reflectante",
+      "elementos_de_fondo": "siluetas desenfocadas de transeúntes",
+      "utileria_clave": "tableta con reproductor de video",
+      "paleta": "gris claro, madera, toques florales",
+      "momento_del_dia": "tarde",
+      "iluminacion": "franjas de luz lateral proyectadas en el suelo",
+      "atmosfera": "confrontación directa",
+      "capas_profundidad": "personajes en primer plano, pasillo largo con reflejos al fondo",
+      "temperatura_emocional": "choque emocional",
+      "objeto_clave_visible": "tableta con video",
+      "planos_en_que_aparece": [
+        8
+      ],
+      "scene_prompt_en": "Stylized 3D school corridor with tall glass windows, potted plants, glossy floor reflecting striped sunlight, blurred distant figures, vertical composition without characters.",
+      "paleta_hex": {
+        "primario": "#C2B280",
+        "secundario": "#556B2F"
+      },
+      "iluminacion_tecnica": {
+        "temperatura_global": "Luz lateral brillante de tarde a través de grandes ventanales",
+        "temperatura_global_kelvin": 4200
+      },
+      "materiales_superficies": {
+        "suelo": "Piso de concreto pulido y reflectante",
+        "paredes": "Ventanales de vidrio con marcos metálicos",
+        "decoracion": "Maceta de cerámica con flores rosas"
+      }
+    },
+    {
+      "id": "E7",
+      "nombre": "Dormitorio nocturno",
+      "tipo": "interior",
+      "ubicacion": "habitación de P1",
+      "arquitectura_y_decorado": "cama con manta tejida, ventana con luna llena, lámpara encendida",
+      "elementos_de_fondo": "estantería y pósteres nocturnos",
+      "utileria_clave": "lámpara de mesa",
+      "paleta": "ámbar cálido, azul nocturno, morado",
+      "momento_del_dia": "noche",
+      "iluminacion": "luz ámbar de lámpara contrastando con luna azul exterior",
+      "atmosfera": "melancólica y luego decidida",
+      "capas_profundidad": "cama en primer plano, ventana y lámpara en fondo",
+      "temperatura_emocional": "duelo y venganza",
+      "objeto_clave_visible": "ventana con luna llena",
+      "planos_en_que_aparece": [
+        9,
+        10,
+        11
+      ],
+      "scene_prompt_en": "Stylized 3D bedroom at night with full moon outside window, warm amber bedside lamp, knit blanket, purple accents, moody lighting contrast, vertical framing without characters.",
+      "paleta_hex": {
+        "primario": "#283593",
+        "secundario": "#3F51B5"
+      },
+      "iluminacion_tecnica": {
+        "temperatura_global": "Luz tenue nocturna combinada con luz cálida de lámpara de mesa",
+        "temperatura_global_kelvin": 3000
+      },
+      "materiales_superficies": {
+        "cama": "Madera y textil tejido de punto morado",
+        "paredes": "Pared pintada de azul oscuro con cuadros decorativos",
+        "mobiliario": "Mesita de noche de madera"
+      }
+    }
+  ],
+  "audio_timeline": [
+    {
+      "inicio": "00:00.0",
+      "fin": "00:08.5",
+      "hablante": "P1",
+      "emocion": "confianza",
+      "dialogo": "Oculté mis fruti melones para descubrir quién me quiere de verdad. Hoy por fin le contaré mi fruti secreto al chico que me demostró que me ama por mi fruti corazón.",
+      "subtexto": "Quiere validar su autoestima poniendo a prueba a su pareja."
+    },
+    {
+      "inicio": "00:08.5",
+      "fin": "00:20.0",
+      "hablante": "P2",
+      "emocion": "burla",
+      "dialogo": "De fruti tabla no tiene nada, güey. Esa morra esconde unos enormes fruti melones debajo de esa ropa. Claro que no. Se está tragando todita la frutinovela de que me enamoré sin importarme su físico.",
+      "subtexto": "Presume su engaño para ganar estatus ante el grupo."
+    },
+    {
+      "inicio": "00:20.0",
+      "fin": "00:36.0",
+      "hablante": "P1",
+      "emocion": "entusiasmo",
+      "dialogo": "Fruti amigas, hoy por fin le voy a contar mi secreto a Frutimora Galán. Al fin encontré a alguien que se enamoró de mi forma de ser.",
+      "subtexto": "Busca respaldo emocional para su romance."
+    },
+    {
+      "inicio": "00:36.0",
+      "fin": "00:42.0",
+      "hablante": "P3",
+      "emocion": "advertencia",
+      "dialogo": "Amiga, perdóname por cómo te juzgamos antes, pero tengo que decirte la verdad. Escuché a Frutimora Galán hablando con sus compas, él siempre supo lo que escondías y solo está fingiendo quererte.",
+      "subtexto": "Intenta proteger a P1 antes de que sea humillada."
+    },
+    {
+      "inicio": "00:42.0",
+      "fin": "00:52.0",
+      "hablante": "P1",
+      "emocion": "negación",
+      "dialogo": "No te creo nada, Berenjena, por fin encuentro un frutiamor de verdad, no intentes arruinarlo.",
+      "subtexto": "Prefiere ignorar la advertencia para no perder su fantasía."
+    },
+    {
+      "inicio": "00:52.0",
+      "fin": "01:02.0",
+      "hablante": "P2",
+      "emocion": "cinismo",
+      "dialogo": "Ya cayó, güeyes, esta tarde me invitó a su fruticasa. Carnal, te pasas de frutilanza.",
+      "subtexto": "Celebra la cita como trofeo."
+    },
+    {
+      "inicio": "01:02.0",
+      "fin": "01:14.0",
+      "hablante": "P3",
+      "emocion": "determinación",
+      "dialogo": "Ahora sí, amiga, con esta frutigrabación vas a descubrir quién es realmente Frutimora Galán. Entonces explícame por qué lo grabé diciéndoles a sus frutiamigos que sólo está fingiendo quererte.",
+      "subtexto": "Usa prueba audiovisual para romper la negación de P1."
+    },
+    {
+      "inicio": "01:14.0",
+      "fin": "01:28.3",
+      "hablante": "P1",
+      "emocion": "furia",
+      "dialogo": "Creí que por fin alguien me quería de verdad. Por mi fruticorazón y no por mi físico. Pero nadie juega así con mis frutisentimientos. ¿Querías una sorpresa esta tarde, Frutimora Galán? Pues prepárate porque te vas a frutiarrepentir.",
+      "subtexto": "Transforma la humillación en amenaza de represalia."
+    }
+  ],
+  "planos": [
+    {
+      "id": 1,
+      "inicio": "00:00.0",
+      "fin": "00:07.5",
+      "personajes_en_plano": [
+        "P1"
+      ],
+      "look_ids": [
+        "L1"
+      ],
+      "escenario_id": "E1",
+      "accion": "P1 se levanta de la cama, se ajusta el cierre del buzo, gira y camina hacia la puerta con el bolso.",
+      "encuadre": "plano entero",
+      "angulo": "frontal",
+      "lente_y_profundidad": "normal, profundidad moderada con espejo nítido",
+      "composicion": "P1 al centro-izquierda, espejo dorado a la derecha",
+      "posicion_y_mirada": "centro-izquierda hacia cámara y luego hacia la derecha",
+      "movimiento": "paneo suave y seguimiento corto",
+      "iluminacion": "luz cálida lateral de ventana",
+      "dialogo_asociado": "Oculté mis fruti melones para descubrir quién me quiere de verdad.",
+      "sfx_y_ritmo": "música ligera de inicio",
+      "utileria_en_foco": "espejo dorado",
+      "transicion_al_siguiente": "corte directo",
+      "proposito_narrativo": "presentar el secreto y el motivo de salida",
+      "expresion_clave": "sonrisa segura y ajuste del cuello",
+      "gag_visual": "ropa holgada ocultando la silueta",
+      "clips_ids": [
+        "C1"
+      ]
+    },
+    {
+      "id": 2,
+      "inicio": "00:07.5",
+      "fin": "00:19.5",
+      "personajes_en_plano": [
+        "P2",
+        "P3"
+      ],
+      "look_ids": [
+        "L2",
+        "L3"
+      ],
+      "escenario_id": "E2",
+      "accion": "P2 habla con sus amigos en el pasillo mientras P3 espía desde detrás de una columna superior.",
+      "encuadre": "plano general",
+      "angulo": "frontal",
+      "lente_y_profundidad": "gran angular moderado, fondo legible",
+      "composicion": "grupo alineado al centro, P3 en esquina superior derecha",
+      "posicion_y_mirada": "centro hacia el grupo; P3 mira hacia abajo",
+      "movimiento": "fija con leve respiración",
+      "iluminacion": "sol directo con sombras de columnas",
+      "dialogo_asociado": "De fruti tabla no tiene nada, güey...",
+      "sfx_y_ritmo": "ritmo conversacional",
+      "utileria_en_foco": "ninguno",
+      "transicion_al_siguiente": "corte directo",
+      "proposito_narrativo": "establecer la farsa del antagonista y la vigilancia",
+      "expresion_clave": "P2 señala burlón; P3 frunce el ceño",
+      "gag_visual": "P3 asomada en altura",
+      "clips_ids": [
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": 3,
+      "inicio": "00:19.5",
+      "fin": "00:21.5",
+      "personajes_en_plano": [
+        "P3"
+      ],
+      "look_ids": [
+        "L3"
+      ],
+      "escenario_id": "E2",
+      "accion": "P3 se asoma con el rostro tenso alrededor del borde de la columna.",
+      "encuadre": "primer plano",
+      "angulo": "ligero contrapicado",
+      "lente_y_profundidad": "tele corto, fondo desenfocado",
+      "composicion": "P3 en tercio superior derecho",
+      "posicion_y_mirada": "derecha mirando hacia abajo-izquierda",
+      "movimiento": "zoom in lento",
+      "iluminacion": "luz natural lateral",
+      "dialogo_asociado": "ninguno",
+      "sfx_y_ritmo": "acento de sospecha",
+      "utileria_en_foco": "ninguno",
+      "transicion_al_siguiente": "corte directo",
+      "proposito_narrativo": "subrayar la observación secreta",
+      "expresion_clave": "mirada severa y labios apretados",
+      "gag_visual": "ninguno",
+      "clips_ids": [
+        "C3"
+      ]
+    },
+    {
+      "id": 4,
+      "inicio": "00:21.5",
+      "fin": "00:41.5",
+      "personajes_en_plano": [
+        "P1",
+        "P3"
+      ],
+      "look_ids": [
+        "L1",
+        "L3"
+      ],
+      "escenario_id": "E3",
+      "accion": "P1 conversa con sus amigas en la mesa; P3 le advierte sobre P2 y P1 se levanta molesta.",
+      "encuadre": "plano americano",
+      "angulo": "lateral tres cuartos",
+      "lente_y_profundidad": "normal, jacarandas desenfocadas",
+      "composicion": "P1 a la izquierda, P3 y compañeras a la derecha",
+      "posicion_y_mirada": "izquierda hacia derecha y viceversa",
+      "movimiento": "travelling corto hacia P3",
+      "iluminacion": "moteado cálido de ramas",
+      "dialogo_asociado": "Escuché a Frutimora Galán hablando con sus compas...",
+      "sfx_y_ritmo": "escalada de tensión",
+      "utileria_en_foco": "cuadernos",
+      "transicion_al_siguiente": "corte directo",
+      "proposito_narrativo": "plantar la advertencia y la negación de P1",
+      "expresion_clave": "P3 suplica; P1 alza puños",
+      "gag_visual": "ninguno",
+      "clips_ids": [
+        "C4",
+        "C5"
+      ]
+    },
+    {
+      "id": 5,
+      "inicio": "00:41.5",
+      "fin": "00:51.5",
+      "personajes_en_plano": [
+        "P1",
+        "P2"
+      ],
+      "look_ids": [
+        "L1",
+        "L2"
+      ],
+      "escenario_id": "E4",
+      "accion": "P2 toma el rostro de P1 con fingido afecto y caminan tomados del brazo entre flores rosas.",
+      "encuadre": "plano medio",
+      "angulo": "frontal",
+      "lente_y_profundidad": "normal, fondo floral suave",
+      "composicion": "pareja centrada",
+      "posicion_y_mirada": "miradas cruzadas entre ambos",
+      "movimiento": "seguimiento frontal",
+      "iluminacion": "luz rosa brillante saturada",
+      "dialogo_asociado": "No te creo nada, Berenjena...",
+      "sfx_y_ritmo": "contraste irónico",
+      "utileria_en_foco": "reloj de P2",
+      "transicion_al_siguiente": "corte directo",
+      "proposito_narrativo": "mostrar la seducción manipuladora",
+      "expresion_clave": "P2 sonríe ladino; P1 confiada",
+      "gag_visual": "ninguno",
+      "clips_ids": [
+        "C6"
+      ]
+    },
+    {
+      "id": 6,
+      "inicio": "00:51.5",
+      "fin": "01:01.5",
+      "personajes_en_plano": [
+        "P2",
+        "P3"
+      ],
+      "look_ids": [
+        "L2",
+        "L3"
+      ],
+      "escenario_id": "E5",
+      "accion": "P2 presume la cita ante sus amigos mientras P3 graba en secreto desde el árbol.",
+      "encuadre": "plano general",
+      "angulo": "frontal",
+      "lente_y_profundidad": "normal, escalinata nítida",
+      "composicion": "grupo al centro, P3 arriba a la derecha",
+      "posicion_y_mirada": "P2 al grupo; P3 hacia el teléfono",
+      "movimiento": "fija",
+      "iluminacion": "parches solares sobre escalones",
+      "dialogo_asociado": "Ya cayó, güeyes, esta tarde me invitó a su fruticasa.",
+      "sfx_y_ritmo": "ritmo de burla",
+      "utileria_en_foco": "teléfono de P3",
+      "transicion_al_siguiente": "corte directo",
+      "proposito_narrativo": "obtener la prueba incriminatoria",
+      "expresion_clave": "P2 ríe; P3 sonríe con malicia",
+      "gag_visual": "grabación oculta",
+      "clips_ids": [
+        "C7"
+      ]
+    },
+    {
+      "id": 7,
+      "inicio": "01:01.5",
+      "fin": "01:05.5",
+      "personajes_en_plano": [
+        "P3"
+      ],
+      "look_ids": [
+        "L3"
+      ],
+      "escenario_id": "E5",
+      "accion": "P3 mira a cámara sosteniendo su teléfono tras el tronco con gesto triunfal.",
+      "encuadre": "primer plano",
+      "angulo": "frontal",
+      "lente_y_profundidad": "tele corto, tronco enfocado",
+      "composicion": "P3 a la izquierda del tronco",
+      "posicion_y_mirada": "centro-izquierda hacia cámara",
+      "movimiento": "zoom in suave",
+      "iluminacion": "luz natural lateral",
+      "dialogo_asociado": "ninguno",
+      "sfx_y_ritmo": "corte seco",
+      "utileria_en_foco": "teléfono negro",
+      "transicion_al_siguiente": "corte directo",
+      "proposito_narrativo": "confirmar que el video fue capturado",
+      "expresion_clave": "sonrisa sarcástica",
+      "gag_visual": "ninguno",
+      "clips_ids": [
+        "C8"
+      ]
+    },
+    {
+      "id": 8,
+      "inicio": "01:05.5",
+      "fin": "01:13.5",
+      "personajes_en_plano": [
+        "P1",
+        "P3"
+      ],
+      "look_ids": [
+        "L1",
+        "L3"
+      ],
+      "escenario_id": "E6",
+      "accion": "P3 enseña una tableta con el video de P2 a P1, cuya expresión pasa de ira a shock.",
+      "encuadre": "plano medio",
+      "angulo": "frontal",
+      "lente_y_profundidad": "normal, pasillo desenfocado",
+      "composicion": "P1 izquierda, P3 derecha, tableta al centro",
+      "posicion_y_mirada": "miradas fijas en la pantalla",
+      "movimiento": "zoom in ligero hacia la tableta",
+      "iluminacion": "franjas de luz lateral",
+      "dialogo_asociado": "Entonces explícame por qué lo grabé...",
+      "sfx_y_ritmo": "giro dramático",
+      "utileria_en_foco": "tableta con video",
+      "transicion_al_siguiente": "corte directo",
+      "proposito_narrativo": "desmoronar la mentira ante P1",
+      "expresion_clave": "P1 abre los ojos en shock",
+      "gag_visual": "reproductor con P2 en pantalla",
+      "clips_ids": [
+        "C9"
+      ]
+    },
+    {
+      "id": 9,
+      "inicio": "01:13.5",
+      "fin": "01:19.5",
+      "personajes_en_plano": [
+        "P1"
+      ],
+      "look_ids": [
+        "L1"
+      ],
+      "escenario_id": "E7",
+      "accion": "P1 llora sentada en su cama de noche apretando las manos.",
+      "encuadre": "plano medio",
+      "angulo": "frontal",
+      "lente_y_profundidad": "normal, fondo nocturno suave",
+      "composicion": "P1 centrada",
+      "posicion_y_mirada": "hacia abajo y cámara",
+      "movimiento": "zoom in lento",
+      "iluminacion": "lámpara ámbar y luna azul",
+      "dialogo_asociado": "Creí que por fin alguien me quería de verdad...",
+      "sfx_y_ritmo": "pausa melancólica",
+      "utileria_en_foco": "lágrimas en mejillas",
+      "transicion_al_siguiente": "fundido a blanco",
+      "proposito_narrativo": "consumar el dolor de la traición",
+      "expresion_clave": "llanto con cejas caídas",
+      "gag_visual": "ninguno",
+      "clips_ids": [
+        "C10"
+      ]
+    },
+    {
+      "id": 10,
+      "inicio": "01:19.5",
+      "fin": "01:21.0",
+      "personajes_en_plano": [
+        "P1"
+      ],
+      "look_ids": [
+        "L1"
+      ],
+      "escenario_id": "E7",
+      "accion": "Destello blanco intenso cubre casi todo el cuadro sobre la habitación.",
+      "encuadre": "plano general",
+      "angulo": "frontal",
+      "lente_y_profundidad": "no aplicable por sobreexposición",
+      "composicion": "silueta apenas legible a la izquierda",
+      "posicion_y_mirada": "no visible",
+      "movimiento": "fija",
+      "iluminacion": "destello blanco extremo",
+      "dialogo_asociado": "ninguno",
+      "sfx_y_ritmo": "golpe de transición",
+      "utileria_en_foco": "ninguno",
+      "transicion_al_siguiente": "corte directo",
+      "proposito_narrativo": "marcar el quiebre emocional",
+      "expresion_clave": "no visible",
+      "gag_visual": "ninguno",
+      "clips_ids": [
+        "C10"
+      ]
+    },
+    {
+      "id": 11,
+      "inicio": "01:21.0",
+      "fin": "01:28.3",
+      "personajes_en_plano": [
+        "P1"
+      ],
+      "look_ids": [
+        "L1"
+      ],
+      "escenario_id": "E1",
+      "accion": "P1 se inclina hacia adelante con gesto furioso y lanza su amenaza final.",
+      "encuadre": "primer plano",
+      "angulo": "frontal",
+      "lente_y_profundidad": "tele corto, fondo desenfocado",
+      "composicion": "P1 centrada frente al espejo",
+      "posicion_y_mirada": "directa a cámara",
+      "movimiento": "push in firme",
+      "iluminacion": "luz nocturna morada con acento frontal",
+      "dialogo_asociado": "¿Querías una sorpresa esta tarde, Frutimora Galán? Pues prepárate porque te vas a frutiarrepentir.",
+      "sfx_y_ritmo": "cierre abrupto en cliffhanger",
+      "utileria_en_foco": "ninguno",
+      "transicion_al_siguiente": "ninguno",
+      "proposito_narrativo": "dejar abierta la venganza para una segunda parte",
+      "expresion_clave": "ceño fruncido y boca abierta en amenaza",
+      "gag_visual": "ninguno",
+      "clips_ids": [
+        "C11"
+      ]
+    }
+  ]
+}

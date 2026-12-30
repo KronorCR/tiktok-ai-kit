@@ -4,12 +4,15 @@ llm/providers/gemini.py -- Proveedor Gemini Flash (google-genai SDK).
 from __future__ import annotations
 
 import json
+import logging
 import time
 from typing import Any
 
 from google import genai
 from google.genai import types as genai_types
 
+from pathlib import Path
+import base64
 from llm import config
 from llm.providers.base import BaseProvider
 from llm.types import (
@@ -17,6 +20,8 @@ from llm.types import (
     AuthError, InvalidOutputError, QuotaExhaustedError, RateLimitError,
     ServerError, TimeoutError,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _parse_json(content: str) -> Any:
@@ -59,7 +64,8 @@ def _truncado_por_max_tokens(resp: Any) -> bool:
 class GeminiProvider(BaseProvider):
     name = "gemini"
     def __init__(self) -> None:
-        self._client: genai.Client | None = None
+        self._client_text: genai.Client | None = None
+        self._client_vision: genai.Client | None = None
         self._last_key: str = ""
 
     def is_available(self) -> bool:
@@ -67,20 +73,53 @@ class GeminiProvider(BaseProvider):
         # Solo que exista y tenga cuerpo suficiente para ser una clave real.
         return bool(config.GEMINI_API_KEY and len(config.GEMINI_API_KEY.strip()) >= 10)
 
-    def _client_instance(self) -> genai.Client:
+    def _client_instance(self, is_vision: bool = False) -> genai.Client:
         current_key = config.GEMINI_API_KEY or ""
-        if self._client is None or self._last_key != current_key:
-            self._client = genai.Client(
-                api_key=current_key,
-                http_options=genai_types.HttpOptions(
-                    timeout=config.TIMEOUT_GEMINI_S * 1000,  # ms
-                ),
-            )
-            self._last_key = current_key
-        return self._client
+        # Usar timeout específico para requests con imágenes
+        timeout_s = config.GEMINI_IMAGE_TIMEOUT_S if is_vision else config.TIMEOUT_GEMINI_S
+        
+        # Mantener clientes separados para evitar conflictos de timeout
+        if is_vision:
+            if self._client_vision is None or self._last_key != current_key:
+                logger.info(f"🔧 Creando cliente Gemini VISION (timeout={timeout_s}s)")
+                self._client_vision = genai.Client(
+                    api_key=current_key,
+                    http_options=genai_types.HttpOptions(
+                        timeout=timeout_s * 1000,  # ms
+                    ),
+                )
+                self._last_key = current_key
+            return self._client_vision
+        else:
+            if self._client_text is None or self._last_key != current_key:
+                logger.info(f"🔧 Creando cliente Gemini TEXT (timeout={timeout_s}s)")
+                self._client_text = genai.Client(
+                    api_key=current_key,
+                    http_options=genai_types.HttpOptions(
+                        timeout=timeout_s * 1000,  # ms
+                    ),
+                )
+                self._last_key = current_key
+            return self._client_text
+
+    def _prepare_multimodal_content(self, request):
+        if not request.image_paths:
+            return request.prompt
+        parts = []
+        for ip in request.image_paths:
+            p = Path(ip)
+            if not p.exists():
+                raise FileNotFoundError(f'No found: {ip}')
+            ib = p.read_bytes()
+            b64 = base64.b64encode(ib).decode('utf-8')
+            mime = 'image/jpeg' if p.suffix.lower() in ['.jpg', '.jpeg'] else 'image/png'
+            parts.append({'inline_data': {'mime_type': mime, 'data': b64}})
+        parts.append({'text': request.prompt})
+        return parts
 
     def generate(self, request: LLMRequest) -> LLMResponse:
         t0 = time.monotonic()
+        is_vision = bool(request.image_paths)  # Detectar request multimodal
 
         gen_config_kwargs: dict[str, Any] = {
             "temperature":       request.temperature,
@@ -98,19 +137,39 @@ class GeminiProvider(BaseProvider):
         # doble de techo una sola vez antes de dar la salida por inválida.
         # Solo si hay presupuesto restante suficiente (evita 8 llamadas en cadena).
         factors = (1, 2) if config.PASO_PRESUPUESTO_S >= 90 else (1,)
-        for factor in factors:
+        logger.info(f"🎯 Gemini request: modelo={model_name} vision={is_vision} factors={factors} max_tokens={request.max_output_tokens}")
+        for idx, factor in enumerate(factors, 1):
+            logger.info(f"📡 Llamada #{idx}/{len(factors)} a generate_content (factor={factor}, max_tokens={request.max_output_tokens * factor})")
             gen_config = genai_types.GenerateContentConfig(
                 system_instruction=request.system,
                 **{**gen_config_kwargs, "max_output_tokens": request.max_output_tokens * factor},
             )
             try:
-                resp = self._client_instance().models.generate_content(
+                t_call_start = time.monotonic()
+                resp = self._client_instance(is_vision=is_vision).models.generate_content(
                     model=model_name,
-                    contents=request.prompt,
+                    contents=self._prepare_multimodal_content(request),
                     config=gen_config,
                 )
+                # Log exitoso
+                call_duration = time.monotonic() - t_call_start
+                cand = resp.candidates[0] if resp and resp.candidates else None
+                finish = cand.finish_reason if cand else "NO_CANDIDATE"
+                texto = resp.text or ""
+                logger.info(
+                    f"✅ Gemini OK: modelo={getattr(resp, 'model_version', model_name)} "
+                    f"finish={finish} dur={call_duration:.1f}s "
+                    f"tokens_in={resp.usage_metadata.prompt_token_count if resp.usage_metadata else 0} "
+                    f"tokens_out={resp.usage_metadata.candidates_token_count if resp.usage_metadata else 0} "
+                    f"response_tail={texto[-200:] if texto else '(vacío)'}"
+                )
             except Exception as exc:  # noqa: BLE001
+                call_duration = time.monotonic() - t_call_start
                 msg = str(exc).lower()
+                logger.error(
+                    f"❌ Gemini ERROR: modelo={model_name} dur={call_duration:.1f}s "
+                    f"exception={type(exc).__name__} msg={str(exc)[:300]}"
+                )
                 try:
                     self._raise_typed(exc, msg)
                 except ServerError:
@@ -118,9 +177,9 @@ class GeminiProvider(BaseProvider):
                     if fallback_model and fallback_model != model_name:
                         model_name = fallback_model
                         try:
-                            resp = self._client_instance().models.generate_content(
+                            resp = self._client_instance(is_vision=is_vision).models.generate_content(
                                 model=model_name,
-                                contents=request.prompt,
+                                contents=self._prepare_multimodal_content(request),
                                 config=gen_config,
                             )
                         except Exception as exc2:  # noqa: BLE001
@@ -143,7 +202,16 @@ class GeminiProvider(BaseProvider):
 
         parsed: Any = None
         if request.json_schema is not None:
-            parsed = _parse_json(content)   # lanza InvalidOutputError si falla
+            try:
+                parsed = _parse_json(content)   # lanza InvalidOutputError si falla
+            except InvalidOutputError as e:
+                logger.error(
+                    f"⚠️ JSON parsing falló: {e}. "
+                    f"Response length={len(content)} chars. "
+                    f"Primeros 300: {content[:300] if content else '(vacío)'}... "
+                    f"Últimos 500: ...{content[-500:] if content else '(vacío)'}"
+                )
+                raise
 
         return LLMResponse(
             text=content,
@@ -166,9 +234,15 @@ class GeminiProvider(BaseProvider):
                 break
             texto = str(crudo) if crudo is not None else ""
             digitos = "".join(c for c in texto if c.isdigit())
-            if digitos[:3].isdigit() and digitos[:3] in ("400", "401", "403", "429", "500", "503"):
+            if digitos[:3].isdigit() and digitos[:3] in ("400", "401", "403", "404", "429", "500", "503"):
                 status = int(digitos[:3])
                 break
+        
+        # Log detallado del error
+        logger.error(f"🚨 Gemini API error: status={status} message={str(exc)[:500]}")
+        
+        if status == 404 or "not found" in msg or "model" in msg and "does not exist" in msg:
+            raise ServerError(f"Modelo no encontrado o deprecado: {exc}") from exc
         if status in (401, 403) or "api key" in msg or "unauthenticated" in msg:
             raise AuthError(str(exc)) from exc
         if status == 429 or "quota" in msg or "resource_exhausted" in msg:

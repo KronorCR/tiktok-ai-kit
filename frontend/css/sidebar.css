@@ -7,21 +7,32 @@
   border-right: 1px solid var(--k-line, rgba(148,163,184,0.14));
   padding: 16px;
   overflow-y: auto;
-  height: 100vh;
-  position: sticky;
-  top: 0;
+  /* position y height manejados por styles.css #app layout */
+  
+  /* Scrollbar personalizado */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(99,102,241,0.3) transparent;
 }
 
-.app-main {
-  flex: 1;
-  overflow-y: auto;
-  min-height: 100vh;
+.app-sidebar::-webkit-scrollbar {
+  width: 6px;
 }
 
-#app {
-  display: flex;
-  flex-direction: row;
+.app-sidebar::-webkit-scrollbar-track {
+  background: transparent;
 }
+
+.app-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(99,102,241,0.3);
+  border-radius: 3px;
+}
+
+.app-sidebar::-webkit-scrollbar-thumb:hover {
+  background: rgba(99,102,241,0.5);
+}
+
+/* Remover reglas de layout que están en styles.css */
+/* .app-main y #app ahora en styles.css */
 
 /* Stepper lateral */
 .k-stepper {
@@ -271,4 +282,84 @@
 
 .sidebar-caption.error {
   color: var(--k-error, #FB7185);
+}
+
+/* Expander/Acordeón colapsable */
+.k-expander {
+  border: 1px solid var(--k-line, rgba(148,163,184,0.14));
+  border-radius: var(--k-radius, 12px);
+  background: rgba(26, 34, 53, 0.35);
+  margin-bottom: 8px;
+  overflow: hidden;
+  transition: all 160ms ease;
+}
+
+.k-expander[open] {
+  background: rgba(26, 34, 53, 0.55);
+  border-color: rgba(99,102,241,0.24);
+}
+
+.k-expander-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--k-fs-sm, 0.84375rem);
+  font-weight: 600;
+  color: var(--k-text, #E2E8F0);
+  transition: background 160ms ease;
+  list-style: none; /* Remove default marker */
+}
+
+.k-expander-header::-webkit-details-marker {
+  display: none; /* Remove default triangle in Chrome/Safari */
+}
+
+.k-expander-header:hover {
+  background: rgba(99,102,241,0.08);
+}
+
+.k-expander-icon {
+  font-size: 10px;
+  color: var(--k-accent-text, #A5B4FC);
+  transition: transform 160ms ease;
+  flex-shrink: 0;
+}
+
+.k-expander[open] .k-expander-icon {
+  transform: rotate(90deg);
+}
+
+.k-expander-title {
+  flex: 1;
+}
+
+.k-expander-content {
+  padding: 12px 12px 16px 12px;
+  border-top: 1px solid var(--k-line, rgba(148,163,184,0.14));
+}
+
+/* Input de texto en sidebar */
+.input-sidebar {
+  width: 100%;
+  padding: 8px 12px;
+  background: rgba(26, 34, 53, 0.45);
+  border: 1px solid var(--k-line, rgba(148,163,184,0.14));
+  border-radius: var(--k-radius, 12px);
+  color: var(--k-text, #E2E8F0);
+  font-size: var(--k-fs-sm, 0.84375rem);
+  transition: all 160ms ease;
+}
+
+.input-sidebar:focus {
+  outline: none;
+  border-color: var(--k-accent, #6366F1);
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+}
+
+.input-sidebar::placeholder {
+  color: var(--k-text-faint, #8B9AB3);
+  font-size: var(--k-fs-xs, 0.71875rem);
 }

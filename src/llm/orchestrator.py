@@ -6,6 +6,7 @@ Uso:
 """
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from dataclasses import replace
@@ -28,7 +29,7 @@ from .types import (
 )
 from .validators import validar_cambios_aplicados, validar
 
-# ---------------------------------------------------------------------------
+logger = logging.getLogger(__name__)# ---------------------------------------------------------------------------
 # Instancias únicas de cada proveedor
 # ---------------------------------------------------------------------------
 _PROVIDERS: dict[str, BaseProvider] = {
@@ -267,6 +268,7 @@ def call(
 
         validation_errors_prev: list[str] = []
         for attempt in range(1, config.MAX_RETRIES_PER_PROVIDER + 1):
+            logger.info(f"🔄 {provider_name} intento {attempt}/{config.MAX_RETRIES_PER_PROVIDER} para step={step_name}")
             remaining = config.PASO_PRESUPUESTO_S - (time.monotonic() - t_inicio)
             if remaining <= 0:
                 all_reasons.append(

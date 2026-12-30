@@ -17,11 +17,13 @@ class LLMRequest:
     """Petición normalizada que recibe cualquier Provider."""
     system: str
     prompt: str
-    step_name: str                        # "historia" | "desglose" | "personajes" | "titulos"
+    step_name: str                        # "historia" | "desglose" | "personajes" | "titulos" | "enriquecimiento_visual"
     json_schema: Optional[dict[str, Any]] = None   # JSON Schema para structured output
     temperature: float = 0.4
     max_output_tokens: int = 2048
     model_override: Optional[str] = None
+    image_paths: Optional[list[str]] = None          # Paths to image files for multimodal
+    image_detail: str = "auto"                       # "auto" | "low" | "high" (Gemini Vision)
 
 
 # ---------------------------------------------------------------------------

@@ -101,7 +101,10 @@ async def get_session(session_id: str):
 
 @router.put("/session/update")
 async def update_session(request: Request):
-    """Actualizar sesión - SIN validación Pydantic"""
+    """
+    Actualizar sesión usando PUT /session/update
+    Ruta específica debe ir ANTES de /session/{session_id} para evitar conflictos
+    """
     try:
         payload = await request.json()
         session_id = payload.get("session_id")
@@ -126,6 +129,39 @@ async def update_session(request: Request):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+
+@router.put("/session/{session_id}")
+async def update_session_by_id(session_id: str, request: Request):
+    """
+    Actualizar sesión por ID usando PUT /session/{session_id}
+    Compatible con enriquecimiento visual
+    Ruta genérica debe ir DESPUÉS de /session/update
+    """
+    try:
+        payload = await request.json()
+        proyecto_updates = payload.get("proyecto", payload)
+        
+        proyecto_actual = cargar_sesion_proyecto(session_id)
+        if not proyecto_actual:
+            raise HTTPException(status_code=404, detail=f"Sesión '{session_id}' no encontrada")
+        
+        # Merge updates manteniendo session_id
+        proyecto_actualizado = {**proyecto_actual, **proyecto_updates}
+        proyecto_actualizado["session_id"] = session_id
+        
+        guardar_sesion_proyecto(proyecto_actualizado)
+        
+        return {
+            "session_id": proyecto_actualizado["session_id"],
+            "proyecto": proyecto_actualizado,
+            "created_at": proyecto_actualizado.get("created_at"),
+            "updated_at": proyecto_actualizado.get("updated_at")
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error actualizando sesión: {str(e)}")
 
 
 @router.get("/sessions/list")

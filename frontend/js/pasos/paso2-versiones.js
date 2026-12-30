@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Paso 2: Elegir Versión/Historia
  * Replica src/ui/pasos_inicio.py::_render_paso_2_historia() EXACTO
  * Version: 2.0.4-nocache
@@ -9,6 +9,7 @@ console.log('✅ paso2-versiones.js cargado - Version 2.0.4-nocache');
 import { updateSession } from '../api.js';
 import { getProject, setProject, getSessionId } from '../state.js';
 import { crearBotonContinuar } from '../components/boton-continuar.js';
+import { renderSeccionEnriquecimiento } from '../components/enriquecimiento-visual-v2.js';
 
 export class Paso2Versiones {
   constructor(container) {
@@ -292,6 +293,11 @@ export class Paso2Versiones {
       const data = await response.json();
       this._renderFramesGrid(data.frames);
       
+      // Guardar frames en proyecto para componente de enriquecimiento
+      this.proyecto.frames = data.frames;
+      setProject(this.proyecto);
+      await updateSession(this.sessionId, { frames: data.frames });
+      
       btnExtraer.innerHTML = '✅ Frames extraídos';
       btnExtraer.disabled = false;
       btnExtraer.removeAttribute('aria-busy');
@@ -546,9 +552,53 @@ export class Paso2Versiones {
     
     // Renderizar botón Continuar después de guardar
     setTimeout(() => {
+      this._renderSeccionEnriquecimientoVisual();
       this._renderBotonContinuar();
     }, 500);
   }
+  /**
+   * Renderizar sección de enriquecimiento visual
+   * Solo si hay ficha_maestra (modo Remake/Segunda)
+   */
+  _renderSeccionEnriquecimientoVisual() {
+    console.log('🚨 [DEBUG] _renderSeccionEnriquecimientoVisual() LLAMADO');
+    
+    if (!this.proyecto.ficha_maestra) {
+      console.log('No hay ficha_maestra, omitiendo enriquecimiento visual');
+      return;
+    }
+
+    const container = this.container.querySelector('#versiones_remake_container');
+    if (!container) {
+      console.log('❌ Container #versiones_remake_container no encontrado');
+      return;
+    }
+
+    // Verificar si ya existe la sección (evitar duplicados)
+    if (container.querySelector('#enriquecimiento-visual-section')) {
+      console.log('Sección de enriquecimiento ya existe, omitiendo');
+      return;
+    }
+
+    // Crear contenedor para enriquecimiento
+    const enriquecimientoContainer = document.createElement('div');
+    enriquecimientoContainer.id = 'enriquecimiento-visual-section';
+    enriquecimientoContainer.style.marginTop = '2rem';
+
+    // Renderizar componente de enriquecimiento
+    renderSeccionEnriquecimiento(enriquecimientoContainer);
+
+    // Insertar antes del botón Continuar (si existe) o al final
+    const btnContinuar = container.querySelector('.continuar-section');
+    if (btnContinuar) {
+      container.insertBefore(enriquecimientoContainer, btnContinuar);
+    } else {
+      container.appendChild(enriquecimientoContainer);
+    }
+    
+    console.log('✅ Sección de enriquecimiento visual renderizada');
+  }
+
 
   /**
    * Renderizar botón Continuar al Paso 3

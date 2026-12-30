@@ -326,3 +326,13 @@ REGLAS
   }
 ]
 }"""
+
+# ---------------------------------------------------------------------------
+# Enriquecimiento visual (agregado para Task 1.1)
+# ---------------------------------------------------------------------------
+MAX_FRAMES_POR_PERSONAJE = 3  # Reducido de 12 para evitar 503/504 de Gemini Vision
+MAX_FRAMES_POR_ESCENARIO = 2  # Reducido de 10 para evitar sobrecarga de API
+MIN_BRILLO_FRAME = 50  # Brillo mínimo promedio (0-255) para filtrar frames oscuros
+MAX_BLUR_VARIANCE = 100.0  # Varianza máxima de Laplacian para detectar blur
+GEMINI_RATE_LIMIT_RPM = 15  # Límite de requests por minuto (Gemini free tier)
+ENRIQUECIMIENTO_TIMEOUT_S = 60  # Aumentado de 30s para dar margen a Gemini Vision

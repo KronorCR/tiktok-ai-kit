@@ -30,9 +30,11 @@ async def health():
 # Importar routers
 from backend.routers.session import router as session_router
 from backend.routers.historia import router as historia_router
+from backend.routers.enriquecimiento import router as enriquecimiento_router
 
 app.include_router(session_router, prefix="/api", tags=["Session"])
 app.include_router(historia_router, prefix="/api/historia", tags=["Historia"])
+app.include_router(enriquecimiento_router, prefix="/api/enriquecimiento", tags=["Enriquecimiento"])
 
 # Frontend estatico
 app.mount("/css", StaticFiles(directory="frontend/css"), name="css")

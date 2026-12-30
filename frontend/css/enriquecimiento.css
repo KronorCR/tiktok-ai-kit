@@ -1,0 +1,272 @@
+﻿/**
+ * Estilos para componente de Enriquecimiento Visual
+ * 
+ * DiseÃ±o coherente con el resto de la UI FastAPI
+ */
+
+.enriquecimiento-visual {
+    margin-top: 2rem;
+    padding: 1.5rem;
+    border: 1px solid var(--border-color, #e0e0e0);
+    border-radius: 8px;
+    background: var(--bg-secondary, #f9f9f9);
+}
+
+.enriquecimiento-visual h3 {
+    margin-top: 0;
+    margin-bottom: 1rem;
+    color: var(--text-primary, #333);
+}
+
+.enriquecimiento-visual .alert {
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-radius: 6px;
+    line-height: 1.6;
+}
+
+.enriquecimiento-visual .alert-info {
+    background: #e3f2fd;
+    border-left: 4px solid #2196f3;
+    color: #0d47a1;
+}
+
+.enriquecimiento-visual .alert-success {
+    background: #e8f5e9;
+    border-left: 4px solid #4caf50;
+    color: #1b5e20;
+}
+
+.enriquecimiento-visual .alert-warning {
+    background: #fff3e0;
+    border-left: 4px solid #ff9800;
+    color: #e65100;
+}
+
+.enriquecimiento-visual .alert-error {
+    background: #ffebee;
+    border-left: 4px solid #f44336;
+    color: #b71c1c;
+}
+
+.enriquecimiento-visual .alert ul {
+    margin: 0.5rem 0;
+    padding-left: 1.5rem;
+}
+
+.enriquecimiento-visual .alert p:last-child {
+    margin-bottom: 0;
+}
+
+/* Botones */
+.enriquecimiento-visual .btn {
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+    font-weight: 500;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.enriquecimiento-visual .btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    min-height: 44px; /* Target size WCAG 2.5.8 */
+}
+
+.enriquecimiento-visual .btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+/* âœ… FIX: Estado active (cuando se hace clic) */
+.enriquecimiento-visual .btn-primary:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(102, 126, 234, 0.2);
+}
+
+/* âœ… FIX: Estado focus-visible (teclado) */
+.enriquecimiento-visual .btn-primary:focus-visible {
+    outline: 3px solid rgba(102, 126, 234, 0.5);
+    outline-offset: 2px;
+}
+
+.enriquecimiento-visual .btn-secondary {
+    background: #757575;
+    color: white;
+}
+
+.enriquecimiento-visual .btn-secondary:hover {
+    background: #616161;
+}
+
+.enriquecimiento-visual .btn-block {
+    width: 100%;
+}
+
+/* âœ… FIX: Estado disabled mejorado */
+.enriquecimiento-visual .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+/* âœ… FIX: Spinner animado para estado loading */
+.enriquecimiento-visual .btn .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    border: 3px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #FFFFFF;
+    border-right-color: rgba(255, 255, 255, 0.6);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: middle;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* âœ… FIX: Estado loading del botÃ³n */
+.enriquecimiento-visual .btn.loading {
+    opacity: 0.9;
+    cursor: wait;
+}
+
+/* âœ… FIX: Respetar preferencia de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+    .enriquecimiento-visual .btn {
+        transition: none;
+    }
+    
+    .enriquecimiento-visual .btn:hover:not(:disabled) {
+        transform: none;
+    }
+    
+    .enriquecimiento-visual .btn .spinner {
+        animation-duration: 2s;
+    }
+}
+
+/* Progress bar */
+.enriquecimiento-visual .progress-container {
+    margin-top: 1rem;
+}
+
+.enriquecimiento-visual .progress-bar {
+    width: 100%;
+    height: 8px;
+    background: #e0e0e0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.enriquecimiento-visual .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    transition: width 0.3s ease;
+}
+
+.enriquecimiento-visual .progress-text {
+    margin-top: 0.5rem;
+    text-align: center;
+    color: var(--text-secondary, #666);
+    font-size: 0.9rem;
+}
+
+/* Alert dismissible */
+.enriquecimiento-visual .alert-dismissible {
+    position: relative;
+    padding-right: 3rem;
+}
+
+.enriquecimiento-visual .btn-close {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: inherit;
+    opacity: 0.5;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+}
+
+.enriquecimiento-visual .btn-close:hover {
+    opacity: 1;
+}
+
+/* Sidebar badge */
+.enriquecimiento-badge {
+    margin: 1rem 0;
+    padding: 0.75rem;
+    border-radius: 6px;
+}
+
+.enriquecimiento-badge .badge {
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    font-weight: 500;
+    text-align: center;
+}
+
+.enriquecimiento-badge .badge-success {
+    background: #e8f5e9;
+    color: #2e7d32;
+    border: 1px solid #4caf50;
+}
+
+.enriquecimiento-badge .badge-info {
+    background: #e3f2fd;
+    color: #1565c0;
+    border: 1px solid #2196f3;
+}
+
+.enriquecimiento-badge .badge-details {
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    background: white;
+    border-radius: 4px;
+}
+
+.enriquecimiento-badge .badge-details summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--text-secondary, #666);
+}
+
+.enriquecimiento-badge .badge-details summary:hover {
+    color: var(--text-primary, #333);
+}
+
+.enriquecimiento-badge .badge-details ul {
+    margin: 0.5rem 0 0 0;
+    padding-left: 1.5rem;
+    font-size: 0.85rem;
+    list-style: none;
+}
+
+.enriquecimiento-badge .badge-details li {
+    margin: 0.25rem 0;
+    color: var(--text-secondary, #666);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .enriquecimiento-visual {
+        padding: 1rem;
+    }
+    
+    .enriquecimiento-visual .btn {
+        padding: 0.6rem 1.2rem;
+        font-size: 0.95rem;
+    }
+}

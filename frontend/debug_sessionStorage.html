@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Debug SessionStorage</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1a1a1a; color: #0f0; }
+        pre { background: #000; padding: 15px; border: 1px solid #0f0; overflow-x: auto; }
+        h2 { color: #0ff; }
+        .error { color: #f00; }
+        .warning { color: #ff0; }
+        .success { color: #0f0; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Debug SessionStorage - Proyecto TikTok</h1>
+    
+    <h2>📦 Contenido completo de sessionStorage:</h2>
+    <pre id="full-storage"></pre>
+    
+    <h2>🎬 Proyecto actual (proyecto):</h2>
+    <pre id="proyecto"></pre>
+    
+    <h2>✅ Versión elegida (version_elegida):</h2>
+    <pre id="version-elegida"></pre>
+    
+    <h2>🧪 Validación:</h2>
+    <div id="validacion"></div>
+    
+    <script>
+        // Leer sessionStorage completo
+        const fullStorage = {};
+        for (let i = 0; i < sessionStorage.length; i++) {
+            const key = sessionStorage.key(i);
+            fullStorage[key] = sessionStorage.getItem(key);
+        }
+        document.getElementById('full-storage').textContent = JSON.stringify(fullStorage, null, 2);
+        
+        // Leer proyecto
+        const proyectoStr = sessionStorage.getItem('proyecto');
+        let proyecto = null;
+        try {
+            proyecto = proyectoStr ? JSON.parse(proyectoStr) : null;
+            document.getElementById('proyecto').textContent = JSON.stringify(proyecto, null, 2);
+        } catch (e) {
+            document.getElementById('proyecto').innerHTML = `<span class="error">Error parseando proyecto: ${e.message}</span>`;
+        }
+        
+        // Leer version_elegida
+        const versionElegida = proyecto?.version_elegida;
+        if (versionElegida) {
+            document.getElementById('version-elegida').textContent = JSON.stringify(versionElegida, null, 2);
+            
+            // Validar
+            const validacion = document.getElementById('validacion');
+            const checks = [];
+            
+            // Check 1: Existe
+            checks.push(`<div class="success">✅ version_elegida existe</div>`);
+            
+            // Check 2: Es objeto
+            if (typeof versionElegida === 'object') {
+                checks.push(`<div class="success">✅ version_elegida es objeto</div>`);
+            } else {
+                checks.push(`<div class="error">❌ version_elegida NO es objeto (tipo: ${typeof versionElegida})</div>`);
+            }
+            
+            // Check 3: Tiene titulo
+            if (versionElegida.titulo) {
+                checks.push(`<div class="success">✅ version_elegida.titulo = "${versionElegida.titulo}"</div>`);
+            } else {
+                checks.push(`<div class="error">❌ version_elegida.titulo está vacío o undefined</div>`);
+                checks.push(`<div class="warning">   Valor: ${JSON.stringify(versionElegida.titulo)}</div>`);
+            }
+            
+            // Check 4: Tiene sinopsis
+            if (versionElegida.sinopsis) {
+                checks.push(`<div class="success">✅ version_elegida.sinopsis = "${versionElegida.sinopsis.substring(0, 50)}..."</div>`);
+            } else {
+                checks.push(`<div class="error">❌ version_elegida.sinopsis está vacío o undefined</div>`);
+                checks.push(`<div class="warning">   Valor: ${JSON.stringify(versionElegida.sinopsis)}</div>`);
+            }
+            
+            // Check 5: Campos disponibles
+            checks.push(`<div class="success">✅ Campos disponibles: ${Object.keys(versionElegida).join(', ')}</div>`);
+            
+            validacion.innerHTML = checks.join('\n');
+        } else {
+            document.getElementById('version-elegida').innerHTML = `<span class="error">❌ No hay version_elegida en proyecto</span>`;
+            document.getElementById('validacion').innerHTML = `<div class="error">❌ No se puede validar sin version_elegida</div>`;
+        }
+    </script>
+</body>
+</html>
